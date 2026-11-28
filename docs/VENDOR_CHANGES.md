@@ -315,3 +315,11 @@ gets them; the app manifest adds only `HomeActivity` and CarLink's UI entries.
 |---|---|---|
 | `connection/CommManager.kt` (`destroy`: `_scope.coroutineContext.cancelChildren()` instead of `_scope.cancel()`, `// CarLink`); test `CommManagerDestroyTest` | Re-applied the v1.7.3 teardown fix on top of v1.7.9. `destroy()` still runs `doDisconnect()` first, then cancels only the coroutines in flight so the process-lifetime singleton can tear down later sessions (ByeBye and socket close). | v1.7.6 reverted this with the pre-1.7.x connection code. Without it, the phone's head unit server stayed bound to the previous session and the driver had to stop and start it by hand. Same rows as the v1.7.3 table above. |
 | `carlink-core/.../aa/AaSessionTracker.kt` (`acceptedByProbe`; `HEAD_UNIT_SERVER_STUCK` on a ride-along probe); tests in `AaSessionTrackerTest` | Re-applied with the teardown fix: a silent server found first by the probe goes back to waiting and the Bluetooth wake is re-armed. | Same as v1.7.3; lost in v1.7.6. |
+
+## CarLink: a re-init must not cancel a head unit server sweep mid-handover (`fix/aa-probe-abort`)
+
+| Where | What | Why |
+|---|---|---|
+| `aap/WirelessReinitPolicy.kt` (new, `// CarLink`); test `WirelessReinitPolicyTest` | `armedJustNow` (mode armed under 5 s ago) and `keepProbeScan` (forced re-init of the same Native AA route with a sweep in flight). | A car whose Bluetooth drops the AA listener at once triggered three forced re-inits per start; the first sweep had connected and was then cancelled (`Handover of ...:5277 aborted`), wedging the phone's head unit server. |
+| `aap/AapService.kt` (`initWifiMode`, `stopWirelessServer(keepDiscovery)`, `rearmWirelessIfAlreadyArmed`, poke path, `lastWifiModeArmedAtMs`) | The forced re-init leaves an in-flight sweep running; the re-arm and the poke skip a re-init of a mode armed moments ago. | Same. |
+| `connection/NetworkDiscovery.kt` (`isScanInFlight`) | Reports a running, uncancelled sweep. | Lets the service decide without touching the sweep. |

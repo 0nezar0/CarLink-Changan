@@ -443,6 +443,12 @@ class NetworkDiscovery(
         return null
     }
 
+    /** CarLink: a sweep is running and has not been cancelled (it may be mid-handover). */
+    fun isScanInFlight(): Boolean = synchronized(PROBE_LOCK) {
+        val job = scanJob
+        job != null && job.isActive && !job.isCancelled
+    }
+
     fun stop() {
         // Under the same lock as startScan(): cancel() is non-blocking, so holding it costs
         // nothing and keeps the read of scanJob from racing the write that replaces it.

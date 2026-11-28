@@ -641,6 +641,18 @@ gh release create v1.6.1 \
 
 بُنيت على الفرع `trial/1.7.14` من `fix/aa-server-recovery` (`d77e8a75`) فوق v1.7.13. تثبت فوق v1.7.13 (10066). كل تعديلات v1.7.13 وv1.7.12 وv1.7.11 باقية. تفاصيل زر «فتح إعدادات Android Auto» في القسم 30، وتفاصيل إعادة تسليح خادم 5288 ومستمعات Bluetooth في القسم 31.
 
+## 33. إصلاح: إعادة التهيئة المتكررة تقطع مسح خادم الوحدة الرئيسية بعد اتصاله (فرع `fix/aa-probe-abort`) — 28 نوفمبر 2026
+
+**من سجل v1.7.14 (سيارة CS75 Plus بلا Android Auto أصلي، هاتف Xiaomi 14T Pro):** كل محاولة Android Auto من 23:22 إلى 23:24 (بتوقيت الرياض) ثم 23:51 فشلت بـ `HEAD_UNIT_SERVER_STUCK` على `10.157.88.228:5277` خلال نحو 10 ثوانٍ (الفشل السريع يعمل). في 23:51:09 يظهر السبب المباشر في سجل المحرك: عند كل بدء، مستمع Bluetooth لـ Android Auto يموت بعد أجزاء من الثانية (`read failed … ret: -1`، في كل المحاولات) فيرى المحرك «المستمعات لا تقبل» فيُعيد `initWifiMode(force)`، ثم مسار الـ poke يُعيدها مرة ثالثة. كل إعادة تهيئة تلغي مسح 5277 الجاري. المسح الأول كان قد اتصل فعلاً بخادم الهاتف (`Found Headunit Server` 23:51:09.797) ثم أُلغي التسليم (`Handover … aborted; closing the probe socket` 23:51:09.798): اتصال فُتح وأُغلق دون أن يتابعه أحد، وهذا ما يترك خادم الهاتف أصمّ حتى يُعاد تشغيله من الهاتف (كما يوثّق DiAuto نفسه في `NetworkDiscovery` و`UnresponsivePeerPolicy`).
+
+**ما تغيّر (`vendor/diauto`، علامة `// CarLink`):**
+- `WirelessReinitPolicy` (جديد): `armedJustNow` (أقل من 5 ثوانٍ منذ آخر تسليح للوضع) و`keepProbeScan`.
+- `AapService.rearmWirelessIfAlreadyArmed` ومسار الـ poke لا يُعيدان تهيئة وضع سُلّح قبل لحظات (المستمعات فُتحت للتو، وإعادة التهيئة لا تفيد إلا بقطع الاتصال الجاري).
+- `AapService.initWifiMode(force)` على نفس وضع Native AA ونفس النقل لا يلغي مسح 5277 الجاري؛ طلب المسح الجديد ينضم إليه (`NetworkDiscovery.isScanInFlight`، و`stopWirelessServer(keepDiscovery)`).
+- اختبارات `WirelessReinitPolicyTest`.
+
+لا تغيير في واجهة المستخدم، ولا بناء APK في هذا الفرع. لا يصلح هذا خادم هاتف عالقاً أصلاً: ذلك يحتاج «إيقاف ثم تشغيل» من الهاتف.
+
 ## أفكار مؤجلة (Future ideas / postponed)
 
 ### `ConnectionAttempts`: حارس رقم الجيل لمحاولات الاتصال (قرار 28 نوفمبر 2026: لا نطبّقه الآن)
