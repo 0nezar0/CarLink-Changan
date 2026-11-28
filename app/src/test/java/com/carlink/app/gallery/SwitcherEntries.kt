@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -137,9 +138,12 @@ private fun FakeProjection(content: @Composable BoxScope.() -> Unit) {
 }
 
 private fun navBarEntry(name: String, locale: String?) = GalleryEntry("switcher", name, configs = setOf("car-landscape", "tablet"), locale = locale) {
+    // The overlay sits on a physical edge (Gravity.RIGHT), so it stays on the right in Arabic too; its
+    // width is 11.5% of the screen height, as in Cs75NavigationOverlay.
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
     FakeProjection {
         androidx.compose.ui.viewinterop.AndroidView(
-            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.115f).padding(end = 4.dp),
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().aspectRatio(0.115f, matchHeightConstraintsFirst = true),
             factory = { context ->
                 android.widget.LinearLayout(context).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
@@ -153,5 +157,6 @@ private fun navBarEntry(name: String, locale: String?) = GalleryEntry("switcher"
                 }
             },
         )
+    }
     }
 }
