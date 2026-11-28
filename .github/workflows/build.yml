@@ -17,12 +17,21 @@
 #             the secrets. Used on workflow_dispatch if chosen, and automatically on a push to main
 #             while CARLINK_KEYSTORE_B64 is not set.
 #
-# This workflow never creates a GitHub release. Pushes, tags and default runs never upload anything:
-# after the checks pass, the APK is deleted from the runner. The ONLY exception is a manual run
-# (workflow_dispatch) in release mode with the "upload_test_apk" input set to true: it uploads the
-# signed APK, after the signer check passed, as an artifact that expires after 1 day, for a requested
-# test build. Delete that artifact as soon as the APK has been taken. Never add pull_request /
+# This workflow never creates a GitHub release. After the checks pass, the APK is deleted from the
+# runner. The ONLY exception for the APK is a manual run (workflow_dispatch) in release mode with
+# the "upload_test_apk" input set to true: it uploads the signed APK, after the signer check passed,
+# as an artifact that expires after 1 day, for a requested test build. Delete that artifact as soon
+# as the APK has been taken. The screenshots job may still upload "carlink-screenshots" (1 day).
+# Never add pull_request /
 # pull_request_target triggers: secrets must not reach code from forks.
+#
+# Screenshots: a second job, "screenshots", runs in parallel with "build" and records the
+# ScreenshotGallery (./gradlew :app:recordScreenshots, same setup as screenshots.yml). It uses no
+# MFi or signing secrets. On workflow_dispatch the "screenshots" input (boolean, default true)
+# turns it on or off; "screenshot_areas" and "screenshot_only" are optional (-Pcarlink.gallery.areas
+# / -Pcarlink.only). Push to main and v* tags record the gallery too. The images are uploaded as
+# the artifact "carlink-screenshots", which expires after 1 day, and are not committed. This job
+# has continue-on-error: a flake must not fail or block the APK build.
 name: Build CarLink
 
 on:
@@ -40,6 +49,18 @@ on:
         description: 'Release mode only: upload the signed APK as a 1-day artifact (requested test builds)'
         type: boolean
         default: false
+      screenshots:
+        description: 'Record the ScreenshotGallery in a parallel job with no secrets (default on)'
+        type: boolean
+        default: true
+      screenshot_areas:
+        description: 'Optional gallery areas, comma-separated (empty = all areas); passed as -Pcarlink.gallery.areas'
+        type: string
+        default: ''
+      screenshot_only:
+        description: 'Optional regex on the image file names, for example _car-landscape_; passed as -Pcarlink.only'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -173,3 +194,50 @@ jobs:
         run: |
           rm -rf mfi/offline-mfi app/build/generated/carlinkAuthAssets app/build/outputs/apk out
           rm -f "${KEYSTORE_PATH:-$RUNNER_TEMP/carlink-release.keystore}" ${APK:-}
+
+  # Parallel with "build". No secrets are referenced, so none are available to this job.
+  # continue-on-error: a flake must not fail the workflow or block the APK.
+  screenshots:
+    if: github.repository == '0nezar0/CarLink-Changan' && (github.event_name != 'workflow_dispatch' || inputs.screenshots == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Record the gallery
+        env:
+          AREAS: ${{ inputs.screenshot_areas }}
+          ONLY: ${{ inputs.screenshot_only }}
+        run: |
+          set -euo pipefail
+          touch "$RUNNER_TEMP/gallery-start"
+          args=()
+          [ -n "$AREAS" ] && args+=("-Pcarlink.gallery.areas=$AREAS")
+          [ -n "$ONLY" ] && args+=("-Pcarlink.only=$ONLY")
+          ./gradlew --no-daemon :app:recordScreenshots "${args[@]}" --stacktrace
+
+      - name: Collect the images that were just rendered
+        run: |
+          set -euo pipefail
+          mkdir -p out-shots
+          find docs/screenshots -type f \( -name '*.webp' -o -name '*.png' \) -newer "$RUNNER_TEMP/gallery-start" \
+            | while read -r f; do rel="${f#docs/screenshots/}"; mkdir -p "out-shots/$(dirname "$rel")"; cp "$f" "out-shots/$rel"; done
+          echo "images: $(find out-shots -type f | wc -l)"
+
+      - name: Upload the images (artifact, expires in 1 day)
+        uses: actions/upload-artifact@v5
+        with:
+          name: carlink-screenshots
+          path: out-shots
+          retention-days: 1
+          if-no-files-found: error
