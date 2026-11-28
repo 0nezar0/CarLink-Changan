@@ -6,5 +6,6 @@
     <string name="carlink_cs75_nav_home">الرئيسية</string>
     <string name="carlink_cs75_nav_apps">التطبيقات المثبّتة</string>
     <string name="carlink_cs75_nav_settings">إعدادات أندرويد</string>
+    <string name="carlink_cs75_nav_carlink_settings">إعدادات CarLink</string>
     <string name="carlink_cs75_nav_apps_unavailable">تعذّر فتح التطبيق.</string>
 </resources>

@@ -212,22 +212,14 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
     }
 
     internal fun addNavigationButtons(view: LinearLayout) {
-        view.button(R.drawable.carlink_ic_arrow_back, R.string.carlink_cs75_nav_back) {
-            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-        }
-        view.button(R.drawable.carlink_ic_home, R.string.carlink_cs75_nav_home) {
-            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
-        }
-        view.button(R.drawable.carlink_ic_dashboard, R.string.carlink_cs75_nav_apps) {
-            openDestination(Intent(service, InstalledAppsActivity::class.java))
-        }
-        view.button(R.mipmap.ic_launcher, R.string.app_name, tintWhite = false) {
-            val launcher = service.packageManager.getLaunchIntentForPackage(service.packageName)
-            if (launcher != null) openDestination(launcher)
-        }
-        view.button(R.drawable.carlink_ic_settings, R.string.carlink_cs75_nav_settings) {
-            openDestination(Intent(Settings.ACTION_SETTINGS))
-        }
+        NavigationBarButtons.populate(
+            view, service,
+            onBack = { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) },
+            onHome = { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) },
+            onApps = { openDestination(Intent(service, InstalledAppsActivity::class.java)) },
+            onCarLinkSettings = { openDestination(NavigationBarDestinations.carLinkSettings(service)) },
+            onAndroidSettings = { openDestination(Intent(Settings.ACTION_SETTINGS)) },
+        )
     }
 
     private fun attach(windows: WindowManager, view: View, params: WindowManager.LayoutParams) {
@@ -262,29 +254,6 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
             }
         }
         roots.clear()
-    }
-
-    private fun LinearLayout.button(icon: Int, label: Int, tintWhite: Boolean = true, action: () -> Unit) {
-        val button = object : ImageButton(service) {
-            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-                super.onSizeChanged(w, h, oldw, oldh)
-                val iconSize = minOf(dp(32), w, h)
-                val left = (w - iconSize) / 2
-                val top = (h - iconSize) / 2
-                setPadding(left, top, w - iconSize - left, h - iconSize - top)
-            }
-        }.apply {
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            setImageResource(icon)
-            if (tintWhite) setColorFilter(Color.WHITE)
-            contentDescription = service.getString(label)
-            background = RippleDrawable(
-                ColorStateList.valueOf(0x33FFFFFF), null,
-                GradientDrawable().apply { setColor(Color.WHITE) },
-            )
-            setOnClickListener { action() }
-        }
-        addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
     private fun dp(value: Int): Int = (value * service.resources.displayMetrics.density).roundToInt()
@@ -359,5 +328,59 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
     private companion object {
         const val TAG = "Cs75NavigationOverlay"
         const val MAX_REPLAY_MILLIS = 10_000L
+    }
+}
+
+/**
+ * Where the navigation bar's buttons go.
+ *
+ * The CarLink icon used to open CarLink's launcher screen (Home). It now opens CarLink's Settings,
+ * the same screen the car tile in CarPlay / Android Auto opens: Back from it returns to a live
+ * projection ([com.carlink.app.ui.HomeActivity.carSettingsIntent]).
+ */
+internal object NavigationBarDestinations {
+    fun carLinkSettings(context: Context): Intent = com.carlink.app.ui.HomeActivity.carSettingsIntent(context)
+}
+
+/** The bar's five buttons, built the same way for the live overlay and for the screenshot gallery. */
+internal object NavigationBarButtons {
+    fun populate(
+        view: LinearLayout,
+        context: Context,
+        onBack: () -> Unit,
+        onHome: () -> Unit,
+        onApps: () -> Unit,
+        onCarLinkSettings: () -> Unit,
+        onAndroidSettings: () -> Unit,
+    ) {
+        view.button(context, R.drawable.carlink_ic_arrow_back, R.string.carlink_cs75_nav_back, action = onBack)
+        view.button(context, R.drawable.carlink_ic_home, R.string.carlink_cs75_nav_home, action = onHome)
+        view.button(context, R.drawable.carlink_ic_dashboard, R.string.carlink_cs75_nav_apps, action = onApps)
+        view.button(context, R.mipmap.ic_launcher, R.string.carlink_cs75_nav_carlink_settings, tintWhite = false, action = onCarLinkSettings)
+        view.button(context, R.drawable.carlink_ic_settings, R.string.carlink_cs75_nav_settings, action = onAndroidSettings)
+    }
+
+    private fun LinearLayout.button(context: Context, icon: Int, label: Int, tintWhite: Boolean = true, action: () -> Unit) {
+        fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).roundToInt()
+        val button = object : ImageButton(context) {
+            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+                super.onSizeChanged(w, h, oldw, oldh)
+                val iconSize = minOf(dp(32), w, h)
+                val left = (w - iconSize) / 2
+                val top = (h - iconSize) / 2
+                setPadding(left, top, w - iconSize - left, h - iconSize - top)
+            }
+        }.apply {
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            setImageResource(icon)
+            if (tintWhite) setColorFilter(Color.WHITE)
+            contentDescription = context.getString(label)
+            background = RippleDrawable(
+                ColorStateList.valueOf(0x33FFFFFF), null,
+                GradientDrawable().apply { setColor(Color.WHITE) },
+            )
+            setOnClickListener { action() }
+        }
+        addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 }

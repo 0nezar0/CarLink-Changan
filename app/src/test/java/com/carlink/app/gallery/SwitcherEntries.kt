@@ -47,6 +47,10 @@ internal fun switcherEntries(): List<GalleryEntry> = with(HomeFakes) {
         method = ConnectionMethod.AUTOMATIC, page = page, edge = edge,
     )
     listOf(
+        // CS75 Plus navigation bar (CarLink's accessibility overlay), open at the right edge: the real
+        // button views, the CarLink icon opens CarLink's Settings.
+        navBarEntry("navigation-bar", null),
+        navBarEntry("navigation-bar-ar", "ar"),
         entry("bubble") {
             FakeProjection {
                 Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(if (com.carlink.app.ui.theme.CarLinkTokens.profile ==
@@ -129,5 +133,25 @@ private fun FakeProjection(content: @Composable BoxScope.() -> Unit) {
         }
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp).size(80.dp).clip(CircleShape).background(Color(0xFF4F87C9)))
         content()
+    }
+}
+
+private fun navBarEntry(name: String, locale: String?) = GalleryEntry("switcher", name, configs = setOf("car-landscape", "tablet"), locale = locale) {
+    FakeProjection {
+        androidx.compose.ui.viewinterop.AndroidView(
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.115f).padding(end = 4.dp),
+            factory = { context ->
+                android.widget.LinearLayout(context).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(android.graphics.Color.BLACK)
+                        cornerRadius = 12 * context.resources.displayMetrics.density
+                    }
+                    val pad = (4 * context.resources.displayMetrics.density).toInt()
+                    setPadding(0, pad, 0, pad)
+                    com.carlink.app.switcher.NavigationBarButtons.populate(this, context, {}, {}, {}, {}, {})
+                }
+            },
+        )
     }
 }

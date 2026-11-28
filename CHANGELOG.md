@@ -10,6 +10,7 @@ is what the in-app update popup shows.
 
 Test build from branch `trial/1.7.15` (started from `fix/aa-probe-abort` on top of v1.7.14), versionCode 10068. It installs over v1.7.14 (10067) and every earlier build, and keeps your settings. Everything from v1.7.14 stays (the settings button only where the screen has Android Auto of its own, the car-side listener re-arm, the fast stop on a stuck head unit server, QR for the full log).
 
+- Navigation bar (Changan CS75 Plus): the CarLink icon in the bar now opens CarLink's Settings, the same screen as the car tile in CarPlay and Android Auto, and Back from it returns to a running projection. It used to open CarLink's Home screen. The button next to it still opens Android's own settings. Its label (for TalkBack) now reads "CarLink settings", translated in every language.
 - Android Auto, head unit server on a car whose Bluetooth drops the Android Auto listener at once: a start no longer re-initialises the wireless engine three times in half a second. Each of those re-initialisations cancelled the sweep for the phone's head unit server after it had already connected, leaving the server holding a connection nobody followed through, and the next attempt then failed with "the head unit server took the connection and never answered". A start now reuses what the engine armed a moment earlier, and a sweep in flight is left to finish.
 
 ## [CS75 Plus 2023 v1.7.14] - 2026-11-28 (test)

@@ -6,5 +6,6 @@
     <string name="carlink_cs75_nav_home">Início</string>
     <string name="carlink_cs75_nav_apps">Apps instalados</string>
     <string name="carlink_cs75_nav_settings">Configurações do Android</string>
+    <string name="carlink_cs75_nav_carlink_settings">Definições do CarLink</string>
     <string name="carlink_cs75_nav_apps_unavailable">Não foi possível abrir o app.</string>
 </resources>

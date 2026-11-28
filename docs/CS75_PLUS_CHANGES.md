@@ -657,7 +657,9 @@ gh release create v1.6.1 \
 
 ## 34. v1.7.15 (تجريبي، versionCode 10068): عدم قطع مسح خادم الوحدة الرئيسية، وتقليل إعادة التهيئة — 29 نوفمبر 2026
 
-بُنيت على الفرع `trial/1.7.15` من `fix/aa-probe-abort` فوق v1.7.14. تثبت فوق v1.7.14 (10067). كل تعديلات v1.7.14 وما قبلها باقية. التفاصيل في القسم 33. لا تغيير في واجهة المستخدم.
+بُنيت على الفرع `trial/1.7.15` من `fix/aa-probe-abort` فوق v1.7.14. تثبت فوق v1.7.14 (10067). كل تعديلات v1.7.14 وما قبلها باقية. التفاصيل في القسم 33. **شريط التنقل (طلب المستخدم):** أيقونة CarLink في الشريط (يظهر بسحبة من حافة الشاشة، بخدمة إمكانية الوصول) كانت تفتح الشاشة الرئيسية لـ CarLink (`getLaunchIntentForPackage`). صارت تفتح **إعدادات CarLink** بنفس نية زر السيارة في CarPlay وAndroid Auto (`HomeActivity.carSettingsIntent`، الصفحة `settings`)، فإذا كانت هناك جلسة تعمل فزر الرجوع من الإعدادات يعيدك إليها. زر «إعدادات أندرويد» بجانبها كما هو. نص الوصف للأيقونة (TalkBack) صار «إعدادات CarLink» (`carlink_cs75_nav_carlink_settings`) مترجماً في كل اللغات. تغيّر في `Cs75NavigationOverlay.kt` (الأزرار انتقلت إلى `NavigationBarButtons` ليستعملها الشريط الحقيقي ومعرض اللقطات معاً، و`NavigationBarDestinations`)، والاختبار `NavigationBarShortcutTest`، وصور المعرض `switcher/navigation-bar` و`switcher/navigation-bar-ar` (car-landscape وtablet، داكن وفاتح).
+
+لا تغيير في واجهة المستخدم.
 
 ## أفكار مؤجلة (Future ideas / postponed)
 
