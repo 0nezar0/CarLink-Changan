@@ -60,7 +60,6 @@ class ConnectionStatusCollector(
             audio = ConnectionStatusMapping.audio(counters),
             wifi = wifi,
             uptimeMs = uptime,
-            reconnectCount = active?.reconnectCount,
         )
     }
 
