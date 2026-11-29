@@ -31,7 +31,7 @@
     <string name="carlink_setup_permission_allow">السماح</string>
     <string name="carlink_setup_permission_optional">اختياري</string>
     <string name="carlink_setup_permission_recommended">مُستحسن</string>
-    <string name="carlink_setup_perm_bluetooth">Bluetooth</string>
+    <string name="carlink_setup_perm_bluetooth">البلوتوث</string>
     <string name="carlink_setup_perm_bluetooth_detail">يعثر على جوالك ويقرنه، ويوقظه للاتصال اللاسلكي</string>
     <string name="carlink_setup_perm_wifi">أجهزة Wi-Fi القريبة</string>
     <string name="carlink_setup_perm_wifi_detail">يهيّئ رابط Wi-Fi الخاص بالجوال</string>

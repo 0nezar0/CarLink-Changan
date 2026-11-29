@@ -42,7 +42,7 @@
     <string name="hotspot_state_stopped">متوقفة</string>
     <string name="hotspot_state_off">مُغلقة</string>
     <string name="hotspot_wireless_prefix">نقطة اتصال لاسلكية:\u0020</string>
-    <string name="hotspot_ssid_prefix">\nSSID:\u0020</string>
+    <string name="hotspot_ssid_prefix">\nاسم الشبكة:\u0020</string>
     <string name="hotspot_backend_prefix">\nالواجهة:\u0020</string>
     <string name="hotspot_band_prefix">\nالنطاق:\u0020</string>
     <string name="hotspot_channel_prefix">\nالقناة:\u0020</string>
@@ -652,7 +652,7 @@
     <string name="wheel_key_role_previous">العنصر السابق</string>
     <string name="wheel_key_role_next">العنصر التالي</string>
     <string name="wheel_key_role_select">اختيار</string>
-    <string name="wheel_key_role_siri">Siri</string>
+    <string name="wheel_key_role_siri">سيري</string>
     <string name="wheel_key_none">لا شيء</string>
     <string name="wheel_key_in_use">هذا الزر مخصّص بالفعل لـ %1$s. اختر زرًا آخر.</string>
     <string name="wheel_siri_key">زر Siri على المقود</string>
@@ -1031,4 +1031,29 @@
     <string name="settings_safe_area_fitted_summary">المنطقة الآمنة: مضبوطة حول النتوء والزوايا، %1$d x %2$d عند (%3$d، %4$d) ضمن %5$d x %6$d</string>
     <string name="settings_wifi_direct_unavailable">غير متاح</string>
     <string name="settings_wifi_direct_unsupported_help">اختر «نقطة اتصال السيارة المدمجة» أو «شبكة Wi-Fi موجودة / نفس الشبكة المحلية» في «إعداد الاتصال»، ثم أعد المحاولة.</string>
+    <string name="wifi_direct">واي فاي مباشر</string>
+    <string name="localonlyhotspot">نقطة اتصال محلية فقط</string>
+    <string name="s_0_3x">0.3×</string>
+    <string name="s_1_0x">1.0×</string>
+    <string name="s_2_4_ghz">2.4 غيغاهرتز</string>
+    <string name="s_5_ghz">5 غيغاهرتز</string>
+    <string name="app_name">DiPlay</string>
+    <string name="diplay">DiPlay</string>
+    <string name="carplay">CarPlay</string>
+    <string name="wpa2">WPA2</string>
+    <string name="wpa3">WPA3</string>
+    <string name="i2c">I2C</string>
+    <string name="cp_connection_channel">اتصال CarPlay</string>
+    <string name="cp_connection_active">اتصال CarPlay نشط</string>
+    <string name="cp_board_diagnostic">تشخيص ناقل I2C في اللوحة</string>
+    <string name="cp_linux_device">جهاز I2C في لينكس</string>
+    <string name="cp_mfi_check">تشغيل الفحص الذاتي لـ MFi</string>
+    <string name="cp_ch341_config">يتطلب CH341 ضبط معرّف المورّد ومعرّف المنتج بحسب الجهاز.</string>
+    <string name="cp_diag_idle">في الانتظار</string>
+    <string name="cp_diag_running">جارٍ الفحص…</string>
+    <string name="cp_diag_failure">تعذّر الفحص: %1$s</string>
+    <string name="cp_scan_interrupted">انقطع فحص MFi</string>
+    <string name="cp_scan_empty">لم يُعثر على جهاز</string>
+    <string name="cp_scan_result">العنوان: 0x%1$02X، إصدار الجهاز: 0x%2$02X، الإصدار الرئيسي للبروتوكول (خام): %3$s</string>
+    <string name="cp_i2c_unavailable">مكتبة I2C الأصلية غير متاحة</string>
 </resources>

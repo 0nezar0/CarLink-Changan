@@ -274,7 +274,7 @@
     <string name="carlink_settings_about_open">حول CarLink</string>
     <string name="carlink_settings_advanced">المتقدم</string>
     <string name="carlink_settings_advanced_detail">إعدادات المحرك للسائقين ذوي الخبرة. تغيير قيمة الصورة أو الحجم هنا يجعل الإعداد المطابق أعلاه «مخصّصاً».</string>
-    <string name="carlink_settings_lab">Lab</string>
+    <string name="carlink_settings_lab">الميزات التجريبية</string>
     <string name="carlink_settings_lab_detail">خيارات تجريبية وتصحيح أخطاء. إذا توقف اتصال، أوقفها أولاً.</string>
     <string name="carlink_settings_floating_switcher">المبدّل العائم</string>
     <string name="carlink_settings_floating_switcher_detail">زر صغير فوق CarPlay وAndroid Auto لتبديل الجوالات أو فتح CarLink أو قطع الاتصال</string>

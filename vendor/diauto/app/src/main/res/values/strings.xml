@@ -522,7 +522,7 @@
     <string name="support_rules_section_required">Required</string>
     <string name="support_rules_section_recommend">Recommendations (optional)</string>
     <!-- This title stays in English in every language on purpose. -->
-    <string name="support_rules_english_title" translatable="false">All posts in English</string>
+    <string name="support_rules_english_title">All posts in English</string>
     <string name="support_rules_english_desc">Please always write your issue in English. It is the one language the maintainer and most people helping here share, and a thread in many languages just turns into a little Tower of Babel where nobody can help anyone. No one judges you, your level of English or the way you write, so do not worry about mistakes. If it helps, a translator like Google Translate or DeepL, or an AI like ChatGPT or Claude, can write and tidy up your message in English for you.</string>
     <string name="support_rules_device_title">Say what runs the app</string>
     <string name="support_rules_device_desc">The Android version of the device projecting Android Auto (your head unit or screen), and its brand and model if you know them.</string>
@@ -697,18 +697,18 @@
     <!-- Debug-only: deliberately corrupts the projected video stream so the reassembler's
          failure paths can be exercised on a unit that is working correctly. Not translated on
          purpose - it is a developer tool and the terms are protocol terms. -->
-    <string name="debug_video_fault_injection" translatable="false">Video fault injection</string>
-    <string name="debug_video_fault_rate" translatable="false">Fault rate (one in N)</string>
-    <string name="debug_video_fault_budget" translatable="false">Fault budget</string>
-    <string name="debug_force_memory_profile" translatable="false">Force memory profile</string>
-    <string name="debug_force_p2p_band_24" translatable="false">Force WiFi Direct onto 2.4 GHz</string>
-    <string name="p2p_legacy_5ghz" translatable="false">Ask for 5 GHz on Android 9 and older</string>
-    <string name="p2p_legacy_5ghz_description" translatable="false">Below Android 10 there is no way to request a band, so the WiFi Direct group lands wherever the driver puts it — often 2.4 GHz, shared with Bluetooth. This asks for a 5 GHz channel instead. Leave it off unless the picture or sound stutters: a unit whose WiFi Direct cannot host 5 GHz will fail to create a group, and the app then clears the request and retries once. No effect on Android 10 and newer.</string>
-    <string name="p2p_legacy_5ghz_upper" translatable="false">Use the upper 5 GHz range</string>
-    <string name="p2p_legacy_5ghz_upper_description" translatable="false">Asks for channel 149 instead of channel 36. Try this only if channel 36 fails — some regions allow one range and not the other.</string>
-    <string name="debug_force_p2p_band_24_description" translatable="false">Native AA hosts its group on 2.4 GHz instead of asking for 5 GHz, and stops remaking a group that lands there. For reproducing 2.4 GHz link faults on a 5 GHz rig; leave off otherwise. Applies on the next connection.</string>
-    <string name="debug_video_low_latency" translatable="false">Request decoder low-latency mode</string>
-    <string name="debug_video_low_latency_description" translatable="false">Sets the vendor low-latency MediaFormat key when configuring the video decoder. Falls back automatically if the decoder rejects it.</string>
+    <string name="debug_video_fault_injection">Video fault injection</string>
+    <string name="debug_video_fault_rate">Fault rate (one in N)</string>
+    <string name="debug_video_fault_budget">Fault budget</string>
+    <string name="debug_force_memory_profile">Force memory profile</string>
+    <string name="debug_force_p2p_band_24">Force WiFi Direct onto 2.4 GHz</string>
+    <string name="p2p_legacy_5ghz">Ask for 5 GHz on Android 9 and older</string>
+    <string name="p2p_legacy_5ghz_description">Below Android 10 there is no way to request a band, so the WiFi Direct group lands wherever the driver puts it — often 2.4 GHz, shared with Bluetooth. This asks for a 5 GHz channel instead. Leave it off unless the picture or sound stutters: a unit whose WiFi Direct cannot host 5 GHz will fail to create a group, and the app then clears the request and retries once. No effect on Android 10 and newer.</string>
+    <string name="p2p_legacy_5ghz_upper">Use the upper 5 GHz range</string>
+    <string name="p2p_legacy_5ghz_upper_description">Asks for channel 149 instead of channel 36. Try this only if channel 36 fails — some regions allow one range and not the other.</string>
+    <string name="debug_force_p2p_band_24_description">Native AA hosts its group on 2.4 GHz instead of asking for 5 GHz, and stops remaking a group that lands there. For reproducing 2.4 GHz link faults on a 5 GHz rig; leave off otherwise. Applies on the next connection.</string>
+    <string name="debug_video_low_latency">Request decoder low-latency mode</string>
+    <string name="debug_video_low_latency_description">Sets the vendor low-latency MediaFormat key when configuring the video decoder. Falls back automatically if the decoder rejects it.</string>
     <string name="show_fps_counter_description">Display a real-time FPS overlay in the top-left corner during projection.</string>
 
     <!-- Auto-start permission strings -->
@@ -1063,4 +1063,42 @@
     <string name="turn_card_info_km">%1$.1f km</string>
     <string name="cluster_usage_access_hint">In Scenario the side map shows on every cluster card. Allow Usage access for DiAuto so it shows only on the map card. If the button opens nothing, it can be granted over ADB: appops set com.andrerinas.headunitrevived GET_USAGE_STATS allow</string>
     <string name="cluster_usage_access_grant">Allow Usage access</string>
+    <string name="da_pip_error">PiP failed: %1$s</string>
+    <string name="da_no_paired_devices">No paired Bluetooth devices found</string>
+    <string name="da_lux_value">%1$d Lux</string>
+    <string name="da_confirmation_seconds">%1$s (%2$ds)</string>
+    <string name="da_wifi_direct_name">WiFi Direct: %1$s</string>
+    <string name="da_performance_readout">FPS: %1$s\nCPU: app %2$s / sys %3$s\nTemp: %4$s\nFrame: %5$s</string>
+    <string name="da_frame_age">%1$dms</string>
+    <string name="da_cpu_load">%1$.2f load</string>
+    <string name="da_celsius">%1$s°C</string>
+    <string name="da_service_description">Persistent service notification</string>
+    <string name="da_media_channel">Media Playback</string>
+    <string name="da_boot_channel">Boot Auto-Start</string>
+    <string name="da_boot_description">Shown once after boot to open the app</string>
+    <string name="da_about_original_credit">Special thanks to Mike Reidis for the original idea and android auto protocol and code.</string>
+    <string name="da_about_source">DiAuto source and releases</string>
+    <string name="da_about_receiver">An independent Android Auto receiver for BYD DiLink. Based on</string>
+    <string name="da_about_contributors">Thanks to its authors and contributors. Not affiliated with Google or BYD.</string>
+    <string name="da_about_license">License</string>
+    <string name="da_asset_error">Error loading %1$s</string>
+    <string name="da_device_unknown">Unknown device</string>
+    <string name="da_whole_session">Whole session</string>
+    <string name="da_fault_count">Faults: %1$d</string>
+    <string name="da_fault_frequency">1 in %1$d</string>
+    <string name="da_memory_measure">Measure</string>
+    <string name="da_constrained">Constrained</string>
+    <string name="da_normal">Normal</string>
+    <string name="da_ample">Ample</string>
+    <string name="da_drop_first_fragment">Drop first fragment</string>
+    <string name="da_drop_middle_fragment">Drop middle fragment</string>
+    <string name="da_drop_last_fragment">Drop last fragment</string>
+    <string name="da_hide_start_code">Hide start code</string>
+    <string name="da_drop_middle_fragment_in_reader">Drop middle fragment in reader</string>
+    <string name="da_log_verbose">Verbose</string>
+    <string name="da_log_debug">Debug</string>
+    <string name="da_log_info">Info</string>
+    <string name="da_log_warning">Warning</string>
+    <string name="da_log_error">Error</string>
+    <string name="da_log_silent">Silent</string>
 </resources>

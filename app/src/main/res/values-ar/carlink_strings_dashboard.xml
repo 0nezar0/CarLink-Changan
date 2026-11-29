@@ -51,7 +51,7 @@
     <string name="carlink_home_error_wifi_not_joined_body">خيار «نفس شبكة Wi-Fi» يحتاج هذه الشاشة على الشبكة المحفوظة في الإعدادات ثم الاتصال. انضم إلى تلك الشبكة، أو استخدم Wi-Fi Direct.</string>
     <string name="carlink_home_error_engine_title">تعذّر الاتصال</string>
     <string name="carlink_home_error_engine_body">أوقف %1$s الاتصال. افتح جوالك وحاول مرة أخرى.</string>
-    <string name="carlink_home_chip_bluetooth">Bluetooth</string>
+    <string name="carlink_home_chip_bluetooth">البلوتوث</string>
     <string name="carlink_home_chip_network">الشبكة</string>
     <string name="carlink_home_chip_phone">الجوال</string>
     <string name="carlink_home_bt_chip_on">تشغيل</string>
@@ -64,7 +64,7 @@
     <string name="carlink_choose_phone_title">جوالان يحاولان الاتصال</string>
     <string name="carlink_choose_phone_body">iPhone وجوال Android يتصلان معاً بهذه الشاشة. اختر الذي تريد استخدامه.</string>
     <string name="carlink_choose_phone_later">ليس الآن</string>
-    <string name="carlink_choose_bt_title">Bluetooth</string>
+    <string name="carlink_choose_bt_title">البلوتوث</string>
     <string name="carlink_choose_bt_body">لهذه الشاشة وحدتان: وحدتها الخاصة ووحدة Android. استخدم التي أُقرن جوالك بها.</string>
     <string name="carlink_choose_bt_module">وحدة Bluetooth في الشاشة</string>
     <string name="carlink_choose_bt_module_body">أقرن الجوالات من تطبيق Bluetooth الخاص بالشاشة</string>
@@ -96,7 +96,7 @@
     <string name="carlink_home_phone_connected">متصل بالسيارة</string>
     <string name="carlink_home_phone_not_nearby">مقترن</string>
     <string name="carlink_home_kind_title">ما نوع هذا الجوال؟</string>
-    <string name="carlink_home_kind_iphone">iPhone</string>
+    <string name="carlink_home_kind_iphone">آيفون</string>
     <string name="carlink_home_kind_android">جوال Android</string>
     <string name="carlink_home_switch_title">التبديل إلى %1$s؟</string>
     <string name="carlink_home_switch_body">سيتوقف %1$s.</string>
@@ -182,7 +182,7 @@
     <string name="carlink_switch_how">%1$s · %2$s</string>
     <string name="carlink_switch_via_usb">موصول عبر USB</string>
     <string name="carlink_switch_via_wireless">متاح لاسلكياً</string>
-    <string name="carlink_notice_phone_iphone">iPhone</string>
+    <string name="carlink_notice_phone_iphone">آيفون</string>
     <string name="carlink_notice_phone_other">الجوال</string>
     <string name="carlink_notice_slow_reaching">يستغرق وقتاً أطول من المعتاد للوصول إلى %1$s…</string>
     <string name="carlink_notice_slow_handshake">يستغرق وقتاً أطول من المعتاد: %1$s ما زال يرد…</string>
@@ -222,7 +222,7 @@
     <string name="carlink_home_error_hu_server_stuck_body">استقبل خادم الوحدة الرئيسية في Android Auto الاتصال لكنه لم يرد. الخادم عالق على اتصال سابق ولا يتعافى من نفسه، لذلك أوقف CarLink المحاولة.\n1. اضغط «فتح إعدادات Android Auto».\n2. افتح قائمة ⋮ في أعلى الشاشة واضغط Stop head unit server ثم Start head unit server.\n3. عد إلى هنا: يحاول CarLink مرة أخرى تلقائياً.</string>
     <string name="carlink_home_error_hu_server_stuck_body_phone">استقبل خادم الوحدة الرئيسية في Android Auto على الجوال الاتصال لكنه لم يرد. الخادم عالق على اتصال سابق ولا يتعافى من نفسه، لذلك أوقف CarLink المحاولة.\n1. على الجوال، افتح إعدادات Android Auto.\n2. افتح قائمة ⋮ واضغط Stop head unit server ثم Start head unit server.\n3. عد إلى هنا واضغط «إعادة المحاولة».</string>
     <string name="carlink_home_error_hu_server_body_no_app">يحتاج Android Auto على هذه الشاشة إلى خادم الوحدة الرئيسية في Android Auto، وهو متوقف. ما فيه تطبيق Android Auto على هذه الشاشة لفتح إعداداته. اضغط «إعادة المحاولة»، أو أوقف «Android Auto على هذه الشاشة» من الإعدادات.</string>
-    <string name="carlink_home_fail_step_bluetooth">Bluetooth</string>
+    <string name="carlink_home_fail_step_bluetooth">البلوتوث</string>
     <string name="carlink_home_fail_step_cable">الكابل</string>
     <string name="carlink_home_fail_step_handshake">المصافحة</string>
     <string name="carlink_home_fail_step_wifi">Wi-Fi</string>

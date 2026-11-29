@@ -1085,4 +1085,17 @@
     <string name="settings_safe_area_fitted_summary">Safe area: fitted to the notch and corners, %1$d x %2$d at (%3$d, %4$d) in %5$d x %6$d</string>
     <string name="settings_wifi_direct_unavailable">Not available</string>
     <string name="settings_wifi_direct_unsupported_help">Choose Built-in car hotspot or Existing Wi-Fi / Same LAN in Connection setup, then retry.</string>
+    <string name="cp_connection_channel">CarPlay connection</string>
+    <string name="cp_connection_active">CarPlay connection running</string>
+    <string name="cp_board_diagnostic">Board I2C diagnostic</string>
+    <string name="cp_linux_device">Linux I2C device</string>
+    <string name="cp_mfi_check">Run MFi self-check</string>
+    <string name="cp_ch341_config">CH341 requires deployment-specific VID/PID configuration.</string>
+    <string name="cp_diag_idle">Idle</string>
+    <string name="cp_diag_running">Running…</string>
+    <string name="cp_diag_failure">Failed: %1$s</string>
+    <string name="cp_scan_interrupted">MFi scan interrupted</string>
+    <string name="cp_scan_empty">Found: none</string>
+    <string name="cp_scan_result">Found: 0x%1$02X; device version: 0x%2$02X; protocol major (raw): %3$s</string>
+    <string name="cp_i2c_unavailable">I2C native library is unavailable</string>
 </resources>

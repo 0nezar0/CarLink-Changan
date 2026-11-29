@@ -342,13 +342,13 @@
     <string name="carlink_status_audio_nav">توجيه</string>
     <string name="carlink_status_audio_voice">صوت</string>
     <string name="carlink_status_audio_call">مكالمة</string>
-    <string name="carlink_status_fps_value">%1$d fps</string>
+    <string name="carlink_status_fps_value">%1$d إطار/ث</string>
     <string name="carlink_status_latency_value">%1$d ms</string>
-    <string name="carlink_status_bitrate_value">%1$d kbps</string>
+    <string name="carlink_status_bitrate_value">%1$d كيلوبت/ث</string>
     <string name="carlink_status_sample_rate_value">%1$d Hz</string>
     <string name="carlink_status_buffer_value">%1$d ms</string>
-    <string name="carlink_status_speed_value">%1$d Mbps</string>
-    <string name="carlink_status_rssi_value">%1$d dBm</string>
+    <string name="carlink_status_speed_value">%1$d ميغابت/ث</string>
+    <string name="carlink_status_rssi_value">%1$d ديسيبل ملي واط</string>
     <string name="carlink_status_list_separator">، </string>
 
     <!-- CarLink v1.6.6: car-hotspot IP family (automatic IPv4 / IPv4 + IPv6) -->

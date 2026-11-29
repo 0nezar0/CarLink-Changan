@@ -720,7 +720,7 @@ class SettingsFragment : Fragment() {
 
     /** Reads a fault budget for the settings row, so 0 says what it means rather than showing "0". */
     private fun describeFaultBudget(budget: Int): String =
-        if (budget == VideoFaultInjector.UNLIMITED_BUDGET) "Whole session" else "$budget faults"
+        if (budget == VideoFaultInjector.UNLIMITED_BUDGET) getString(R.string.da_whole_session) else getString(R.string.da_fault_count, budget)
 
     private fun updateSettingsList() {
         val app = App.provide(requireContext())
@@ -2099,8 +2099,14 @@ class SettingsFragment : Fragment() {
         // Lets a well-provisioned rig run the constrained video pipeline, which is otherwise only
         // reachable on 1GB hardware we do not have. Applies on the next connection; the configure
         // line reports the profile and marks it FORCED.
-        val memoryProfileNames = listOf("Measure") +
-            DeviceMemoryProfile.entries.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } }
+        val memoryProfileNames = listOf(getString(R.string.da_memory_measure)) +
+            DeviceMemoryProfile.entries.map {
+            when (it) {
+                DeviceMemoryProfile.CONSTRAINED -> getString(R.string.da_constrained)
+                DeviceMemoryProfile.NORMAL -> getString(R.string.da_normal)
+                DeviceMemoryProfile.AMPLE -> getString(R.string.da_ample)
+            }
+        }
         val memoryProfileValues = listOf<DeviceMemoryProfile?>(null) + DeviceMemoryProfile.entries
         items.add(SettingItem.SettingEntry(
             stableId = "debugForceMemoryProfile",
@@ -2171,7 +2177,16 @@ class SettingsFragment : Fragment() {
         // pending/save flow, like the log level below: this is a tool, not a preference.
         val faultModes = VideoFaultInjector.Mode.entries
         val faultModeNames = faultModes
-            .map { it.name.lowercase().replace('_', ' ').replaceFirstChar { c -> c.uppercase() } }
+            .map {
+            when (it) {
+                VideoFaultInjector.Mode.OFF -> getString(R.string.appearance_off)
+                VideoFaultInjector.Mode.DROP_FIRST_FRAGMENT -> getString(R.string.da_drop_first_fragment)
+                VideoFaultInjector.Mode.DROP_MIDDLE_FRAGMENT -> getString(R.string.da_drop_middle_fragment)
+                VideoFaultInjector.Mode.DROP_LAST_FRAGMENT -> getString(R.string.da_drop_last_fragment)
+                VideoFaultInjector.Mode.HIDE_START_CODE -> getString(R.string.da_hide_start_code)
+                VideoFaultInjector.Mode.DROP_MIDDLE_FRAGMENT_IN_READER -> getString(R.string.da_drop_middle_fragment_in_reader)
+            }
+        }
             .toTypedArray()
         items.add(SettingItem.SettingEntry(
             stableId = "debugVideoFaultInjection",
@@ -2193,11 +2208,11 @@ class SettingsFragment : Fragment() {
 
         if (settings.debugVideoFaultInjection != VideoFaultInjector.Mode.OFF) {
             val faultRates = listOf(10, 30, 100, 300, 1000, 3000)
-            val faultRateNames = faultRates.map { "1 in " + it }.toTypedArray()
+            val faultRateNames = faultRates.map { getString(R.string.da_fault_frequency, it) }.toTypedArray()
             items.add(SettingItem.SettingEntry(
                 stableId = "debugVideoFaultRate",
                 nameResId = R.string.debug_video_fault_rate,
-                value = "1 in " + settings.debugVideoFaultRate,
+                value = getString(R.string.da_fault_frequency, settings.debugVideoFaultRate),
                 onClick = {
                     val currentIndex = faultRates.indexOf(settings.debugVideoFaultRate).coerceAtLeast(0)
                     MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
@@ -2232,11 +2247,20 @@ class SettingsFragment : Fragment() {
         }
 
         val logLevels = LogExporter.LogLevel.entries
-        val logLevelNames = logLevels.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } }.toTypedArray()
+        val logLevelNames = logLevels.map {
+            when (it) {
+                LogExporter.LogLevel.VERBOSE -> getString(R.string.da_log_verbose)
+                LogExporter.LogLevel.DEBUG -> getString(R.string.da_log_debug)
+                LogExporter.LogLevel.INFO -> getString(R.string.da_log_info)
+                LogExporter.LogLevel.WARNING -> getString(R.string.da_log_warning)
+                LogExporter.LogLevel.ERROR -> getString(R.string.da_log_error)
+                LogExporter.LogLevel.SILENT -> getString(R.string.da_log_silent)
+            }
+        }.toTypedArray()
         items.add(SettingItem.SettingEntry(
             stableId = "logLevel",
             nameResId = R.string.log_level,
-            value = settings.exporterLogLevel.name.lowercase().replaceFirstChar { it.uppercase() },
+            value = logLevelNames[logLevels.indexOf(settings.exporterLogLevel)],
             onClick = {
                 val currentIndex = logLevels.indexOf(settings.exporterLogLevel)
                 MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
@@ -3592,7 +3616,7 @@ class SettingsFragment : Fragment() {
         val countdownRunnable = object : Runnable {
             override fun run() {
                 if (remaining > 0) {
-                    positiveButton.text = "$baseText (${remaining}s)"
+                    positiveButton.text = getString(R.string.da_confirmation_seconds, baseText, remaining)
                     remaining--
                     handler.postDelayed(this, 1000)
                 } else {
