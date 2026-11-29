@@ -6,6 +6,5 @@
     <string name="carlink_cs75_nav_home">主页</string>
     <string name="carlink_cs75_nav_apps">已安装的应用</string>
     <string name="carlink_cs75_nav_settings">Android 设置</string>
-    <string name="carlink_cs75_nav_carlink_settings">CarLink 设置</string>
     <string name="carlink_cs75_nav_apps_unavailable">无法打开该应用。</string>
 </resources>

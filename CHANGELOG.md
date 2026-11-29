@@ -6,6 +6,8 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+- Navigation bar (Changan CS75 Plus): the CarLink icon in the bar opens CarLink's launcher (Home) again, as it did before v1.7.15 (`getLaunchIntentForPackage`). It no longer opens CarLink's Settings. The button next to it still opens Android's own settings. Its TalkBack label is the app name again.
+
 ## [CS75 Plus 2023 v1.7.15] - 2026-11-29 (test)
 
 Test build from branch `trial/1.7.15` (started from `fix/aa-probe-abort` on top of v1.7.14), versionCode 10068. It installs over v1.7.14 (10067) and every earlier build, and keeps your settings. Everything from v1.7.14 stays (the settings button only where the screen has Android Auto of its own, the car-side listener re-arm, the fast stop on a stuck head unit server, QR for the full log).

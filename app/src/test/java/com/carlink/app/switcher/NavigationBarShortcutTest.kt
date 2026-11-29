@@ -7,6 +7,7 @@ import android.widget.LinearLayout
 import com.carlink.app.R
 import com.carlink.app.ui.HomeActivity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,8 +18,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * The navigation bar's CarLink icon opens CarLink's Settings (v1.7.15). It used to open CarLink's
- * launcher screen, Home. The Android settings button next to it is unchanged.
+ * The navigation bar's CarLink icon opens CarLink's launcher screen (Home), as it did before
+ * v1.7.15 briefly pointed it at CarLink's Settings. The Android settings button next to it is
+ * unchanged.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29], application = Application::class)
@@ -37,16 +39,19 @@ class NavigationBarShortcutTest {
         val labels = (0 until bar.childCount).map { bar.getChildAt(it).contentDescription.toString() }
         assertEquals(
             listOf(R.string.carlink_cs75_nav_back, R.string.carlink_cs75_nav_home, R.string.carlink_cs75_nav_apps,
-                R.string.carlink_cs75_nav_carlink_settings, R.string.carlink_cs75_nav_settings).map(service::getString),
+                R.string.app_name, R.string.carlink_cs75_nav_settings).map(service::getString),
             labels,
         )
     }
 
-    @Test fun theCarLinkIconOpensCarLinkSettingsNotHome() {
-        button(R.string.carlink_cs75_nav_carlink_settings).performClick()
+    @Test fun theCarLinkIconOpensTheLauncherHome() {
+        button(R.string.app_name).performClick()
         val intent = shadowOf(service).nextStartedActivity
+        val expected = service.packageManager.getLaunchIntentForPackage(service.packageName)
+        assertNotNull(expected)
+        assertEquals(expected!!.component, intent.component)
         assertEquals(HomeActivity::class.java.name, intent.component?.className)
-        assertEquals("settings", intent.getStringExtra("page"))
+        assertNull("launcher Home, not the settings page", intent.getStringExtra("page"))
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         assertNull("one click, one screen", shadowOf(service).nextStartedActivity)
     }
@@ -56,9 +61,11 @@ class NavigationBarShortcutTest {
         assertEquals(Settings.ACTION_SETTINGS, shadowOf(service).nextStartedActivity.action)
     }
 
-    @Test fun theDestinationIsTheCarTilesSettingsIntent() {
-        val intent = NavigationBarDestinations.carLinkSettings(service)
-        assertEquals(HomeActivity.carSettingsIntent(service).component, intent.component)
-        assertEquals("settings", intent.getStringExtra("page"))
+    @Test fun theDestinationIsThePackageLauncher() {
+        val intent = NavigationBarDestinations.carLinkHome(service)
+        val expected = service.packageManager.getLaunchIntentForPackage(service.packageName)
+        assertNotNull(intent)
+        assertEquals(expected?.component, intent!!.component)
+        assertNull(intent.getStringExtra("page"))
     }
 }

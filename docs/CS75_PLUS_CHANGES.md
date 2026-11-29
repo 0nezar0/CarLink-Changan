@@ -669,6 +669,10 @@ gh release create v1.6.1 \
 
 أُضيفت إدخالات `-ar` في `ScreenshotGallery` (نفس المحتوى مع `locale = "ar"` كمحدّد موارد، مثل `navigation-bar-ar` و`idle-ar`) لكل تبويب كان بالإنجليزي فقط: الرئيسية (`ready-iphone-usual-ar`)، الإعدادات (`root-ar`) وأقسامها (الاتصال، الشاشة، الصوت، السيارة، التنقل، عام)، حول (`main-ar`)، الإعداد الأولي (`welcome-ar`)، المبدّل (`panel-ar`)، والتحديثات (`available-ar`). أقسام الإعدادات تستخدم `SettingsContent` حتى يُترجم العنوان. `main` لم يُمس.
 
+## 37. شريط التنقل: أيقونة CarLink ترجع تفتح الشاشة الرئيسية (29 نوفمبر 2026)
+
+بطلب المستخدم، أيقونة تطبيق CarLink في شريط التنقل رجعت لسلوكها السابق: تفتح **الشاشة الرئيسية** لـ CarLink (`PackageManager.getLaunchIntentForPackage`، نشاط `HomeActivity` بدون `page=settings`)، مو إعدادات CarLink (`HomeActivity.carSettingsIntent`) اللي انحطت في v1.7.15 (القسم 34، `0618a8fe`). زر «إعدادات أندرويد» بجانبها كما هو. وصف TalkBack رجع اسم التطبيق (`app_name`)، وأُزيل النص `carlink_cs75_nav_carlink_settings` من كل اللغات حتى ما يبقى مورد غير مستخدم. إدخالات المعرض `switcher/navigation-bar` و`navigation-bar-ar`، ووظيفة صور البناء، وبقية إدخالات المعرض العربية باقية. الاختبار `NavigationBarShortcutTest` يتحقق أن الأيقونة تفتح المشغّل. الفرع: `fix/nav-icon-revert`، وقُدِّم إلى `trial/1.7.15`. `main` لم يُمس، وما نُشر إصدار.
+
 ## أفكار مؤجلة (Future ideas / postponed)
 
 ### `ConnectionAttempts`: حارس رقم الجيل لمحاولات الاتصال (قرار 28 نوفمبر 2026: لا نطبّقه الآن)

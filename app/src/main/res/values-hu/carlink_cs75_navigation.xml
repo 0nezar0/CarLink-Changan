@@ -6,6 +6,5 @@
     <string name="carlink_cs75_nav_home">Kezdőképernyő</string>
     <string name="carlink_cs75_nav_apps">Telepített alkalmazások</string>
     <string name="carlink_cs75_nav_settings">Android-beállítások</string>
-    <string name="carlink_cs75_nav_carlink_settings">CarLink-beállítások</string>
     <string name="carlink_cs75_nav_apps_unavailable">Az alkalmazás nem nyitható meg.</string>
 </resources>

@@ -6,6 +6,5 @@
     <string name="carlink_cs75_nav_home">Laman utama</string>
     <string name="carlink_cs75_nav_apps">Apl dipasang</string>
     <string name="carlink_cs75_nav_settings">Tetapan Android</string>
-    <string name="carlink_cs75_nav_carlink_settings">Tetapan CarLink</string>
     <string name="carlink_cs75_nav_apps_unavailable">Tidak dapat membuka apl.</string>
 </resources>

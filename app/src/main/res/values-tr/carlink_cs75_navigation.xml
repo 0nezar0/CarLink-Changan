@@ -6,6 +6,5 @@
     <string name="carlink_cs75_nav_home">Ana ekran</string>
     <string name="carlink_cs75_nav_apps">Yüklü uygulamalar</string>
     <string name="carlink_cs75_nav_settings">Android ayarları</string>
-    <string name="carlink_cs75_nav_carlink_settings">CarLink ayarları</string>
     <string name="carlink_cs75_nav_apps_unavailable">Uygulama açılamadı.</string>
 </resources>

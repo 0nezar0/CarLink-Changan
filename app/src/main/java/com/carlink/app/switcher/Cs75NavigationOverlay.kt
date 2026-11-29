@@ -217,7 +217,7 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
             onBack = { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) },
             onHome = { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) },
             onApps = { openDestination(Intent(service, InstalledAppsActivity::class.java)) },
-            onCarLinkSettings = { openDestination(NavigationBarDestinations.carLinkSettings(service)) },
+            onCarLink = { NavigationBarDestinations.carLinkHome(service)?.let { openDestination(it) } },
             onAndroidSettings = { openDestination(Intent(Settings.ACTION_SETTINGS)) },
         )
     }
@@ -334,12 +334,14 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
 /**
  * Where the navigation bar's buttons go.
  *
- * The CarLink icon used to open CarLink's launcher screen (Home). It now opens CarLink's Settings,
- * the same screen the car tile in CarPlay / Android Auto opens: Back from it returns to a live
- * projection ([com.carlink.app.ui.HomeActivity.carSettingsIntent]).
+ * The CarLink icon opens CarLink's launcher screen (Home) through
+ * [android.content.pm.PackageManager.getLaunchIntentForPackage]. In v1.7.15 it briefly opened
+ * CarLink's Settings ([com.carlink.app.ui.HomeActivity.carSettingsIntent]); that was reverted at
+ * the driver's request.
  */
 internal object NavigationBarDestinations {
-    fun carLinkSettings(context: Context): Intent = com.carlink.app.ui.HomeActivity.carSettingsIntent(context)
+    fun carLinkHome(context: Context): Intent? =
+        context.packageManager.getLaunchIntentForPackage(context.packageName)
 }
 
 /** The bar's five buttons, built the same way for the live overlay and for the screenshot gallery. */
@@ -350,13 +352,13 @@ internal object NavigationBarButtons {
         onBack: () -> Unit,
         onHome: () -> Unit,
         onApps: () -> Unit,
-        onCarLinkSettings: () -> Unit,
+        onCarLink: () -> Unit,
         onAndroidSettings: () -> Unit,
     ) {
         view.button(context, R.drawable.carlink_ic_arrow_back, R.string.carlink_cs75_nav_back, action = onBack)
         view.button(context, R.drawable.carlink_ic_home, R.string.carlink_cs75_nav_home, action = onHome)
         view.button(context, R.drawable.carlink_ic_dashboard, R.string.carlink_cs75_nav_apps, action = onApps)
-        view.button(context, R.mipmap.ic_launcher, R.string.carlink_cs75_nav_carlink_settings, tintWhite = false, action = onCarLinkSettings)
+        view.button(context, R.mipmap.ic_launcher, R.string.app_name, tintWhite = false, action = onCarLink)
         view.button(context, R.drawable.carlink_ic_settings, R.string.carlink_cs75_nav_settings, action = onAndroidSettings)
     }
 
