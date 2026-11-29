@@ -9,6 +9,7 @@ import com.carlink.core.connection.PicturePolicy
 import com.carlink.core.core.Transport
 import com.carlink.core.engine.AndroidAutoSettings
 import com.carlink.core.settings.AudioLevels
+import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.settings.DayNight
 import com.carlink.core.settings.InterfaceSize
 import com.carlink.core.settings.Picture
@@ -194,6 +195,23 @@ object AaSessionSettings {
                     }
                 }
             }
+            // The shared-network paths also look for the phone's head unit server (5277) beside the
+            // normal handshake, so turning on "Start head unit server" is enough without picking
+            // the Head unit server method. Written every session so no route inherits it.
+            put(HEADUNIT_SERVER_PROBE_KEY, probesHeadUnitServer(settings.connectionMethod, transport, path))
+            // The driver's typed address for the head unit server, tried first by the engine's
+            // discovery (a CarLink hook in NetworkDiscovery). Written every session so no other
+            // route inherits it.
+            val address = settings.headunitServerAddress.trim()
+            put(HEADUNIT_SERVER_ADDRESSES_KEY,
+                if (route == WirelessPath.HEADUNIT_SERVER && address.isNotEmpty()) setOf(address) else emptySet<String>())
+            // Head-unit screen margins (DiAuto's inset-*), written every session so a previous
+            // value cannot stick. The engine sizes the video to the usable area, pads the
+            // surface, and tells the phone the same insets, so touches stay aligned.
+            put("inset-left", settings.marginLeftPx.coerceAtLeast(0))
+            put("inset-top", settings.marginTopPx.coerceAtLeast(0))
+            put("inset-right", settings.marginRightPx.coerceAtLeast(0))
+            put("inset-bottom", settings.marginBottomPx.coerceAtLeast(0))
         }
         return AaSessionValues(values, problem)
     }
@@ -319,6 +337,29 @@ object AaSessionSettings {
 
     /** DiAuto preference with [sizePercent], read by the Automatic density hook in ":aa". */
     const val SIZE_PERCENT_KEY = "carlink-interface-percent"
+
+    /**
+     * DiAuto's own list of head unit server addresses (`Settings.networkAddresses`), which CarLink's
+     * hook in NetworkDiscovery tries before the gateway: the Head unit server method's typed address.
+     */
+    const val HEADUNIT_SERVER_ADDRESSES_KEY = "network-addresses"
+
+    /** DiAuto's HeadUnitServerProbePolicy.SETTING_KEY: Native AA also probes for a head unit server. */
+    const val HEADUNIT_SERVER_PROBE_KEY = "carlink-headunit-server-probe"
+
+    /**
+     * Whether this wireless Android Auto session also probes for the phone's head unit server
+     * (Android Auto developer settings, "Start head unit server", TCP 5277) and connects through it
+     * when one answers; otherwise the normal wireless handshake carries on untouched.
+     *
+     * On for Automatic, Car hotspot and Same Wi-Fi, on any of their native paths: the car's own
+     * hotspot and a common router put both on one network, and under Automatic the car may already
+     * be on the phone's hotspot while the session starts on Wi-Fi Direct. Off for USB and for the explicit Head unit server method, which is the probe alone (mode 1).
+     */
+    fun probesHeadUnitServer(method: ConnectionMethod, transport: Transport, path: WirelessPath?): Boolean =
+        transport == Transport.WIRELESS &&
+            method in setOf(ConnectionMethod.AUTOMATIC, ConnectionMethod.CAR_HOTSPOT, ConnectionMethod.SAME_WIFI, ConnectionMethod.WIFI_DIRECT) &&
+            path in setOf(WirelessPath.CAR_HOTSPOT, WirelessPath.SAME_WIFI, WirelessPath.WIFI_DIRECT)
 
     private const val MIN_WIDTH_DP = 748
     private const val MIN_HEIGHT_DP = 450

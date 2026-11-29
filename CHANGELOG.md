@@ -6,6 +6,16 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v1.7.20] - 2026-11-30 (test)
+
+Test build from `trial/1.7.20`, versionCode 10073. Based on v1.7.19; intended to check Android Auto over the car hotspot after a `PHONE_DID_NOT_ANSWER` report (`bt=NONE`).
+
+- Restore the v1.7.16 Bluetooth hands-free recovery after a successful Android Auto wake poke, and avoid leaving a lost wireless listener dormant when wireless starts again.
+- Re-arm the network discovery listener when the wireless engine is already marked active but its listener is no longer accepting.
+- On Automatic, Car hotspot, Same Wi-Fi, and Wi-Fi Direct, also try the phone's Android Auto head unit server when both devices share a network; if it is not found, continue with the selected wireless connection. Keep an in-flight server handover alive during a same-route Bluetooth re-arm.
+
+This is a diagnostic test build; the reported phone-no-response case still needs a real connection attempt on the CS75 Plus.
+
 ## [CS75 Plus 2023 v1.7.18] - 2026-11-29 (test)
 
 Test build from branch `trial/1.7.18`, versionCode 10071. It installs over v1.7.17 (10070) and earlier builds, and keeps your settings.
@@ -170,7 +180,7 @@ Settings › About › Check for updates offers this version on the stable chann
 - CarLink's own screens now use dark mode by default, for every user and every car. Fresh installs start in dark. A one-shot migration (keyed on versionCode 10041) switches existing users only when the theme was still the untouched old default (Follow the car, never saved). An explicit Light — or an explicit Follow the car / Dark choice — is left as it was.
 - Settings › Sound plays (تشغيل الصوت) now defaults to the car's Bluetooth, for every user and every car, for both CarPlay and Android Auto. Fresh installs start on Bluetooth. A one-shot migration (keyed on versionCode 10041) switches existing users only when the setting was never saved. An explicit "Through CarLink" (or an already saved Bluetooth) choice is left as it was.
 - The notice under Settings › Car brand (ماركة السيارة) for the CS75 Plus entry now matches this behaviour: the margin test is off by default, choosing the car asks about hiding the notification bar, the per-app list is complete, sound defaults to Bluetooth, and CarPlay 400 mm / HEVC and Android Auto 200 DPI still apply.
-- The error/bug report screen (QR code and links) now opens a new issue on this build's repository (https://github.com/0nezar0/carlink-releases/issues/new), with the version, screen, error and log excerpt prefilled, instead of the upstream CarLink issues. The Android Auto engine's support QR/link is pointed there too. Diagnostics are not sent automatically. The in-app contact/support address on About and the report screen is now alhazmi.n.car@gmail.com.
+- The error/bug report screen (QR code and links) now opens a new issue on this build's repository (https://github.com/0nezar0/carlink-releases/issues/new), with the version, screen, error and log excerpt prefilled, instead of the upstream CarLink issues. The Android Auto engine's support QR/link is pointed there too. Diagnostics are not sent automatically. The in-app contact/support address on About and the report screen is configured in the app.
 - Includes everything from v1.6.4: IPv4-only CarPlay on the car hotspot, and the rest of the CS75 work.
 
 ## [CS75 Plus 2023 v1.6.4] - 2026-11-21

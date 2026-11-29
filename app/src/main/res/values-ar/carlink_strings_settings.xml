@@ -56,12 +56,12 @@
     <string name="carlink_settings_method_same_wifi">نفس شبكة Wi-Fi</string>
     <string name="carlink_settings_method_hotspot">نقطة اتصال السيارة</string>
     <string name="carlink_settings_method_direct">Wi-Fi Direct</string>
-    <string name="carlink_settings_method_auto_detail">يختار أفضل مسار قبل كل اتصال: نفس شبكة Wi-Fi، ثم نقطة اتصال السيارة، ثم Wi-Fi Direct. ومع Android Auto يتصل كذلك عن طريق خادم الوحدة الرئيسية في الجوال إذا كان شغّال والجوال والسيارة على نفس الشبكة.</string>
+    <string name="carlink_settings_method_auto_detail">يختار أفضل مسار قبل كل اتصال: نفس شبكة Wi-Fi، ثم نقطة اتصال السيارة، ثم Wi-Fi Direct. ومع Android Auto يجرّب خادم الوحدة الرئيسية على الجوال إذا كان يعمل ويمكن الوصول إليه.</string>
     <string name="carlink_settings_method_same_wifi_detail">الجوال والسيارة على موجّه واحد، وهو أسرع مسار. تحتاج كلمة سر Wi-Fi مرة واحدة.</string>
     <string name="carlink_settings_method_hotspot_detail">ينضم الجوال إلى نقطة اتصال Wi-Fi التي تنشئها السيارة. يعمل مع كل الجوالات.</string>
     <string name="carlink_settings_method_direct_detail">رابط مباشر بين الجوال والسيارة. لا حاجة لشبكة.</string>
     <string name="carlink_settings_method_headunit_server">خادم الوحدة الرئيسية</string>
-    <string name="carlink_settings_method_headunit_server_detail">احتياط لـ Android Auto: تنضم هذه الشاشة إلى نقطة اتصال الجوال. شغّل Start head unit server على الجوال.</string>
+    <string name="carlink_settings_method_headunit_server_detail">لـ Android Auto فقط. شغّل Start head unit server من إعدادات المطوّر في Android Auto على الجوال. طرق تلقائي ونقطة اتصال السيارة ونفس الشبكة وWi-Fi Direct تجرّبه أيضاً عند توفره؛ اختر هذه الطريقة لاستخدام الخادم وحده.</string>
     <string name="carlink_settings_method_sheet_body">يبدأ Bluetooth الاتصال (ما عدا خادم الوحدة الرئيسية)؛ ثم تنتقل الصورة والصوت عبر Wi-Fi.</string>
     <string name="carlink_settings_hotspot">نقطة اتصال السيارة</string>
     <string name="carlink_settings_hotspot_detail">اسم نقطة اتصال السيارة وكلمتها السرية</string>

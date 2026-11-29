@@ -60,8 +60,11 @@ object AaListenerRecoveryPolicy {
         running && !closedForSession && !listenerLost
 
     /**
-     * Whether a manager that still claims to be running needs a full service re-init to reopen
-     * its Android Auto Bluetooth listener. `start()` alone is a no-op while `running` is true.
+     * The manager was started but cannot accept, so a start() that returns at once on "already
+     * running" will not reopen anything. The caller has to re-init.
+     *
+     * A manager that never started (no radio, a blocked route) is not this: there is nothing
+     * to reopen until the radio is back, which is a different event.
      */
     fun needsRearm(running: Boolean, closedForSession: Boolean, listenerLost: Boolean): Boolean =
         running && !canAccept(running, closedForSession, listenerLost)

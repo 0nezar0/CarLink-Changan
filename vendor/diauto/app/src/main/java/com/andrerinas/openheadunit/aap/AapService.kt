@@ -1534,7 +1534,11 @@ class AapService : Service(), UsbReceiver.Listener {
                 serviceScope.launch {
                     delay(500)
                     val discovery = networkDiscovery ?: return@launch
-                    if (!discovery.startScan()) {
+                    // CarLink: in Native AA the discovery is only the head unit server probe, a
+                    // single sweep on the network that just arrived, never while a session runs.
+                    val nativeProbe = activeWifiMode == 3
+                    if (nativeProbe && commManager.isBusy) return@launch
+                    if (!discovery.startScan(oneShot = nativeProbe)) {
                         // Folded into a sweep that was already running — which was started for the
                         // network we have just left. Do not cancel it; just do not make the next
                         // one wait ten seconds either.
@@ -1692,9 +1696,26 @@ class AapService : Service(), UsbReceiver.Listener {
 
         AppLog.i("AapService: Initializing WiFi Mode: $mode (Strategy: $strategy)")
 
+        // Re-arming Bluetooth or the same wireless route must not cancel a 5277 server probe
+        // after it has connected and is handing its socket to the session. This applies to the
+        // server, same-network/hotspot and Native AA paths; only an actual route change starts
+        // discovery from scratch.
+        val keepProbeScan = WirelessReinitPolicy.keepProbeScan(
+            force = force,
+            newMode = mode,
+            activeMode = activeWifiMode,
+            newStrategy = strategy,
+            activeStrategy = activeHelperStrategy,
+            sameTransport = nativeTransport() == activeNativeTransport,
+            scanInFlight = networkDiscovery?.isScanInFlight() == true,
+        )
+        if (keepProbeScan) {
+            AppLog.i("AapService: Same wireless route is being re-armed; preserving the in-flight head unit server sweep.")
+        }
+
         // stopWirelessServer() already stops the scan and nulls the field; the networkDiscovery
         // .stop() that used to sit here could never see anything to stop.
-        stopWirelessServer()
+        stopWirelessServer(keepDiscovery = keepProbeScan)
         nearbyManager?.stop()
         nativeAaHandshakeManager?.stop()
         softApCredentialsProvider?.stop()
@@ -1777,6 +1798,13 @@ class AapService : Service(), UsbReceiver.Listener {
                     // Start the official Bluetooth handshake servers
                     nativeAaHandshakeManager?.start()
                 }
+                // CarLink: on a network the car shares with the phone, also look once for
+                // Android Auto's head unit server (5277). No Bluetooth needed for that one, so it
+                // runs whatever the Bluetooth route above decided (HeadUnitServerProbePolicy).
+                if (HeadUnitServerProbePolicy.probesAlongsideNative(mode, settings.carlinkHeadUnitServerProbe)) {
+                    AppLog.i("AapService: Native AA - also probing for a head unit server on 5277")
+                    startDiscovery(oneShot = true, headUnitServerProbe = true)
+                }
             }
         }
 
@@ -1786,18 +1814,29 @@ class AapService : Service(), UsbReceiver.Listener {
         lastWifiModeArmedAtMs = SystemClock.elapsedRealtime()
     }
 
-    /** Re-open Native AA listeners if an already-armed mode lost its Bluetooth accept loop. */
-    private fun rearmNativeAaListenersAfterWirelessStart() {
+    /** Recover a wireless accept listener when the mode is still marked armed. */
+    private fun rearmWirelessIfAlreadyArmed() {
+        val settings = App.provide(this).settings
+        val mode = WirelessScopePolicy.effectiveMode(settings.wifiConnectionMode, settings.connectionModes)
+        val strategy = settings.helperConnectionStrategy
+        if (mode !in 1..3 || activeWifiMode != mode || activeHelperStrategy != strategy) return
+
         val sessionUp = commManager.isConnected ||
             commManager.connectionState.value is CommManager.ConnectionState.Connecting
-        if (sessionUp || activeWifiMode != 3) return
-        if (nativeAaHandshakeManager?.needsListenerRearm() != true) return
-        if (WirelessReinitPolicy.armedJustNow(lastWifiModeArmedAtMs, SystemClock.elapsedRealtime())) {
-            AppLog.i("AapService: Native AA listeners are not accepting, but the mode was armed moments ago — not re-initializing.")
+        if (sessionUp) return
+        if (nativeAaHandshakeManager?.needsListenerRearm() == true) {
+            if (WirelessReinitPolicy.armedJustNow(lastWifiModeArmedAtMs, SystemClock.elapsedRealtime())) {
+                AppLog.i("AapService: Native AA listeners are not accepting, but the mode was armed moments ago — not tearing it down again.")
+                return
+            }
+            AppLog.i("AapService: Native AA listeners are not accepting — re-arming on wireless start.")
+            initWifiMode(force = true)
             return
         }
-        AppLog.i("AapService: Native AA Bluetooth listeners are not accepting — re-arming on wireless start.")
-        initWifiMode(force = true)
+        startWirelessServer()
+        if (DiscoveryModePolicy.usesNetworkDiscovery(mode, strategy)) {
+            startDiscovery()
+        }
     }
 
     private fun acquireWifiLock() {
@@ -2035,7 +2074,11 @@ class AapService : Service(), UsbReceiver.Listener {
                 // rather than silently ignoring them.
                 Settings.clearBootLoopState(this)
                 initWifiMode()
-                rearmNativeAaListenersAfterWirelessStart()
+                rearmWirelessIfAlreadyArmed()
+                // CarLink: an already-armed Native AA skips initWifiMode's bring-up, and with it
+                // the head unit server probe; a new session still gets its one sweep. Folds into a
+                // sweep already in flight rather than starting a second one.
+                kickHeadUnitServerProbe()
             }
             ACTION_START_WIRELESS_SCAN   -> {
                 WirelessTiming.begin("start-wireless-scan", WirelessTiming.SAME_BRING_UP_MILLIS) // CarLink
@@ -2048,6 +2091,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 userExitCooldownUntil = 0L
                 Settings.clearBootLoopState(this)
                 initWifiMode(force = true)
+                rearmWirelessIfAlreadyArmed()
 
                 if (mode == 2 && strategy == 2) {
                     AppLog.i("AapService: Force-starting Nearby discovery from UI")
@@ -2716,12 +2760,23 @@ class AapService : Service(), UsbReceiver.Listener {
      * @param oneShot if `true`, does not reschedule after the scan finishes —
      *                used for the "auto WiFi" reconnect case.
      */
-    private fun startDiscovery(oneShot: Boolean = false) {
+    /** CarLink: one 5277 sweep beside an armed Native AA, when the host asked for it and nothing is connected. */
+    private fun kickHeadUnitServerProbe() {
+        val settings = App.provide(this).settings
+        if (activeWifiMode != 3) return
+        if (!HeadUnitServerProbePolicy.probesAlongsideNative(settings.wifiConnectionMode, settings.carlinkHeadUnitServerProbe)) return
+        startDiscovery(oneShot = true, headUnitServerProbe = true)
+    }
+
+    private fun startDiscovery(oneShot: Boolean = false, headUnitServerProbe: Boolean = false) {
         val settings = App.provide(this).settings
         val mode = settings.wifiConnectionMode
         val strategy = settings.helperConnectionStrategy
+        // CarLink: Native AA's ride-along probe is always a single sweep (HeadUnitServerProbePolicy).
+        val nativeProbe = headUnitServerProbe &&
+            HeadUnitServerProbePolicy.probesAlongsideNative(mode, settings.carlinkHeadUnitServerProbe)
 
-        if (!DiscoveryModePolicy.usesNetworkDiscovery(mode, strategy)) return
+        if (!nativeProbe && !DiscoveryModePolicy.usesNetworkDiscovery(mode, strategy)) return
         // [BUG_FIX] isBusy, not isConnected. isConnected excludes Connecting, so a rescan landing
         // inside the connect-and-handshake window -- up to twelve seconds -- opened a second socket
         // to the head unit server, which connect() then refused at its own Connecting guard and
@@ -2745,7 +2800,7 @@ class AapService : Service(), UsbReceiver.Listener {
         // binds to the connection nobody follows through -- deaf until the user restarts it by
         // hand. Keeping the instance lets startScan() serialise, which is what it was written for.
         // A real mode change still gets a fresh instance: stopWirelessServer() nulls this.
-        val discovery = networkDiscovery ?: NetworkDiscovery(this, object : NetworkDiscovery.Listener {
+        val discovery = networkDiscovery ?: NetworkDiscovery(this, headUnitServerOnly = mode == 3, listener = object : NetworkDiscovery.Listener {
             override fun onServiceFound(ip: String, port: Int, socket: java.net.Socket?) {
                 if (commManager.isBusy) {
                     // Connected, or connecting, by the time this callback fired; discard the
@@ -2758,6 +2813,10 @@ class AapService : Service(), UsbReceiver.Listener {
                     5277 -> {
                         // Headunit Server detected — reuse the pre-opened socket when possible
                         AppLog.i("Auto-connecting to Headunit Server at $ip:$port (reusing socket)")
+                        // CarLink: the host stops treating this attempt as a Bluetooth handshake
+                        // (no teardown on a slow phase: that would leave the server deaf).
+                        com.andrerinas.openheadunit.HostIntegration.engineEvent(this@AapService,
+                            com.andrerinas.openheadunit.HostIntegration.EngineEvent.HEAD_UNIT_SERVER_FOUND, "ip=$ip")
                         serviceScope.launch {
                             if (socket != null && socket.isConnected)
                                 commManager.connect(socket)
@@ -2816,16 +2875,18 @@ class AapService : Service(), UsbReceiver.Listener {
         discovery.startScan(oneShot)
     }
 
-    private fun stopWirelessServer() {
+    private fun stopWirelessServer(keepDiscovery: Boolean = false) {
         activeWifiMode = -1
         activeHelperStrategy = -1
         activeNativeTransport = null
-        networkDiscovery?.stop()
-        networkDiscovery = null
-        // Belongs to the discovery loop that is going away; a fresh one starts scanning at once
-        // anyway and would only spend it on a sweep that needed no hurrying.
-        rescanWithoutWaiting = false
-        discoveryDormantAfterWifiLoss = false
+        if (!keepDiscovery) {
+            networkDiscovery?.stop()
+            networkDiscovery = null
+            // Belongs to the discovery loop that is going away; a fresh one starts scanning at once
+            // anyway and would only spend it on a sweep that needed no hurrying.
+            rescanWithoutWaiting = false
+            discoveryDormantAfterWifiLoss = false
+        }
         wirelessServer?.stopServer()
         wirelessServer = null
         scanningState.value = false
