@@ -6,6 +6,13 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v1.7.18] - 2026-11-29 (test)
+
+Test build from branch `trial/1.7.18`, versionCode 10071. It installs over v1.7.17 (10070) and earlier builds, and keeps your settings.
+
+- Android Auto: if the Native AA Bluetooth listener was closed after a handoff or lost by the car's Bluetooth stack, starting wireless again now re-arms the listener instead of silently keeping the manager that can no longer accept a phone. An active or connecting session is left alone, and a listener just armed moments earlier is not restarted.
+- CarPlay over the car's hotspot remains on the v1.6.5 IPv4-only path. IPv6 is not advertised or bound on that hotspot, preventing the CS75 Plus from stalling after the phone joins.
+
 ## [CS75 Plus 2023 v1.7.16] - 2026-11-29 (test)
 
 Test build from branch `trial/1.7.16`, versionCode 10069. It installs over v1.7.15 (10068) and earlier builds, and keeps your settings. It includes the v1.7.15 fixes, including Android Auto head unit server recovery and the full-log QR.

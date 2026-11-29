@@ -259,6 +259,7 @@ class AapService : Service(), UsbReceiver.Listener {
     private var activeWifiMode = -1
     private var activeHelperStrategy = -1
     private var activeNativeTransport: NativeTransport? = null
+    private var lastWifiModeArmedAtMs = 0L
 
     /**
      * Partial wake lock acquired when the service starts from boot/screen-on.
@@ -1782,6 +1783,21 @@ class AapService : Service(), UsbReceiver.Listener {
         activeWifiMode = mode
         activeHelperStrategy = strategy
         activeNativeTransport = nativeTransport()
+        lastWifiModeArmedAtMs = SystemClock.elapsedRealtime()
+    }
+
+    /** Re-open Native AA listeners if an already-armed mode lost its Bluetooth accept loop. */
+    private fun rearmNativeAaListenersAfterWirelessStart() {
+        val sessionUp = commManager.isConnected ||
+            commManager.connectionState.value is CommManager.ConnectionState.Connecting
+        if (sessionUp || activeWifiMode != 3) return
+        if (nativeAaHandshakeManager?.needsListenerRearm() != true) return
+        if (WirelessReinitPolicy.armedJustNow(lastWifiModeArmedAtMs, SystemClock.elapsedRealtime())) {
+            AppLog.i("AapService: Native AA listeners are not accepting, but the mode was armed moments ago — not re-initializing.")
+            return
+        }
+        AppLog.i("AapService: Native AA Bluetooth listeners are not accepting — re-arming on wireless start.")
+        initWifiMode(force = true)
     }
 
     private fun acquireWifiLock() {
@@ -2019,6 +2035,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 // rather than silently ignoring them.
                 Settings.clearBootLoopState(this)
                 initWifiMode()
+                rearmNativeAaListenersAfterWirelessStart()
             }
             ACTION_START_WIRELESS_SCAN   -> {
                 WirelessTiming.begin("start-wireless-scan", WirelessTiming.SAME_BRING_UP_MILLIS) // CarLink

@@ -325,6 +325,10 @@ class NativeAaHandshakeManager(
     fun isActive(): Boolean =
         AaListenerRecoveryPolicy.canAccept(isRunning, aaListenersClosedForSession, aaListenerLost)
 
+    /** The manager is running, but its Android Auto Bluetooth accept loop needs reopening. */
+    fun needsListenerRearm(): Boolean =
+        AaListenerRecoveryPolicy.needsRearm(isRunning, aaListenersClosedForSession, aaListenerLost)
+
     /** elapsedRealtime() of the last credentials handed to a phone, or 0 if none since start(). */
     fun lastCredentialsDeliveredAtMs(): Long = lastCredentialsDeliveredAt
 

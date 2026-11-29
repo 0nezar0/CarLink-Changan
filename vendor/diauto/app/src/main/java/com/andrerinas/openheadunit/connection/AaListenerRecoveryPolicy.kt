@@ -58,4 +58,11 @@ object AaListenerRecoveryPolicy {
      */
     fun canAccept(running: Boolean, closedForSession: Boolean, listenerLost: Boolean): Boolean =
         running && !closedForSession && !listenerLost
+
+    /**
+     * Whether a manager that still claims to be running needs a full service re-init to reopen
+     * its Android Auto Bluetooth listener. `start()` alone is a no-op while `running` is true.
+     */
+    fun needsRearm(running: Boolean, closedForSession: Boolean, listenerLost: Boolean): Boolean =
+        running && !canAccept(running, closedForSession, listenerLost)
 }
