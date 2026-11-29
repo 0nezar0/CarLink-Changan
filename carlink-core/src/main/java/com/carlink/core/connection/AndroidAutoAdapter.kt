@@ -12,7 +12,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import com.andrerinas.openheadunit.HostIntegration
 import androidx.core.content.ContextCompat
 import com.carlink.core.connection.aa.AaCommandReceiver
 import com.carlink.core.connection.aa.AaProtocol
@@ -20,7 +19,6 @@ import com.carlink.core.connection.aa.AaSessionTracker
 import com.carlink.core.core.Engine
 import com.carlink.core.core.Transport
 import com.carlink.core.settings.VehicleProfile
-import com.carlink.core.settings.WirelessPath
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -58,10 +56,6 @@ class AndroidAutoAdapter internal constructor(
     private val app = context.applicationContext
     private val sendCommand: (Intent) -> Unit = sendCommand ?: app::sendBroadcast
     private val processAlive: () -> Boolean = processAlive ?: ::isEngineProcessAlive
-    /** Only the real process check knows a pid; injected checks (tests) skip the restart note. */
-    private val watchesPid = processAlive == null
-    /** ":aa"'s pid when last seen during this session, to tell a quick restart from a dropped link. */
-    private var enginePid = 0
     private val handler = Handler(Looper.getMainLooper())
 
     private class Session(val plan: SessionPlan, val listener: (AdapterEvent) -> Unit, val tracker: AaSessionTracker, val startedAt: Long)
@@ -99,7 +93,6 @@ class AndroidAutoAdapter internal constructor(
         val kind = intent.getStringExtra(AaProtocol.EXTRA_KIND) ?: return@receiver
         val detail = intent.getStringExtra(AaProtocol.EXTRA_DETAIL)
         Log.i(TAG, "engine event $kind${detail?.let { " ($it)" } ?: ""}")
-        if (kind == HostIntegration.EngineEvent.DECODER_BOTTLENECK.name) LiteModeMonitor.onDecoderStrain(app, Engine.ANDROID_AUTO, detail)
         val s = session ?: return@receiver
         deliver(s, s.tracker.onEvent(kind, detail, clock()))
     }
@@ -124,7 +117,6 @@ class AndroidAutoAdapter internal constructor(
             if (s.tracker.terminal) return
             if (s.tracker.shouldRepoke(now)) s.plan.pokeAddress?.let { send(AaProtocol.COMMAND_POKE) { putExtra(AaProtocol.EXTRA_ADDRESS, it) } }
             // The receiver starts ":aa" a moment after start(); after that, two misses in a row mean it died.
-            if (watchesPid) noteEnginePid()
             if (now - s.startedAt >= PROCESS_GRACE_MILLIS && !processAlive()) {
                 if (++deadPolls >= DEAD_POLLS) {
                     Log.w(TAG, "the Android Auto process died under the session")
@@ -215,15 +207,13 @@ class AndroidAutoAdapter internal constructor(
         check(!sessionOpen) { "Android Auto start while the previous session has not stopped" }
         check(plan.engine == Engine.ANDROID_AUTO) { "not an Android Auto plan: ${plan.engine}" }
         val now = clock()
-        val tracker = AaSessionTracker(plan.transport, limits, plan.selfMode,
-            headUnitServerPath = plan.path == WirelessPath.HEADUNIT_SERVER)
+        val tracker = AaSessionTracker(plan.transport, limits, plan.selfMode)
         val s = Session(plan, listener, tracker, now)
         session = s
         sessionOpen = true
         groupKept = false
         orphanCheck = false
         deadPolls = 0
-        enginePid = 0
         Log.i(TAG, "start transport=${plan.transport} path=${plan.path} phone=${plan.phoneAddress != null} attempt=${plan.attempt} self=${plan.selfMode}")
         deliver(s, tracker.begin(now))
         val profile = vehicleProfile().name
@@ -318,25 +308,6 @@ class AndroidAutoAdapter internal constructor(
         @Suppress("DEPRECATION") attach.getParcelableExtra(UsbManager.EXTRA_DEVICE)
     }
 
-    /**
-     * A ":aa" that was killed (low memory, a crash) and started again within [DEAD_POLLS] ticks is
-     * never seen dead, and its session end looks like a dropped link. A new pid says which it was
-     * (CS75 Plus v1.7.11, 2026-11-28: two drops 8-10 min into music-only sessions, cause unknown).
-     */
-    private fun noteEnginePid() {
-        val name = app.packageName + AaProtocol.ENGINE_PROCESS_SUFFIX
-        val pid = runCatching {
-            app.getSystemService(ActivityManager::class.java)?.runningAppProcesses
-                ?.firstOrNull { it.processName == name }?.pid
-        }.getOrNull() ?: return
-        if (enginePid != 0 && pid != enginePid) {
-            Log.w(TAG, "the Android Auto process restarted under the session (pid $enginePid -> $pid)")
-            com.carlink.core.diagnostics.EventLog.add("CarLink",
-                "Android Auto engine process restarted under the session (pid $enginePid -> $pid)")
-        }
-        enginePid = pid
-    }
-
     private fun isEngineProcessAlive(): Boolean {
         val name = app.packageName + AaProtocol.ENGINE_PROCESS_SUFFIX
         return app.getSystemService(ActivityManager::class.java)?.runningAppProcesses
@@ -359,10 +330,6 @@ class AndroidAutoAdapter internal constructor(
     }
 }
 
-/**
- * The phone to wake over Bluetooth, or null. The head unit server path (#70) pokes nothing: the
- * engine's poke re-arms its wireless mode, which would restart the discovery that is dialling the
- * phone's head unit server, and that server needs no Bluetooth wake-up.
- */
+/** The phone to wake over Bluetooth; none for the head unit server, which this screen dials over Wi-Fi (#70). */
 private val SessionPlan.pokeAddress: String?
-    get() = phoneAddress?.takeIf { path != WirelessPath.HEADUNIT_SERVER }
+    get() = if (path == com.carlink.core.settings.WirelessPath.HEADUNIT_SERVER) null else phoneAddress

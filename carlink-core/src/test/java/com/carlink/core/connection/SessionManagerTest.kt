@@ -1050,20 +1050,6 @@ class SessionManagerTest {
         assertTrue(androidAuto.plan!!.selfMode)
     }
 
-    @Test fun aSessionThroughTheProbedHeadUnitServerIsNeverTornDownForASlowPhase() {
-        val m = manager()
-        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
-        val before = starts.size
-        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
-        androidAuto.emit(AdapterEvent.Progress(4, 4, ProgressStage.STARTING_PROJECTION)); idle()
-        advance(60_000)
-        assertEquals("no nudge, retry or next path", emptyList<RecoveryAction>(), androidAuto.recovered)
-        assertEquals("no restart: it would leave the phone's server deaf", before, starts.size)
-        assertTrue(m.state.value is SessionState.Active)
-        androidAuto.emit(AdapterEvent.Connected); idle()
-        assertEquals(SessionState.Phase.Connected, active(m).phase)
-    }
-
     @Test fun theHeadUnitServerPathIsNeverTornDownForASlowPhase() {
         paths = listOf(WirelessPath.HEADUNIT_SERVER)
         val m = manager()
@@ -1083,7 +1069,7 @@ class SessionManagerTest {
     }
 
     @Test fun theLogNamesSelfMode() {
-        assertEquals("Self mode", where(null, selfMode = true))
+        assertEquals("SELF_MODE", where(null, selfMode = true))
         assertEquals("USB", where(null, selfMode = false))
         assertEquals("HEADUNIT_SERVER", where(WirelessPath.HEADUNIT_SERVER, selfMode = false))
     }

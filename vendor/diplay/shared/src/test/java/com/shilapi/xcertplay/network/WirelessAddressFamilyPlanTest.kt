@@ -27,22 +27,16 @@ class WirelessAddressFamilyPlanTest {
     }
 
     @Test fun olderAndroidAndOtherBackendsKeepUpstreamsIpv4First() {
-        // #283: the Android 9 link-local reply route failed; shared LAN is unchanged.
+        // #283: the Android 9 link-local reply route failed; car hotspot and LAN are unchanged.
         assertEquals(Choice(null, guessed = false),
             WirelessAddressFamilyPlan.choose(WirelessHotspotBackend.WIFI_P2P, null, 28))
-        // CarLink: car / local-only APs and (v1.7.6) existing Wi-Fi always publish IPv4, even with no remembered family.
-        assertEquals(Choice(FAMILY_IPV4, guessed = false),
+        assertEquals(Choice(null, guessed = false),
             WirelessAddressFamilyPlan.choose(WirelessHotspotBackend.EXISTING_WIFI, null, 36))
-        assertEquals(Choice(FAMILY_IPV4, guessed = false),
-            WirelessAddressFamilyPlan.choose(WirelessHotspotBackend.MANUAL_HOTSPOT, null, 36))
-        assertEquals(Choice(FAMILY_IPV4, guessed = false),
-            WirelessAddressFamilyPlan.choose(WirelessHotspotBackend.LOCAL_ONLY_HOTSPOT, null, 36))
     }
 
     // CarLink #93: the car hotspot and local-only AP are IPv4 end to end.
     @Test fun carHotspotIgnoresARememberedIpv6Family() {
-        for (backend in listOf(WirelessHotspotBackend.MANUAL_HOTSPOT, WirelessHotspotBackend.LOCAL_ONLY_HOTSPOT,
-            WirelessHotspotBackend.EXISTING_WIFI)) {
+        for (backend in listOf(WirelessHotspotBackend.MANUAL_HOTSPOT, WirelessHotspotBackend.LOCAL_ONLY_HOTSPOT)) {
             for (remembered in listOf(null, FAMILY_IPV4, FAMILY_IPV6)) {
                 assertEquals(Choice(FAMILY_IPV4, guessed = false), WirelessAddressFamilyPlan.choose(backend, remembered, 36))
             }
@@ -52,17 +46,17 @@ class WirelessAddressFamilyPlanTest {
         }
     }
 
-    @Test fun wifiDirectStillHonoursARememberedIpv6Family() {
-        assertEquals(Choice(FAMILY_IPV6, guessed = false),
-            WirelessAddressFamilyPlan.choose(WirelessHotspotBackend.WIFI_P2P, FAMILY_IPV6, 36))
+    @Test fun sharedWifiAndWifiDirectStillHonourARememberedIpv6Family() {
+        for (backend in listOf(WirelessHotspotBackend.EXISTING_WIFI, WirelessHotspotBackend.WIFI_P2P)) {
+            assertEquals(Choice(FAMILY_IPV6, guessed = false), WirelessAddressFamilyPlan.choose(backend, FAMILY_IPV6, 36))
+        }
     }
 
     @Test fun carHotspotUsesOnlyIpv4Addresses() {
         val all = listOf(v6, v4, v6Global)
         assertEquals(listOf(v4), WirelessAddressFamilyPlan.usable(WirelessHotspotBackend.MANUAL_HOTSPOT, all))
         assertEquals(listOf(v4), WirelessAddressFamilyPlan.usable(WirelessHotspotBackend.LOCAL_ONLY_HOTSPOT, all))
-        // v1.7.6: an iPhone's Personal Hotspot (existing Wi-Fi) is IPv4 only too.
-        assertEquals(listOf(v4), WirelessAddressFamilyPlan.usable(WirelessHotspotBackend.EXISTING_WIFI, all))
+        assertEquals(all, WirelessAddressFamilyPlan.usable(WirelessHotspotBackend.EXISTING_WIFI, all))
         assertEquals(all, WirelessAddressFamilyPlan.usable(WirelessHotspotBackend.WIFI_P2P, all))
         // With IPv6 only, the car hotspot has no host yet: the address wait looks for IPv4.
         assertEquals(emptyList<java.net.InetAddress>(),
@@ -79,9 +73,7 @@ class WirelessAddressFamilyPlanTest {
         assertEquals("wlan0", ap.interfaceName)
         assertNull(WirelessAddressFamilyPlan.forPath(info(WirelessHotspotBackend.MANUAL_HOTSPOT, v6, listOf(v6))).hostAddress)
         val lan = info(WirelessHotspotBackend.EXISTING_WIFI, v6, listOf(v6, v4))
-        assertEquals(listOf(v4), WirelessAddressFamilyPlan.forPath(lan).hostAddresses)
-        val direct = info(WirelessHotspotBackend.WIFI_P2P, v6, listOf(v6, v4))
-        org.junit.Assert.assertSame(direct, WirelessAddressFamilyPlan.forPath(direct))
+        org.junit.Assert.assertSame(lan, WirelessAddressFamilyPlan.forPath(lan))
     }
 
     @Test fun aRememberedFamilyWinsAndIsNotAGuess() {

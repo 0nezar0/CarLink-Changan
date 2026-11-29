@@ -240,7 +240,7 @@ class AaSessionTrackerTest {
         t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
         assertEquals(emptyList<AdapterEvent>(), t.state(P.CONNECTION_DISCONNECTED))
         assertEquals(emptyList<AdapterEvent>(), t.after(1_000))
-        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.ENGINE, AaSessionTracker.MID_SESSION_DROP)), t.after(1_000))
+        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.ENGINE)), t.after(1_000))
     }
 
     @Test fun anEndEventAfterTheDisconnectStateDecides() {
@@ -285,7 +285,7 @@ class AaSessionTrackerTest {
     @Test fun aQuickReconnectIsARetryOfTheSameSessionWithNoRepoke() {
         val t = wireless()
         t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
-        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.ENGINE, AaSessionTracker.MID_SESSION_DROP)), t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false"))
+        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.ENGINE)), t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false"))
         assertEquals(listOf(AdapterEvent.Progress(2, 4, ProgressStage.HANDSHAKE)), t.event(EngineEvent.QUICK_RECONNECT, "result=started"))
         assertFalse("a repoke would re-arm the engine and close the held channel", t.shouldRepoke(now + 3_000))
         assertEquals(emptyList<AdapterEvent>(), t.after(limits.acceptTimeoutMillis))
@@ -371,49 +371,10 @@ class AaSessionTrackerTest {
         assertEquals(FailureReason.HEAD_UNIT_SERVER_OFF, t.event(EngineEvent.HEAD_UNIT_SERVER_CLOSED).failure().reason)
     }
 
-    @Test fun selfModeStuckHeadUnitServerFailsAtTheFirstSilentHandshake() {
+    @Test fun aStuckHeadUnitServerFailsAtTheFirstSilentHandshake() {
         val failure = self().event(EngineEvent.HEAD_UNIT_SERVER_STUCK, "endpoint=127.0.0.1:5277;count=1").failure()
         assertEquals(FailureReason.HEAD_UNIT_SERVER_STUCK, failure.reason)
         assertEquals(com.carlink.core.core.LinkProblem.HEAD_UNIT_SERVER_STUCK, failure.reason.toLinkProblem())
-        val dedicated = AaSessionTracker(Transport.WIRELESS, limits, headUnitServerPath = true).also { it.begin(now) }
-        assertEquals(FailureReason.HEAD_UNIT_SERVER_STUCK, dedicated.event(EngineEvent.HEAD_UNIT_SERVER_STUCK).failure().reason)
-        // A stuck event with no probe found and no connection does not start or end a session.
-        assertEquals(emptyList<AdapterEvent>(), wireless().event(EngineEvent.HEAD_UNIT_SERVER_STUCK))
-    }
-
-    // CS75 Plus v1.7.11 (2026-11-28): CommManager reports Connecting before the version exchange,
-    // so a silent server's STUCK arrives in a live session. It used to be ignored there, and every
-    // start retried as LINK_TOO_WEAK for 40-60 s against a server that never answered again.
-    @Test fun aStuckServerFailsTheHeadUnitServerPathEvenAfterTheConnectionOpened() {
-        val dedicated = AaSessionTracker(Transport.WIRELESS, limits, headUnitServerPath = true).also { it.begin(now) }
-        dedicated.event(EngineEvent.HEAD_UNIT_SERVER_FOUND)
-        dedicated.state(P.CONNECTION_CONNECTED)
-        val failure = dedicated.event(EngineEvent.HEAD_UNIT_SERVER_STUCK, "endpoint=192.168.43.1:5277;count=1").failure()
-        assertEquals(FailureReason.HEAD_UNIT_SERVER_STUCK, failure.reason)
-        val self = self()
-        self.state(P.CONNECTION_CONNECTING)
-        assertEquals(FailureReason.HEAD_UNIT_SERVER_STUCK, self.event(EngineEvent.HEAD_UNIT_SERVER_STUCK).failure().reason)
-    }
-
-    @Test fun aStuckEventDuringASessionWithVideoIsIgnored() {
-        val dedicated = AaSessionTracker(Transport.WIRELESS, limits, headUnitServerPath = true).also { it.begin(now) }
-        dedicated.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
-        assertEquals(emptyList<AdapterEvent>(), dedicated.event(EngineEvent.HEAD_UNIT_SERVER_STUCK))
-    }
-
-    @Test fun aMidSessionDropSaysTheLinkDroppedWithThisSessionsError() {
-        val t = wireless()
-        t.onState(P.CONNECTION_ERROR, "Handshake failed", true, false, now)
-        t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
-        t.onState(P.CONNECTION_ERROR, "Connection reset", true, false, now)
-        val retry = t.after(limits.endDebounceMillis).single() as AdapterEvent.Retrying
-        assertEquals(FailureReason.ENGINE, retry.reason)
-        assertEquals(AaSessionTracker.MID_SESSION_DROP + " (Connection reset)", retry.detail)
-        val fresh = wireless()
-        fresh.onState(P.CONNECTION_ERROR, "Handshake failed", true, false, now)
-        fresh.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
-        val quiet = fresh.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() as AdapterEvent.Retrying
-        assertEquals("an earlier start's error is not this drop's", AaSessionTracker.MID_SESSION_DROP, quiet.detail)
     }
 
     @Test fun selfModeWaitsWithoutTimeoutAndFailsOnADrop() {
@@ -425,67 +386,5 @@ class AaSessionTrackerTest {
         // Self Mode does not reconnect: a drop ends it with a reason, not a USB re-switch.
         assertEquals(FailureReason.ENGINE, t.after(limits.endDebounceMillis).failure().reason)
         assertFalse(t.takeReswitchRequest())
-    }
-
-    @Test fun aFoundHeadUnitServerStopsTheWakesAndMarksTheAttempt() {
-        val t = wireless()
-        assertEquals(listOf(AdapterEvent.ViaHeadUnitServer, AdapterEvent.Progress(2, 4, ProgressStage.HANDSHAKE)),
-            t.event(EngineEvent.HEAD_UNIT_SERVER_FOUND, "ip=192.168.43.1"))
-        assertFalse("the phone answered: no Bluetooth wake", t.shouldRepoke(now + limits.acceptHintMillis))
-        assertEquals("no 'did not answer over Bluetooth' timeout", emptyList<AdapterEvent>(), t.after(limits.acceptTimeoutMillis + 1))
-        t.state(P.CONNECTION_CONNECTING)
-        assertEquals(listOf(AdapterEvent.Connected), t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true).filter { it == AdapterEvent.Connected })
-    }
-
-    @Test fun aStuckProbeServerPutsTheAttemptBackToWaitingAndWakesThePhoneAgain() {
-        val t = wireless()
-        t.event(EngineEvent.HEAD_UNIT_SERVER_FOUND, "ip=192.168.43.1")
-        assertFalse("the probe's answer stopped the wakes", t.shouldRepoke(now + limits.repokeAfterLossMillis))
-        // Automatic / Car hotspot / Same Wi-Fi: the server took the connection and never answered.
-        assertEquals(listOf(AdapterEvent.Progress(1, 4, ProgressStage.WAITING_FOR_PHONE)),
-            t.event(EngineEvent.HEAD_UNIT_SERVER_STUCK, "endpoint=192.168.43.1:5277;count=1"))
-        assertFalse("not at once", t.shouldRepoke(now))
-        assertTrue("the Bluetooth wake is back", t.shouldRepoke(now + limits.repokeAfterLossMillis))
-        assertEquals("the accept timeout runs again from here", FailureReason.PHONE_DID_NOT_ANSWER,
-            t.after(limits.acceptTimeoutMillis).filterIsInstance<AdapterEvent.Failed>().single().reason)
-    }
-
-    @Test fun aStuckProbeServerDoesNotDisturbARouteThatAnswered() {
-        // Bluetooth answered first, the probe found a server after: its failure changes nothing.
-        val bluetoothFirst = wireless()
-        bluetoothFirst.event(EngineEvent.BT_CHANNEL_ACCEPTED)
-        bluetoothFirst.event(EngineEvent.HEAD_UNIT_SERVER_FOUND)
-        assertEquals(emptyList<AdapterEvent>(), bluetoothFirst.event(EngineEvent.HEAD_UNIT_SERVER_STUCK))
-        assertFalse(bluetoothFirst.shouldRepoke(now + limits.acceptHintMillis))
-        // The probe found it first, then Bluetooth answered too: Bluetooth now carries the attempt.
-        val both = wireless()
-        both.event(EngineEvent.HEAD_UNIT_SERVER_FOUND)
-        both.event(EngineEvent.CREDENTIALS_SENT, "transport=WIFI_DIRECT")
-        assertEquals(emptyList<AdapterEvent>(), both.event(EngineEvent.HEAD_UNIT_SERVER_STUCK))
-        assertFalse(both.shouldRepoke(now + limits.acceptHintMillis))
-    }
-
-    // This head unit has no OEM Android Auto: the probe's socket is the session
-    // ("found the phone's head unit server on WIFI_DIRECT; connecting through it").
-    // v1.7.12 ignored STUCK here and retried LINK_TOO_WEAK against a deaf server.
-    @Test fun aStuckProbeConnectionFailsOnAutomaticPathsToo() {
-        val live = wireless()
-        live.event(EngineEvent.HEAD_UNIT_SERVER_FOUND)
-        live.state(P.CONNECTION_CONNECTING)
-        val failure = live.event(EngineEvent.HEAD_UNIT_SERVER_STUCK, "endpoint=192.168.49.1:5277;count=1").failure()
-        assertEquals(FailureReason.HEAD_UNIT_SERVER_STUCK, failure.reason)
-        // No probe was found first: nothing was stopped, so nothing is undone.
-        val unprobed = wireless()
-        assertEquals(emptyList<AdapterEvent>(), unprobed.event(EngineEvent.HEAD_UNIT_SERVER_STUCK))
-    }
-
-    @Test fun aHeadUnitServerFoundAfterTheSessionStartedDoesNotStepBack() {
-        val t = wireless()
-        t.state(P.CONNECTION_CONNECTING)
-        assertEquals(listOf(AdapterEvent.ViaHeadUnitServer), t.event(EngineEvent.HEAD_UNIT_SERVER_FOUND))
-    }
-
-    @Test fun aUsbSessionIgnoresTheProbe() {
-        assertEquals(emptyList<AdapterEvent>(), usb().event(EngineEvent.HEAD_UNIT_SERVER_FOUND))
     }
 }

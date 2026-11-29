@@ -1,7 +1,6 @@
 package com.carlink.core.connection.aa
 
 import com.carlink.core.core.Transport
-import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.settings.InterfaceSize
 import com.carlink.core.settings.Picture
 import com.carlink.core.settings.UnifiedSettings
@@ -40,10 +39,6 @@ class AaSessionSettingsTest {
             assertEquals(setOf("usb", "wifi"), v["connection-modes"])
             assertEquals(false, v["cluster-map-enabled"])
             assertEquals("the picture follows the screen (#31)", 0, v["screen-orientation"])
-            assertEquals(0, v["inset-left"])
-            assertEquals("the removed Top margin setting always writes zero insets", 0, v["inset-top"])
-            assertEquals(0, v["inset-right"])
-            assertEquals(0, v["inset-bottom"])
         }
         assertEquals(false, values(transport = Transport.USB, path = null).values["auto-connect-last-session"])
     }
@@ -106,21 +101,6 @@ class AaSessionSettingsTest {
         assertFalse(r.values.containsKey("native-ap-transport"))
     }
 
-    @Test fun headUnitServerUsesTheEnginesDiscoveryMode() {
-        val v = values(settings = base.copy(headunitServerAddress = " 192.168.43.1 "), path = WirelessPath.HEADUNIT_SERVER).values
-        assertEquals(1, v["wifi-connection-mode"])
-        assertEquals(0, v["native-ap-transport"])
-        assertEquals("0", v["static-bssid"])
-        assertEquals(setOf("192.168.43.1"), v[AaSessionSettings.HEADUNIT_SERVER_ADDRESSES_KEY])
-        assertEquals("", v["hotspot-ssid"])
-        // Discovery only without a typed address, and no other route inherits it.
-        assertEquals(emptySet<String>(), values(path = WirelessPath.HEADUNIT_SERVER).values[AaSessionSettings.HEADUNIT_SERVER_ADDRESSES_KEY])
-        assertEquals(emptySet<String>(), values(settings = base.copy(headunitServerAddress = "192.168.43.1"))
-            .values[AaSessionSettings.HEADUNIT_SERVER_ADDRESSES_KEY])
-        assertEquals(3, values(transport = Transport.USB, path = WirelessPath.HEADUNIT_SERVER).values["wifi-connection-mode"])
-        assertEquals(3, values(transport = Transport.USB, path = null).values["wifi-connection-mode"])
-    }
-
     @Test fun usbWritesTheWifiDirectRouteForTheBackgroundEngine() {
         val v = values(transport = Transport.USB, path = WirelessPath.SAME_WIFI, wifi = joined).values
         assertEquals(0, v["native-ap-transport"])
@@ -128,7 +108,7 @@ class AaSessionSettingsTest {
     }
 
     @Test fun musicAndNavigationFollowTheProfile() {
-        val generic = values(settings = base.copy(bydDirections = true, soundThroughCarBluetooth = false)).values
+        val generic = values(settings = base.copy(bydDirections = true)).values
         assertEquals(false, generic["music-via-bluetooth"])
         assertEquals(false, generic["byd-navigation-enabled"])
         assertEquals(true, values(settings = base.copy(soundThroughCarBluetooth = true)).values["music-via-bluetooth"])
@@ -151,19 +131,6 @@ class AaSessionSettingsTest {
         }
         val custom = values(settings = base.copy(picture = Picture.CUSTOM)).values
         assertFalse(custom.containsKey("resolutionId"))
-    }
-
-    /** Lite mode's SurfaceView, its undo ([com.carlink.core.connection.VideoSurfaceMemory]), and Custom left alone. */
-    @Test fun videoSurfaceIsWrittenUndoneOrLeftToTheDriver() {
-        fun surface(picture: Picture, aaSurfaceView: Boolean?) = AaSessionSettings.values(base.copy(picture = picture), Transport.USB, null,
-            VehicleProfile.GENERIC, "My Car", 320, null,
-            picture = com.carlink.core.connection.PicturePolicy.ENGINE_DEFAULTS.copy(aaSurfaceView = aaSurfaceView)).values["view-mode"]
-        assertEquals(0, surface(Picture.AUTOMATIC, true))
-        assertEquals(AaSessionSettings.ENGINE_DEFAULT, surface(Picture.AUTOMATIC, false))
-        assertEquals(AaSessionSettings.ENGINE_DEFAULT, surface(Picture.BEST, false))
-        assertNull(surface(Picture.AUTOMATIC, null))
-        assertNull("Custom: Lab › Video surface is the driver's", surface(Picture.CUSTOM, true))
-        assertNull(surface(Picture.CUSTOM, false))
     }
 
     /**
@@ -245,42 +212,13 @@ class AaSessionSettingsTest {
         assertEquals(false, values().values.containsKey("car-volume-groups"))
     }
 
-
-    @Test fun sharedNetworkPathsAlsoProbeForTheHeadUnitServer() {
-        val key = AaSessionSettings.HEADUNIT_SERVER_PROBE_KEY
-        // Automatic: every native path, the car may already be on the phone's hotspot.
-        for (path in listOf(WirelessPath.WIFI_DIRECT, WirelessPath.CAR_HOTSPOT)) {
-            val v = values(path = path).values
-            assertEquals(path.name, true, v[key])
-            assertEquals("native AA stays the main route", 3, v["wifi-connection-mode"])
-        }
-        assertEquals(true, values(settings = base.copy(connectionMethod = ConnectionMethod.CAR_HOTSPOT),
-            path = WirelessPath.CAR_HOTSPOT).values[key])
-        assertEquals(true, values(settings = base.copy(connectionMethod = ConnectionMethod.SAME_WIFI,
-            homeWifi = WifiDetails("Home", "secret123")), path = WirelessPath.SAME_WIFI, wifi = joined).values[key])
-    }
-
-    @Test fun theProbeStaysOffWhereItDoesNotBelong() {
-        val key = AaSessionSettings.HEADUNIT_SERVER_PROBE_KEY
-        // Written every session, so no session inherits an earlier one's probe.
-        assertEquals(false, values(transport = Transport.USB, path = null).values[key])
-        assertEquals(false, values(settings = base.copy(connectionMethod = ConnectionMethod.WIFI_DIRECT)).values[key])
-        // The explicit method is the probe alone (mode 1), not native plus probe.
-        val hus = values(settings = base.copy(connectionMethod = ConnectionMethod.HEADUNIT_SERVER),
-            path = WirelessPath.HEADUNIT_SERVER).values
-        assertEquals(false, hus[key])
-        assertEquals(1, hus["wifi-connection-mode"])
-        // Self Mode (no path) never dials the network.
-        assertEquals(false, values(path = null).values[key])
-    }
-
-    @Test fun probeRuleTable() {
-        for (method in ConnectionMethod.values()) for (path in WirelessPath.values()) {
-            val expected = method in setOf(ConnectionMethod.AUTOMATIC, ConnectionMethod.CAR_HOTSPOT, ConnectionMethod.SAME_WIFI) &&
-                path != WirelessPath.HEADUNIT_SERVER
-            assertEquals("$method/$path", expected, AaSessionSettings.probesHeadUnitServer(method, Transport.WIRELESS, path))
-            assertFalse(AaSessionSettings.probesHeadUnitServer(method, Transport.USB, path))
-        }
+    @Test fun headUnitServerUsesTheEnginesDiscoveryMode() { // #70
+        val v = values(path = WirelessPath.HEADUNIT_SERVER).values
+        assertEquals(1, v["wifi-connection-mode"])
+        assertEquals(0, v["native-ap-transport"])
+        assertEquals("", v["hotspot-ssid"])
+        // USB sessions keep native Android Auto.
+        assertEquals(3, values(transport = Transport.USB, path = null).values["wifi-connection-mode"])
     }
 
     /** Upright on the 2560x1600 tablet (320 dpi), Android Auto stops near Medium; sideways every size grows (2026-11-18). */
@@ -294,7 +232,7 @@ class AaSessionSettingsTest {
 
     /** A phone or tablet set to BYD keeps Android Auto's music; a real DiLink sends it over the car's Bluetooth. */
     @Test fun bydBluetoothMusicOnlyOnARealDiLink() {
-        val tablet = values(settings = base.copy(soundThroughCarBluetooth = false), profile = VehicleProfile.BYD_DILINK, bydHeadUnit = false).values
+        val tablet = values(profile = VehicleProfile.BYD_DILINK, bydHeadUnit = false).values
         assertEquals(false, tablet["music-via-bluetooth"])
         val dilink = values(profile = VehicleProfile.BYD_DILINK, bydHeadUnit = true).values
         assertEquals(true, dilink["music-via-bluetooth"])

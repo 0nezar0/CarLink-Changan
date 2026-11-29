@@ -20,12 +20,6 @@ internal class AaSessionTracker(
     private val limits: Limits = Limits(),
     /** Android Auto on this screen: no phone to wake, no USB to re-switch, and no reconnect after a drop. */
     private val selfMode: Boolean = false,
-    /**
-     * The dedicated Head unit server path. A silent server is the whole session there (and in Self
-     * mode). On every other wireless path the same event is only the ride-along probe, and the
-     * native Android Auto session keeps going.
-     */
-    private val headUnitServerPath: Boolean = false,
 ) {
     data class Limits(
         /** Phone refusals of the handed network before failing. v1's measured rule: one can be a radio hiccup, a wrong password repeats within seconds. */
@@ -69,8 +63,6 @@ internal class AaSessionTracker(
     private var startedAt = 0L
     private var waitingSince = 0L
     private var accepted = false
-    /** The phone counts as answering only because the engine found its head unit server (not Bluetooth). */
-    private var acceptedByProbe = false
     private var hinted = false
     private var sawServiceRunning = false
     /** A CommManager session (Connecting or later) is under way. */
@@ -107,14 +99,10 @@ internal class AaSessionTracker(
         when (connection) {
             AaProtocol.CONNECTION_CONNECTING, AaProtocol.CONNECTION_CONNECTED,
             AaProtocol.CONNECTION_STARTING_TRANSPORT -> {
-                // A new session starts with its own error, not the last one's (a mid-session drop's
-                // detail quoted a start's "Handshake failed" otherwise).
-                if (!sessionLive) lastError = message
                 enterSession()
                 out += if (wireless) progress(4, ProgressStage.STARTING_PROJECTION) else progress(2, ProgressStage.HANDSHAKE)
             }
             AaProtocol.CONNECTION_HANDSHAKE_COMPLETE, AaProtocol.CONNECTION_TRANSPORT_STARTED -> {
-                if (!sessionLive) lastError = message
                 enterSession()
                 out += if (wireless) progress(4, ProgressStage.STARTING_PROJECTION) else progress(3, ProgressStage.STARTING_PROJECTION)
                 if (firstFrame) out += connect()
@@ -162,13 +150,11 @@ internal class AaSessionTracker(
                     (d["reason"]?.let { ": $it" } ?: ""))
             EngineEvent.BT_CHANNEL_ACCEPTED.name -> {
                 accepted = true
-                acceptedByProbe = false
                 nextRepokeAt = null
                 progress(2, ProgressStage.HANDSHAKE)
             }
             EngineEvent.CREDENTIALS_SENT.name -> {
                 accepted = true
-                acceptedByProbe = false
                 progress(3, ProgressStage.JOINING_WIFI)
             }
             // The engine re-offers the network on the phone's held Bluetooth channel after a drop:
@@ -180,7 +166,6 @@ internal class AaSessionTracker(
                 emptyList()
             } else {
                 accepted = true
-                acceptedByProbe = false
                 nextRepokeAt = null
                 progress(2, ProgressStage.HANDSHAKE)
             }
@@ -202,40 +187,12 @@ internal class AaSessionTracker(
             EngineEvent.BOOT_LOOP_PAUSE.name -> fail(FailureReason.ENGINE, "wireless is paused by the engine's boot-loop guard")
             EngineEvent.USB_PERMISSION_DENIED.name -> fail(FailureReason.USB, "USB access was not allowed")
             EngineEvent.FIRST_VIDEO_FRAME.name -> if (sessionLive) connect() else emptyList()
-            // The engine found the phone's head unit server and dials it with the probe's socket:
-            // the phone has answered, so no more Bluetooth wakes for this attempt.
-            EngineEvent.HEAD_UNIT_SERVER_FOUND.name -> {
-                acceptedByProbe = !accepted // CarLink: only when nothing else had answered yet
-                accepted = true
-                nextRepokeAt = null
-                listOf(AdapterEvent.ViaHeadUnitServer) + if (sessionLive) emptyList() else progress(2, ProgressStage.HANDSHAKE)
-            }
             EngineEvent.HEAD_UNIT_SERVER_CLOSED.name -> fail(FailureReason.HEAD_UNIT_SERVER_OFF,
                 "Android Auto's head unit server is not running (127.0.0.1:5277)")
-            // A server that took the connection and stayed silent will not answer again until it is
-            // restarted on the phone. CommManager reports Connecting before the version exchange, so
-            // the session is already "live" here; gating on !sessionLive used to turn every stuck
-            // server into LINK_TOO_WEAK retries for 40-60 s (CS75 Plus v1.7.11 log, 2026-11-28).
-            // v1.7.12 failed only on the dedicated Head unit server path and in Self mode, and left
-            // a live probe session alone — on the assumption a "native" Android Auto session might
-            // still be running. This head unit has no OEM Android Auto (CarLink is the only one),
-            // and on Automatic / Wi-Fi Direct / hotspot / Same Wi-Fi the probe hands its socket to
-            // the one session ("connecting through it"). That live session is the stuck server, so
-            // fail it the same way. A session with video, or one already carried by Bluetooth, is
-            // left alone. A probe that failed before any connection goes back to waiting so a
-            // Bluetooth wake can still try.
-            EngineEvent.HEAD_UNIT_SERVER_STUCK.name -> if (!connected && (selfMode || headUnitServerPath ||
-                (acceptedByProbe && sessionLive))) fail(
-                FailureReason.HEAD_UNIT_SERVER_STUCK,
-                "Android Auto's head unit server took the connection and never answered (${d["endpoint"] ?: "5277"})",
-            ) else if (!sessionLive && acceptedByProbe) {
-                // The probe's "the phone answered" was wrong. FOUND had stopped the Bluetooth wakes
-                // and the accept timeout, so the attempt would have waited for its stage deadline.
-                // Back to waiting, and wake the phone again soon.
-                backToWaiting(now)
-                nextRepokeAt = now + limits.repokeAfterLossMillis
-                progress(1, ProgressStage.WAITING_FOR_PHONE)
-            } else emptyList()
+            // Only Self Mode and the Head unit server path dial 5277. A server that took the connection
+            // and stayed silent will not answer again until it is restarted, so stop and say how.
+            EngineEvent.HEAD_UNIT_SERVER_STUCK.name -> if (sessionLive) emptyList() else fail(FailureReason.HEAD_UNIT_SERVER_STUCK,
+                "Android Auto's head unit server took the connection and never answered (${d["endpoint"] ?: "5277"})")
             EngineEvent.ORIENTATION_CHANGED.name -> if (sessionLive) listOf(AdapterEvent.Restart(
                 if (d["cause"] == "window-shape") "the projection window changed shape"
                 else "the screen turned ${d["screen"] ?: ""}".trimEnd())) else emptyList()
@@ -362,11 +319,7 @@ internal class AaSessionTracker(
                 } else {
                     backToWaiting(now)
                     if (wireless) nextRepokeAt = now + limits.repokeAfterLossMillis
-                    // An unexplained wireless drop after video is the link, not a restarted engine
-                    // process (that one is onProcessDied, and terminal): say so, with the engine's
-                    // last error, instead of ENGINE's generic "the engine restarted".
-                    val detail = if (reason == FailureReason.ENGINE) MID_SESSION_DROP + (lastError?.let { " ($it)" } ?: "") else null
-                    listOf(AdapterEvent.Retrying(losses, reason, detail))
+                    listOf(AdapterEvent.Retrying(losses, reason))
                 }
             }
         }
@@ -386,7 +339,6 @@ internal class AaSessionTracker(
     private fun backToWaiting(now: Long) {
         waitingSince = now
         accepted = false
-        acceptedByProbe = false
         hinted = false
         step = 0
     }
@@ -408,10 +360,8 @@ internal class AaSessionTracker(
         return listOf(AdapterEvent.Failed(reason, detail + hint))
     }
 
-    internal companion object {
+    private companion object {
         const val CONNECT_STATUS = 6
-        /** [AdapterEvent.Retrying] detail for a wireless session with video that ended without ByeBye or a read timeout. */
-        const val MID_SESSION_DROP = "the connection to the phone dropped during the session"
         const val STALE_REPLUG = "unplug the phone and plug it in again (it did not start a new Android Auto session over USB)"
         val WIRELESS_ONLY = setOf(
             EngineEvent.WIFI_OFF.name, EngineEvent.P2P_OWNED_BY_OTHER.name, EngineEvent.WIFI_DIRECT_GROUP_FAILED.name,
@@ -420,7 +370,7 @@ internal class AaSessionTracker(
             EngineEvent.EXTERNAL_BLUETOOTH.name, EngineEvent.EXTERNAL_MODULE_UNAVAILABLE.name, EngineEvent.BT_CHANNEL_ACCEPTED.name,
             EngineEvent.CREDENTIALS_SENT.name, EngineEvent.POKE_ANSWERED_NO_ACCEPT.name, EngineEvent.QUICK_RECONNECT.name,
             EngineEvent.HANDSHAKE_BACKOFF.name, EngineEvent.PHONE_WIFI_STATUS.name,
-            EngineEvent.SETTLE_TIMEOUT.name, EngineEvent.LINK_READ_TIMEOUT.name, EngineEvent.HEAD_UNIT_SERVER_FOUND.name,
+            EngineEvent.SETTLE_TIMEOUT.name, EngineEvent.LINK_READ_TIMEOUT.name,
             EngineEvent.BOOT_LOOP_PAUSE.name,
         )
     }

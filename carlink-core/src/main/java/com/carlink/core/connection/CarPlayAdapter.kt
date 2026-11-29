@@ -269,8 +269,6 @@ class CarPlayAdapter internal constructor(
                 marks.edit().putBoolean("forget_ipv6_guess", true).apply()
             }
             CarPlayHostIntegration.vehicleIntegrations = profile == VehicleProfile.BYD_DILINK
-            // v1.7.8: the car hotspot, an iPhone's Personal Hotspot and Same Wi-Fi are IPv4 only for every unit
-            // (WirelessAddressFamilyPlan.ipv4Only); the v1.6.6 automatic probe is not wired in.
             CarPlayHostIntegration.onHostState = HostStates::dispatch
             // The default-grant wait counts from the iPhone's attach (UsbAttachTimes).
             com.shilapi.xcertplay.orchestration.CarPlayController.usbAttachAgeMillis =

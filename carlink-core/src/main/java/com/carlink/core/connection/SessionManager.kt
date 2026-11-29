@@ -71,8 +71,6 @@ sealed interface SessionState {
         val phase: Phase,
         /** Why the current phase takes long, or what the stall watchdog is doing about it; null while on time. */
         val notice: Notice? = null,
-        /** Times the picture has come back after a drop in this request; 0 on the first connect. */
-        val reconnectCount: Int = 0,
     ) : SessionState
 
     data class Failed(
@@ -293,9 +291,6 @@ class SessionManager(
         var totalFired = false
         var phoneSilent = false
         var connectedOnce = false
-        var pictureShowing = false
-        /** The engine is connecting through the phone's head unit server (explicit path or the ride-along probe). */
-        var viaHeadUnitServer = plan.path == WirelessPath.HEADUNIT_SERVER
     }
 
     /**
@@ -676,13 +671,12 @@ class SessionManager(
 
     private fun start(request: SessionRequest) {
         _pendingChoice.value = null // a phone is starting: an open "Which phone?" is answered
-        stop()
         sessionId++
         note("start ${request.engine} ${request.transport} known=${request.phoneAddress != null}")
+        stop()
         recoveries.clear()
         everConnected = false
         quickRetries = 0
-        // reconnectCount lives on the next Active and starts at 0 because everConnected was cleared.
         // Before any engine, warm-up or path: a wireless start cannot work on this stereo.
         if (request.transport == Transport.WIRELESS && !request.selfMode && environment.wirelessUnavailable(request.engine)) {
             note("${request.engine} blocked: wireless is not available on this stereo (external Bluetooth module)")
@@ -749,8 +743,7 @@ class SessionManager(
         if (warm) warmUp(request)
         val plan = SessionPlan(request.engine, request.transport, path, request.phoneAddress, request.phoneName,
             request.usbAttach, attempt = index + 1, selfMode = request.selfMode)
-        val reconnects = (_state.value as? SessionState.Active)?.reconnectCount ?: 0
-        _state.value = SessionState.Active(request, path, index + 1, phase, notice, reconnects)
+        _state.value = SessionState.Active(request, path, index + 1, phase, notice)
         running = request.engine
         environment.onEngaged(request.engine)
         main.removeCallbacks(usbGoneCheck)
@@ -762,7 +755,6 @@ class SessionManager(
                     if (sessionToken != token) return@post
                     val a = Attempt(request, plan, paths, index, ++nextAttemptId, clock())
                     attempt = a
-                    recordCheckpoint(a, a.startedAt)
                     note("${plan.engine} starting on ${where(path, plan.selfMode)} (attempt ${plan.attempt})")
                     adapters.getValue(plan.engine).start(plan) { event -> main.post { onEvent(a, event) } }
                     armWatchdog()
@@ -795,15 +787,12 @@ class SessionManager(
                 val now = clock()
                 main.removeCallbacks(watchdog)
                 val took = now - a.startedAt
-                a.pictureShowing = true
-                recordCheckpoint(a, now)
                 if (!a.connectedOnce) {
                     a.connectedOnce = true
                     if (plan.engine == Engine.CARPLAY) environment.carPlayPictureCame()
                     profiles.recordStage(request, plan.path, a.stage, now - a.stageSince)
                     profiles.recordSuccess(request, plan.path, took)
                 }
-                val reconnects = if (everConnected) current.reconnectCount + 1 else current.reconnectCount
                 everConnected = true
                 note("${plan.engine} connected on ${where(plan.path, plan.selfMode)} in $took ms")
                 if (plan.path != null && request.phoneAddress != null) {
@@ -815,19 +804,14 @@ class SessionManager(
                 environment.modulePhone(plan.engine)?.let { (address, name) ->
                     if (address != request.phoneAddress) environment.rememberPhone(address, kind, name)
                 }
-                _state.value = current.copy(phase = SessionState.Phase.Connected, notice = null, reconnectCount = reconnects)
-            }
-            AdapterEvent.ViaHeadUnitServer -> {
-                if (!a.viaHeadUnitServer) note("${plan.engine}: found the phone's head unit server on ${where(plan.path, plan.selfMode)}; connecting through it")
-                a.viaHeadUnitServer = true
+                _state.value = current.copy(phase = SessionState.Phase.Connected, notice = null)
             }
             is AdapterEvent.Stalled -> {
                 val now = clock()
                 note("${plan.engine} stuck at ${a.stage} after ${now - a.stageSince} ms: ${event.detail}")
                 noPicture(a)
                 // A restart would drop the head unit server's only connection (it stays deaf after).
-                // The dedicated path and a ride-along probe (Automatic, hotspot, same Wi-Fi) both count.
-                if (a.viaHeadUnitServer || plan.path == WirelessPath.HEADUNIT_SERVER) return
+                if (plan.path == WirelessPath.HEADUNIT_SERVER) return
                 if (quickRetries < MAX_QUICK_RETRIES) {
                     quickRetries++
                     profiles.recordFailure(request, plan.path, event.reason.name, a.stage, event.detail)
@@ -893,10 +877,8 @@ class SessionManager(
     }
 
     private fun enterStage(a: Attempt, stage: ProgressStage, now: Long) {
-        a.pictureShowing = false
         a.stage = stage
         a.stageSince = now
-        recordCheckpoint(a, now)
         a.expiries = 0
         a.hinted = false
     }
@@ -987,14 +969,11 @@ class SessionManager(
         // Self Mode: a phase deadline only says it is slow, it never tears down (open-headunit
         // SelfLaunchTimeoutPolicy: a link dropped before the version exchange leaves Android Auto's
         // head unit server deaf until restarted by hand). The whole-attempt backstop still gives up.
-        if (request.selfMode && stage != null) return note("stall: Android Auto on this screen, ${StallPlaybook.phaseName(stage).lowercase()} has taken $waited ms; still waiting")
-        // The phone's head unit server (#70) is the same server Self Mode dials, with the same
-        // weakness: a link torn down mid-handshake leaves it deaf until the driver restarts it.
-        // A ride-along probe is included, not only the dedicated Head unit server path.
-        if ((a.viaHeadUnitServer || plan.path == WirelessPath.HEADUNIT_SERVER) && stage != null)
-            return note("stall: head unit server, ${StallPlaybook.phaseName(stage).lowercase()} has taken $waited ms; still waiting")
+        // The Head unit server path (#70) dials the same server, with the same weakness.
+        if ((request.selfMode || plan.path == WirelessPath.HEADUNIT_SERVER) && stage != null)
+            return note("stall: ${where(plan.path, request.selfMode)}, ${StallPlaybook.phaseName(stage).lowercase()} has taken $waited ms; still waiting")
         val key = a.index to stage
-        val (action, used) = StallPlaybook.next(StallPlaybook.actions(plan.engine, plan.transport, stage, plan.path),
+        val (action, used) = StallPlaybook.next(StallPlaybook.actions(plan.engine, plan.transport, stage),
             recoveries[key] ?: 0, a.index + 1 < a.paths.size)
         recoveries[key] = used
         val usual = profiles.usualMillis(request, plan.path, stage)
@@ -1070,14 +1049,7 @@ class SessionManager(
         _state.value = SessionState.Failed(a.request, a.plan.path, reason, detail, a.stage)
     }
 
-    private fun recordCheckpoint(a: Attempt, now: Long) {
-        val stage = if (a.pictureShowing) "PICTURE_VISIBLE" else a.stage.name
-        val path = a.plan.path?.name ?: a.plan.transport.name
-        environment.log("Checkpoint ${a.plan.engine} $path $stage +${now - a.startedAt}ms #s$sessionId")
-    }
-
     private fun endAttempt() {
-        attempt?.let { recordCheckpoint(it, clock()) }
         attempt = null
         main.removeCallbacks(watchdog)
     }
@@ -1171,8 +1143,5 @@ fun FailureReason.retryText(engine: Engine): String {
     }
 }
 
-/** Where an attempt runs, for the log: the wireless path, "USB", or "Self mode" (Android Auto on this screen). */
-internal fun where(path: WirelessPath?, selfMode: Boolean): String = when {
-    selfMode -> "Self mode"
-    else -> path?.name ?: "USB"
-}
+/** Where an attempt runs, for the log: the wireless path, "USB", or "SELF_MODE" (Android Auto on this screen; one word for report.py). */
+internal fun where(path: WirelessPath?, selfMode: Boolean): String = if (selfMode) "SELF_MODE" else path?.name ?: "USB"

@@ -36,16 +36,12 @@ internal fun selectHotspotInterface(snapshot: HotspotNetworkSnapshot, log: (Stri
         log("hotspot sample rejected: network_changed=${!snapshot.consistent} apEnabled=${snapshot.apEnabled}")
         return null
     }
-    // CarLink: never treat a mobile-data iface (rmnet*, r_rmnet*, ccmni*) as the AP, even if a
-    // stale ownership set listed it (#991 / upstream #936). If that set was *only* mobile-data,
-    // treat ownership as unobservable so a wireless iface with a hotspot IPv4 (wlan0, ap0, …)
-    // can still be chosen.
-    val rawAp = snapshot.apInterfaces
-    val apEvidence = rawAp?.filterNot { mobileDataInterfaceName(it) }?.let { filtered ->
-        if (filtered.isEmpty() && rawAp.any(::mobileDataInterfaceName)) null else filtered
-    }
-    val selected = snapshot.interfaces.mapNotNull { iface ->
-        val owned = apEvidence?.contains(iface.name) == true
+    // CarLink: #93, a modem interface listed as the AP (a stale ownership set) is no AP evidence; when it was the
+    // only one listed, the set reads as unobservable so the real wlan0/softap/ap0 can still be found.
+    val apInterfaces = snapshot.apInterfaces?.filterNot(::mobileDataInterfaceName)?.toSet()
+        ?.takeUnless { it.isEmpty() && snapshot.apInterfaces.isNotEmpty() }
+    return snapshot.interfaces.mapNotNull { iface ->
+        val owned = apInterfaces?.contains(iface.name) == true
         val upstream = snapshot.wifiUpstreams?.contains(iface.name) == true
         val hotspotAddress = wirelessHostAddress(iface.addresses.filter {
             it is Inet6Address && it.isLinkLocalAddress || publishesHotspotAddress(it)
@@ -62,37 +58,28 @@ internal fun selectHotspotInterface(snapshot: HotspotNetworkSnapshot, log: (Stri
         // platform's own tether list outweighs that flag; a configured or inferred interface still has to be up.
         val reportedDown = !iface.up && !(snapshot.platformAp?.contains(iface.name) == true && address != null)
         val reason = when {
-            mobileDataInterfaceName(iface.name) -> "mobile_data" // CarLink
-            reportedDown || iface.index <= 0 -> "interface_down" // CarLink: upstream PR #1218
+            reportedDown || iface.index <= 0 -> "interface_down"
+            mobileDataInterfaceName(iface.name) -> "mobile_data" // CarLink: #93
             address == null -> "address_unavailable"
             owned -> "platform_ap"
-            apEvidence != null -> "not_platform_ap"
+            apInterfaces != null -> "not_platform_ap" // CarLink: #93 (was snapshot.apInterfaces)
             upstream -> "wifi_upstream"
             snapshot.defaultInterface == iface.name -> "default_network_without_ap_evidence"
             snapshot.wifiUpstreams == null -> "upstream_unobservable"
             !iface.wireless -> "no_ap_evidence"
             else -> "wireless_non_upstream"
         }
-        val ipv4Text = (address as? Inet4Address)?.hostAddress ?: "none"
         log("hotspot candidate iface=${iface.name} index=${iface.index} " +
             "family=${if (address is Inet6Address) "IPv6" else if (address != null) "IPv4" else "none"} " +
-            "ipv4=$ipv4Text " +
             "scope=${(address as? Inet6Address)?.scopeId ?: 0} evidence=$reason " +
-            "ap=${apEvidence?.let { if (owned) "yes" else "no" } ?: "unobservable"} " +
+            "ap=${apInterfaces?.let { if (owned) "yes" else "no" } ?: "unobservable"} " + // CarLink: #93
             "defaultConflict=${owned && (upstream || snapshot.defaultInterface == iface.name)} up=${iface.up}")
         if (reason != "platform_ap" && reason != "wireless_non_upstream") null
         else (if (owned) 100 else 0) to HotspotSelection(iface.name, iface.index, address!!)
-    }.sortedWith(
-        // CarLink: when scores tie, prefer a usable IPv4 (the car hotspot path is IPv4-only).
-        compareByDescending<Pair<Int, HotspotSelection>> { it.first }
-            .thenByDescending { it.second.address is Inet4Address }
-            .thenBy { it.second.name },
-    ).firstOrNull()?.second
-    if (selected != null) {
-        val ipv4Text = (selected.address as? Inet4Address)?.hostAddress ?: "none"
-        log("hotspot interface selected iface=${selected.name} ipv4=$ipv4Text index=${selected.index}")
-    }
-    return selected
+    }.sortedWith(compareByDescending<Pair<Int, HotspotSelection>> { it.first }
+        .thenByDescending { it.second.address is Inet4Address } // CarLink: #93, a usable IPv4 wins a tie
+        .thenBy { it.second.name })
+        .firstOrNull()?.second
 }
 
 internal class ManualHotspotReadiness(

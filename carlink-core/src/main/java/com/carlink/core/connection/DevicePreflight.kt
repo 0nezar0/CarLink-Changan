@@ -51,8 +51,7 @@ object DevicePreflight {
             // in-app prompt. Blocking here stopped phones whose OEM hides the setting (issue #2).
             if (request.transport != Transport.WIRELESS) return@buildList
             // The head unit server needs only this screen's Wi-Fi: no Bluetooth, and no network
-            // names to read, so Location does not matter either (#70). The Bluetooth-module route
-            // likewise ignores Android's own Bluetooth switch.
+            // names to read, so Location does not matter either (#70).
             if (path == WirelessPath.HEADUNIT_SERVER) {
                 if (!facts.wifiOn) add(Problem.WIFI_OFF)
                 return@buildList

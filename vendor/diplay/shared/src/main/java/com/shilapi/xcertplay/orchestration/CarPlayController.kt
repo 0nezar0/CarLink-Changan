@@ -46,14 +46,10 @@ import com.shilapi.xcertplay.mfi.LocalMfiAuthenticationClient
 import com.shilapi.xcertplay.network.CarPlayBonjour
 import com.shilapi.xcertplay.network.CarPlayBonjourEvent
 import com.shilapi.xcertplay.network.WirelessAddressFamilyPlan // CarLink
-import com.shilapi.xcertplay.network.CarHotspotIpFamily // CarLink v1.6.6
 import com.shilapi.xcertplay.network.diagnosticSummary
 import com.shilapi.xcertplay.network.CarPlayVpnService
 import com.shilapi.xcertplay.network.LocalOnlyHotspotManager
 import com.shilapi.xcertplay.network.ManualHotspotManager
-import com.shilapi.xcertplay.network.CarHotspotSharedLanManager // CarLink
-import com.shilapi.xcertplay.network.isCarHotspotIpv4Only // CarLink
-import com.shilapi.xcertplay.network.ipv4OnlyAddresses // CarLink
 import com.shilapi.xcertplay.network.ExistingWifiManager
 import com.shilapi.xcertplay.network.HotspotAddressPolicy
 import com.shilapi.xcertplay.network.HotspotAddressRecovery
@@ -844,7 +840,6 @@ class CarPlayController(
         BydBluetoothSuspend.resume(appContext, this) { debugLog(it) }
         startupTimer.shutdownNow()
         (hotspot as? ManualHotspotManager)?.close()
-        (hotspot as? CarHotspotSharedLanManager)?.close() // CarLink
         val teardownStarted = System.nanoTime()
         connectionDiagnostic("teardown begin transport=${config.transport}")
         videoGate?.close()
@@ -1465,7 +1460,6 @@ class CarPlayController(
             }
 
             val listenerIdentity = AirPlayListenerIdentity(generation)
-            val ipv4Forced = AtomicBoolean(false) // CarLink: set once the car hotspot backend is known
             val watchdog = FirstTcpWatchdog(
                 listener = listenerIdentity,
                 schedule = { delay, action ->
@@ -1476,13 +1470,7 @@ class CarPlayController(
                 onTimeout = {
                     if (!closed && generation == wirelessGeneration.get()) {
                         wirelessTimeline.mark(WirelessStartupTimeline.Phase.FIRST_TCP_TIMEOUT) // CarLink
-                    }
-                    if (!closed && generation == wirelessGeneration.get()) {
-                        if (ipv4Forced.get()) {
-                            debugLog("wireless address family flip skipped family=IPv4 forced")
-                        } else {
-                            flipWirelessAddressFamily(generation)
-                        }
+                        flipWirelessAddressFamily(generation)
                         fail(WirelessStartupException(WirelessStartupFailure.FIRST_TCP_TIMEOUT,
                             "No AirPlay TCP after CarPlay StartSession"), generation)
                         Thread({ closeWirelessStack(generation = generation) }, "diplay-startup-cleanup")
@@ -1590,39 +1578,21 @@ class CarPlayController(
                 pause = Thread::sleep,
                 log = { if (!isStaleWirelessRun(generation)) debugLog(it) },
             )
-            // CarLink: the car / local-only AP never flips family or uses shared-Wi-Fi memory.
-            val carHotspotPath = isCarHotspotIpv4Only(hotspotInfo.backend)
-            if (carHotspotPath) ipv4Forced.set(true)
             val candidates = addressRecovery.awaitCandidates(
                 hotspotCandidates(hotspotInfo),
                 preferredFamily,
                 if (familyChoice.guessed) WirelessAddressFamilyPlan.GUESS_ADDRESS_WAIT_MILLIS
                 else WirelessStartupPolicy.HOTSPOT_READY_MILLIS, // CarLink
             )
-            // CarLink v1.7.6/v1.7.8: IPv4 only on the car hotspot, an iPhone's Personal Hotspot and Same Wi-Fi, for
-            // every unit, as in v1.6.5. The v1.6.6 automatic probe (CarHotspotIpFamily.decide, dual stack, the
-            // picture-stall fallback) is not used on this start path; Diagnostics shows the forced IPv4 decision.
-            val ipv4Only = carHotspotPath // CarLink
-            if (carHotspotPath) CarHotspotIpFamily.recordForcedIpv4(appContext)
-            val familyLabel = if (ipv4Only) "IPv4 forced" else null // CarLink
-            val hostAddress = if (carHotspotPath) { // CarLink: IPv4 is always the host / first address
-                val ipv4Candidates = ipv4OnlyAddresses(candidates + listOfNotNull(hotspotInfo.hostAddress))
-                HotspotAddressPolicy.select(ipv4Candidates, HotspotAddressPolicy.FAMILY_IPV4)
-                    ?: throw IOException(
-                        "Car hotspot did not provide a usable IPv4 host address",
-                    )
-            } else {
-                HotspotAddressPolicy.select(candidates, preferredFamily)
-                    ?: hotspotInfo.hostAddress
-                    ?: throw IOException(
-                        "Wireless hotspot did not provide a usable host address",
-                    )
-            }
+            val hostAddress = HotspotAddressPolicy.select(candidates, preferredFamily)
+                ?: hotspotInfo.hostAddress
+                ?: throw IOException(
+                    "Wireless hotspot did not provide a usable host address",
+                )
             synchronized(wirelessResourceLock) {
                 if (isStaleWirelessRun(generation)) return
                 wirelessPublishedAddress = hostAddress
-                wirelessAlternateAddress = if (carHotspotPath) null
-                    else HotspotAddressPolicy.alternateFamilyCandidate(candidates, hostAddress)
+                wirelessAlternateAddress = HotspotAddressPolicy.alternateFamilyCandidate(candidates, hostAddress)
                 wirelessAddressRecovery = addressRecovery
             }
             if (
@@ -1644,7 +1614,7 @@ class CarPlayController(
             debugLog(
                 "wireless hotspot backend=${hotspotInfo.backend.label} " +
                     "iface=${hotspotInfo.interfaceName ?: "unknown"} " +
-                    "family=${familyLabel ?: if (hostAddress is Inet6Address) "IPv6" else "IPv4"} " +
+                    "family=${if (hostAddress is Inet6Address) "IPv6" else "IPv4"} " +
                     "preference=${preferredFamily ?: "default"} " +
                     "guess=${familyChoice.guessed} firstTcpMs=${watchdog.timeoutMillis} " + // CarLink
                     "ipv4Only=${WirelessAddressFamilyPlan.ipv4Only(hotspotInfo.backend)} " + // CarLink: #93
@@ -1668,7 +1638,7 @@ class CarPlayController(
             wirelessDiagnostics = diagnostics
             wirelessTimeline.mark( // CarLink
                 WirelessStartupTimeline.Phase.HOTSPOT_READY,
-                "backend=${hotspotInfo.backend.name} family=${familyLabel ?: publishedFamily} guess=${familyChoice.guessed} " +
+                "backend=${hotspotInfo.backend.name} family=$publishedFamily guess=${familyChoice.guessed} " +
                     "firstTcpMs=${watchdog.timeoutMillis} alternate=${wirelessAlternateAddress != null}" +
                     // CarLink: whether the Wi-Fi Direct identity was reused, and a short hash of the
                     // group owner's address, to compare join times and see whether the BSSID changed.
@@ -1717,10 +1687,7 @@ class CarPlayController(
                         listener = wirelessSessionListener(generation, watchdog, familyChoice, publishedFamily),
                         listenerIdentity = watchdog.listener,
                         media = media,
-                        // CarLink: the car hotspot binds only the AP IPv4 — never :: or IPv6.
-                        // CarLink v1.6.6: dual stack adds one listener per IPv6 address (never ::).
-                        additionalBindAddresses = if (ipv4Only) emptyList()
-                            else hotspotInfo.hostAddresses.filter { it != hostAddress },
+                        additionalBindAddresses = hotspotInfo.hostAddresses.filter { it != hostAddress },
                     )
                 ) {
                     CarPlayVpnService.AttachResult.Started -> Unit
@@ -1754,7 +1721,6 @@ class CarPlayController(
                 "wireless AirPlay listener attached bind=$publishedHostText " +
                     "families=${servedAddresses.joinToString("+") { if (it is Inet6Address) "IPv6" else "IPv4" }} " +
                     "port=$listenerPort" +
-                    (familyLabel?.let { " family=$it" } ?: "") +
                     (if (listenerPort != airPlayConfig.port) " (preferred ${airPlayConfig.port} in use)" else ""),
             )
             if (isStaleWirelessRun(generation)) {
@@ -1784,8 +1750,8 @@ class CarPlayController(
                 // CarLink: plus the group's IPv6 link-local, which appears ~0.3 s after the group.
                 // Without it Bonjour ran on IPv4 only and never heard the iPhone's _carplay-ctrl
                 // (bonjourAdded=0 on every start, tablet 2026-10-20), so no invite ever went out.
-                // Since #1361 the base is the addresses that really have a listener. The car hotspot, an iPhone
-                // hotspot and Same Wi-Fi wait for no link-local: they advertise A records only (#93, v1.7.6).
+                // Since #1361 the base is the addresses that really have a listener. The car hotspot
+                // waits for no link-local: it advertises A records only (#93).
                 additionalAddresses = (servedAddresses +
                     (if (WirelessAddressFamilyPlan.ipv4Only(hotspotInfo.backend)) emptyList()
                     else addressRecovery.awaitCandidates(
@@ -1801,10 +1767,7 @@ class CarPlayController(
             }
             startedBonjour = bonjourClient
             diagnostics.start()
-            debugLog(
-                "wireless Bonjour services started mode=interface iface=${hotspotInfo.interfaceName ?: "unknown"}" +
-                    familyLabel?.let { " family=$it" } ?: "",
-            )
+            debugLog("wireless Bonjour services started mode=interface iface=${hotspotInfo.interfaceName ?: "unknown"}")
             wirelessTimeline.mark(WirelessStartupTimeline.Phase.BONJOUR_STARTED) // CarLink
             if (isStaleWirelessRun(generation)) {
                 return
@@ -1905,7 +1868,7 @@ class CarPlayController(
             wirelessAirPlayEndpoint = endpoint
             debugLog(
                 "wireless endpoint addressCount=${endpoint.ipAddresses.size} " +
-                    "family=${familyLabel ?: if (publishedHost is Inet6Address) "IPv6" else "IPv4"} " +
+                    "family=${if (publishedHost is Inet6Address) "IPv6" else "IPv4"} " +
                     "port=${endpoint.airPlayPort} channel=${endpoint.channel} security=${endpoint.security}",
             )
             media.setIapTunnelHandler(::startWirelessTunnelControl)
@@ -2106,7 +2069,7 @@ class CarPlayController(
             override fun onTcpAccepted(event: AirPlayTcpAccepted) {
                 if (isStaleWirelessRun(generation)) return
                 if (watchdog.accepted(event)) {
-                    wirelessAirPlayHandshake.noteTcpAccepted(generation) // CarLink: upstream PR #1178
+                    wirelessAirPlayHandshake.noteTcpAccepted(generation)
                     wirelessDiagnostics?.connectionAccepted()
                     externalAcceptPending = true
                 }
@@ -3135,10 +3098,7 @@ class CarPlayController(
                 onNetworkChanged = { if (!isStaleWirelessRun(generation)) restartWireless() },
                 preferredInterface = config.existingWifiInterface,
             )
-            // CarLink: after the car hotspot is up, attach with the same ExistingWifiManager
-            // path as shared-network (SAME_WIFI). SoftAP is located first; then that
-            // interface is treated as the shared LAN for addresses, Bonjour and AirPlay identity.
-            WirelessHotspotMode.MANUAL -> CarHotspotSharedLanManager(
+            WirelessHotspotMode.MANUAL -> ManualHotspotManager(
                 context = appContext,
                 ssid = config.manualHotspotSsid
                     ?: throw WirelessStartupException(WirelessStartupFailure.HOTSPOT_CONFIGURATION, "Manual hotspot SSID is not configured"),
@@ -3149,7 +3109,6 @@ class CarPlayController(
                 onDiagnostic = { debugLog("generation=$generation $it") },
                 isCancelled = { isStaleWirelessRun(generation) },
                 preferredInterface = config.manualHotspotInterface,
-                onNetworkChanged = { if (!isStaleWirelessRun(generation)) restartWireless() },
             )
         }
         synchronized(wirelessResourceLock) {

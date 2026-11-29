@@ -132,8 +132,6 @@ internal data class DiagnosticsUi(
     val health: List<com.carlink.core.connection.PhoneHealth> = emptyList(),
     /** Live picture, sound and link figures; refreshed about once a second while a session is up. */
     val status: ConnectionStatus? = null,
-    /** v1.6.6: the car hotspot's automatic IPv4 / IPv4 + IPv6 decision; null before the first one. */
-    val ipFamily: IpFamilyUi? = null,
 )
 
 internal interface DiagnosticsActions {
@@ -199,13 +197,6 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
         value = withContext(Dispatchers.Default) { Checks.sorted(Checks.evaluate(context, inputs)) }
     }
     val log = rememberConnectionLog()
-    // v1.6.6: the engine's last car-hotspot address-family decision, re-read on resume and per stage.
-    val ipFamily by produceState<IpFamilyUi?>(null, resumes, home.link.stage) {
-        value = withContext(Dispatchers.IO) {
-            IpFamilyUi.from(com.shilapi.xcertplay.network.CarHotspotIpFamily.lastDecision(context))
-        }
-    }
-
     // A permission is asked for once from here; after that (or when Android stops showing the
     // prompt) Fix opens CarLink's app page, where it can always be granted.
     val asked = remember { mutableSetOf<String>() }
@@ -259,7 +250,7 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
             override fun back() = onBack()
         }
     }
-    DiagnosticsContent(DiagnosticsUi(home.link, home.connectedSince, attemptStartedAt, checks, log, health, status, ipFamily), actions)
+    DiagnosticsContent(DiagnosticsUi(home.link, home.connectedSince, attemptStartedAt, checks, log, health, status), actions)
 }
 
 /**
@@ -310,7 +301,6 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                     Summary(ui.checks)
                     if (checksFirst) ChecksCard(ui.checks, actions)
                     SessionCard(ui)
-                    IpFamilyCard(ui.ipFamily)
                     PhonesHealthCard(ui.health)
                     if (!checksFirst) ChecksCard(ui.checks, actions)
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
@@ -329,9 +319,9 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                 ) {
                     Summary(ui.checks)
                     if (compact || checksFirst) {
-                        ChecksCard(ui.checks, actions); SessionCard(ui); IpFamilyCard(ui.ipFamily); PhonesHealthCard(ui.health)
+                        ChecksCard(ui.checks, actions); SessionCard(ui); PhonesHealthCard(ui.health)
                     } else {
-                        SessionCard(ui); IpFamilyCard(ui.ipFamily); PhonesHealthCard(ui.health); ChecksCard(ui.checks, actions)
+                        SessionCard(ui); PhonesHealthCard(ui.health); ChecksCard(ui.checks, actions)
                     }
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
                     LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::fullLogQr, actions::reportProblem, Modifier.fillMaxWidth().height(logHeight))
