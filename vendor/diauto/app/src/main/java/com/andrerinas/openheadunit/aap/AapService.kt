@@ -2584,7 +2584,7 @@ class AapService : Service(), UsbReceiver.Listener {
         // handoff instead of just blindly probing the TCP port.
         val shouldRegisterNsd = mode == 1 || (mode == 2 && (strategy == 0 || strategy == 3 || strategy == 4))
 
-        wirelessServer = WirelessServer().apply { start(registerNsd = shouldRegisterNsd) }
+        wirelessServer = WirelessServer(recoverOnFailure = action == WirelessServerRestartPolicy.Action.START).apply { start(registerNsd = shouldRegisterNsd) }
         if (shouldRegisterNsd) {
             startDiscovery()
         }
@@ -3405,7 +3405,7 @@ class AapService : Service(), UsbReceiver.Listener {
      * Uses [isActive] for cooperative cancellation. [stopServer] cancels the job and
      * closes the server socket to unblock the blocking [ServerSocket.accept] call.
      */
-    private inner class WirelessServer {
+    private inner class WirelessServer(private val recoverOnFailure: Boolean) {
         private var serverSocket: ServerSocket? = null
         private var nsdManager: NsdManager? = null
         private var registrationListener: NsdManager.RegistrationListener? = null
@@ -3512,8 +3512,17 @@ class AapService : Service(), UsbReceiver.Listener {
                 } catch (e: Exception) {
                     // The cancelled branch used to be silent, which made a server that was torn
                     // down indistinguishable from one that was never started.
-                    if (isActive) AppLog.e("Wireless server error", e)
-                    else AppLog.i("WirelessServer: port 5288 released (${e.javaClass.simpleName}).")
+                    if (isActive) {
+                        AppLog.e("Wireless server error", e)
+                        if (recoverOnFailure) serviceScope.launch {
+                            delay(WirelessServerRestartPolicy.REBUILD_COOLDOWN_MS)
+                            if (wirelessServer === this@WirelessServer && !userExitedAA &&
+                                commManager.connectionState.value is CommManager.ConnectionState.Disconnected
+                            ) {
+                                startWirelessServer()
+                            }
+                        }
+                    } else AppLog.i("WirelessServer: port 5288 released (${e.javaClass.simpleName}).")
                 } finally {
                     isListening = false
                     unregisterNsd()

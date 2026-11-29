@@ -372,4 +372,8 @@
     <string name="carlink_settings_car_hotspot_button">إعدادات نقطة الاتصال</string>
     <string name="carlink_settings_hotspot_notice">تنويه: فعّل نقطة الاتصال من إعدادات السيارة، ثم اتصل بها من جوالك. إذا فتحت الإعدادات العامة، ابحث عن نقطة الاتصال ضمن إعدادات الشبكة.</string>
     <string name="carlink_settings_hotspot_unavailable">تعذّر فتح الإعدادات. افتح إعدادات نقطة الاتصال من شاشة السيارة.</string>
+    <string name="carlink_settings_same_wifi_wired">عبر شبكة سلكية (إيثرنت)</string>
+    <string name="carlink_settings_same_wifi_wired_detail">خاص بـ CarPlay. تتصل الشاشة بالموجّه عبر محوّل USB إلى إيثرنت، ويتصل الآيفون بشبكة Wi-Fi المحددة أعلاه.</string>
+    <string name="carlink_settings_aa_back">استخدام زر الرجوع للتنقل داخل Android Auto</string>
+    <string name="carlink_settings_aa_back_detail">عند إيقاف الخيار، يفتح زر الرجوع قائمة الخروج من Android Auto. يمكنك دائمًا فتحها بالسحب بإصبعين من الحافة اليسرى إلى الداخل.</string>
 </resources>

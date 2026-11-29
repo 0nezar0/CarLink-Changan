@@ -293,6 +293,7 @@ class SessionManager(
         var totalFired = false
         var phoneSilent = false
         var connectedOnce = false
+        var pictureShowing = false
         /** The engine is connecting through the phone's head unit server (explicit path or the ride-along probe). */
         var viaHeadUnitServer = plan.path == WirelessPath.HEADUNIT_SERVER
     }
@@ -675,9 +676,9 @@ class SessionManager(
 
     private fun start(request: SessionRequest) {
         _pendingChoice.value = null // a phone is starting: an open "Which phone?" is answered
+        stop()
         sessionId++
         note("start ${request.engine} ${request.transport} known=${request.phoneAddress != null}")
-        stop()
         recoveries.clear()
         everConnected = false
         quickRetries = 0
@@ -761,6 +762,7 @@ class SessionManager(
                     if (sessionToken != token) return@post
                     val a = Attempt(request, plan, paths, index, ++nextAttemptId, clock())
                     attempt = a
+                    recordCheckpoint(a, a.startedAt)
                     note("${plan.engine} starting on ${where(path, plan.selfMode)} (attempt ${plan.attempt})")
                     adapters.getValue(plan.engine).start(plan) { event -> main.post { onEvent(a, event) } }
                     armWatchdog()
@@ -793,6 +795,8 @@ class SessionManager(
                 val now = clock()
                 main.removeCallbacks(watchdog)
                 val took = now - a.startedAt
+                a.pictureShowing = true
+                recordCheckpoint(a, now)
                 if (!a.connectedOnce) {
                     a.connectedOnce = true
                     if (plan.engine == Engine.CARPLAY) environment.carPlayPictureCame()
@@ -889,8 +893,10 @@ class SessionManager(
     }
 
     private fun enterStage(a: Attempt, stage: ProgressStage, now: Long) {
+        a.pictureShowing = false
         a.stage = stage
         a.stageSince = now
+        recordCheckpoint(a, now)
         a.expiries = 0
         a.hinted = false
     }
@@ -1064,7 +1070,14 @@ class SessionManager(
         _state.value = SessionState.Failed(a.request, a.plan.path, reason, detail, a.stage)
     }
 
+    private fun recordCheckpoint(a: Attempt, now: Long) {
+        val stage = if (a.pictureShowing) "PICTURE_VISIBLE" else a.stage.name
+        val path = a.plan.path?.name ?: a.plan.transport.name
+        environment.log("Checkpoint ${a.plan.engine} $path $stage +${now - a.startedAt}ms #s$sessionId")
+    }
+
     private fun endAttempt() {
+        attempt?.let { recordCheckpoint(it, clock()) }
         attempt = null
         main.removeCallbacks(watchdog)
     }

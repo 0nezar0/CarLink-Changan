@@ -165,6 +165,9 @@ object ConnectionLog {
     fun format(lines: List<LogLine>, header: String): String = buildString {
         appendLine(header)
         appendLine()
+        for (engine in com.carlink.core.core.Engine.values()) {
+            GitHubIssueReport.lastCheckpoint(lines, engine)?.let { appendLine("Last $engine attempt: $it") }
+        }
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
         for (line in lines.sortedBy { it.timeMillis }) {
             append(time.format(Date(line.timeMillis))).append("  ")

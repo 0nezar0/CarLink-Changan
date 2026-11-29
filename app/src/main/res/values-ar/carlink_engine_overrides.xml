@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diplay">CarLink</string>
+    <string name="back_to_diplay">العودة إلى CarLink</string>
+    <string name="could_not_start_carplay_return_to_diplay_and_check_app_per">تعذّر تشغيل CarPlay. ارجع إلى CarLink وتحقق من أذونات التطبيق.</string>
+    <string name="allow_nearby_devices_for_diplay_in_the_head_unit_s_app_per">اسمح لتطبيق CarLink بالوصول إلى الأجهزة القريبة من أذونات التطبيق على الشاشة.</string>
+    <string name="allow_precise_location_for_diplay_in_the_head_unit_s_app_p">اسمح لتطبيق CarLink باستخدام الموقع الدقيق من أذونات التطبيق على الشاشة.</string>
+    <string name="existing_wifi_instructions">من إعدادات النظام، صِل السيارة والآيفون بشبكة Wi-Fi الخارجية نفسها. أدخل اسمها بالضبط وكلمة مرور WPA2 أدناه. اترك كلمة المرور فارغة فقط إذا كانت الشبكة مفتوحة. استخدم WPA2 أو وضع WPA2/WPA3 المختلط وعطّل عزل الأجهزة في الموجّه. يستخدم CarLink هذه الشبكة دون إنشاء نقطة اتصال.</string>
+    <string name="open_diplay_settings_hint">أثناء استخدام CarPlay، اسحب لأسفل باستخدام %1$d من الأصابع لفتح قائمة CarPlay.</string>
+    <string name="carplay_settings">قائمة CarPlay</string>
+    <string name="side_panel_full_screen">ملء الشاشة</string>
+    <string name="setup_error_auth">ملفات مصادقة CarPlay مفقودة من هذه النسخة. راجع قسم التشخيص في الإعدادات لمعرفة المطلوب.</string>
+    <string name="cluster_waiting_for_map">CarLink · بانتظار خريطة CarPlay</string>
+    <string name="wheel_key_service_label">أزرار المقود في CarLink</string>
+    <string name="wheel_key_service_description">يتيح لـ CarLink استخدام أزرار المقود المحددة لتكبير خريطة CarPlay على لوحة العدادات والتنقل في شاشة CarPlay. تستقبل الخدمة ضغطات الأزرار فقط ولا تقرأ محتوى الشاشة.</string>
+    <string name="exit_dialog_title">Android Auto</string>
+    <string name="exit_dialog_stop">قطع الاتصال</string>
+    <string name="exit_dialog_background">تشغيل في الخلفية</string>
+    <string name="gesture_hint">اسحب بإصبعين من الحافة اليسرى إلى الداخل لفتح قائمة Android Auto.</string>
+    <string name="notification_service_running">Android Auto جاهز</string>
+    <string name="boot_loop_paused_generic">أُعيد تشغيل الشاشة ثلاث مرات متتالية بعد بدء Android Auto اللاسلكي، فأوقف CarLink الاتصال اللاسلكي مؤقتًا. يمكنك استخدام USB أو فتح CarLink لتفعيل الاتصال اللاسلكي مجددًا.</string>
+    <string name="boot_loop_paused_native_wifi_direct">أُعيد تشغيل الشاشة ثلاث مرات متتالية بعد بدء Android Auto اللاسلكي، فأُوقف مؤقتًا. في بعض الشاشات يتوقف النظام عند انضمام الهاتف إلى Wi-Fi Direct. جرّب نقطة اتصال السيارة أو استخدم USB.</string>
+</resources>
