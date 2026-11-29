@@ -43,6 +43,9 @@ internal fun updateEntries(): List<GalleryEntry> = with(HomeFakes) {
     val savedApk = "/storage/emulated/0/Download/CarLink/${ReleaseRepo.apkName(galleryRelease.version)}"
     listOf(
         entry("available", UpdateState.Available(galleryRelease)),
+        GalleryEntry("update", "available-ar", configs = updateConfigs, locale = "ar") {
+            OverHome { UpdateDialog(UpdateState.Available(galleryRelease), "1.0.0", GalleryUpdateActions) }
+        },
         entry("downloading", UpdateState.Downloading(galleryRelease, 19_400_000L, galleryRelease.apkSize)),
         entry("verify-failed", UpdateState.Failed(galleryRelease, UpdateError.WRONG_SIGNER)),
         entry("permission", UpdateState.NeedsPermission(galleryRelease)),

@@ -78,8 +78,8 @@ val galleryEntries: List<GalleryEntry> = (homeEntries() + settingsEntries() + di
 
 private object GalleryDiagnosticsActions : DiagnosticsActions
 
-private fun home(name: String, opensWindow: Boolean = false, content: @Composable () -> Unit) =
-    GalleryEntry("home", name, opensWindow, content = content)
+private fun home(name: String, opensWindow: Boolean = false, locale: String? = null, content: @Composable () -> Unit) =
+    GalleryEntry("home", name, opensWindow, locale = locale, content = content)
 
 private fun homeEntries(): List<GalleryEntry> = with(HomeFakes) { listOf(
     home("permission") { HomeContent(ui(permissionsNeeded = true, phones = emptyList()), actions) },
@@ -134,6 +134,11 @@ private fun homeEntries(): List<GalleryEntry> = with(HomeFakes) { listOf(
     },
     // A known phone's record under the headline.
     home("ready-iphone-usual") {
+        HomeContent(ui(phones = listOf(iphone, pixel), network = NetworkPreview(com.carlink.core.settings.WirelessPath.WIFI_DIRECT,
+            ssid = null)).copy(usual = com.carlink.app.ui.home.PhoneUsual(5_200,
+            com.carlink.core.settings.WirelessPath.WIFI_DIRECT)), actions)
+    },
+    home("ready-iphone-usual-ar", locale = "ar") {
         HomeContent(ui(phones = listOf(iphone, pixel), network = NetworkPreview(com.carlink.core.settings.WirelessPath.WIFI_DIRECT,
             ssid = null)).copy(usual = com.carlink.app.ui.home.PhoneUsual(5_200,
             com.carlink.core.settings.WirelessPath.WIFI_DIRECT)), actions)
@@ -346,6 +351,7 @@ private fun diagnosticsEntries(): List<GalleryEntry> = listOf(
 
 private fun aboutEntries(): List<GalleryEntry> = listOf(
     GalleryEntry("about", "main") { AboutContent(previewFacts, onBack = {}) },
+    GalleryEntry("about", "main-ar", locale = "ar") { AboutContent(previewFacts, onBack = {}) },
     GalleryEntry("about", "sheet-licenses", opensWindow = true) {
         AboutContent(previewFacts, onBack = {}, initialSheet = AboutSheet.LICENSES)
     },
@@ -356,9 +362,21 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
     GalleryEntry("settings", "root") {
         SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {})
     },
+    GalleryEntry("settings", "root-ar", locale = "ar") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {})
+    },
     // Opened from the car tile in Android Auto / CarPlay: the way back to the live picture.
     GalleryEntry("settings", "from-car-live") {
         SettingsContent(settingsPreviewUi().copy(liveEngine = "Android Auto"), SettingsPreviewActions, onBack = {})
+    },
+    // Settings › Connection (default page), English and Arabic.
+    GalleryEntry("settings", "connection") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.CONNECTION)
+    },
+    GalleryEntry("settings", "connection-ar", locale = "ar") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.CONNECTION)
     },
     GalleryEntry("settings", "connection-paused") {
         SettingsContent(settingsPreviewUi(paused = true), SettingsPreviewActions, onBack = {},
@@ -384,6 +402,10 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
             startCategory = SettingsCategory.CONNECTION)
     },
     GalleryEntry("settings", "display-schedule") {
+        SettingsContent(settingsPreviewUi(schedule = true), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.DISPLAY)
+    },
+    GalleryEntry("settings", "display-schedule-ar", locale = "ar") {
         SettingsContent(settingsPreviewUi(schedule = true), SettingsPreviewActions, onBack = {},
             startCategory = SettingsCategory.DISPLAY)
     },
@@ -435,6 +457,15 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
         SettingsContent(settingsPreviewUi(showAdvanced = true, lab = true), SettingsPreviewActions, onBack = {},
             startCategory = SettingsCategory.SOUND)
     },
+    // Settings › Sound (default page), English and Arabic. Uses SettingsContent so the title is translated.
+    GalleryEntry("settings", "sound") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.SOUND)
+    },
+    GalleryEntry("settings", "sound-ar", locale = "ar") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.SOUND)
+    },
     // Sound › Advanced, Android Auto's audio buffer and queue (#86), below the fold above.
     GalleryEntry("settings", "sound-advanced-aa-buffer") {
         com.carlink.app.ui.premium.PremiumScreen("Sound", onBack = {}) { margin ->
@@ -462,8 +493,16 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
         SettingsContent(settingsPreviewUi(lab = true), SettingsPreviewActions, onBack = {},
             startCategory = SettingsCategory.GENERAL)
     },
+    GalleryEntry("settings", "general-lab-ar", locale = "ar") {
+        SettingsContent(settingsPreviewUi(lab = true), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.GENERAL)
+    },
     // Settings › Car with the car brand row (Hyundai chosen on a generic screen).
     GalleryEntry("settings", "car-brand") {
+        SettingsContent(settingsPreviewUi(byd = false, carBrand = CarBrand.HYUNDAI), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.CAR)
+    },
+    GalleryEntry("settings", "car-brand-ar", locale = "ar") {
         SettingsContent(settingsPreviewUi(byd = false, carBrand = CarBrand.HYUNDAI), SettingsPreviewActions, onBack = {},
             startCategory = SettingsCategory.CAR)
     },
@@ -512,6 +551,9 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
         SettingsContent(settingsPreviewUi(byd = false), SettingsPreviewActions, onBack = {}, startCategory = SettingsCategory.CAR)
     },
     GalleryEntry("settings", "navigation") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {}, startCategory = SettingsCategory.NAVIGATION)
+    },
+    GalleryEntry("settings", "navigation-ar", locale = "ar") {
         SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {}, startCategory = SettingsCategory.NAVIGATION)
     },
     GalleryEntry("settings", "sheet-connection-method", opensWindow = true) {

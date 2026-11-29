@@ -62,6 +62,10 @@ internal fun switcherEntries(): List<GalleryEntry> = with(HomeFakes) {
             val since = remember { SystemClock.elapsedRealtime() - 754_000 }
             FakeProjection { SwitcherOverlay(ui(since = since), GallerySwitcherActions) }
         },
+        GalleryEntry("switcher", "panel-ar", configs = switcherConfigs, locale = "ar") {
+            val since = remember { SystemClock.elapsedRealtime() - 754_000 }
+            FakeProjection { SwitcherOverlay(ui(since = since), GallerySwitcherActions) }
+        },
         // A wired CarPlay session, with an Android phone plugged in as well.
         // Quick toggles in use: Night mode forced on, the dimmer on its second step.
         entry("panel-toggles") {

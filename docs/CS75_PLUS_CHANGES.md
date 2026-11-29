@@ -665,6 +665,10 @@ gh release create v1.6.1 \
 
 وظيفة `screenshots` أُضيفت إلى `.github/workflows/build.yml` (Build CarLink) حتى يشتغل `./gradlew :app:recordScreenshots` (`ScreenshotGallery.recordGallery`) تلقائياً مع كل بناء، بالتوازي مع وظيفة `build` وبدون الوصول لأسرار MFi أو التوقيع. التشغيل اليدوي فيه مدخل `screenshots` (افتراضي true) و`screenshot_areas` و`screenshot_only` الاختياريان. الصور تُرفع كـ artifact باسم `carlink-screenshots` لمدة يوم واحد، وما تُرفع للمستودع. فشل هذه الوظيفة ما يفشل بناء الـ APK (`continue-on-error`). workflow «Record screenshots» (`screenshots.yml`) باقي للتشغيل اليدوي المستقل. الفرع: `fix/build-screenshots`، وقُدِّم إلى `trial/1.7.15`. `main` لم يُمس.
 
+## 36. معرض اللقطات: إدخالات عربية لكل التبويبات الرئيسية (29 نوفمبر 2026)
+
+أُضيفت إدخالات `-ar` في `ScreenshotGallery` (نفس المحتوى مع `locale = "ar"` كمحدّد موارد، مثل `navigation-bar-ar` و`idle-ar`) لكل تبويب كان بالإنجليزي فقط: الرئيسية (`ready-iphone-usual-ar`)، الإعدادات (`root-ar`) وأقسامها (الاتصال، الشاشة، الصوت، السيارة، التنقل، عام)، حول (`main-ar`)، الإعداد الأولي (`welcome-ar`)، المبدّل (`panel-ar`)، والتحديثات (`available-ar`). أقسام الإعدادات تستخدم `SettingsContent` حتى يُترجم العنوان. `main` لم يُمس.
+
 ## أفكار مؤجلة (Future ideas / postponed)
 
 ### `ConnectionAttempts`: حارس رقم الجيل لمحاولات الاتصال (قرار 28 نوفمبر 2026: لا نطبّقه الآن)
