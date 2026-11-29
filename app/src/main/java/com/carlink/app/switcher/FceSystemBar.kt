@@ -2,18 +2,19 @@ package com.carlink.app.switcher
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.util.Log
-import com.carlink.core.settings.CarBrand
 import com.carlink.core.settings.CarBrandStore
 import com.carlink.core.settings.HideCarStatusBarMode
 import com.carlink.core.settings.UnifiedSettings
 import com.carlink.core.settings.UnifiedSettingsStore
 
 /**
- * Hides or shows the Changan CS75 Plus head unit's floating FceSystemUI status bar
+ * Hides or shows a compatible head unit's floating FceSystemUI status bar
  * (`com.android.fcesystemui`) by the same implicit broadcasts Bar Hider uses.
  *
- * Only used when the driver has chosen [CarBrand.CHANGAN_CS75_PLUS] and a hide mode other than Off.
+ * Used when a car brand is selected and a hide mode other than Off. Other head units must
+ * implement the same FceSystemUI broadcasts; unsupported systems ignore these intents.
  * The receiver is registered by the stock System UI with no broadcast permission.
  *
  * FceSystemUI re-shows the bar when the task stack changes if the top package is not on its
@@ -39,13 +40,13 @@ object FceSystemBar {
     fun shouldHide(changanSelected: Boolean, settingEnabled: Boolean, projectionInFront: Boolean): Boolean =
         changanSelected && settingEnabled && projectionInFront
 
-    fun changanAndEnabled(context: Context): Boolean {
-        if (CarBrandStore(context).chosen()?.isChanganCs75Plus != true) return false
+    fun vehicleAndEnabled(context: Context): Boolean {
+        if (CarBrandStore(context).chosen() == null) return false
         return modeEnabled(UnifiedSettingsStore(context).load().hideCarStatusBarMode)
     }
 
     fun shouldHide(context: Context, projectionInFront: Boolean): Boolean = shouldHide(
-        changanSelected = CarBrandStore(context).chosen()?.isChanganCs75Plus == true,
+        changanSelected = CarBrandStore(context).chosen() != null,
         settingEnabled = modeEnabled(UnifiedSettingsStore(context).load().hideCarStatusBarMode),
         projectionInFront = projectionInFront,
     )
@@ -70,14 +71,24 @@ object FceSystemBar {
     }
 
     fun shouldHideForPackage(context: Context, packageName: String): Boolean {
-        if (CarBrandStore(context).chosen()?.isChanganCs75Plus != true) return false
+        if (CarBrandStore(context).chosen() == null) return false
         val settings: UnifiedSettings = UnifiedSettingsStore(context).load()
+        if (settings.hideCarStatusBarMode == HideCarStatusBarMode.ALL_EXCEPT_LAUNCHER &&
+            isHomeLauncher(context, packageName)) return false
         return shouldHideForPackage(
             packageName = packageName,
             mode = settings.hideCarStatusBarMode,
             selectedPackages = settings.hideCarStatusBarPackages,
             ownPackage = context.packageName,
         )
+    }
+
+    private fun isHomeLauncher(context: Context, packageName: String): Boolean {
+        if (packageName in LAUNCHER_PACKAGES) return true
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val homePackage = context.packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName
+        return packageName == homePackage
     }
 
     fun apply(context: Context, hide: Boolean, reason: String) {

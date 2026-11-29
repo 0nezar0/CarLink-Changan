@@ -20,7 +20,7 @@
     <string name="carlink_settings_cat_car_summary">جهة القيادة وأدوات التحكم</string>
     <string name="carlink_settings_cat_general_summary">مظهر CarLink والمساعدة والإصدار</string>
     <string name="carlink_settings_cat_added_features">مزايا إضافية</string>
-    <string name="carlink_settings_cat_added_features_summary">المزايا المضافة في هذه النسخة، مثل شريط التنقّل وإخفاء شريط الحالة داخل التطبيق</string>
+    <string name="carlink_settings_cat_added_features_summary">مزايا هذه النسخة، مثل شريط التنقّل وإخفاء شريط إشعارات السيارة</string>
     <string name="carlink_settings_hide_app_status_bar">إخفاء شريط الحالة في CarLink</string>
     <string name="carlink_settings_hide_app_status_bar_detail">يخفي شريط الإشعارات داخل هذا التطبيق فقط. سحبة من الأعلى تظهره مؤقتاً. ما يخفي الشريط في التطبيقات الثانية.</string>
     <string name="carlink_settings_experimental_tag">تجريبي</string>
@@ -160,7 +160,7 @@
     <string name="carlink_fce_accessibility_label">إخفاء شريط الحالة في CarLink</string>
     <string name="carlink_fce_accessibility_description">يسمح لـ CarLink بمعرفة التطبيق الظاهر في المقدمة حتى يخفي أو يظهر شريط حالة السيارة، حسب إعدادات شانجان CS75 Plus.</string>
     <string name="carlink_settings_hide_car_status_bar">إخفاء شريط حالة السيارة</string>
-    <string name="carlink_settings_hide_car_status_bar_detail">يخفي شريط الحالة العائم حق السيارة وأثناء عرض CarPlay أو Android Auto، عشان ما يغطي الصورة. يتطبّق على طول. إذا طفيته يبقى الشريط ظاهر. هذا الخيار التجريبي لشانجان CS75 Plus فقط.</string>
+    <string name="carlink_settings_hide_car_status_bar_detail">يخفي شريط الإشعارات العائم للسيارة أثناء عرض CarPlay أو Android Auto حتى لا يغطي الصورة. يتطبّق فوراً. عند إيقافه يبقى الشريط ظاهراً. يعتمد على دعم نظام السيارة لهذا الأمر.</string>
     <string name="carlink_settings_save_log">حفظ تقرير كامل</string>
     <string name="carlink_settings_save_log_detail">يحفظ إصدار التطبيق ومعلومات الجهاز والإعدادات وجلسات الجوال والسجل الكامل في ملف نصي واحد: على الفلاش إذا كان موصول، وإلا في Downloads/CarLink. كلمات المرور المحفوظة ما تنحفظ فيه. يشتغل بدون إنترنت.</string>
     <string name="carlink_settings_share_log">مشاركة سجل الأخطاء</string>

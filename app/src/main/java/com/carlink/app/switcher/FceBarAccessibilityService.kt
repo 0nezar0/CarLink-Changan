@@ -17,7 +17,7 @@ import android.os.Build
 import android.view.inputmethod.InputMethodManager
 
 /**
- * Foreground-app watcher used by the Changan status-bar hide modes, following Bar Hider 2.0:
+ * Foreground-app watcher used by the vehicle status-bar hide modes, following Bar Hider 2.0:
  * [AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED], then [FceSystemBar] hide/show broadcasts.
  * Hide is sent again on every change (and on a short timer) because FceSystemUI re-shows the
  * bar when the top package is not on its whitelist.

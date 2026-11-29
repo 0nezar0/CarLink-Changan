@@ -148,7 +148,7 @@ object SwitcherController {
     }
 
     /**
-     * Changan only: hide the car's FceSystemUI floating status bar while a CarPlay or Android
+     * Hide a compatible car's FceSystemUI floating status bar while a CarPlay or Android
      * Auto projection is in front, and show it again when the projection leaves or the setting
      * / brand no longer applies.
      *
@@ -170,7 +170,7 @@ object SwitcherController {
             return
         }
         main.removeCallbacks(fceRehide)
-        if (force && FceSystemBar.changanAndEnabled(app)) {
+        if (force && FceSystemBar.vehicleAndEnabled(app)) {
             FceSystemBar.apply(app, hide = true, reason = "setting-on")
             fceBarHidden = true
             return

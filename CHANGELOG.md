@@ -13,6 +13,7 @@ Test build from `trial/1.7.20`, versionCode 10073. Based on v1.7.19; intended to
 - Restore the v1.7.16 Bluetooth hands-free recovery after a successful Android Auto wake poke, and avoid leaving a lost wireless listener dormant when wireless starts again.
 - Re-arm the network discovery listener when the wireless engine is already marked active but its listener is no longer accepting.
 - On Automatic, Car hotspot, Same Wi-Fi, and Wi-Fi Direct, also try the phone's Android Auto head unit server when both devices share a network; if it is not found, continue with the selected wireless connection. Keep an in-flight server handover alive during a same-route Bluetooth re-arm.
+- Extra features: expose the vehicle notification-bar hide controls for other selected car profiles, with an app picker and accessibility status. On non-Changan head units, the vehicle must support the same system-bar command.
 
 This is a diagnostic test build; the reported phone-no-response case still needs a real connection attempt on the CS75 Plus.
 

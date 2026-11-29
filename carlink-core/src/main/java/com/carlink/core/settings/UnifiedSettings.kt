@@ -58,8 +58,9 @@ data class UnifiedSettings(
      */
     val headunitServerAddress: String = "",
     /**
-     * Changan only: how the car's floating FceSystemUI status bar is hidden. Off by default;
-     * the driver picks a mode in the Changan section at the top of Settings. [hideCarStatusBar]
+     * How the car's floating FceSystemUI status bar is hidden. Off by default; the driver picks
+     * a mode in the Changan section or Extra features, depending on the selected car brand.
+     * Other head units must support the same FceSystemUI broadcasts. [hideCarStatusBar]
      * is true when a hide mode is on (kept for backups of the earlier on/off switch).
      */
     val hideCarStatusBarMode: HideCarStatusBarMode = HideCarStatusBarMode.OFF,
