@@ -347,7 +347,8 @@ object AaSessionSettings {
      *
      * On for Automatic, Car hotspot and Same Wi-Fi, on any of their native paths: the car's own
      * hotspot and a common router put both on one network, and under Automatic the car may already
-     * be on the phone's hotspot while the session starts on Wi-Fi Direct. Off for USB and for the explicit Head unit server method, which is the probe alone (mode 1).
+     * be on the phone's hotspot while the session starts on Wi-Fi Direct. Off for USB, the explicit
+     * Head unit server method (the probe alone, mode 1), and the independent Native Android Auto method.
      */
     fun probesHeadUnitServer(method: ConnectionMethod, transport: Transport, path: WirelessPath?): Boolean =
         transport == Transport.WIRELESS &&

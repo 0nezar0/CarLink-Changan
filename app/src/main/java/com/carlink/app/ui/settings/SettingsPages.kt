@@ -573,6 +573,7 @@ internal fun methodIcon(method: ConnectionMethod): Int = when (method) {
     ConnectionMethod.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
     ConnectionMethod.WIFI_DIRECT -> R.drawable.carlink_ic_p2p
     ConnectionMethod.HEADUNIT_SERVER -> R.drawable.carlink_ic_android
+    ConnectionMethod.NATIVE_ANDROID_AUTO -> R.drawable.carlink_ic_wifi_tethering
 }
 
 internal fun dayNightIcon(mode: DayNight): Int = when (mode) {

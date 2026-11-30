@@ -42,6 +42,10 @@ object WirelessPolicy {
             ConnectionMethod.WIFI_DIRECT -> listOf(WirelessPath.WIFI_DIRECT)
             ConnectionMethod.HEADUNIT_SERVER ->
                 if (inputs.engine == Engine.ANDROID_AUTO) listOf(WirelessPath.HEADUNIT_SERVER) else automatic(inputs)
+            // Native AA is its own method: use the head unit's AP and DiAuto's native BT handshake,
+            // with the optional 5277 side-probe kept off in AaSessionSettings.
+            ConnectionMethod.NATIVE_ANDROID_AUTO ->
+                if (inputs.engine == Engine.ANDROID_AUTO) listOf(WirelessPath.CAR_HOTSPOT) else automatic(inputs)
             ConnectionMethod.AUTOMATIC -> automatic(inputs)
         }
     }

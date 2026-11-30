@@ -6,6 +6,13 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v1.7.25] - 2026-11-30 (test)
+
+Test build from the latest successful `trial/1.7.24` line, versionCode 10078.
+
+- Android Auto: add a sixth, independent Native connection choice. It uses DiAuto's native Bluetooth handshake over the car's own hotspot, without Wi-Fi Direct or the phone's optional head unit server (TCP 5277). The hotspot path is experimental and must be tested on the CS75 Plus.
+- CarPlay and the existing five connection methods keep their current behavior.
+
 ## [CS75 Plus 2023 v1.7.24] - 2026-11-30 (test)
 
 Test build from `trial/1.7.23`, versionCode 10077. Builds on v1.7.23.

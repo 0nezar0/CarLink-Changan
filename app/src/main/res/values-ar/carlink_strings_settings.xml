@@ -62,6 +62,8 @@
     <string name="carlink_settings_method_direct_detail">رابط مباشر بين الجوال والسيارة. لا حاجة لشبكة.</string>
     <string name="carlink_settings_method_headunit_server">خادم الوحدة الرئيسية</string>
     <string name="carlink_settings_method_headunit_server_detail">لـ Android Auto فقط. شغّل Start head unit server من إعدادات المطوّر في Android Auto على الجوال. طرق تلقائي ونقطة اتصال السيارة ونفس الشبكة وWi-Fi Direct تجرّبه أيضاً عند توفره؛ اختر هذه الطريقة لاستخدام الخادم وحده.</string>
+    <string name="carlink_settings_method_native_aa">Android Auto الأصلي (نقطة اتصال السيارة، تجريبي)</string>
+    <string name="carlink_settings_method_native_aa_detail">لـ Android Auto فقط. يستخدم مسار نقطة الاتصال الأصلي التجريبي في DiAuto مع مصافحة Bluetooth، دون Wi-Fi Direct أو خادم الوحدة الرئيسية الاختياري على الجوال (TCP 5277). يجب تشغيل نقطة اتصال السيارة وإتاحة بياناتها.</string>
     <string name="carlink_settings_method_sheet_body">يبدأ Bluetooth الاتصال (ما عدا خادم الوحدة الرئيسية)؛ ثم تنتقل الصورة والصوت عبر Wi-Fi.</string>
     <string name="carlink_settings_hotspot">نقطة اتصال السيارة</string>
     <string name="carlink_settings_hotspot_detail">اسم نقطة اتصال السيارة وكلمتها السرية</string>

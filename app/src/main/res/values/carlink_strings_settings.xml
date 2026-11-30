@@ -69,6 +69,8 @@
     <string name="carlink_settings_method_direct_detail">A direct link between phone and car. No network needed.</string>
     <string name="carlink_settings_method_headunit_server">Head unit server</string>
     <string name="carlink_settings_method_headunit_server_detail">Android Auto only. Start head unit server in Android Auto’s developer settings on the phone. Automatic, Car hotspot, Same Wi-Fi, and Wi-Fi Direct also try it when reachable; choose this method to use the server alone.</string>
+    <string name="carlink_settings_method_native_aa">Native Android Auto (car hotspot, experimental)</string>
+    <string name="carlink_settings_method_native_aa_detail">Android Auto only. Uses DiAuto’s experimental native hotspot transport with the Bluetooth handshake, without Wi-Fi Direct or the phone’s optional head unit server (TCP 5277). The car hotspot must be on and its details available.</string>
     <string name="carlink_settings_method_sheet_body">Bluetooth starts the connection (not with Head unit server); the picture and sound then travel over Wi-Fi.</string>
 
     <string name="carlink_settings_hotspot">Car hotspot</string>

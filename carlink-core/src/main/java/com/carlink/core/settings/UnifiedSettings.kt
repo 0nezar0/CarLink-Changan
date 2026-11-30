@@ -86,8 +86,11 @@ data class WifiDetails(val ssid: String = "", val password: String = "")
  * [HEADUNIT_SERVER] (Android Auto only, GitHub #70): CarLink dials the phone's own Android Auto head
  * unit server (developer settings, "Start head unit server", TCP 5277) over the Wi-Fi both are on,
  * the phone's hotspot or a shared router. CarPlay treats it as [AUTOMATIC].
+ * [NATIVE_ANDROID_AUTO] (Android Auto only): use DiAuto's native Bluetooth handshake over the
+ * head unit's own Wi-Fi hotspot, without probing for the phone's optional server on TCP 5277.
+ * CarPlay treats it as [AUTOMATIC]. This is a separate choice from [HEADUNIT_SERVER].
  */
-enum class ConnectionMethod { AUTOMATIC, SAME_WIFI, CAR_HOTSPOT, WIFI_DIRECT, HEADUNIT_SERVER }
+enum class ConnectionMethod { AUTOMATIC, SAME_WIFI, CAR_HOTSPOT, WIFI_DIRECT, HEADUNIT_SERVER, NATIVE_ANDROID_AUTO }
 
 /** Quality versus load; [CUSTOM] when Advanced picked exact per-engine values. */
 enum class Picture { AUTOMATIC, BEST, BALANCED, LIGHT, CUSTOM }

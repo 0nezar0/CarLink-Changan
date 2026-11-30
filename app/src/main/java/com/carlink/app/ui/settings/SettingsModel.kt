@@ -218,6 +218,7 @@ internal fun connectionMethodLabel(method: ConnectionMethod): String = stringRes
         ConnectionMethod.CAR_HOTSPOT -> R.string.carlink_settings_method_hotspot
         ConnectionMethod.WIFI_DIRECT -> R.string.carlink_settings_method_direct
         ConnectionMethod.HEADUNIT_SERVER -> R.string.carlink_settings_method_headunit_server
+        ConnectionMethod.NATIVE_ANDROID_AUTO -> R.string.carlink_settings_method_native_aa
     },
 )
 
@@ -358,4 +359,5 @@ internal fun connectionMethodDetail(method: ConnectionMethod): Int = when (metho
     ConnectionMethod.CAR_HOTSPOT -> R.string.carlink_settings_method_hotspot_detail
     ConnectionMethod.WIFI_DIRECT -> R.string.carlink_settings_method_direct_detail
     ConnectionMethod.HEADUNIT_SERVER -> R.string.carlink_settings_method_headunit_server_detail
+    ConnectionMethod.NATIVE_ANDROID_AUTO -> R.string.carlink_settings_method_native_aa_detail
 }

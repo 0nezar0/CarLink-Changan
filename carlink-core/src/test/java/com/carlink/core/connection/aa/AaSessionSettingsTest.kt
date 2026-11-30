@@ -83,6 +83,19 @@ class AaSessionSettingsTest {
         assertEquals("", unsaved["hotspot-ssid"])
     }
 
+    @Test fun nativeAndroidAutoUsesHeadUnitHotspotAndNeverProbesPhoneServer() {
+        val native = values(settings = base.copy(
+            connectionMethod = com.carlink.core.settings.ConnectionMethod.NATIVE_ANDROID_AUTO,
+            carHotspot = WifiDetails("CarAP", "password1"),
+        ), path = WirelessPath.CAR_HOTSPOT).values
+        assertEquals(3, native["wifi-connection-mode"])
+        assertEquals(1, native["native-ap-transport"])
+        assertEquals("CarAP", native["hotspot-ssid"])
+        assertEquals("password1", native["hotspot-password"])
+        assertEquals(false, native[AaSessionSettings.HEADUNIT_SERVER_PROBE_KEY])
+        assertEquals(emptySet<String>(), native[AaSessionSettings.HEADUNIT_SERVER_ADDRESSES_KEY])
+    }
+
     @Test fun sameWifiNamesTheRouterAndItsExactBssid() {
         val r = values(settings = base.copy(homeWifi = WifiDetails("Home", "secret123")), path = WirelessPath.SAME_WIFI, wifi = joined)
         assertNull(r.problem)
