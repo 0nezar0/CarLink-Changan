@@ -801,11 +801,11 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
             override fun handleOnBackPressed() {
                 // CarLink: with predictive back (targetSdk 33+, Android 13+) Back comes here, never through
                 // dispatchKeyEvent, so a learned Back-to-Back (#72) must be routed to the phone here too.
-                if (commManager.connectionState.value is CommManager.ConnectionState.TransportStarted && // CarLink
-                    ProjectionKeyPolicy.shouldRouteBackKeyToProjection(cachedKeyCodes, KeyEvent.KEYCODE_BACK)) { // CarLink
-                    val now = android.os.SystemClock.uptimeMillis() // CarLink
-                    commManager.sendKey(KeyEvent.KEYCODE_BACK, true, now, "projection") // CarLink
-                    commManager.sendKey(KeyEvent.KEYCODE_BACK, false, now, "projection") // CarLink
+                if (ProjectionKeyPolicy.shouldRouteBackActionToProjection( // CarLink
+                        commManager.connectionState.value is CommManager.ConnectionState.TransportStarted,
+                        cachedKeyCodes,
+                    )) {
+                    sendBackToProjection() // CarLink: same key path as a learned hardware Back.
                     return // CarLink
                 } // CarLink
                 showExitDialog()
@@ -1943,7 +1943,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         // route it through CommManager so it can be remapped and sent to Android Auto.
         if (commManager.connectionState.value is CommManager.ConnectionState.TransportStarted &&
             ProjectionKeyPolicy.shouldRouteBackKeyToProjection(cachedKeyCodes, event.keyCode)) {
-            commManager.sendKey(event.keyCode, action == KeyEvent.ACTION_DOWN, event.downTime, "projection")
+            sendProjectionKey(event.keyCode, action == KeyEvent.ACTION_DOWN, event.downTime)
             return true
         }
 
@@ -1962,6 +1962,17 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     private fun onKeyEvent(keyCode: Int, isPress: Boolean) {
         // Broadcasts (e.g. from CarKeyReceiver) still use this path.
         commManager.sendKey(keyCode, isPress, null, "key-broadcast")
+    }
+
+    // Shared with learned wheel/button Back mappings (#106) so the nav bar emits identical key events.
+    private fun sendBackToProjection() {
+        val now = android.os.SystemClock.uptimeMillis()
+        sendProjectionKey(KeyEvent.KEYCODE_BACK, true, now)
+        sendProjectionKey(KeyEvent.KEYCODE_BACK, false, now)
+    }
+
+    private fun sendProjectionKey(keyCode: Int, down: Boolean, downTime: Long?) {
+        commManager.sendKey(keyCode, down, downTime, "projection")
     }
 
     // CarLink: Android Auto agrees the picture size once per session, so a screen that settles in the

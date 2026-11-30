@@ -7,4 +7,9 @@
     <string name="carlink_cs75_nav_apps">Installed apps</string>
     <string name="carlink_cs75_nav_settings">Android settings</string>
     <string name="carlink_cs75_nav_apps_unavailable">Could not open the app.</string>
+    <string name="carlink_cs75_nav_side_title">Swipe edge</string>
+    <string name="carlink_cs75_nav_side_detail">Choose which screen edge can open the navigation bar. Both edges are selected by default.</string>
+    <string name="carlink_cs75_nav_side_left">Left</string>
+    <string name="carlink_cs75_nav_side_right">Right</string>
+    <string name="carlink_cs75_nav_side_both">Both</string>
 </resources>

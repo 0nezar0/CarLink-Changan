@@ -88,4 +88,32 @@ class NavigationBarPreferenceTest {
         assertFalse(NavigationBarStrips.shouldAttach(enabled = false, projectionInFront = true))
         assertFalse(NavigationBarStrips.shouldAttach(enabled = false, projectionInFront = false))
     }
+
+    @Test fun swipeEdgeDefaultsToBothAndIsSavedPerCar() {
+        assertTrue(NavigationBarEdgePolicy.isEnabled(NavigationBarPreference.side(app), onRight = true))
+        assertTrue(NavigationBarEdgePolicy.isEnabled(NavigationBarPreference.side(app), onRight = false))
+        choose(CarBrand.TOYOTA)
+        NavigationBarPreference.setSide(app, NavigationBarPreference.Side.LEFT)
+        assertTrue(NavigationBarEdgePolicy.isEnabled(NavigationBarPreference.side(app), onRight = false))
+        assertFalse(NavigationBarEdgePolicy.isEnabled(NavigationBarPreference.side(app), onRight = true))
+        choose(CarBrand.BYD)
+        assertTrue(NavigationBarEdgePolicy.isEnabled(NavigationBarPreference.side(app), onRight = true))
+        assertTrue(NavigationBarEdgePolicy.isEnabled(NavigationBarPreference.side(app), onRight = false))
+    }
+
+    @Test fun onlySelectedEdgeCapturesSwipes() {
+        assertFalse(NavigationBarEdgePolicy.isEnabled(NavigationBarPreference.Side.RIGHT, onRight = false))
+        assertTrue(NavigationBarEdgePolicy.isEnabled(NavigationBarPreference.Side.RIGHT, onRight = true))
+        assertTrue(NavigationBarEdgePolicy.isEnabled(NavigationBarPreference.Side.BOTH, onRight = false))
+        NavigationBarPreference.Side.entries.forEach { side ->
+            assertFalse("disabled $side left", NavigationBarEdgePolicy.shouldAttach(false, side, onRight = false))
+            assertFalse("disabled $side right", NavigationBarEdgePolicy.shouldAttach(false, side, onRight = true))
+        }
+        assertTrue(NavigationBarEdgePolicy.shouldAttach(true, NavigationBarPreference.Side.LEFT, onRight = false))
+        assertFalse(NavigationBarEdgePolicy.shouldAttach(true, NavigationBarPreference.Side.LEFT, onRight = true))
+        assertFalse(NavigationBarEdgePolicy.shouldAttach(true, NavigationBarPreference.Side.RIGHT, onRight = false))
+        assertTrue(NavigationBarEdgePolicy.shouldAttach(true, NavigationBarPreference.Side.RIGHT, onRight = true))
+        assertTrue(NavigationBarEdgePolicy.shouldAttach(true, NavigationBarPreference.Side.BOTH, onRight = false))
+        assertTrue(NavigationBarEdgePolicy.shouldAttach(true, NavigationBarPreference.Side.BOTH, onRight = true))
+    }
 }

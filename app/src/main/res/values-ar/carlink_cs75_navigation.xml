@@ -7,4 +7,9 @@
     <string name="carlink_cs75_nav_apps">التطبيقات المثبّتة</string>
     <string name="carlink_cs75_nav_settings">إعدادات أندرويد</string>
     <string name="carlink_cs75_nav_apps_unavailable">تعذّر فتح التطبيق.</string>
+    <string name="carlink_cs75_nav_side_title">جهة السحب</string>
+    <string name="carlink_cs75_nav_side_detail">اختر حافة الشاشة التي تفتح شريط التنقّل. الحافتان محددتان افتراضياً.</string>
+    <string name="carlink_cs75_nav_side_left">اليسرى</string>
+    <string name="carlink_cs75_nav_side_right">اليمنى</string>
+    <string name="carlink_cs75_nav_side_both">الجهتان</string>
 </resources>

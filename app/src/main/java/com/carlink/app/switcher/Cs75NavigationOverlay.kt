@@ -36,6 +36,13 @@ internal object NavigationBarPreference {
         context.getSharedPreferences("cs75_navigation_overlay", Context.MODE_PRIVATE)
 
     private fun key(context: Context): String = KEY_PREFIX + (CarBrandStore(context).chosen()?.name ?: "AUTO")
+    private fun sideKey(context: Context): String = SIDE_PREFIX + (CarBrandStore(context).chosen()?.name ?: "AUTO")
+
+    enum class Side { LEFT, RIGHT, BOTH;
+        companion object {
+            fun fromStored(value: String?): Side = entries.firstOrNull { it.name == value } ?: Side.BOTH
+        }
+    }
 
     /**
      * The saved switch for the current car. Earlier trials kept a single `enabled` or `side`
@@ -62,6 +69,26 @@ internal object NavigationBarPreference {
     fun setEnabled(context: Context, enabled: Boolean) {
         preferences(context).edit().putBoolean(key(context), enabled).apply()
     }
+
+    fun side(context: Context): Side = Side.fromStored(preferences(context).getString(sideKey(context), null))
+
+    fun setSide(context: Context, side: Side) {
+        preferences(context).edit().putString(sideKey(context), side.name).apply()
+    }
+
+    private const val SIDE_PREFIX = "edge_side_"
+}
+
+/** Pure edge-selection rule, shared with the unit tests. */
+internal object NavigationBarEdgePolicy {
+    fun isEnabled(side: NavigationBarPreference.Side, onRight: Boolean): Boolean = when (side) {
+        NavigationBarPreference.Side.BOTH -> true
+        NavigationBarPreference.Side.RIGHT -> onRight
+        NavigationBarPreference.Side.LEFT -> !onRight
+    }
+
+    fun shouldAttach(enabled: Boolean, side: NavigationBarPreference.Side, onRight: Boolean): Boolean =
+        enabled && isEnabled(side, onRight)
 }
 
 /**
@@ -130,8 +157,9 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
     private fun render() {
         remove()
         if (!NavigationBarStrips.shouldAttach(NavigationBarPreference.enabled(service), projectionInFront)) return
-        addEdge(onRight = false)
-        addEdge(onRight = true)
+        val side = NavigationBarPreference.side(service)
+        if (NavigationBarEdgePolicy.shouldAttach(NavigationBarPreference.enabled(service), side, onRight = false)) addEdge(onRight = false)
+        if (NavigationBarEdgePolicy.shouldAttach(NavigationBarPreference.enabled(service), side, onRight = true)) addEdge(onRight = true)
     }
 
     private fun addEdge(onRight: Boolean) {

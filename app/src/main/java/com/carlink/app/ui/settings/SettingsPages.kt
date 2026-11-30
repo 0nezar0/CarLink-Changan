@@ -356,6 +356,8 @@ private fun NavigationEssentials(ui: SettingsUi, actions: SettingsActions) {
 internal fun NavigationBarToggleRow(brandKey: Any? = null) {
     val context = LocalContext.current
     var navigationEnabled by remember(brandKey) { mutableStateOf(NavigationBarPreference.enabled(context)) }
+    var navigationSide by remember(brandKey) { mutableStateOf(NavigationBarPreference.side(context)) }
+    var chooseSide by rememberSaveable { mutableStateOf(false) }
     SwitchRow(
         title = stringResource(R.string.carlink_cs75_nav_title),
         checked = navigationEnabled,
@@ -366,6 +368,37 @@ internal fun NavigationBarToggleRow(brandKey: Any? = null) {
         },
         description = stringResource(R.string.carlink_cs75_nav_description),
     )
+    ChoiceRow(
+        title = stringResource(R.string.carlink_cs75_nav_side_title),
+        value = stringResource(when (navigationSide) {
+            NavigationBarPreference.Side.LEFT -> R.string.carlink_cs75_nav_side_left
+            NavigationBarPreference.Side.RIGHT -> R.string.carlink_cs75_nav_side_right
+            NavigationBarPreference.Side.BOTH -> R.string.carlink_cs75_nav_side_both
+        }),
+        onClick = { chooseSide = true },
+        description = stringResource(R.string.carlink_cs75_nav_side_detail),
+    )
+    if (chooseSide) {
+        ChoiceSheet(
+            title = stringResource(R.string.carlink_cs75_nav_side_title),
+            body = stringResource(R.string.carlink_cs75_nav_side_detail),
+            nextConnection = false,
+            options = NavigationBarPreference.Side.entries.map { side ->
+                Preset(side, stringResource(when (side) {
+                    NavigationBarPreference.Side.LEFT -> R.string.carlink_cs75_nav_side_left
+                    NavigationBarPreference.Side.RIGHT -> R.string.carlink_cs75_nav_side_right
+                    NavigationBarPreference.Side.BOTH -> R.string.carlink_cs75_nav_side_both
+                }))
+            },
+            selected = navigationSide,
+            onSelect = { side ->
+                NavigationBarPreference.setSide(context, side)
+                navigationSide = side
+                chooseSide = false
+            },
+            onDismiss = { chooseSide = false },
+        )
+    }
 }
 
 @Composable

@@ -6,6 +6,15 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v1.7.23] - 2026-11-30 (test)
+
+Test build from the latest successful `trial/1.7.22` line, versionCode 10076.
+
+- Navigation bar: select left, right, or both swipe edges; both remains the default. The unused edge has no touch-capture overlay.
+- Android Auto: Back from the navigation bar and system Back during an active projection send Back to the phone, using the same key event path as a learned physical Back key. Back outside Android Auto is unchanged.
+- Bluetooth HFP: keep the approved 2/6/15-second restore attempts. Optional wake protection is off by default, ignores unreadable results, requires three confirmed failures, and expires after 24 hours. Manual Connect and the existing escalation rules remain available.
+- No change to CarPlay, IPv4 policy, Bluetooth media routing, signing, or the connection engines.
+
 ## [CS75 Plus 2023 v1.7.22] - 2026-11-30 (test)
 
 Test build from `trial/1.7.22`, versionCode 10075. Based on v1.7.21.

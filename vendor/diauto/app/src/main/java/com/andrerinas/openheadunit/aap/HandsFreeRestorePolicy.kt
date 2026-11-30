@@ -31,6 +31,12 @@ object HandsFreeRestorePolicy {
     /** How often that wait looks again. */
     const val BUSY_POLL_MS = 1_000L
 
+    /** A single missed reconnect is noisy evidence; only three confirmed misses enable protection. */
+    const val CONFIRMED_FAILURES_TO_PROTECT = 3
+
+    /** A temporary stand-down expires so this unit is periodically re-evaluated. */
+    const val PROTECTION_TTL_MS = 24L * 60 * 60 * 1000
+
     /**
      * Whether a poke that ended took a hands-free link this unit should get back.
      *
@@ -81,52 +87,58 @@ object HandsFreeRestorePolicy {
     }
 
     /**
-     * What attempt [attempt] (0-based) does. An unreadable client is still asked once, because the
-     * request is harmless when the link is up and it is the only repair the driver does not have
-     * to make by hand; after that the unreadable answer is taken as final.
+     * What attempt [attempt] (0-based) does. An unreadable client is still asked at each scheduled
+     * attempt: unreadable is not evidence that an earlier reconnect failed.
      */
     fun next(attempt: Int, link: ClientLink, busy: Boolean, callActive: Boolean): Action = when {
         link == ClientLink.CONNECTED -> Action.DONE
         attempt >= ATTEMPT_DELAYS_MS.size -> Action.GIVE_UP
         busy || callActive -> Action.DEFER
         link == ClientLink.CONNECTING -> Action.WAIT
-        link == ClientLink.UNREADABLE && attempt > 0 -> Action.GIVE_UP
         else -> Action.CONNECT
     }
 
-    /** Whether giving the link back has been seen to work on this unit. Stored as its ordinal. */
-    enum class Verdict {
-        UNKNOWN,
-        WORKS,
-        FAILS;
-
-        companion object {
-            fun of(stored: Int): Verdict = values().getOrNull(stored) ?: UNKNOWN
+    /** Update the confirmed-failure streak. An unreadable or still-connecting client is no evidence. */
+    fun nextConfirmedFailures(current: Int, linkBack: Boolean?, protectionUntilMs: Long, nowMs: Long): Int {
+        val fresh = if (protectionUntilMs > 0L && nowMs >= protectionUntilMs) 0 else current.coerceAtLeast(0)
+        return when (linkBack) {
+            true -> 0
+            false -> fresh + 1
+            null -> fresh
         }
     }
 
-    /**
-     * What one restore run says about this unit: the link was up at the end ([linkBack] true) or
-     * not (false); null when the client could not be read at all, which counts as not working,
-     * because then nothing here can give a lost link back.
-     */
-    fun verdictAfter(linkBack: Boolean?): Verdict = if (linkBack == true) Verdict.WORKS else Verdict.FAILS
+    /** Returns an expiry only after the third confirmed failure; success clears it. */
+    fun nextProtectionUntil(currentUntilMs: Long, confirmedFailures: Int, linkBack: Boolean?, nowMs: Long): Long = when {
+        linkBack == true -> 0L
+        currentUntilMs > nowMs -> currentUntilMs
+        linkBack == false && confirmedFailures >= CONFIRMED_FAILURES_TO_PROTECT -> nowMs + PROTECTION_TTL_MS
+        else -> 0L
+    }
+
+    fun protectionActive(enabled: Boolean, confirmedFailures: Int, untilMs: Long, nowMs: Long): Boolean =
+        enabled && confirmedFailures >= CONFIRMED_FAILURES_TO_PROTECT && untilMs > nowMs
 
     /**
      * Whether a wake poke may open the phone's hands-free (or headset) record, given what it would
      * cost. Where the unit publishes its own stand-in, the poke's link is the one this app serves
      * anyway. Elsewhere, once a restore has been seen to fail on this unit, a phone that already holds
      * any connection to the unit ([targetLink] connected or unreadable), or a unit whose own
-     * hands-free link is up, is not poked: the poke would cost the car its calls link for the whole
-     * drive. A phone with no connection at all is still woken; it has no calls link to lose.
-     * Unknown and working verdicts keep the poke, so the first run measures it.
+     * hands-free link is up or unreadable, is not poked. A phone with no connection and no readable
+     * hands-free link is still woken. Manual requests always retain the normal wake/escalation rules.
      */
     fun mayTakeSlot(
         standingInForHfp: Boolean,
-        verdict: Verdict,
+        protectionEnabled: Boolean,
+        confirmedFailures: Int,
+        protectionUntilMs: Long,
+        nowMs: Long,
         targetLink: BluetoothWakePolicy.TargetLink,
         handsFreeLink: BluetoothWakePolicy.HandsFreeLink,
-    ): Boolean = standingInForHfp || verdict != Verdict.FAILS ||
-        (targetLink == BluetoothWakePolicy.TargetLink.ABSENT && handsFreeLink != BluetoothWakePolicy.HandsFreeLink.CONNECTED)
+        userAsked: Boolean,
+    ): Boolean = standingInForHfp || userAsked || !protectionActive(
+        protectionEnabled, confirmedFailures, protectionUntilMs, nowMs
+    ) ||
+        (targetLink == BluetoothWakePolicy.TargetLink.ABSENT && handsFreeLink == BluetoothWakePolicy.HandsFreeLink.ABSENT)
 }
 

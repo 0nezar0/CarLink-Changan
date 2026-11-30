@@ -46,4 +46,17 @@ class ProjectionKeyPolicyTest {
             )
         )
     }
+
+    @Test
+    fun `back action routes to Android Auto while projection is active without a learned mapping`() {
+        assertTrue(ProjectionKeyPolicy.shouldRouteBackActionToProjection(true, emptyMap()))
+    }
+
+    @Test
+    fun `back action outside Android Auto retains system behavior unless mapped`() {
+        assertFalse(ProjectionKeyPolicy.shouldRouteBackActionToProjection(false, emptyMap()))
+        assertTrue(ProjectionKeyPolicy.shouldRouteBackActionToProjection(
+            false, mapOf(KeyEvent.KEYCODE_BACK to KeyEvent.KEYCODE_BACK)
+        ))
+    }
 }
