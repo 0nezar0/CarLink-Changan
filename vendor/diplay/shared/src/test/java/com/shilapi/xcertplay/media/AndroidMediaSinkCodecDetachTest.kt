@@ -238,7 +238,11 @@ class AndroidMediaSinkCodecDetachTest {
         assertNotSame(stuck, fresh)
         codec.release()
         assertTrue("the retired worker exits once the codec returns", sink.awaitVideoReleased(5_000))
-        assertFalse(stuck.field<Thread>("thread").isAlive)
+        // awaitVideoReleased can observe the worker's final onExit callback just before the JVM
+        // marks its Thread as terminated. Wait for that final transition instead of racing it.
+        val retiredWorker = stuck.field<Thread>("thread")
+        retiredWorker.join(1_000)
+        assertFalse("the retired worker exits after codec release", retiredWorker.isAlive)
         assertTrue(barrier(sink))
         assertNull(fresh.field<Surface?>("outputSurface"))
         assertNotNull("it picked up the stream's configuration", fresh.field<Any?>("lastConfig"))
