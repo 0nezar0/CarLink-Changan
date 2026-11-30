@@ -6,6 +6,14 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v1.7.22] - 2026-11-30 (test)
+
+Test build from `trial/1.7.22`, versionCode 10075. Based on v1.7.21.
+
+- Bluetooth phone detection no longer guesses Android from ambiguous hands-free or generic SDP records. Android Auto and iPhone names and their specific service identifiers remain supported; ambiguous devices stay unclassified until the driver selects a type.
+- No change to Bluetooth music routing.
+
+
 ## [CS75 Plus 2023 v1.7.20] - 2026-11-30 (test)
 
 Test build from `trial/1.7.20`, versionCode 10073. Based on v1.7.19; intended to check Android Auto over the car hotspot after a `PHONE_DID_NOT_ANSWER` report (`bt=NONE`).
