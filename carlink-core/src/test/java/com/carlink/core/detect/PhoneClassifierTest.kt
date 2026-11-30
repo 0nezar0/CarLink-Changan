@@ -93,7 +93,7 @@ class PhoneClassifierTest {
     }
 
     @Test fun customNamedPhoneWithoutSdpCacheWaits() {
-        assertEquals(PhoneKind.UNKNOWN, PhoneClassifier.classifyBluetooth(bt("Galaxy"), null))
+        assertEquals(PhoneKind.UNKNOWN, PhoneClassifier.classifyBluetooth(bt("Sam's phone"), null))
     }
 
     @Test fun nonPhonesAreNotAndroidAuto() {
