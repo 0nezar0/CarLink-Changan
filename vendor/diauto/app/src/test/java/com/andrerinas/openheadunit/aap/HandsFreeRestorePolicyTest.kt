@@ -69,9 +69,9 @@ class HandsFreeRestorePolicyTest {
             HandsFreeRestorePolicy.next(0, HandsFreeRestorePolicy.ClientLink.UNREADABLE, busy = false, callActive = false))
         assertEquals(HandsFreeRestorePolicy.Action.CONNECT,
             HandsFreeRestorePolicy.next(1, HandsFreeRestorePolicy.ClientLink.UNREADABLE, busy = false, callActive = false))
-        assertEquals(HandsFreeRestorePolicy.Action.GIVE_UP,
+        assertEquals(HandsFreeRestorePolicy.Action.WAIT,
             HandsFreeRestorePolicy.next(2, HandsFreeRestorePolicy.ClientLink.CONNECTING, busy = false, callActive = false))
-        assertEquals(HandsFreeRestorePolicy.Action.GIVE_UP,
+        assertEquals(HandsFreeRestorePolicy.Action.CONNECT,
             HandsFreeRestorePolicy.next(2, HandsFreeRestorePolicy.ClientLink.UNREADABLE, busy = false, callActive = false))
     }
 }
