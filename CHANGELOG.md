@@ -6,6 +6,12 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v1.7.24] - 2026-11-30 (test)
+
+Test build from `trial/1.7.23`, versionCode 10077. Builds on v1.7.23.
+
+- DiPlay: remove the deprecated `targetSdk = 37` declaration from the `:shared` library. The app modules keep their own target SDK 37; no runtime behavior is intended to change.
+
 ## [CS75 Plus 2023 v1.7.23] - 2026-11-30 (test)
 
 Test build from the latest successful `trial/1.7.22` line, versionCode 10076.
