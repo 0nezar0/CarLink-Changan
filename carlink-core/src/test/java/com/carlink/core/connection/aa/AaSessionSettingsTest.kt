@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AaSessionSettingsTest {
-    private val base = UnifiedSettings()
+    private val base = UnifiedSettings(soundThroughCarBluetooth = false)
     private val joined = WifiEnvironment(joinedNetworks = 1, joinedSsid = "Home", carHotspotOn = false,
         joinedBssid = "AA:BB:CC:DD:EE:FF", joinedInterface = "wlan0")
 
