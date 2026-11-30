@@ -62,6 +62,13 @@ class HandsFreeRestorePolicyTest {
         assertFalse(mayPoke(userAsked = false))
     }
 
+    @Test fun skippedReconnectsAreNotConfirmedFailures() {
+        assertEquals(null, HandsFreeRestorePolicy.confirmedOutcome(HandsFreeRestorePolicy.ClientLink.DISCONNECTED, false))
+        assertEquals(null, HandsFreeRestorePolicy.confirmedOutcome(HandsFreeRestorePolicy.ClientLink.UNREADABLE, true))
+        assertEquals(false, HandsFreeRestorePolicy.confirmedOutcome(HandsFreeRestorePolicy.ClientLink.DISCONNECTED, true))
+        assertEquals(true, HandsFreeRestorePolicy.confirmedOutcome(HandsFreeRestorePolicy.ClientLink.CONNECTED, false))
+    }
+
     @Test fun unreadableAndConnectingStatesDoNotCreateConfirmedFailures() {
         assertEquals(HandsFreeRestorePolicy.ClientLink.UNREADABLE, HandsFreeRestorePolicy.ClientLink.of(null))
         assertEquals(HandsFreeRestorePolicy.ClientLink.CONNECTING, HandsFreeRestorePolicy.ClientLink.of(1))

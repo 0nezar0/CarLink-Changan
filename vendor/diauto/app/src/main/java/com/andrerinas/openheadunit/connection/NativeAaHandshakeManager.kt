@@ -1217,6 +1217,7 @@ class NativeAaHandshakeManager(
         handsFreeRestoreJobs.remove(address)?.cancel()
         val job = scope.launch(Dispatchers.IO + CoroutineName("NativeAa-HfpRestore-$address")) {
             var elapsed = 0L
+            var reconnectRequested = false
             for ((attempt, at) in HandsFreeRestorePolicy.ATTEMPT_DELAYS_MS.withIndex()) {
                 if (at > elapsed) delay(at - elapsed)
                 elapsed = at
@@ -1239,7 +1240,7 @@ class NativeAaHandshakeManager(
                         return@launch
                     }
                     HandsFreeRestorePolicy.Action.GIVE_UP -> {
-                        recordRestore(if (link == HandsFreeRestorePolicy.ClientLink.DISCONNECTED) false else null)
+                        recordRestore(HandsFreeRestorePolicy.confirmedOutcome(link, reconnectRequested))
                         AppLog.w("NativeAA: could not give the hands-free link back to this unit after the poke " +
                             "(client link=$link). If the phone shows this unit as media only, turn the phone's " +
                             "Bluetooth off and on.")
@@ -1248,6 +1249,7 @@ class NativeAaHandshakeManager(
                     HandsFreeRestorePolicy.Action.WAIT, HandsFreeRestorePolicy.Action.DEFER ->
                         AppLog.i("NativeAA: hands-free link to $address not back yet (link=$link, $action); looking again.")
                     HandsFreeRestorePolicy.Action.CONNECT -> {
+                        reconnectRequested = true
                         val priority = BluetoothHelper.handsFreeClientPriority(context, device)
                         val asked = BluetoothHelper.connectHandsFreeClient(context, device)
                         AppLog.i("NativeAA: asked this unit's hands-free client to reconnect ${device.name ?: "unnamed"} " +
@@ -1256,11 +1258,7 @@ class NativeAaHandshakeManager(
                 }
             }
             val last = HandsFreeRestorePolicy.ClientLink.of(BluetoothHelper.handsFreeClientState(context, device))
-            recordRestore(when (last) {
-                HandsFreeRestorePolicy.ClientLink.CONNECTED -> true
-                HandsFreeRestorePolicy.ClientLink.DISCONNECTED -> false
-                else -> null
-            })
+            recordRestore(HandsFreeRestorePolicy.confirmedOutcome(last, reconnectRequested))
             AppLog.i("NativeAA: hands-free restore for $address finished (link=$last).")
         }
         handsFreeRestoreJobs[address] = job

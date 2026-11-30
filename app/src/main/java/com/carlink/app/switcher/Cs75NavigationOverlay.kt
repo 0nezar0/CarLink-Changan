@@ -92,7 +92,7 @@ internal object NavigationBarEdgePolicy {
 }
 
 /**
- * When the 8 dp edge strips are attached. They stay up during CarPlay and Android Auto
+ * When the 6 dp edge strips are attached. They stay up during CarPlay and Android Auto
  * ([projectionInFront] true): removing them in v1.6.6 made it impossible to swipe the bar
  * open to go back.
  */
@@ -104,7 +104,7 @@ internal object NavigationBarStrips {
 }
 
 /**
- * The CS75 Plus navigation bar: an 8 dp strip on each screen edge; an inward swipe from an edge
+ * The CS75 Plus navigation bar: a 6 dp strip on each screen edge; an inward swipe from an edge
  * opens the bar on that edge, the same swipe again closes it.
  *
  * An overlay window cannot hand a touch it has received to the app below, so a touch on a closed
@@ -188,7 +188,7 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
             view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         params = WindowManager.LayoutParams(
-            if (expanded) (service.resources.displayMetrics.heightPixels * 0.115f).roundToInt() else dp(8),
+            if (expanded) (service.resources.displayMetrics.heightPixels * 0.115f).roundToInt() else dp(6),
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,

@@ -119,6 +119,13 @@ object HandsFreeRestorePolicy {
     fun protectionActive(enabled: Boolean, confirmedFailures: Int, untilMs: Long, nowMs: Long): Boolean =
         enabled && confirmedFailures >= CONFIRMED_FAILURES_TO_PROTECT && untilMs > nowMs
 
+    /** Only a disconnected link after an actual reconnect request confirms a failed restore. */
+    fun confirmedOutcome(link: ClientLink, reconnectRequested: Boolean): Boolean? = when {
+        link == ClientLink.CONNECTED -> true
+        link == ClientLink.DISCONNECTED && reconnectRequested -> false
+        else -> null
+    }
+
     /**
      * Whether a wake poke may open the phone's hands-free (or headset) record, given what it would
      * cost. Where the unit publishes its own stand-in, the poke's link is the one this app serves
