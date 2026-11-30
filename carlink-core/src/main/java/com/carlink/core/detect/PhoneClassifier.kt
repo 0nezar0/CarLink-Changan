@@ -157,14 +157,6 @@ object PhoneClassifier {
             device.majorClass == BLUETOOTH_MAJOR_UNCATEGORIZED
         if (phoneClass && OBEX_OBJECT_PUSH_UUID in device.uuids) return PhoneKind.ANDROID
         if (phoneClass && looksLikeAndroidName(device.name)) return PhoneKind.ANDROID
-        // CarLink: restored from v1.6.5 (removed upstream in 1.0.18, 0b89bd22): a phone whose records
-        // hold more than media streaming and no iAP2 is taken as Android. Upstream dropped it because
-        // an iOS 27 iPhone with a custom name sent no iAP2 record (#89, #90); here the driver's own
-        // phones are Android, iAP2 and an iPhone name still decide first, and the kind can be changed
-        // in the phone's details. Media streaming alone still tells nothing (2026-11-08).
-        if (device.majorClass == null || device.majorClass == BLUETOOTH_MAJOR_PHONE) {
-            if (device.uuids.any { it !in MEDIA_ONLY_UUIDS }) return PhoneKind.ANDROID
-        }
         return PhoneKind.UNKNOWN
     }
 
