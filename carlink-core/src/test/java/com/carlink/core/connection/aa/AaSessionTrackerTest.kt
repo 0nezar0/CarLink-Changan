@@ -377,6 +377,28 @@ class AaSessionTrackerTest {
         assertEquals(com.carlink.core.core.LinkProblem.HEAD_UNIT_SERVER_STUCK, failure.reason.toLinkProblem())
     }
 
+    @Test fun aStuckPhoneHeadUnitServerFailsDuringWirelessConnectBeforeTheFirstFrame() {
+        val t = wireless()
+        t.event(EngineEvent.HEAD_UNIT_SERVER_FOUND, "ip=192.168.43.1")
+        t.state(P.CONNECTION_CONNECTING)
+
+        val failure = t.event(EngineEvent.HEAD_UNIT_SERVER_STUCK,
+            "endpoint=192.168.43.1:5277;count=1").failure()
+
+        assertEquals(FailureReason.HEAD_UNIT_SERVER_STUCK, failure.reason)
+        assertTrue(t.terminal)
+    }
+
+    @Test fun aStuckServerEventDoesNotInterruptAnAlreadyProjectingWirelessSession() {
+        val t = wireless()
+        t.state(P.CONNECTION_CONNECTING)
+        assertEquals(listOf(AdapterEvent.Connected), t.event(EngineEvent.FIRST_VIDEO_FRAME))
+
+        assertEquals(emptyList<AdapterEvent>(), t.event(EngineEvent.HEAD_UNIT_SERVER_STUCK,
+            "endpoint=192.168.43.1:5277;count=1"))
+        assertFalse(t.terminal)
+    }
+
     @Test fun selfModeWaitsWithoutTimeoutAndFailsOnADrop() {
         val t = self()
         assertEquals(emptyList<AdapterEvent>(), t.after(limits.acceptTimeoutMillis + 1))

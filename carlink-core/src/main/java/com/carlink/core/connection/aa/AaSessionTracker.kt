@@ -196,9 +196,12 @@ internal class AaSessionTracker(
             }
             EngineEvent.HEAD_UNIT_SERVER_CLOSED.name -> fail(FailureReason.HEAD_UNIT_SERVER_OFF,
                 "Android Auto's head unit server is not running (127.0.0.1:5277)")
-            // Only Self Mode and the Head unit server path dial 5277. A server that took the connection
-            // and stayed silent will not answer again until it is restarted, so stop and say how.
-            EngineEvent.HEAD_UNIT_SERVER_STUCK.name -> if (sessionLive) emptyList() else fail(FailureReason.HEAD_UNIT_SERVER_STUCK,
+            // Only Self Mode and the Head unit server path dial 5277. CONNECTING only means the TCP
+            // socket was accepted; it is not proof the Android Auto handshake completed. The engine
+            // emits this event when that handshake gets no response, so ignore it only after video
+            // has actually started. Otherwise the generic end-session path mislabels it LINK_TOO_WEAK
+            // and the user keeps retrying a server that needs a restart.
+            EngineEvent.HEAD_UNIT_SERVER_STUCK.name -> if (connected) emptyList() else fail(FailureReason.HEAD_UNIT_SERVER_STUCK,
                 "Android Auto's head unit server took the connection and never answered (${d["endpoint"] ?: "5277"})")
             EngineEvent.ORIENTATION_CHANGED.name -> if (sessionLive) listOf(AdapterEvent.Restart(
                 if (d["cause"] == "window-shape") "the projection window changed shape"
