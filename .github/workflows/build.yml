@@ -36,7 +36,7 @@ name: Build CarLink
 
 on:
   push:
-    branches: [main, trial/1.7.27]
+    branches: [main, trial/1.7.27, trial/1.7.28]
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -207,7 +207,7 @@ jobs:
       # Upload only after the full tests, MFi checks and signer check. The trial branch is a one-day
       # private artifact; it never creates or updates a public release.
       - name: Upload the signed test APK (expires in 1 day)
-        if: env.MODE == 'release' && ((github.event_name == 'workflow_dispatch' && inputs.upload_test_apk == true) || (github.event_name == 'push' && github.ref == 'refs/heads/trial/1.7.27'))
+        if: env.MODE == 'release' && ((github.event_name == 'workflow_dispatch' && inputs.upload_test_apk == true) || (github.event_name == 'push' && (github.ref == 'refs/heads/trial/1.7.27' || github.ref == 'refs/heads/trial/1.7.28')))
         uses: actions/upload-artifact@v5
         with:
           name: carlink-test-apk
