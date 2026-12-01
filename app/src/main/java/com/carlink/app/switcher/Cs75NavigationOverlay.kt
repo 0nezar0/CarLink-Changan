@@ -388,13 +388,13 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
  * Where the navigation bar's buttons go.
  *
  * The CarLink icon opens CarLink's launcher screen (Home) through
- * [android.content.pm.PackageManager.getLaunchIntentForPackage]. In v1.7.15 it briefly opened
+ * [com.carlink.app.ui.HomeActivity]. In v1.7.15 it briefly opened
  * CarLink's Settings ([com.carlink.app.ui.HomeActivity.carSettingsIntent]); that was reverted at
  * the driver's request.
  */
 internal object NavigationBarDestinations {
     fun carLinkHome(context: Context): Intent? =
-        context.packageManager.getLaunchIntentForPackage(context.packageName)
+        Intent(context, com.carlink.app.ui.HomeActivity::class.java)
 }
 
 /** The bar's five buttons, built the same way for the live overlay and for the screenshot gallery. */
