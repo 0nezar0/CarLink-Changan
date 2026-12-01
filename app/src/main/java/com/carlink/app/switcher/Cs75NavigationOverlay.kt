@@ -270,7 +270,7 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
             },
             onHome = { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) },
             onApps = { openDestination(Intent(service, InstalledAppsActivity::class.java)) },
-            onCarLink = { NavigationBarDestinations.carLinkHome(service)?.let { openDestination(it) } },
+            onCarLink = { openDestination(NavigationBarDestinations.carLinkHome(service)) },
             onAndroidSettings = { openDestination(Intent(Settings.ACTION_SETTINGS)) },
         )
     }
@@ -393,7 +393,7 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
  * the driver's request.
  */
 internal object NavigationBarDestinations {
-    fun carLinkHome(context: Context): Intent? =
+    fun carLinkHome(context: Context): Intent =
         Intent(context, com.carlink.app.ui.HomeActivity::class.java)
 }
 
