@@ -1,6 +1,7 @@
 package com.carlink.app.ui.settings
 
 import com.carlink.core.settings.SettingsCategory
+import com.carlink.core.settings.CarBrand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -9,8 +10,8 @@ import java.io.File
 
 class Cs75SettingsCategoryTest {
     @Test fun brandSpecificCategoryFollowsGeneral() {
-        val withCs75 = categoryOrder(includeCs75 = true)
-        val without = categoryOrder(includeCs75 = false)
+        val withCs75 = categoryOrder(CarBrand.CHANGAN_CS75_PLUS)
+        val without = categoryOrder(CarBrand.TOYOTA)
         assertEquals(SettingsCategory.CONNECTION, withCs75.first())
         assertEquals(SettingsCategory.GENERAL, withCs75[withCs75.lastIndex - 1])
         assertEquals(SettingsCategory.CHANGAN_CS75, withCs75.last())
@@ -20,6 +21,13 @@ class Cs75SettingsCategoryTest {
         assertEquals(SettingsCategory.ADDED_FEATURES, without.last())
         assertFalse(SettingsCategory.CHANGAN_CS75 in without)
         assertEquals(withCs75.dropLast(1), without.dropLast(1))
+    }
+
+    @Test fun everyNonCs75BrandGetsSharedAddedFeaturesCategory() {
+        for (brand in CarBrand.entries.filterNot { it.isChanganCs75Plus }) {
+            assertEquals("$brand should expose shared features", SettingsCategory.ADDED_FEATURES, categoryOrder(brand).last())
+        }
+        assertEquals(SettingsCategory.ADDED_FEATURES, categoryOrder(null).last())
     }
 
     @Test fun arabicAddedFeaturesTitleIsExact() {

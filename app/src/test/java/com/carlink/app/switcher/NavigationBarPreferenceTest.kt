@@ -2,6 +2,7 @@ package com.carlink.app.switcher
 
 import android.app.Application
 import android.content.Context
+import com.carlink.core.core.Engine
 import com.carlink.core.settings.CarBrand
 import com.carlink.core.settings.CarBrandStore
 import org.junit.Assert.assertFalse
@@ -82,11 +83,27 @@ class NavigationBarPreferenceTest {
         assertTrue(NavigationBarPreference.defaultFor(listOf(false, true)))
     }
 
-    @Test fun stripsStayUpWhileProjectionIsInFront() {
-        assertTrue(NavigationBarStrips.shouldAttach(enabled = true, projectionInFront = true))
-        assertTrue(NavigationBarStrips.shouldAttach(enabled = true, projectionInFront = false))
-        assertFalse(NavigationBarStrips.shouldAttach(enabled = false, projectionInFront = true))
-        assertFalse(NavigationBarStrips.shouldAttach(enabled = false, projectionInFront = false))
+    @Test fun projectionHideDefaultsOnAndCanBeTurnedOffPerCar() {
+        assertTrue(NavigationBarPreference.hideDuringProjection(app))
+        choose(CarBrand.TOYOTA)
+        NavigationBarPreference.setHideDuringProjection(app, false)
+        assertFalse(NavigationBarPreference.hideDuringProjection(app))
+        choose(CarBrand.BYD)
+        assertTrue(NavigationBarPreference.hideDuringProjection(app))
+    }
+
+    @Test fun stripsAreHiddenDuringProjectionByDefaultAndCanBeShownForTesting() {
+        assertFalse(NavigationBarStrips.shouldAttach(true, true,
+            NavigationBarPreference.DEFAULT_HIDE_DURING_PROJECTION))
+        assertTrue(NavigationBarStrips.shouldAttach(true, true, hideDuringProjection = false))
+        assertTrue(NavigationBarStrips.shouldAttach(true, false, hideDuringProjection = true))
+        assertFalse(NavigationBarStrips.shouldAttach(false, false, hideDuringProjection = false))
+    }
+
+    @Test fun navigationBarBackRoutesOnlyToAndroidAuto() {
+        assertTrue(NavigationBarBackPolicy.shouldSendToAndroidAuto(setOf(Engine.ANDROID_AUTO)))
+        assertFalse(NavigationBarBackPolicy.shouldSendToAndroidAuto(setOf(Engine.CARPLAY)))
+        assertFalse(NavigationBarBackPolicy.shouldSendToAndroidAuto(emptySet()))
     }
 
     @Test fun swipeEdgeDefaultsToBothAndIsSavedPerCar() {

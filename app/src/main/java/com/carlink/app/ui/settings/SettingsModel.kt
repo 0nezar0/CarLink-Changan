@@ -22,6 +22,7 @@ import com.carlink.core.settings.DayNight
 import com.carlink.core.settings.InterfaceSize
 import com.carlink.core.settings.Picture
 import com.carlink.core.settings.SettingsCategory
+import com.carlink.core.settings.CarBrand
 import com.carlink.core.settings.Tier
 import com.carlink.core.settings.UnifiedSettings
 import com.carlink.core.settings.CarBrand
@@ -120,11 +121,11 @@ private val standardCategoryOrder = listOf(
 )
 
 /**
- * Rail and grid order. A brand-specific extras tab follows General: the CS75 category
- * when that brand is selected, otherwise the added-features category.
+ * Rail and grid order. The CS75 category is shown for that specific profile; every other
+ * selected brand, including an unknown/generic car, gets the shared Added Features category.
  */
-internal fun categoryOrder(includeCs75: Boolean): List<SettingsCategory> =
-    standardCategoryOrder + if (includeCs75) SettingsCategory.CHANGAN_CS75 else SettingsCategory.ADDED_FEATURES
+internal fun categoryOrder(carBrand: CarBrand?): List<SettingsCategory> =
+    standardCategoryOrder + if (carBrand?.isChanganCs75Plus == true) SettingsCategory.CHANGAN_CS75 else SettingsCategory.ADDED_FEATURES
 
 @get:StringRes
 internal val SettingsCategory.title: Int

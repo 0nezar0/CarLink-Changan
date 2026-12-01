@@ -9,6 +9,15 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v1.7.27] - 2026-12-01 (test)
+
+Test build from the published v1.7.26 source, versionCode 10080.
+
+- Navigation bar, available for every car profile: choose right, left, or both swipe edges (both by default). A standard per-car switch hides the bar in both CarPlay and Android Auto by default; the user can turn it off to show the bar while testing.
+- Android Auto: the navigation-bar Back button sends a Back down/up pair through the same `CommManager.sendKey` path as the learned physical Back mapping. The learned hardware/system Back rule remains unchanged; CarPlay and Back outside Android Auto retain their existing behavior.
+- Keep the 6 dp inactive-edge capture area and pass-through gesture handling.
+- No changes to HFP, media audio, connection engines, IPv4 policy, or signing configuration.
+
 ## [CS75 Plus 2023 v1.7.26] - 2026-11-30 (test)
 
 Test build from the latest successful `trial/1.7.25` line, versionCode 10079. Retains the Native Android Auto connection option introduced in v1.7.25.

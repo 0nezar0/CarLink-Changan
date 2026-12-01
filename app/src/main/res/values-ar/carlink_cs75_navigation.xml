@@ -11,5 +11,7 @@
     <string name="carlink_cs75_nav_side_detail">اختر حافة الشاشة التي تفتح شريط التنقّل. الحافتان محددتان افتراضياً.</string>
     <string name="carlink_cs75_nav_side_left">اليسرى</string>
     <string name="carlink_cs75_nav_side_right">اليمنى</string>
-    <string name="carlink_cs75_nav_side_both">الجهتان</string>
+    <string name="carlink_cs75_nav_side_both">كلتا الجهتين</string>
+    <string name="carlink_cs75_nav_hide_projection_title">إخفاء الشريط في CarPlay وAndroid Auto</string>
+    <string name="carlink_cs75_nav_hide_projection_detail">مفعّل افتراضياً. أطفئه لتجربة إظهار شريط التنقّل فوق أي من واجهتي العرض.</string>
 </resources>

@@ -1966,9 +1966,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
 
     // Shared with learned wheel/button Back mappings (#106) so the nav bar emits identical key events.
     private fun sendBackToProjection() {
-        val now = android.os.SystemClock.uptimeMillis()
-        sendProjectionKey(KeyEvent.KEYCODE_BACK, true, now)
-        sendProjectionKey(KeyEvent.KEYCODE_BACK, false, now)
+        commManager.sendBackKeyToProjection("projection")
     }
 
     private fun sendProjectionKey(keyCode: Int, down: Boolean, downTime: Long?) {

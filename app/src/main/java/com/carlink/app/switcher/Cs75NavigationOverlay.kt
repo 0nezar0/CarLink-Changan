@@ -21,6 +21,8 @@ import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import com.carlink.app.R
+import com.andrerinas.openheadunit.contract.NavigationBarBackIntent
+import com.carlink.core.core.Engine
 import com.carlink.core.settings.CarBrandStore
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -37,6 +39,7 @@ internal object NavigationBarPreference {
 
     private fun key(context: Context): String = KEY_PREFIX + (CarBrandStore(context).chosen()?.name ?: "AUTO")
     private fun sideKey(context: Context): String = SIDE_PREFIX + (CarBrandStore(context).chosen()?.name ?: "AUTO")
+    private fun hideDuringProjectionKey(context: Context): String = HIDE_PROJECTION_PREFIX + (CarBrandStore(context).chosen()?.name ?: "AUTO")
 
     enum class Side { LEFT, RIGHT, BOTH;
         companion object {
@@ -76,7 +79,16 @@ internal object NavigationBarPreference {
         preferences(context).edit().putString(sideKey(context), side.name).apply()
     }
 
+    fun hideDuringProjection(context: Context): Boolean =
+        preferences(context).getBoolean(hideDuringProjectionKey(context), DEFAULT_HIDE_DURING_PROJECTION)
+
+    fun setHideDuringProjection(context: Context, hide: Boolean) {
+        preferences(context).edit().putBoolean(hideDuringProjectionKey(context), hide).apply()
+    }
+
     private const val SIDE_PREFIX = "edge_side_"
+    private const val HIDE_PROJECTION_PREFIX = "hide_during_projection_"
+    const val DEFAULT_HIDE_DURING_PROJECTION = true
 }
 
 /** Pure edge-selection rule, shared with the unit tests. */
@@ -97,10 +109,13 @@ internal object NavigationBarEdgePolicy {
  * open to go back.
  */
 internal object NavigationBarStrips {
-    fun shouldAttach(enabled: Boolean, projectionInFront: Boolean): Boolean {
-        // projectionInFront must not hide the strips.
-        return enabled
-    }
+    fun shouldAttach(enabled: Boolean, projectionInFront: Boolean, hideDuringProjection: Boolean): Boolean =
+        enabled && (!projectionInFront || !hideDuringProjection)
+}
+
+/** Route the bar's Back to the active Android Auto transport, without changing CarPlay/system Back. */
+internal object NavigationBarBackPolicy {
+    fun shouldSendToAndroidAuto(projections: Set<Engine>): Boolean = Engine.ANDROID_AUTO in projections
 }
 
 /**
@@ -156,7 +171,11 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
 
     private fun render() {
         remove()
-        if (!NavigationBarStrips.shouldAttach(NavigationBarPreference.enabled(service), projectionInFront)) return
+        if (!NavigationBarStrips.shouldAttach(
+                enabled = NavigationBarPreference.enabled(service),
+                projectionInFront = projectionInFront,
+                hideDuringProjection = NavigationBarPreference.hideDuringProjection(service),
+            )) return
         val side = NavigationBarPreference.side(service)
         if (NavigationBarEdgePolicy.shouldAttach(NavigationBarPreference.enabled(service), side, onRight = false)) addEdge(onRight = false)
         if (NavigationBarEdgePolicy.shouldAttach(NavigationBarPreference.enabled(service), side, onRight = true)) addEdge(onRight = true)
@@ -242,7 +261,13 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
     internal fun addNavigationButtons(view: LinearLayout) {
         NavigationBarButtons.populate(
             view, service,
-            onBack = { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) },
+            onBack = {
+                if (NavigationBarBackPolicy.shouldSendToAndroidAuto(ProjectionVisibility.front.value.projections)) {
+                    service.sendBroadcast(NavigationBarBackIntent().setPackage(service.packageName))
+                } else {
+                    service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                }
+            },
             onHome = { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) },
             onApps = { openDestination(Intent(service, InstalledAppsActivity::class.java)) },
             onCarLink = { NavigationBarDestinations.carLinkHome(service)?.let { openDestination(it) } },

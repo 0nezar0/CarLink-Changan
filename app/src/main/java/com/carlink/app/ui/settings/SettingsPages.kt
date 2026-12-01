@@ -357,6 +357,7 @@ internal fun NavigationBarToggleRow(brandKey: Any? = null) {
     val context = LocalContext.current
     var navigationEnabled by remember(brandKey) { mutableStateOf(NavigationBarPreference.enabled(context)) }
     var navigationSide by remember(brandKey) { mutableStateOf(NavigationBarPreference.side(context)) }
+    var hideDuringProjection by remember(brandKey) { mutableStateOf(NavigationBarPreference.hideDuringProjection(context)) }
     var chooseSide by rememberSaveable { mutableStateOf(false) }
     SwitchRow(
         title = stringResource(R.string.carlink_cs75_nav_title),
@@ -368,6 +369,19 @@ internal fun NavigationBarToggleRow(brandKey: Any? = null) {
         },
         description = stringResource(R.string.carlink_cs75_nav_description),
     )
+    if (navigationEnabled) {
+        GroupDivider()
+        SwitchRow(
+            title = stringResource(R.string.carlink_cs75_nav_hide_projection_title),
+            checked = hideDuringProjection,
+            onCheckedChange = { hide ->
+                NavigationBarPreference.setHideDuringProjection(context, hide)
+                hideDuringProjection = hide
+            },
+            description = stringResource(R.string.carlink_cs75_nav_hide_projection_detail),
+            titleBadge = { ExperimentalTag() },
+        )
+    }
     ChoiceRow(
         title = stringResource(R.string.carlink_cs75_nav_side_title),
         value = stringResource(when (navigationSide) {

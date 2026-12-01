@@ -12,14 +12,14 @@
 #   release   R8, ARM only, package com.carlink.app.hudtest, signed with the installed app's key.
 #             The signer must equal EXPECTED_CERT_SHA256 or the build fails, so an APK signed with
 #             any other key never comes out of this workflow. Used on workflow_dispatch (default),
-#             v* tags, push to main, and the explicitly requested trial/1.7.26 branch.
+#             v* tags, push to main, and the explicitly requested trial/1.7.27 branch.
 #   validate  Decodes the MFi secrets, builds a debug APK and checks the MFi files inside it match
 #             the secrets. Used on workflow_dispatch if chosen, and automatically on a push to main
 #             while CARLINK_KEYSTORE_B64 is not set.
 #
 # This workflow never creates a GitHub release. After the checks pass, the APK is deleted from the
 # runner. The APK is uploaded only by a manual run with "upload_test_apk" true, or by the test-only
-# trial/1.7.26 branch after tests, MFi validation and signer checks pass. These artifacts expire
+# trial/1.7.27 branch after tests, MFi validation and signer checks pass. These artifacts expire
 # after 1 day; no workflow creates a public release. The screenshots job may upload its own
 # "carlink-screenshots" artifact (1 day), except on the trial build branch.
 # Never add pull_request /
@@ -36,7 +36,7 @@ name: Build CarLink
 
 on:
   push:
-    branches: [main, trial/1.7.26]
+    branches: [main, trial/1.7.27]
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -207,7 +207,7 @@ jobs:
       # Upload only after the full tests, MFi checks and signer check. The trial branch is a one-day
       # private artifact; it never creates or updates a public release.
       - name: Upload the signed test APK (expires in 1 day)
-        if: env.MODE == 'release' && ((github.event_name == 'workflow_dispatch' && inputs.upload_test_apk == true) || (github.event_name == 'push' && github.ref == 'refs/heads/trial/1.7.26'))
+        if: env.MODE == 'release' && ((github.event_name == 'workflow_dispatch' && inputs.upload_test_apk == true) || (github.event_name == 'push' && github.ref == 'refs/heads/trial/1.7.27'))
         uses: actions/upload-artifact@v5
         with:
           name: carlink-test-apk
@@ -224,7 +224,7 @@ jobs:
   # Parallel with "build". No secrets are referenced, so none are available to this job.
   # continue-on-error: a flake must not fail the workflow or block the APK.
   screenshots:
-    if: github.repository == '0nezar0/CarLink-Changan' && github.ref != 'refs/heads/trial/1.7.26' && (github.event_name != 'workflow_dispatch' || inputs.screenshots == true)
+    if: github.repository == '0nezar0/CarLink-Changan' && github.ref != 'refs/heads/trial/1.7.27' && (github.event_name != 'workflow_dispatch' || inputs.screenshots == true)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     continue-on-error: true
