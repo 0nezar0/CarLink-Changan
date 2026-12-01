@@ -47,9 +47,9 @@ class NavigationBarShortcutTest {
     @Test fun theCarLinkIconOpensTheLauncherHome() {
         button(R.string.app_name).performClick()
         val intent = shadowOf(service).nextStartedActivity
-        val expected = service.packageManager.getLaunchIntentForPackage(service.packageName)
+        val expected = Intent(service, HomeActivity::class.java)
         assertNotNull(expected)
-        assertEquals(expected!!.component, intent.component)
+        assertEquals(expected.component, intent.component)
         assertEquals(HomeActivity::class.java.name, intent.component?.className)
         assertNull("launcher Home, not the settings page", intent.getStringExtra("page"))
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
@@ -61,11 +61,11 @@ class NavigationBarShortcutTest {
         assertEquals(Settings.ACTION_SETTINGS, shadowOf(service).nextStartedActivity.action)
     }
 
-    @Test fun theDestinationIsThePackageLauncher() {
+    @Test fun theDestinationIsLauncherHomeActivity() {
         val intent = NavigationBarDestinations.carLinkHome(service)
-        val expected = service.packageManager.getLaunchIntentForPackage(service.packageName)
+        val expected = Intent(service, HomeActivity::class.java)
         assertNotNull(intent)
-        assertEquals(expected?.component, intent!!.component)
+        assertEquals(expected.component, intent!!.component)
         assertNull(intent.getStringExtra("page"))
     }
 }
