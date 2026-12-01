@@ -50,6 +50,7 @@
 
     <application
         android:name=".CarLinkApplication"
+        tools:replace="android:name,android:label"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/carlink_data_extraction_rules"
         android:fullBackupContent="false"
