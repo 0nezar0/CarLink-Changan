@@ -210,6 +210,7 @@ tasks.withType<Test>().configureEach {
     providers.gradleProperty("carlink.gallery.areas").orNull?.let { systemProperty("carlink.gallery.areas", it) }
     // `-Pcarlink.only=<regex>` renders only the images whose file name matches (fast iteration).
     systemProperty("carlink.screenshots.only", providers.gradleProperty("carlink.only").orNull ?: "")
+    systemProperty("carlink.screenshots.localized", providers.gradleProperty("carlink.screenshots.localized").orNull ?: "false")
     if (recordingScreenshots && name == "testDebugUnitTest") {
         filter.includeTestsMatching("com.carlink.app.gallery.*")
         outputs.upToDateWhen { false }

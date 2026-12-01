@@ -8,6 +8,8 @@
 &nbsp;&nbsp;&nbsp;
 <img alt="Changan" src="docs/assets/changan-logo.png" width="120">
 
+🌐 **[الموقع الرسمي / Website](https://0nezar0.github.io/carlink-releases/)**
+
 # CarLink
 
 **CarPlay و Android Auto في تطبيق واحد لعموم الشاشات العاملة بنظام أندرويد، مع دعم وتخصيص خاص لشاشة شانجان CS75 Plus 2023.**
@@ -55,9 +57,9 @@
 
 | الوجهة | المحتوى |
 | --- | --- |
-| [التطوير الخاص](https://github.com/0nezar0/carlink-private-build) | كود العمل والنسخ التجريبية الخاصة عبر Actions. |
-| [الكود المصدري العام](https://github.com/0nezar0/CarLink-Changan) | مشروع CarLink لشانجان بترخيص AGPL-3.0. |
 | [تحميل الإصدارات](https://github.com/0nezar0/carlink-releases/releases) | ملفات APK المنشورة وملاحظات الإصدارات والتحقق من SHA-256. |
+| [الكود المصدري العام](https://github.com/0nezar0/CarLink-Changan) | مشروع CarLink لشانجان بترخيص AGPL-3.0. |
+| [التطوير الخاص](https://github.com/0nezar0/carlink-private-build) | كود العمل والنسخ التجريبية الخاصة عبر Actions. |
 
 ## إعدادات شانجان
 
@@ -66,6 +68,11 @@
 - **شريط التنقّل** — مفتاح في الإعدادات › السيارة، لكل السيارات. اسحب للداخل من الحافة اليمنى أو اليسرى ليظهر الشريط على نفس الجهة، وكرّر السحبة لإخفائه. أزراره: رجوع، الرئيسية، التطبيقات المثبّتة (الضغط يفتح التطبيق والضغط المطوّل يفتح معلومات التطبيق)، CarLink، وإعدادات أندرويد. اللمس العادي على حافة الشاشة يصل للتطبيق تحتها، والسحب للداخل يفتح الشريط حتى أثناء CarPlay و Android Auto. يتطلب تفعيل خدمة CarLink في إمكانية الوصول. اختيار كل سيارة يُحفظ لوحده.
 - **الهامش العلوي** — في الإعدادات › السيارة لكل السيارات (اختيار مستقل لكل ماركة، يبدأ مطفأ). وفي قسم شانجان أيضاً عند اختيار CS75 Plus، وبنفس القيمة.
 - **نقطة اتصال السيارة** — في إعدادات الاتصال تنويه يشرح تشغيل نقطة الاتصال، وزر **إعدادات نقطة الاتصال** يفتح إعدادات النقطة أو إعدادات الشبكة حسب ما تدعمه شاشة السيارة.
+
+<p align="center">
+  <a href="docs/images/car-hotspot-guide.png"><img src="docs/images/car-hotspot-guide.png" alt="إعداد نقطة اتصال السيارة في CarLink: الإعدادات › إظهار الإعدادات المتقدمة › الاتصال › نقطة اتصال السيارة، أدخل اسم الشبكة وكلمة المرور، ثم فعّل «تشغيل نقطة اتصال السيارة». | CarLink car hotspot setup guide" width="480"></a>
+  <br><sub>دليل مصوّر لإعداد نقطة اتصال السيارة: الإعدادات › إظهار الإعدادات المتقدمة › الاتصال › نقطة اتصال السيارة. · Illustrated car hotspot setup guide.</sub>
+</p>
 
 ## الميزات
 
@@ -91,6 +98,11 @@
 2. انقل الملف إلى شاشة السيارة وثبّته (يُسمح بتثبيت التطبيقات من مصادر غير متجر التطبيقات إن طلبت الشاشة ذلك).
 3. بعد التثبيت، حدّث من داخل التطبيق: **الإعدادات › حول › التحقق من التحديثات**.
 4. إذا تبي تجرب النسخ التجريبية قبل الإصدار المستقر، فعّل **الإعدادات › حول › الحصول على نسخ تجريبية**.
+
+<p align="center">
+  <a href="docs/images/install-guide-cs75.png"><img src="docs/images/install-guide-cs75.png" alt="دليل تثبيت CarLink على شانجان CS75 Plus 2022 و2023: كود *#518300# في ES File Explorer، ثم Remote Manager (FTP)، ونسخ الملف إلى /oem/app، وإعادة التشغيل بضغطة مطولة على خفض الصوت 10 ثوانٍ. | CarLink install guide for Changan CS75 Plus 2022/2023" width="480"></a>
+  <br><sub>دليل مصوّر لتثبيت CarLink على شانجان CS75 Plus 2022 و2023 (ES File Explorer ثم FTP ثم /oem/app). · Illustrated install guide for the Changan CS75 Plus 2022/2023.</sub>
+</p>
 
 الإصدار الحالي: [CS75 Plus 2023 v1.6.6 (تجريبي)](https://github.com/0nezar0/carlink-releases/releases/tag/v1.6.6). كل النسخ في [صفحة الإصدارات](https://github.com/0nezar0/carlink-releases/releases).
 
@@ -142,7 +154,11 @@ bash .claude/skills/carlink-dev/scripts/dev.sh test
 
 ## English
 
-Use [public source](https://github.com/0nezar0/CarLink-Changan) for the AGPL-licensed project, [public releases](https://github.com/0nezar0/carlink-releases/releases) for APK downloads, and this private repository for development and test builds.
+| Repository | Contents |
+| --- | --- |
+| [Downloads and releases](https://github.com/0nezar0/carlink-releases/releases) | Published APKs, release notes, and SHA-256 checksums. |
+| [Public source](https://github.com/0nezar0/CarLink-Changan) | This repository contains the AGPL-3.0-licensed source for CarLink on Changan. |
+| [Private development](https://github.com/0nezar0/carlink-private-build) | Development code and private GitHub Actions test builds. |
 
 Install CarLink on an **Android car head unit** and connect your phone by cable or wirelessly: an **iPhone gets CarPlay**, an **Android phone gets Android Auto**, detected automatically.
 
@@ -169,6 +185,18 @@ This build is based on [CarLink](https://github.com/F-e-n-y-x/CarLink) by **F-e-
 2. Copy it to the head unit and install it (allow installation from outside the store if the unit asks).
 3. Later updates can be installed from **Settings › About › Check for updates**.
 4. To receive test builds, turn on **Settings › About › Get test versions**.
+
+<p align="center">
+  <a href="docs/images/install-guide-cs75.png"><img src="docs/images/install-guide-cs75.png" alt="Install guide for the Changan CS75 Plus 2022/2023: enter the code *#518300# in ES File Explorer, start Remote Manager (FTP), copy the APK into /oem/app, then long-press volume down for 10 seconds to restart. | دليل تثبيت CarLink على شانجان CS75 Plus" width="480"></a>
+  <br><sub>Illustrated install guide for the Changan CS75 Plus 2022/2023 (ES File Explorer, FTP, /oem/app). · دليل مصوّر للتثبيت على شانجان CS75 Plus 2022 و2023.</sub>
+</p>
+
+**Car hotspot.** To set up the car hotspot: Settings › Show advanced › Connection › Car hotspot, enter its name (SSID) and password, then turn on **Start car hotspot**.
+
+<p align="center">
+  <a href="docs/images/car-hotspot-guide.png"><img src="docs/images/car-hotspot-guide.png" alt="CarLink car hotspot setup: Settings › Show advanced › Connection › Car hotspot, enter the SSID and password, then enable Start car hotspot. | دليل إعداد نقطة اتصال السيارة في CarLink" width="480"></a>
+  <br><sub>Illustrated car hotspot setup guide. · دليل مصوّر لإعداد نقطة اتصال السيارة.</sub>
+</p>
 
 The current build is [CS75 Plus 2023 v1.6.6 (test)](https://github.com/0nezar0/carlink-releases/releases/tag/v1.6.6). All builds are on the [releases page](https://github.com/0nezar0/carlink-releases/releases).
 
