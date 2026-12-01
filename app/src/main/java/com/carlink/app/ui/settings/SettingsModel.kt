@@ -25,7 +25,6 @@ import com.carlink.core.settings.SettingsCategory
 import com.carlink.core.settings.CarBrand
 import com.carlink.core.settings.Tier
 import com.carlink.core.settings.UnifiedSettings
-import com.carlink.core.settings.CarBrand
 import com.carlink.core.settings.VehicleProfile
 import java.util.Locale
 import kotlin.math.abs
