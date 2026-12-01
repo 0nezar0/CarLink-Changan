@@ -88,6 +88,7 @@ jobs:
           export ANDROID_KEY_PASSWORD="${KS_KEY_PASSWORD:-android}"
           ./gradlew :app:assembleRelease --stacktrace \
             -Pcarlink.applicationId=com.carlink.app \
+            -Pcarlink.releaseRepo=0nezar0/CarLink-Changan \
             -Pcarlink.abis=arm64-v8a,armeabi-v7a,x86,x86_64 \
             -Pcarlink.emulatorAbi=true
           apk=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
