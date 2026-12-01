@@ -1,0 +1,141 @@
+name: Build and publish CarLink trial APK
+
+on:
+  push:
+    branches:
+      - trial/carlink-v1.0.19
+
+permissions:
+  contents: write
+
+concurrency:
+  group: carlink-cross-repo-trial-v1-0-19
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    if: github.repository == '0nezar0/CarLink-Changan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SOURCE_REPO: 0nezar0/CarLink
+      SOURCE_REF: trial/v1.0.18-plus-additions
+      EXPECTED_CERT_SHA256: 4b194c0c5d3f25bb65927771c30e5a78bb57a4aca1e85babd763b03dd9554a6b
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ env.SOURCE_REF }}
+          path: source
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Run unit tests on the trial source
+        working-directory: source
+        run: ./gradlew test --stacktrace
+
+      - name: Load CarPlay authentication files
+        env:
+          MFI_PK8_B64: ${{ secrets.CARLINK_MFI_IDENTITY_PK8_B64 }}
+          MFI_P7B_B64: ${{ secrets.CARLINK_MFI_CERTIFICATE_P7B_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MFI_PK8_B64" ] || [ -z "$MFI_P7B_B64" ]; then
+            echo "::error::CarPlay authentication secrets are required for a complete build."; exit 1
+          fi
+          umask 077
+          mkdir -p source/mfi/offline-mfi
+          printf '%s' "$MFI_PK8_B64" | base64 -d > source/mfi/offline-mfi/identity.pk8
+          printf '%s' "$MFI_P7B_B64" | base64 -d > source/mfi/offline-mfi/certificate.p7b
+          test -s source/mfi/offline-mfi/identity.pk8
+          test -s source/mfi/offline-mfi/certificate.p7b
+          echo "DIPLAY_AUTH_ASSETS_DIR=$GITHUB_WORKSPACE/source/mfi" >> "$GITHUB_ENV"
+
+      - name: Load the installed app signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.CARLINK_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::CARLINK_KEYSTORE_B64 is missing; no unsigned trial will be published."; exit 1
+          fi
+          umask 077
+          keystore="$RUNNER_TEMP/carlink-release.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$keystore"
+          test -s "$keystore"
+          echo "ANDROID_KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
+
+      - name: Build the signed release APK
+        working-directory: source
+        env:
+          KS_PASSWORD: ${{ secrets.CARLINK_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.CARLINK_KEY_ALIAS }}
+          KS_KEY_PASSWORD: ${{ secrets.CARLINK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export ANDROID_KEYSTORE_PASSWORD="${KS_PASSWORD:-android}"
+          export ANDROID_KEY_ALIAS="${KS_ALIAS:-androiddebugkey}"
+          export ANDROID_KEY_PASSWORD="${KS_KEY_PASSWORD:-android}"
+          ./gradlew :app:assembleRelease --stacktrace \
+            -Pcarlink.applicationId=com.carlink.app \
+            -Pcarlink.abis=arm64-v8a,armeabi-v7a,x86,x86_64 \
+            -Pcarlink.emulatorAbi=true
+          apk=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
+          test -n "$apk" && test -s "$apk"
+          cp "$apk" "$RUNNER_TEMP/CarLink-1.0.19.apk"
+          echo "TRIAL_APK=$RUNNER_TEMP/CarLink-1.0.19.apk" >> "$GITHUB_ENV"
+
+      - name: Verify package, signature, and CarPlay files
+        run: |
+          set -euo pipefail
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$apksigner" verify "$TRIAL_APK"
+          certs=$("$apksigner" verify --print-certs "$TRIAL_APK")
+          got=$(grep -oE 'certificate SHA-256 digest: [0-9a-f]{64}' <<< "$certs" | head -1 | awk '{print $NF}')
+          if [ "$got" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::APK signing certificate did not match the installed app."; exit 1
+          fi
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          package=$("$aapt" dump badging "$TRIAL_APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1)
+          [ "$package" = "com.carlink.app" ] || { echo "::error::Unexpected package ID: $package"; exit 1; }
+          for f in identity.pk8 certificate.p7b; do
+            unzip -Z1 "$TRIAL_APK" | grep -qx "assets/offline-mfi/$f"
+            unzip -p "$TRIAL_APK" "assets/offline-mfi/$f" | cmp -s - "source/mfi/offline-mfi/$f"
+          done
+          sha256sum "$TRIAL_APK" | awk '{print $1 "  CarLink-1.0.19.apk"}' > "$RUNNER_TEMP/CarLink-1.0.19.apk.sha256"
+
+      - name: Publish the verified trial release
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: 0nezar0/CarLink-Changan
+          tag_name: v1.0.19
+          target_commitish: ${{ github.sha }}
+          name: CarLink 1.0.19 (Trial)
+          prerelease: true
+          fail_on_unmatched_files: true
+          body: |
+            Experimental build based on developer release v1.0.18.
+
+            Includes Android Auto head unit server (TCP 5277) probing on wireless connection routes.
+            Install the trial APK once before the in-app trial update checker can use this feed.
+          files: |
+            ${{ runner.temp }}/CarLink-1.0.19.apk
+            ${{ runner.temp }}/CarLink-1.0.19.apk.sha256
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Remove signing materials
+        if: always()
+        run: |
+          rm -rf source/mfi/offline-mfi source/app/build/generated/carlinkAuthAssets source/app/build/outputs/apk
+          rm -f "$RUNNER_TEMP/carlink-release.keystore" "$RUNNER_TEMP/CarLink-1.0.19.apk" "$RUNNER_TEMP/CarLink-1.0.19.apk.sha256"
