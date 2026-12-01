@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Engine merge rules used only by the distributable release APK. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <permission android:name="com.andrerinas.openheadunit.permission.NAVIGATION_UPDATE" tools:node="remove" />
+
+    <application>
+        <!-- DiPlay: preflight only; CarLink remains the launcher. -->
+        <activity android:name="com.shilapi.xcertplay.DiPlayActivity" android:exported="false" tools:replace="android:exported">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+        <activity android:name="com.shilapi.xcertplay.SameTaskCarPlayHostActivity" android:screenOrientation="fullUser" tools:replace="android:screenOrientation" />
+        <activity android:name="com.shilapi.xcertplay.CarPlayHostActivity" android:exported="false" android:screenOrientation="fullUser" tools:replace="android:exported,android:screenOrientation">
+            <intent-filter tools:node="removeAll" />
+            <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" tools:node="remove" />
+        </activity>
+        <receiver android:name="com.shilapi.xcertplay.BootReceiver" tools:node="remove" />
+        <service android:name="com.shilapi.xcertplay.shared.MyCarAppService" tools:node="remove" />
+        <meta-data android:name="androidx.car.app.minCarApiLevel" tools:node="remove" />
+        
+        <!-- DiAuto runs in :aa; its launcher, USB and boot entry points belong to CarLink. -->
+        <activity android:name="com.andrerinas.openheadunit.aap.AapProjectionActivity" android:exported="false" android:process=":aa" tools:replace="android:exported" />
+        <activity android:name="com.andrerinas.openheadunit.app.UsbAttachedActivity" android:exported="false" android:process=":aa" tools:replace="android:exported">
+            <intent-filter tools:node="removeAll" />
+            <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" tools:node="remove" />
+        </activity>
+        <activity android:name="com.andrerinas.openheadunit.main.MainActivity" android:exported="false" android:process=":aa" tools:replace="android:exported">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+        <activity android:name="com.andrerinas.openheadunit.main.AutomationActivity" android:exported="false" android:process=":aa" tools:replace="android:exported">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+        <receiver android:name="androidx.media.session.MediaButtonReceiver" android:enabled="false" android:process=":aa" />
+        <receiver android:name="com.andrerinas.openheadunit.app.RemoteControlReceiver" android:enabled="false" android:process=":aa" />
+        <receiver android:name="com.andrerinas.openheadunit.connection.CarKeyReceiver" android:enabled="false" android:process=":aa" />
+        <receiver android:name="com.andrerinas.openheadunit.app.BootCompleteReceiver" tools:node="remove" />
+        <receiver android:name="com.andrerinas.openheadunit.app.AutoStartReceiver" tools:node="remove" />
+        <receiver android:name="com.andrerinas.openheadunit.app.WifiAutoStartReceiver" tools:node="remove" />
+        
+        <!-- Remove unused engine initializers from the final APK. -->
+        <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" tools:node="merge">
+            <meta-data android:name="androidx.work.WorkManagerInitializer" tools:node="remove" />
+            <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" tools:node="remove" />
+        </provider>
+    </application>
+</manifest>
