@@ -20,9 +20,13 @@ on:
         type: string
         default: 'diagnostics,settings,home'
       only:
-        description: 'Optional regex on the image file names, for example _car-landscape_'
+        description: 'Optional regex on the image file names'
         type: string
         default: ''
+      localized:
+        description: 'Render both Arabic and English images in separate folders'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,12 +56,14 @@ jobs:
         env:
           AREAS: ${{ inputs.areas }}
           ONLY: ${{ inputs.only }}
+          LOCALIZED: ${{ inputs.localized }}
         run: |
           set -euo pipefail
           touch "$RUNNER_TEMP/gallery-start"
           args=()
           [ -n "$AREAS" ] && args+=("-Pcarlink.gallery.areas=$AREAS")
           [ -n "$ONLY" ] && args+=("-Pcarlink.only=$ONLY")
+          [ "$LOCALIZED" = "true" ] && args+=("-Pcarlink.screenshots.localized=true")
           ./gradlew --no-daemon :app:recordScreenshots "${args[@]}" --stacktrace
 
       - name: Collect the images that were just rendered

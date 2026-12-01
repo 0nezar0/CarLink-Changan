@@ -67,6 +67,7 @@ jobs:
           import os, sys, glob
           import xml.etree.ElementTree as ET
 
+          known = []
           unexpected = []
           suites = 0
           tests = failures = errors = skipped = 0

@@ -508,6 +508,7 @@ gh release create v1.6.1 \
 - **تحقق APK:** `verify-carlink-apk.yml` يتحقق من الملفات المتغيرة بـ `git diff` بدل واجهة compare المحدودة بـ 300 ملف.
 - **حالة الاختبار:** البناء واختبارات الوحدة ناجحة على الجهاز الافتراضي للتطوير. تجربة السحب وإعادة اللمس ونقطة الاتصال على شاشة السيارة الفعلية مطلوبة.
 
+
 ## 22. إزالة إعداد الهوامش
 
 أُزيل مفتاح الهامش العلوي (48 بكسل / اختبار الهوامش) من الإعدادات › السيارة ومن قسم شانجان، ومن نصوص ماركة السيارة. إخفاء شريط الإشعارات يكفي عشان ما يغطي الشريط الصورة، فالعرض صار بملء الشاشة (بدون هوامش). أي قيمة قديمة مشتغلة تُتجاهل وتُحذف مفاتيحها عند التحديث، فيرجع الجميع بدون هوامش. إعداد إخفاء شريط الحالة باقي كما هو. وهوامش نظام أندرويد في شاشات CarLink، وهوامش المحرك المستخدمة لقص الفيديو أو الشاشة الدوّارة، لم تُمس.
@@ -521,7 +522,7 @@ gh release create v1.6.1 \
 بُنيت من `df1efa13` (v1.7.7) على الفرع `trial/1.7.8` في هذا المستودع. القاعدة نفسها من v1.7.6: IPv4 فقط في نقطة اتصال السيارة ونقطة اتصال الآيفون والشبكة المشتركة (Same Wi-Fi)، لكل الشاشات والماركات. المراجعة اللي سبقت هذي النسخة لقت ثلاث نقاط تحتاج إغلاق (وWi-Fi Direct ما انلمس):
 
 1. **الشبكة الموجودة (نقطة الآيفون وSame Wi-Fi):** `ExistingWifiManager` كان يقارن وصلة الشبكة بعناوين IPv4 مع عنوان IPv6 المحلي، فأي ظهور أو تبدّل لعنوان IPv6 كان يعيد تشغيل الجلسة. الحين المضيف وقائمة المضيفين ومقارنة الوصلة كلها IPv4 فقط (`existingWifiIpv4Addresses` في `WirelessHostAddress.kt`)، والوصلة اللي فيها IPv6 فقط ما تُربط لين يجي IPv4.
-2. **المسار الميت للتحليل التلقائي (v1.6.6):** انحذف من `CarPlayController` ربط `CarHotspotIpSession` وفحص IPv6 والتراجع عند توقف الصورة والمستمعات المزدوجة، وانفكّ ربط `knownIpv4OnlyUnit` في `CarPlayAdapter`. صار يُسجَّل قرار «IPv4 إجباري» (`CarHotspotIpFamily.recordForcedIpv4`) بدل ما تبقى بطاقة التشخيص فاضية. بطاقة التشخيص › نوع عنوان IP تقول الحين «IPv4 فقط» والسبب «إجباري» مع وقت آخر جلسة (النصوص مترجمة للـ 11 لغة). ملفات `CarHotspotIpFamily` و`PictureStallWatchdog` باقية كمكتبة بدون استخدام في مسار التشغيل.
+2. **المسار الميت للتحليل التلقائي (v1.6.6):** انحذف من `CarPlayController` ربط `CarHotspotIpSession` وفحص IPv6 والتراجع عند توقف الصورة والمستمعات المزدوجة، وانفكّ ربط `knownIpv4OnlyUnit` في `CarPlayAdapter`. صار يُسجَّل قرار «IPv4 إجباري» (`CarHotspotIpFamily.recordForcedIpv4`) بدل ما تبقى بطاقة التشخيص فاضية. بطاقة التشخيص › نوع عنوان IP تقول الحين «IPv4 فقط» والسبب «إجباري» مع وقت آخر جلسة (النصوص مترجمة للـ 11 لغة). ملفات `CarHotspotIpFamily` و`PictureStallWatchdog` باقية كمكتبة بدون استخدام في مسار التشغيل
 3. **ربط وسائط الجلسة:** إذا مسار IPv4 فقط ما عنده عنوان IPv4 للجلسة، مقابس الصورة والصوت والتوقيت والأحداث والإبقاء حيًّا تُربط على `0.0.0.0` بدل `::` (`mediaBindAddress` في `AirPlaySession.kt`).
 
 الاختبارات: `WirelessHostAddressTest` و`ExistingWifiManagerTest` و`AirPlayMediaBindTest` و`IpFamilyCardTest`. النسخة تثبت فوق v1.7.7 (10060).
@@ -738,4 +739,10 @@ class ConnectionAttempts(
         timeout = null
     }
 }
-```
+
+
+## CI: عيّنة اللقطات وبناء الاختبار على GitHub Actions (28 نوفمبر 2026)
+
+- **`build.yml` (Build CarLink):** صار فيه مدخل `upload_test_apk` (منطقي، الافتراضي false) لتشغيل يدوي `workflow_dispatch` بوضع release فقط. لو true يرفع الـ APK الموقّع بعد نجاح فحص التوقيع كـ artifact واحد باسم `carlink-test-apk` وينتهي بعد يوم واحد (`retention-days: 1`). الدفع (push) والوسوم والتشغيل الافتراضي تبقى للتحقق فقط ولا ترفع شيء. بعد أخذ الملف يُحذف الـ artifact (`gh api -X DELETE repos/0nezar0/CarLink-Changan/actions/artifacts/<id>`).
+- **`test.yml` (Unit tests):** workflow يدوي فقط (`workflow_dispatch`) يشغّل اختبارات الوحدة: `:app:testDebugUnitTest` و`:carlink-core:testDebugUnitTest` و`:androidauto:testGithubDebugUnitTest` و`:carplay-shared:testDebugUnitTest` و`:carplay-common:testDebugUnitTest` (من ضمنها `CommManagerDestroyTest` و`AaSessionTrackerTest`). ما يستخدم أسرار، وما ينشر شيء. تقرير الاختبار يُرفع كـ artifact باسم `unit-test-reports` ينتهي بعد يوم. فشلان معروفان ومسبقان في `SettingsTranslationsTest` (values-hu) يُتجاهلان في خطوة التحقق؛ أي فشل ثاني يوقف التشغيل
+

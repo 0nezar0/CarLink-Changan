@@ -114,6 +114,12 @@ class ScreenshotGallery {
         val areas = System.getProperty("carlink.gallery.areas")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
         val entries = galleryEntries.filter { areas == null || it.area in areas }
         val only = System.getProperty("carlink.screenshots.only").orEmpty().takeIf { it.isNotBlank() }?.toRegex()
+        val localized = System.getProperty("carlink.screenshots.localized") == "true"
+        val locales: List<Pair<String, String>?> = if (localized) {
+            listOf("ar" to "ar-rSA-ldrtl", "en" to "en-rUS")
+        } else {
+            listOf(null)
+        }
         if (only == null) {
             entries.map { it.area }.distinct().forEach { area ->
                 File(out, area).listFiles { file -> file.extension == "png" || file.extension == "webp" }?.forEach { it.delete() }
@@ -121,14 +127,18 @@ class ScreenshotGallery {
         }
         val written = mutableListOf<String>()
         for (config in galleryConfigs) {
-            RuntimeEnvironment.setQualifiers(config.display)
-            for (theme in config.themes) {
-                for (entry in entries) {
+            for (locale in locales) {
+                val displayQualifiers = config.display.removePrefix("ar-rSA-ldrtl-")
+                RuntimeEnvironment.setQualifiers(locale?.let { "${it.second}-${displayQualifiers}" } ?: config.display)
+                for (theme in config.themes) {
+                    for (entry in entries) {
                     if (entry.opensWindow && config.splitWidthDp != null) continue
                     if (config.entries != null) {
                         if ("${entry.area}/${entry.name}" !in config.entries) continue
                     } else if (entry.configs?.contains(config.name) == false || (config.optIn && entry.configs == null)) continue
-                    val file = File(out, "${entry.area}/${entry.area}_${entry.name}_${config.name}_${theme.fileName}.webp")
+                    val languageDir = locale?.first?.let { "$it/" }.orEmpty()
+                    val languageSuffix = locale?.first?.let { "_$it" }.orEmpty()
+                    val file = File(out, "${languageDir}${entry.area}/${entry.area}_${entry.name}_${config.name}_${theme.fileName}${languageSuffix}.webp")
                     if (only != null && !only.containsMatchIn(file.name)) continue
                     // A language entry renders with that locale (and its layout direction) as a resource qualifier.
                     if (entry.locale != null) RuntimeEnvironment.setQualifiers("+${entry.locale}")
@@ -141,6 +151,7 @@ class ScreenshotGallery {
                     val small = Bitmap.createScaledBitmap(bitmap, bitmap.width / 2, bitmap.height / 2, true)
                     file.outputStream().use { small.compress(Bitmap.CompressFormat.WEBP_LOSSY, 85, it) }
                     written += file.relativeTo(out).path
+                    }
                 }
             }
         }
