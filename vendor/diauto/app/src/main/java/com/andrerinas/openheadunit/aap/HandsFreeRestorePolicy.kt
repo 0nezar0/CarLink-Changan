@@ -132,8 +132,7 @@ object HandsFreeRestorePolicy {
      * anyway. Elsewhere, once a restore has been seen to fail on this unit, a phone that already holds
      * any connection to the unit ([targetLink] connected or unreadable), or a unit whose own
      * hands-free link is up or unreadable, is not poked. A phone with no connection and no readable
-     * hands-free link is still woken. Manual Connect follows the same protection because it would
-     * otherwise recreate the call-audio failure this policy is protecting against.
+     * hands-free link is still woken. Manual requests always retain the normal wake/escalation rules.
      */
     fun mayTakeSlot(
         standingInForHfp: Boolean,
@@ -143,7 +142,8 @@ object HandsFreeRestorePolicy {
         nowMs: Long,
         targetLink: BluetoothWakePolicy.TargetLink,
         handsFreeLink: BluetoothWakePolicy.HandsFreeLink,
-    ): Boolean = standingInForHfp || !protectionActive(
+        userAsked: Boolean,
+    ): Boolean = standingInForHfp || userAsked || !protectionActive(
         protectionEnabled, confirmedFailures, protectionUntilMs, nowMs
     ) ||
         (targetLink == BluetoothWakePolicy.TargetLink.ABSENT && handsFreeLink == BluetoothWakePolicy.HandsFreeLink.ABSENT)
