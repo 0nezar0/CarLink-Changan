@@ -61,8 +61,8 @@ class NativeAaHandshakeManager(
         /** How long to wait for the AAP TCP port to be bound before giving up on a handshake. */
         private const val PORT_WAIT_MS = 3_000L
 
-        private const val CHANGAN_SERVER_WAKE_GRACE_MS = 6_000L
-        private const val CHANGAN_SERVER_WAKE_POLL_MS = 100L
+        private const val NETWORK_WAKE_GRACE_MS = 6_000L
+        private const val NETWORK_WAKE_POLL_MS = 100L
 
         /**
          * How long to wait for the port after asking for the server to be (re)started.
@@ -1071,31 +1071,23 @@ class NativeAaHandshakeManager(
         }
     }
 
-    // CarLink: on the Android 9 Changan factory radio, the active HFP wake can take
-    // the phone's hands-free slot before the parallel Head Unit Server probe connects.
-    // Let the probe and inbound native handshake run first; keep the fallback for a
-    // phone without an observable link. Do not infer the radio from the UI car label.
-    private fun preferChanganServerBeforeWake(): Boolean =
-        Build.VERSION.SDK_INT == Build.VERSION_CODES.P &&
-            localRadioName.trim().equals("CHANGAN", ignoreCase = true) &&
-            !standingInForHfp &&
-            settings.nativeApTransport == 1 && // shared Wi-Fi / car hotspot; not Wi-Fi Direct
-            com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.probesAlongsideNative(
-                settings.wifiConnectionMode, settings.carlinkHeadUnitServerProbe
-            )
+    private fun probesServerAlongsideNative(): Boolean =
+        com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.probesAlongsideNative(
+            settings.wifiConnectionMode, settings.carlinkHeadUnitServerProbe
+        )
 
     private fun wakeAlreadyUnnecessary(): Boolean =
         !isRunning || isHandshakeInFlight() || isHandoffSettling() || commManager.isBusy
 
-    private suspend fun awaitChanganWakeFallback(): Boolean {
-        AppLog.i("NativeAA: Changan: giving Head Unit Server and inbound Android Auto a head start before HFP wake.")
-        val deadline = SystemClock.elapsedRealtime() + CHANGAN_SERVER_WAKE_GRACE_MS
+    private suspend fun awaitNetworkWakeFallback(): Boolean {
+        AppLog.i("NativeAA: Giving Head Unit Server and inbound Android Auto a head start before HFP wake.")
+        val deadline = SystemClock.elapsedRealtime() + NETWORK_WAKE_GRACE_MS
         while (!wakeAlreadyUnnecessary()) {
             val remainingMs = deadline - SystemClock.elapsedRealtime()
             if (remainingMs <= 0L) return true
-            delay(minOf(CHANGAN_SERVER_WAKE_POLL_MS, remainingMs))
+            delay(minOf(NETWORK_WAKE_POLL_MS, remainingMs))
         }
-        AppLog.i("NativeAA: Changan: skipping HFP wake; connection is already in progress or stopped.")
+        AppLog.i("NativeAA: Skipping HFP/HSP wake; connection is already in progress or stopped.")
         return false
     }
 
@@ -1120,8 +1112,8 @@ class NativeAaHandshakeManager(
             AppLog.i("NativeAA: Not poking ${device.name ?: "unnamed"} (${device.address}) — it is an Apple device.")
             return BluetoothWakePolicy.WakeOutcome.NO_ANSWER // CarLink: opened nothing, no escalation or hint
         }
-        val protectChanganLink = preferChanganServerBeforeWake()
-        if (protectChanganLink && !awaitChanganWakeFallback()) {
+        val protectBluetoothLinks = settings.carlinkPreserveBluetoothLinks
+        if (protectBluetoothLinks && probesServerAlongsideNative() && !awaitNetworkWakeFallback()) {
             return BluetoothWakePolicy.WakeOutcome.NO_ANSWER
         }
         // A poke that connects takes the phone's single hands-free slot, and this unit's own client
@@ -1129,11 +1121,8 @@ class NativeAaHandshakeManager(
         // the target itself is doing, and says whose link it takes it to be.
         val handsFreeLink = BluetoothWakePolicy.HandsFreeLink.of(BluetoothHelper.handsFreeLinkState(context, device.address)) // CarLink: per phone, and kept for holdPoke
         val targetLink = BluetoothWakePolicy.TargetLink.of(BluetoothHelper.deviceConnectionState(device))
-        if (protectChanganLink &&
-            (handsFreeLink == BluetoothWakePolicy.HandsFreeLink.CONNECTED ||
-                targetLink == BluetoothWakePolicy.TargetLink.CONNECTED)
-        ) {
-            AppLog.i("NativeAA: Changan: keeping the existing Bluetooth link (hands-free=$handsFreeLink, target=$targetLink); no HFP wake.")
+        if (protectBluetoothLinks && !BluetoothWakePolicy.mayWakeWithoutTakingBluetoothLink(handsFreeLink, targetLink)) {
+            AppLog.i("NativeAA: Not opening HFP/HSP wake; preserving Bluetooth (hands-free=$handsFreeLink, target=$targetLink).")
             return BluetoothWakePolicy.WakeOutcome.NO_ANSWER
         }
         val decision = BluetoothWakePolicy.wakeDecision(
@@ -1176,8 +1165,20 @@ class NativeAaHandshakeManager(
         var touched: UUID? = null // CarLink: the record the poke reached, for HandsFreeRestorePolicy
         val standingInAtPoke = standingInForHfp // CarLink: stop() clears it mid-poke
         try {
-            for (uuid in BluetoothWakePolicy.POKE_TARGETS) {
-                if (protectChanganLink) {
+            for ((index, uuid) in BluetoothWakePolicy.POKE_TARGETS.withIndex()) {
+                if (protectBluetoothLinks) {
+                    // The first profile dial can block long enough for the phone's Bluetooth
+                    // profiles to connect. Recheck before falling back to the second profile.
+                    if (index > 0) {
+                        val currentHandsFree = BluetoothWakePolicy.HandsFreeLink.of(
+                            BluetoothHelper.handsFreeLinkState(context, device.address)
+                        )
+                        val currentTarget = BluetoothWakePolicy.TargetLink.of(BluetoothHelper.deviceConnectionState(device))
+                        if (!BluetoothWakePolicy.mayWakeWithoutTakingBluetoothLink(currentHandsFree, currentTarget)) {
+                            AppLog.i("NativeAA: Skipping fallback wake; Bluetooth became active or unreadable.")
+                            return BluetoothWakePolicy.WakeOutcome.NO_ANSWER
+                        }
+                    }
                     currentCoroutineContext().ensureActive()
                     if (wakeAlreadyUnnecessary()) return BluetoothWakePolicy.WakeOutcome.NO_ANSWER
                 }
