@@ -291,16 +291,6 @@ private fun SoundEssentials(ui: SettingsUi, actions: SettingsActions, openSheet:
             stringResource(if (bluetooth) R.string.carlink_settings_sound_bluetooth else R.string.carlink_settings_sound_carlink),
             { openSheet(SheetKey.of(EssentialSheet.SOUND)) }, description = stringResource(R.string.carlink_settings_sound_detail),
             icon = if (bluetooth) R.drawable.carlink_ic_bluetooth else R.drawable.carlink_ic_volume_up)
-        if (bluetooth) {
-            GroupDivider()
-            SwitchRow(
-                stringResource(R.string.carlink_settings_factory_bluetooth_media_keys), u.factoryBluetoothMediaKeys,
-                { on -> actions.update { it.copy(factoryBluetoothMediaKeys = on) } },
-                description = stringResource(R.string.carlink_settings_factory_bluetooth_media_keys_detail),
-                icon = R.drawable.carlink_ic_bluetooth,
-                titleBadge = { NextConnectionTag() },
-            )
-        }
         GroupDivider()
         ChoiceRow(stringResource(R.string.carlink_settings_audio_delay), audioDelayLabel(ui.unified.audioDelay),
             { openSheet(SheetKey.of(EssentialSheet.AUDIO_DELAY)) }, description = stringResource(R.string.carlink_settings_audio_delay_detail),
@@ -437,12 +427,27 @@ internal fun HideAppStatusBarToggleRow(ui: SettingsUi, actions: SettingsActions)
 }
 
 @Composable
+internal fun FactoryBluetoothMediaKeysRow(ui: SettingsUi, actions: SettingsActions) {
+    if (!ui.unified.soundThroughCarBluetooth) return
+    GroupDivider()
+    SwitchRow(
+        title = stringResource(R.string.carlink_settings_factory_bluetooth_media_keys),
+        checked = ui.unified.factoryBluetoothMediaKeys,
+        onCheckedChange = { on -> actions.update { it.copy(factoryBluetoothMediaKeys = on) } },
+        description = stringResource(R.string.carlink_settings_factory_bluetooth_media_keys_detail),
+        icon = R.drawable.carlink_ic_bluetooth,
+        titleBadge = { NextConnectionTag() },
+    )
+}
+
+@Composable
 internal fun AddedFeaturesSection(ui: SettingsUi, actions: SettingsActions) {
     if (ui.carBrand != null) CarStatusBarHideControls(ui, actions)
     GlassGroup {
         NavigationBarToggleRow(ui.carBrand)
         GroupDivider()
         HideAppStatusBarToggleRow(ui, actions)
+        if (ui.carBrand?.isChanganCs75Plus != true) FactoryBluetoothMediaKeysRow(ui, actions)
     }
 }
 
