@@ -61,6 +61,9 @@ class NativeAaHandshakeManager(
         /** How long to wait for the AAP TCP port to be bound before giving up on a handshake. */
         private const val PORT_WAIT_MS = 3_000L
 
+        private const val CHANGAN_SERVER_WAKE_GRACE_MS = 6_000L
+        private const val CHANGAN_SERVER_WAKE_POLL_MS = 100L
+
         /**
          * How long to wait for the port after asking for the server to be (re)started.
          *
@@ -1068,6 +1071,34 @@ class NativeAaHandshakeManager(
         }
     }
 
+    // CarLink: on the Android 9 Changan factory radio, the active HFP wake can take
+    // the phone's hands-free slot before the parallel Head Unit Server probe connects.
+    // Let the probe and inbound native handshake run first; keep the fallback for a
+    // phone without an observable link. Do not infer the radio from the UI car label.
+    private fun preferChanganServerBeforeWake(): Boolean =
+        Build.VERSION.SDK_INT == Build.VERSION_CODES.P &&
+            localRadioName.trim().equals("CHANGAN", ignoreCase = true) &&
+            !standingInForHfp &&
+            settings.nativeApTransport == 1 && // shared Wi-Fi / car hotspot; not Wi-Fi Direct
+            com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.probesAlongsideNative(
+                settings.wifiConnectionMode, settings.carlinkHeadUnitServerProbe
+            )
+
+    private fun wakeAlreadyUnnecessary(): Boolean =
+        !isRunning || isHandshakeInFlight() || isHandoffSettling() || commManager.isBusy
+
+    private suspend fun awaitChanganWakeFallback(): Boolean {
+        AppLog.i("NativeAA: Changan: giving Head Unit Server and inbound Android Auto a head start before HFP wake.")
+        val deadline = SystemClock.elapsedRealtime() + CHANGAN_SERVER_WAKE_GRACE_MS
+        while (!wakeAlreadyUnnecessary()) {
+            val remainingMs = deadline - SystemClock.elapsedRealtime()
+            if (remainingMs <= 0L) return true
+            delay(minOf(CHANGAN_SERVER_WAKE_POLL_MS, remainingMs))
+        }
+        AppLog.i("NativeAA: Changan: skipping HFP wake; connection is already in progress or stopped.")
+        return false
+    }
+
     /**
      * Tries each of [BluetoothWakePolicy.POKE_TARGETS] in turn, holding whichever connects for
      * [holdMs]. Both poke entry points come through here, so one check covers the retry loop and
@@ -1089,11 +1120,22 @@ class NativeAaHandshakeManager(
             AppLog.i("NativeAA: Not poking ${device.name ?: "unnamed"} (${device.address}) — it is an Apple device.")
             return BluetoothWakePolicy.WakeOutcome.NO_ANSWER // CarLink: opened nothing, no escalation or hint
         }
+        val protectChanganLink = preferChanganServerBeforeWake()
+        if (protectChanganLink && !awaitChanganWakeFallback()) {
+            return BluetoothWakePolicy.WakeOutcome.NO_ANSWER
+        }
         // A poke that connects takes the phone's single hands-free slot, and this unit's own client
         // is dropped to make room. The link read is adapter-wide, so the policy is also told what
         // the target itself is doing, and says whose link it takes it to be.
         val handsFreeLink = BluetoothWakePolicy.HandsFreeLink.of(BluetoothHelper.handsFreeLinkState(context, device.address)) // CarLink: per phone, and kept for holdPoke
         val targetLink = BluetoothWakePolicy.TargetLink.of(BluetoothHelper.deviceConnectionState(device))
+        if (protectChanganLink &&
+            (handsFreeLink == BluetoothWakePolicy.HandsFreeLink.CONNECTED ||
+                targetLink == BluetoothWakePolicy.TargetLink.CONNECTED)
+        ) {
+            AppLog.i("NativeAA: Changan: keeping the existing Bluetooth link (hands-free=$handsFreeLink, target=$targetLink); no HFP wake.")
+            return BluetoothWakePolicy.WakeOutcome.NO_ANSWER
+        }
         val decision = BluetoothWakePolicy.wakeDecision(
             handsFreeLink = handsFreeLink,
             targetLink = targetLink,
@@ -1135,6 +1177,10 @@ class NativeAaHandshakeManager(
         val standingInAtPoke = standingInForHfp // CarLink: stop() clears it mid-poke
         try {
             for (uuid in BluetoothWakePolicy.POKE_TARGETS) {
+                if (protectChanganLink) {
+                    currentCoroutineContext().ensureActive()
+                    if (wakeAlreadyUnnecessary()) return BluetoothWakePolicy.WakeOutcome.NO_ANSWER
+                }
                 val profile = BluetoothWakePolicy.profileName(uuid)
                 var socket: BluetoothSocket? = null
                 try {
