@@ -174,6 +174,8 @@
     <string name="carlink_settings_sound_bluetooth">عبر Bluetooth في السيارة</string>
     <string name="carlink_settings_sound_carlink_detail">تشغّل شاشة السيارة كل الصوت. مُستحسن.</string>
     <string name="carlink_settings_sound_bluetooth_detail">تمر الموسيقى عبر صوت Bluetooth الخاص بالسيارة بدلاً من ذلك.</string>
+    <string name="carlink_settings_factory_bluetooth_media_keys">أزرار الأغاني عبر بلوتوث السيارة</string>
+    <string name="carlink_settings_factory_bluetooth_media_keys_detail">يتولّى مشغّل بلوتوث السيارة أزرار الأغنية السابقة والتالية أثناء تشغيل Android Auto.</string>
     <string name="carlink_settings_lite_mode">الوضع الخفيف</string>
     <string name="carlink_settings_lite_mode_detail">صورة أنعم على الشاشة البطيئة بنفس الوضوح</string>
     <string name="carlink_settings_lite_mode_sheet_body">30 إطار في الثانية بدل 60، والصورة ترسم مباشرة على الشاشة، وتأثيرات CarLink نفسه تصير بسيطة (إذا التأثيرات البصرية على تلقائي). الدقة والجودة تبقى نفسها، فما فيه بكسلة ولا تكسير. يشتغل بس إذا كانت الصورة على تلقائي.</string>

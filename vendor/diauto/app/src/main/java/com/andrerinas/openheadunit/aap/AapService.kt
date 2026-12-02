@@ -1026,7 +1026,7 @@ class AapService : Service(), UsbReceiver.Listener {
         // Register the comprehensive steering wheel key receiver
         App.provide(this).carKeysManager.registerReceivers(this)
 
-        // CarLink: the CS75 Plus factory Bluetooth player can own the media keys.
+        // CarLink: the factory Bluetooth player can own the media keys.
         val useFactoryBluetoothMediaKeys = settings.useFactoryBluetoothMediaKeys // CarLink
         safeMediaSessionCall { it.isActive = !useFactoryBluetoothMediaKeys } // CarLink
         if (useFactoryBluetoothMediaKeys) AppLog.i("AapService: leaving media keys to the factory Bluetooth player.") // CarLink

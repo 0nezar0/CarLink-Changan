@@ -291,6 +291,16 @@ private fun SoundEssentials(ui: SettingsUi, actions: SettingsActions, openSheet:
             stringResource(if (bluetooth) R.string.carlink_settings_sound_bluetooth else R.string.carlink_settings_sound_carlink),
             { openSheet(SheetKey.of(EssentialSheet.SOUND)) }, description = stringResource(R.string.carlink_settings_sound_detail),
             icon = if (bluetooth) R.drawable.carlink_ic_bluetooth else R.drawable.carlink_ic_volume_up)
+        if (bluetooth) {
+            GroupDivider()
+            SwitchRow(
+                stringResource(R.string.carlink_settings_factory_bluetooth_media_keys), u.factoryBluetoothMediaKeys,
+                { on -> actions.update { it.copy(factoryBluetoothMediaKeys = on) } },
+                description = stringResource(R.string.carlink_settings_factory_bluetooth_media_keys_detail),
+                icon = R.drawable.carlink_ic_bluetooth,
+                titleBadge = { NextConnectionTag() },
+            )
+        }
         GroupDivider()
         ChoiceRow(stringResource(R.string.carlink_settings_audio_delay), audioDelayLabel(ui.unified.audioDelay),
             { openSheet(SheetKey.of(EssentialSheet.AUDIO_DELAY)) }, description = stringResource(R.string.carlink_settings_audio_delay_detail),

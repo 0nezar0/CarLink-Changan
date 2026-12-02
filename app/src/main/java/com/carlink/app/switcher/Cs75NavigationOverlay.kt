@@ -2,6 +2,8 @@ package com.carlink.app.switcher
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -116,6 +118,9 @@ internal object NavigationBarStrips {
 /** Route the bar's Back to the active Android Auto transport, without changing CarPlay/system Back. */
 internal object NavigationBarBackPolicy {
     fun shouldSendToAndroidAuto(projections: Set<Engine>): Boolean = Engine.ANDROID_AUTO in projections
+
+    fun shouldFallBackToSystemBack(resultCode: Int, projections: Set<Engine>): Boolean =
+        resultCode != Activity.RESULT_OK && shouldSendToAndroidAuto(projections)
 }
 
 /**
@@ -258,16 +263,32 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
         if (!sent) setTouchable(true)
     }
 
+    private fun performNavigationBarBack() {
+        if (!NavigationBarBackPolicy.shouldSendToAndroidAuto(ProjectionVisibility.front.value.projections)) {
+            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            return
+        }
+
+        // The projection can be visible before its transport is ready to accept a key.
+        val resultReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (NavigationBarBackPolicy.shouldFallBackToSystemBack(
+                        resultCode, ProjectionVisibility.front.value.projections,
+                    )) {
+                    service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                }
+            }
+        }
+        service.sendOrderedBroadcast(
+            NavigationBarBackIntent().setPackage(service.packageName),
+            null, resultReceiver, null, Activity.RESULT_CANCELED, null, null,
+        )
+    }
+
     internal fun addNavigationButtons(view: LinearLayout) {
         NavigationBarButtons.populate(
             view, service,
-            onBack = {
-                if (NavigationBarBackPolicy.shouldSendToAndroidAuto(ProjectionVisibility.front.value.projections)) {
-                    service.sendBroadcast(NavigationBarBackIntent().setPackage(service.packageName))
-                } else {
-                    service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-                }
-            },
+            onBack = ::performNavigationBarBack,
             onHome = { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) },
             onApps = { openDestination(Intent(service, InstalledAppsActivity::class.java)) },
             onCarLink = { NavigationBarDestinations.carLinkHome(service)?.let { openDestination(it) } },

@@ -77,6 +77,8 @@ data class UnifiedSettings(
     val appLanguage: String = AppLanguage.SYSTEM,
     /** Lite mode for a weak CPU ([LiteMode]), off unless the driver turns it on: fewer frames, never a lower resolution; from the next connection. */
     val liteMode: LiteMode = LiteMode.OFF,
+    /** Leave Android Auto transport controls to the car's Bluetooth player when that audio route is selected. */
+    val factoryBluetoothMediaKeys: Boolean = false,
 ) {
 }
 
@@ -126,6 +128,7 @@ class UnifiedSettingsStore(context: Context) {
         rightHandDrive = driveSide(prefs.getBoolean(KEY_DRIVE_SIDE_CHOSEN, false), prefs.getBoolean("right_hand_drive", false),
             if (prefs.contains(KEY_STEREO_RIGHT)) prefs.getBoolean(KEY_STEREO_RIGHT, false) else null),
         soundThroughCarBluetooth = prefs.getBoolean(KEY_SOUND_CAR_BLUETOOTH, true),
+        factoryBluetoothMediaKeys = prefs.getBoolean(KEY_FACTORY_BLUETOOTH_MEDIA_KEYS, false),
         // Until saved once, follow the Music buffer an earlier version set in DiPlay (500 ms or 1 s was High).
         audioDelay = enumOr(prefs.getString("audio_delay", null),
             if (AirPlayPersistence.loadMediaBufferMillis(appContext, wireless = true) >= 500) AudioDelay.HIGH else AudioDelay.NORMAL),
@@ -195,6 +198,7 @@ class UnifiedSettingsStore(context: Context) {
             // Unchosen, the stored side stays as it was: writing the stereo's default would make it look chosen.
             .apply { if (sideChosen) putBoolean("right_hand_drive", settings.rightHandDrive) }
             .putBoolean(KEY_SOUND_CAR_BLUETOOTH, settings.soundThroughCarBluetooth)
+            .putBoolean(KEY_FACTORY_BLUETOOTH_MEDIA_KEYS, settings.factoryBluetoothMediaKeys)
             .putString("audio_delay", settings.audioDelay.name)
             .putBoolean("send_location", settings.sendCarLocation)
             .putBoolean("byd_directions", settings.bydDirections)
@@ -234,6 +238,7 @@ class UnifiedSettingsStore(context: Context) {
     companion object {
         const val PREFS = "carlink_unified"
         const val KEY_SOUND_CAR_BLUETOOTH = "sound_car_bluetooth"
+        const val KEY_FACTORY_BLUETOOTH_MEDIA_KEYS = "factory_bluetooth_media_keys"
         const val KEY_HIDE_CAR_STATUS_BAR = "hide_car_status_bar"
         const val KEY_HIDE_CAR_STATUS_BAR_MODE = "hide_car_status_bar_mode"
         const val KEY_HIDE_CAR_STATUS_BAR_PACKAGES = "hide_car_status_bar_packages"

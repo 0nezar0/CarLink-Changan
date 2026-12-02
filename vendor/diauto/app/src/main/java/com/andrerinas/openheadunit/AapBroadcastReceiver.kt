@@ -1,5 +1,6 @@
 package com.andrerinas.openheadunit
 
+import android.app.Activity // CarLink
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -69,9 +70,10 @@ class AapBroadcastReceiver : BroadcastReceiver() {
                 )
             }
         } else if (intent.action == NavigationBarBackIntent.action) { // CarLink
-            if (component.commManager.connectionState.value is CommManager.ConnectionState.TransportStarted) {
-                component.commManager.sendBackKeyToProjection("navigation-bar")
-            }
+            if (component.commManager.connectionState.value is CommManager.ConnectionState.TransportStarted) { // CarLink
+                component.commManager.sendBackKeyToProjection("navigation-bar") // CarLink
+                if (isOrderedBroadcast) resultCode = Activity.RESULT_OK // CarLink
+            } // CarLink
         } else if (intent.action == ProjectionActivityRequest.action){
             if (component.commManager.connectionState.value is CommManager.ConnectionState.TransportStarted) {
                 val aapIntent = Intent(context, AapProjectionActivity::class.java)
