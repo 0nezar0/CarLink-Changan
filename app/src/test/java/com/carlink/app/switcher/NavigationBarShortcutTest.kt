@@ -64,6 +64,10 @@ class NavigationBarShortcutTest {
     }
 
     private fun pressBackWithAndroidAutoInFront(transportReady: Boolean): List<Int> {
+        // The AndroidX manifest permission is granted by installation on a real device.
+        shadowOf(service.application).grantPermissions(
+            "${service.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        )
         ProjectionVisibility.installInMainProcess(service.application)
         val mainLooper = shadowOf(Looper.getMainLooper())
         fun announceProjection(visible: Boolean) {
