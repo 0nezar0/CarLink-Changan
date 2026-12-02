@@ -1133,16 +1133,7 @@ class NativeAaHandshakeManager(
         var slotTaken = false
         var touched: UUID? = null // CarLink: the record the poke reached, for HandsFreeRestorePolicy
         val standingInAtPoke = standingInForHfp // CarLink: stop() clears it mid-poke
-        var clientWasConnectedBeforePoke = false
         try {
-            if (!standingInAtPoke) {
-                val startedAt = SystemClock.elapsedRealtime()
-                val state = BluetoothHelper.handsFreeClientState(context, device)
-                clientWasConnectedBeforePoke = state == android.bluetooth.BluetoothProfile.STATE_CONNECTED
-                AppLog.i("NativeAA: hands-free client state before poke to ${device.name ?: "unnamed"} " +
-                    "(${device.address}) is ${state ?: "unreadable"} " +
-                    "(read=${SystemClock.elapsedRealtime() - startedAt}ms).")
-            }
             for (uuid in BluetoothWakePolicy.POKE_TARGETS) {
                 val profile = BluetoothWakePolicy.profileName(uuid)
                 var socket: BluetoothSocket? = null
@@ -1185,11 +1176,10 @@ class NativeAaHandshakeManager(
             // connected: one that reached nothing took nothing, so there is nothing to give back
             // and a link still up afterwards would be read as "it came back".
             if (escalated && slotTaken) armWakeProbe(device, acceptedBefore)
-            // CarLink: the poke socket is closed by now; give the phone's hands-free link back to
-            // this unit's own stack, which the poke pushed off the phone's single slot.
-            if (HandsFreeRestorePolicy.shouldRestore(
-                    slotTaken, touched, clientWasConnectedBeforePoke, standingInAtPoke, apple = false,
-                )) {
+            // CarLink: the poke socket is closed. Let the unit's own stack connect for calls,
+            // including on first connect when its HFP client was not up before the poke.
+            if (HandsFreeRestorePolicy.shouldRestore(slotTaken, touched, standingInAtPoke, apple = false)) {
+                AppLog.i("NativeAA: scheduling hands-free client reconnect after the wake poke to ${device.address}.")
                 restoreHandsFreeLink(device)
             }
         }
