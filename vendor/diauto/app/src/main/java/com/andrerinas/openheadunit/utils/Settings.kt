@@ -695,6 +695,10 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("music-via-bluetooth", Build.MODEL == "DiLink5.1")
         set(value) { prefs.edit().putBoolean("music-via-bluetooth", value).apply() }
 
+    /** CarLink: on the CS75 Plus, let the factory Bluetooth player handle its media keys. */
+    val useFactoryBluetoothMediaKeys: Boolean
+        get() = musicViaBluetooth && prefs.getBoolean("carlink-changan-factory-media-keys", false)
+
     val effectivePlaybackFocusMode: PlaybackFocusPolicy.Mode
         get() = if (musicViaBluetooth) PlaybackFocusPolicy.Mode.NEVER else playbackFocusMode
 

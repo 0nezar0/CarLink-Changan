@@ -58,6 +58,7 @@ object AaSessionSettings {
         bydHeadUnit: Boolean = profile == VehicleProfile.BYD_DILINK,
         stereoLights: Boolean = false,
         audioStreams: Map<String, Int> = emptyMap(),
+        changanCs75Plus: Boolean = false,
     ): AaSessionValues {
         var problem: String? = null
         val values = buildMap<String, Any> {
@@ -88,6 +89,7 @@ object AaSessionSettings {
             // Only on a real DiLink head unit ([bydHeadUnit], VehicleProfile.detect): a phone or tablet whose
             // car brand is set to BYD kept its music on the phone (tablet, 2026-11-18).
             put("music-via-bluetooth", (profile == VehicleProfile.BYD_DILINK && bydHeadUnit) || settings.soundThroughCarBluetooth)
+            put("carlink-changan-factory-media-keys", changanCs75Plus && settings.soundThroughCarBluetooth)
             // BYD's HUD/cluster outputs only on a BYD (DA§12.2).
             put("byd-navigation-enabled", profile == VehicleProfile.BYD_DILINK && settings.bydDirections)
             // DiAuto 0.3.12's BYD dashboard map (a second video stream announced to the phone and a

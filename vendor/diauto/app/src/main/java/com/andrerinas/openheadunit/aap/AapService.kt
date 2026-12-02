@@ -747,13 +747,11 @@ class AapService : Service(), UsbReceiver.Listener {
         // Handle immediate WiFi auto-start check (e.g. if already connected on boot/wake)
         WifiAutoStartReceiver.checkAndStart(this)
 
-        // Initialize MediaSession early and set it active immediately.
-        // This ensures media button routing works even BEFORE an AA connection,
-        // which is critical for keymap configuration and early button presses.
+        // Keep the MediaSession available for key routing and keymap configuration.
         if (mediaSession == null) {
             setupMediaSession()
         }
-        safeMediaSessionCall { it.isActive = true }
+        safeMediaSessionCall { it.isActive = !settings.useFactoryBluetoothMediaKeys } // CarLink
         updateMediaSessionState(false) // Set initial PlaybackState so system knows our actions
 
         commManager.onAaMediaMetadata = { meta -> onAaMediaMetadataFromPhone(meta) }
@@ -1007,7 +1005,7 @@ class AapService : Service(), UsbReceiver.Listener {
     /**
      * Called by [CommManager.ConnectionState.Connected] observer:
      * 1. Refreshes the foreground notification.
-     * 2. Activates a [MediaSessionCompat] so media keys are routed to Android Auto.
+     * 2. Activates a [MediaSessionCompat] for the Android Auto media route, unless the factory player owns the controls.
      * 3. Starts the SSL handshake ([CommManager.startHandshake]) **in parallel** with
      *    launching [AapProjectionActivity], hiding multi-second handshake latency behind
      *    activity-inflation time.
@@ -1028,8 +1026,10 @@ class AapService : Service(), UsbReceiver.Listener {
         // Register the comprehensive steering wheel key receiver
         App.provide(this).carKeysManager.registerReceivers(this)
 
-        // Reactivate the existing MediaSession (created in onCreate, kept alive across disconnects)
-        safeMediaSessionCall { it.isActive = true }
+        // CarLink: the CS75 Plus factory Bluetooth player can own the media keys.
+        val useFactoryBluetoothMediaKeys = settings.useFactoryBluetoothMediaKeys // CarLink
+        safeMediaSessionCall { it.isActive = !useFactoryBluetoothMediaKeys } // CarLink
+        if (useFactoryBluetoothMediaKeys) AppLog.i("AapService: leaving media keys to the factory Bluetooth player.") // CarLink
         updateMediaSessionState(true)
         applyPlaceholderMediaMetadata()
 

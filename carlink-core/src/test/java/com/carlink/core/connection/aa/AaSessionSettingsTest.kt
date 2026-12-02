@@ -243,6 +243,17 @@ class AaSessionSettingsTest {
         assertEquals(InterfaceSize.entries.filter { it != InterfaceSize.CUSTOM }, AaSessionSettings.sizesThatGrow(sideways))
     }
 
+    @Test fun onlyCs75PlusWithBluetoothAudioLeavesMediaKeysToTheFactoryPlayer() {
+        val bluetoothAudio = base.copy(soundThroughCarBluetooth = true)
+        fun factoryMediaKeys(settings: UnifiedSettings, changanCs75Plus: Boolean) = AaSessionSettings.values(
+            settings, Transport.WIRELESS, WirelessPath.WIFI_DIRECT, VehicleProfile.GENERIC, "My Car", 320,
+            changanCs75Plus = changanCs75Plus,
+        ).values["carlink-changan-factory-media-keys"]
+        assertEquals(true, factoryMediaKeys(bluetoothAudio, true))
+        assertEquals(false, factoryMediaKeys(base, true))
+        assertEquals(false, factoryMediaKeys(bluetoothAudio, false))
+    }
+
     /** A phone or tablet set to BYD keeps Android Auto's music; a real DiLink sends it over the car's Bluetooth. */
     @Test fun bydBluetoothMusicOnlyOnARealDiLink() {
         val tablet = values(profile = VehicleProfile.BYD_DILINK, bydHeadUnit = false).values
