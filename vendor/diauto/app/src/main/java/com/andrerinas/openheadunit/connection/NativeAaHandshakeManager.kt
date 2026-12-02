@@ -1104,7 +1104,6 @@ class NativeAaHandshakeManager(
                 nowMs = System.currentTimeMillis(),
                 targetLink = targetLink,
                 handsFreeLink = handsFreeLink,
-                userAsked = userAsked,
             )) {
             AppLog.i("NativeAA: not waking ${device.name ?: "unnamed"} (${device.address}) over its hands-free record: " +
                 "temporary HFP protection is active (failures=${settings.handsFreeRestoreConfirmedFailures}, " +
