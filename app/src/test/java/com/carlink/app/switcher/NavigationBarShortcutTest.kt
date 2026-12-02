@@ -55,16 +55,8 @@ class NavigationBarShortcutTest {
         )
     }
 
-    @Test fun backDuringAndroidAutoConnectionFallsBackToSystemBack() {
-        assertEquals(listOf(AccessibilityService.GLOBAL_ACTION_BACK), pressBackWithAndroidAutoInFront(false))
-    }
-
-    @Test fun connectedAndroidAutoHandlesBackWithoutAlsoSendingSystemBack() {
-        assertEquals(emptyList<Int>(), pressBackWithAndroidAutoInFront(true))
-    }
-
-    private fun pressBackWithAndroidAutoInFront(transportReady: Boolean): List<Int> {
-        // The AndroidX manifest permission is granted by installation on a real device.
+    @Test fun backFallsBackWhileAndroidAutoConnectsAndStaysInAndroidAutoOnceReady() {
+        // AndroidX's internal broadcast permission is granted by installation on a real device.
         shadowOf(service.application).grantPermissions(
             "${service.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
         )
@@ -76,6 +68,7 @@ class NavigationBarShortcutTest {
             mainLooper.idle()
         }
 
+        var transportReady = false
         var requests = 0
         val engine = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -90,10 +83,18 @@ class NavigationBarShortcutTest {
         try {
             announceProjection(true)
             assertTrue(Engine.ANDROID_AUTO in ProjectionVisibility.front.value.projections)
-            button(R.string.carlink_cs75_nav_back).performClick()
+            val actions = Shadow.extract<ShadowAccessibilityService>(service)
+            val back = button(R.string.carlink_cs75_nav_back)
+            back.performClick()
             mainLooper.idle()
             assertEquals(1, requests)
-            return Shadow.extract<ShadowAccessibilityService>(service).globalActionsPerformed
+            assertEquals(listOf(AccessibilityService.GLOBAL_ACTION_BACK), actions.globalActionsPerformed)
+
+            transportReady = true
+            back.performClick()
+            mainLooper.idle()
+            assertEquals(2, requests)
+            assertEquals(listOf(AccessibilityService.GLOBAL_ACTION_BACK), actions.globalActionsPerformed)
         } finally {
             service.unregisterReceiver(engine)
             announceProjection(false)
