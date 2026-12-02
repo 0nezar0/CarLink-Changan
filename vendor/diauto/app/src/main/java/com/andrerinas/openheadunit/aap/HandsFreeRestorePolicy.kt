@@ -41,13 +41,20 @@ object HandsFreeRestorePolicy {
      * Whether a poke that ended took a hands-free link this unit should get back.
      *
      * [slotTaken]: the poke's `connect()` succeeded. [touched]: the record it connected to.
+     * [clientWasConnectedBeforePoke]: only restore a link this unit held before the poke; an
+     * unreadable or disconnected state is not evidence the poke displaced this unit's link.
      * [standingInForHfp]: this app published its own stand-in record because the unit has no
      * Hands-Free of its own; there is then no client to give the link back to. [apple]: an iPhone
      * is never poked, and is CarPlay's.
      */
-    fun shouldRestore(slotTaken: Boolean, touched: UUID?, standingInForHfp: Boolean, apple: Boolean): Boolean =
-        slotTaken && !standingInForHfp && !apple &&
-            (touched == BluetoothWakePolicy.HFP_AG_UUID || touched == BluetoothWakePolicy.HSP_AG_UUID)
+    fun shouldRestore(
+        slotTaken: Boolean,
+        touched: UUID?,
+        standingInForHfp: Boolean,
+        apple: Boolean,
+        clientWasConnectedBeforePoke: Boolean = true,
+    ): Boolean = slotTaken && clientWasConnectedBeforePoke && !standingInForHfp && !apple &&
+        (touched == BluetoothWakePolicy.HFP_AG_UUID || touched == BluetoothWakePolicy.HSP_AG_UUID)
 
     /** This unit's hands-free client's link to the poked phone, as read from the client profile. */
     enum class ClientLink {
@@ -120,9 +127,9 @@ object HandsFreeRestorePolicy {
         enabled && confirmedFailures >= CONFIRMED_FAILURES_TO_PROTECT && untilMs > nowMs
 
     /** Only a disconnected link after an actual reconnect request confirms a failed restore. */
-    fun confirmedOutcome(link: ClientLink, reconnectRequested: Boolean): Boolean? = when {
+    fun confirmedOutcome(link: ClientLink, reconnectAccepted: Boolean): Boolean? = when {
         link == ClientLink.CONNECTED -> true
-        link == ClientLink.DISCONNECTED && reconnectRequested -> false
+        link == ClientLink.DISCONNECTED && reconnectAccepted -> false
         else -> null
     }
 
