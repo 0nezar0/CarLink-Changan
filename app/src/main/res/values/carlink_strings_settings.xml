@@ -189,8 +189,6 @@
     <string name="carlink_settings_sound_bluetooth">Through the car’s Bluetooth</string>
     <string name="carlink_settings_sound_carlink_detail">The head unit plays all sound. Recommended.</string>
     <string name="carlink_settings_sound_bluetooth_detail">Music goes through the car’s own Bluetooth audio instead.</string>
-    <string name="carlink_settings_factory_bluetooth_media_keys">Use car Bluetooth music controls</string>
-    <string name="carlink_settings_factory_bluetooth_media_keys_detail">Let the car’s Bluetooth player handle the previous and next track buttons during Android Auto.</string>
     <string name="carlink_settings_lite_mode">Lite mode</string>
     <string name="carlink_settings_lite_mode_detail">Smoother picture on a slow screen, with the same sharpness</string>
     <string name="carlink_settings_lite_mode_sheet_body">30 frames per second instead of 60, the picture drawn straight to the screen, and CarLink’s own effects kept simple (when Visual effects is Automatic). The resolution and quality stay the same, so nothing turns pixelated or blurry. Works only when Picture is Automatic.</string>

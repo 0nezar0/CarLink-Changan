@@ -243,18 +243,6 @@ class AaSessionSettingsTest {
         assertEquals(InterfaceSize.entries.filter { it != InterfaceSize.CUSTOM }, AaSessionSettings.sizesThatGrow(sideways))
     }
 
-    @Test fun factoryMediaKeysRequireOptInAndBluetoothAudio() {
-        val bluetoothAudio = base.copy(soundThroughCarBluetooth = true)
-        val preferenceKey = "carlink-factory-bluetooth-media-keys"
-        for (profile in VehicleProfile.entries) {
-            assertEquals(false, values(settings = bluetoothAudio, profile = profile).values[preferenceKey])
-            assertEquals(true, values(settings = bluetoothAudio.copy(factoryBluetoothMediaKeys = true),
-                profile = profile).values[preferenceKey])
-            assertEquals(false, values(settings = base.copy(factoryBluetoothMediaKeys = true),
-                profile = profile).values[preferenceKey])
-        }
-    }
-
     /** A phone or tablet set to BYD keeps Android Auto's music; a real DiLink sends it over the car's Bluetooth. */
     @Test fun bydBluetoothMusicOnlyOnARealDiLink() {
         val tablet = values(profile = VehicleProfile.BYD_DILINK, bydHeadUnit = false).values

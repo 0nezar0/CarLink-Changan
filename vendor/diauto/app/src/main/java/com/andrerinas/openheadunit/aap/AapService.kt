@@ -751,7 +751,7 @@ class AapService : Service(), UsbReceiver.Listener {
         if (mediaSession == null) {
             setupMediaSession()
         }
-        safeMediaSessionCall { it.isActive = !settings.useFactoryBluetoothMediaKeys } // CarLink
+        safeMediaSessionCall { it.isActive = true }
         updateMediaSessionState(false) // Set initial PlaybackState so system knows our actions
 
         commManager.onAaMediaMetadata = { meta -> onAaMediaMetadataFromPhone(meta) }
@@ -1005,7 +1005,7 @@ class AapService : Service(), UsbReceiver.Listener {
     /**
      * Called by [CommManager.ConnectionState.Connected] observer:
      * 1. Refreshes the foreground notification.
-     * 2. Activates a [MediaSessionCompat] for the Android Auto media route, unless the factory player owns the controls.
+     * 2. Activates a [MediaSessionCompat] for the Android Auto media route.
      * 3. Starts the SSL handshake ([CommManager.startHandshake]) **in parallel** with
      *    launching [AapProjectionActivity], hiding multi-second handshake latency behind
      *    activity-inflation time.
@@ -1026,10 +1026,7 @@ class AapService : Service(), UsbReceiver.Listener {
         // Register the comprehensive steering wheel key receiver
         App.provide(this).carKeysManager.registerReceivers(this)
 
-        // CarLink: the factory Bluetooth player can own the media keys.
-        val useFactoryBluetoothMediaKeys = settings.useFactoryBluetoothMediaKeys // CarLink
-        safeMediaSessionCall { it.isActive = !useFactoryBluetoothMediaKeys } // CarLink
-        if (useFactoryBluetoothMediaKeys) AppLog.i("AapService: leaving media keys to the factory Bluetooth player.") // CarLink
+        safeMediaSessionCall { it.isActive = true }
         updateMediaSessionState(true)
         applyPlaceholderMediaMetadata()
 

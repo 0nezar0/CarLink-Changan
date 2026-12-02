@@ -695,10 +695,6 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("music-via-bluetooth", Build.MODEL == "DiLink5.1")
         set(value) { prefs.edit().putBoolean("music-via-bluetooth", value).apply() }
 
-    /** CarLink: let the factory Bluetooth player handle its media keys when requested. */
-    val useFactoryBluetoothMediaKeys: Boolean
-        get() = musicViaBluetooth && prefs.getBoolean("carlink-factory-bluetooth-media-keys", false)
-
     val effectivePlaybackFocusMode: PlaybackFocusPolicy.Mode
         get() = if (musicViaBluetooth) PlaybackFocusPolicy.Mode.NEVER else playbackFocusMode
 

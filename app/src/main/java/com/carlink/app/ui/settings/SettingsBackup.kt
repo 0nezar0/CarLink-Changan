@@ -52,7 +52,6 @@ object SettingsBackup {
         Field(UNIFIED, "night_end", Type.INT, range = minutes),
         Field(UNIFIED, "right_hand_drive", Type.BOOL),
         Field(UNIFIED, "sound_car_bluetooth", Type.BOOL),
-        Field(UNIFIED, "factory_bluetooth_media_keys", Type.BOOL),
         Field(UNIFIED, "send_location", Type.BOOL),
         Field(UNIFIED, "byd_directions", Type.BOOL),
         Field(UNIFIED, "duck_music_directions", Type.BOOL),

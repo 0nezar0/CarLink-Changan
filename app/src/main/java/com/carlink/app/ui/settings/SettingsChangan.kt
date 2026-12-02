@@ -48,7 +48,6 @@ internal fun ChanganSettingsSection(ui: SettingsUi, actions: SettingsActions) {
     CarStatusBarHideControls(ui, actions)
     GlassGroup {
         NavigationBarToggleRow(ui.carBrand)
-        FactoryBluetoothMediaKeysRow(ui, actions)
     }
 }
 
