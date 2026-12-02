@@ -886,7 +886,7 @@ class Settings(private val context: Context) {
 
     /** Optional extra wake protection; disabled unless explicitly enabled. */
     var handsFreeRestoreProtectionEnabled: Boolean
-        get() = prefs.getBoolean("hands-free-restore-protection-enabled", false)
+        get() = prefs.getBoolean("hands-free-restore-protection-enabled", true)
         set(value) { prefs.edit().putBoolean("hands-free-restore-protection-enabled", value).apply() }
 
     var handsFreeRestoreConfirmedFailures: Int
