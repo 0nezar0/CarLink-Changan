@@ -1,5 +1,6 @@
 package com.carlink.app.switcher
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import com.carlink.core.core.Engine
@@ -104,6 +105,14 @@ class NavigationBarPreferenceTest {
         assertTrue(NavigationBarBackPolicy.shouldSendToAndroidAuto(setOf(Engine.ANDROID_AUTO)))
         assertFalse(NavigationBarBackPolicy.shouldSendToAndroidAuto(setOf(Engine.CARPLAY)))
         assertFalse(NavigationBarBackPolicy.shouldSendToAndroidAuto(emptySet()))
+    }
+
+    @Test fun unhandledAndroidAutoBackFallsBackWithoutRepeatingAHandledBack() {
+        val androidAuto = setOf(Engine.ANDROID_AUTO)
+        assertTrue(NavigationBarBackPolicy.shouldFallBackToSystemBack(Activity.RESULT_CANCELED, androidAuto))
+        assertFalse(NavigationBarBackPolicy.shouldFallBackToSystemBack(Activity.RESULT_OK, androidAuto))
+        assertFalse(NavigationBarBackPolicy.shouldFallBackToSystemBack(Activity.RESULT_CANCELED, setOf(Engine.CARPLAY)))
+        assertFalse(NavigationBarBackPolicy.shouldFallBackToSystemBack(Activity.RESULT_CANCELED, emptySet()))
     }
 
     @Test fun swipeEdgeDefaultsToBothAndIsSavedPerCar() {
