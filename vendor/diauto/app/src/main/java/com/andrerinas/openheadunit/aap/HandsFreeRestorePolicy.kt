@@ -31,22 +31,22 @@ object HandsFreeRestorePolicy {
     /** How often that wait looks again. */
     const val BUSY_POLL_MS = 1_000L
 
-    /** A single missed reconnect is noisy evidence; only three confirmed misses enable protection. */
-    const val CONFIRMED_FAILURES_TO_PROTECT = 3
-
-    /** A temporary stand-down expires so this unit is periodically re-evaluated. */
-    const val PROTECTION_TTL_MS = 24L * 60 * 60 * 1000
-
     /**
      * Whether a poke that ended took a hands-free link this unit should get back.
      *
      * [slotTaken]: the poke's `connect()` succeeded. [touched]: the record it connected to.
-     * [standingInForHfp]: this app published its own stand-in record because the unit has no
-     * Hands-Free of its own; there is then no client to give the link back to. [apple]: an iPhone
-     * is never poked, and is CarPlay's.
+     * [clientWasConnectedBeforePoke]: unreadable or disconnected client state is not evidence that
+     * the poke took a link from this unit. [standingInForHfp]: this app published its own stand-in
+     * record because the unit has no Hands-Free client to restore. [apple]: an iPhone is never poked.
      */
-    fun shouldRestore(slotTaken: Boolean, touched: UUID?, standingInForHfp: Boolean, apple: Boolean): Boolean =
-        slotTaken && !standingInForHfp && !apple &&
+    fun shouldRestore(
+        slotTaken: Boolean,
+        touched: UUID?,
+        clientWasConnectedBeforePoke: Boolean,
+        standingInForHfp: Boolean,
+        apple: Boolean,
+    ): Boolean =
+        slotTaken && clientWasConnectedBeforePoke && !standingInForHfp && !apple &&
             (touched == BluetoothWakePolicy.HFP_AG_UUID || touched == BluetoothWakePolicy.HSP_AG_UUID)
 
     /** This unit's hands-free client's link to the poked phone, as read from the client profile. */
@@ -82,12 +82,12 @@ object HandsFreeRestorePolicy {
         /** Not now (handshake, handoff or a call): try at the next attempt. */
         DEFER,
 
-        /** Attempts are spent, or the client cannot be read: leave it. */
+        /** Scheduled attempts are spent; an unreadable client is retried at each scheduled attempt. */
         GIVE_UP,
     }
 
     /**
-     * What attempt [attempt] (0-based) does. An unreadable client is still asked at each scheduled
+     * What attempt [attempt] (0-based) does. An unreadable client is asked at each scheduled
      * attempt: unreadable is not evidence that an earlier reconnect failed.
      */
     fun next(attempt: Int, link: ClientLink, busy: Boolean, callActive: Boolean): Action = when {
@@ -97,55 +97,4 @@ object HandsFreeRestorePolicy {
         link == ClientLink.CONNECTING -> Action.WAIT
         else -> Action.CONNECT
     }
-
-    /** Update the confirmed-failure streak. An unreadable or still-connecting client is no evidence. */
-    fun nextConfirmedFailures(current: Int, linkBack: Boolean?, protectionUntilMs: Long, nowMs: Long): Int {
-        val fresh = if (protectionUntilMs > 0L && nowMs >= protectionUntilMs) 0 else current.coerceAtLeast(0)
-        return when (linkBack) {
-            true -> 0
-            false -> fresh + 1
-            null -> fresh
-        }
-    }
-
-    /** Returns an expiry only after the third confirmed failure; success clears it. */
-    fun nextProtectionUntil(currentUntilMs: Long, confirmedFailures: Int, linkBack: Boolean?, nowMs: Long): Long = when {
-        linkBack == true -> 0L
-        currentUntilMs > nowMs -> currentUntilMs
-        linkBack == false && confirmedFailures >= CONFIRMED_FAILURES_TO_PROTECT -> nowMs + PROTECTION_TTL_MS
-        else -> 0L
-    }
-
-    fun protectionActive(enabled: Boolean, confirmedFailures: Int, untilMs: Long, nowMs: Long): Boolean =
-        enabled && confirmedFailures >= CONFIRMED_FAILURES_TO_PROTECT && untilMs > nowMs
-
-    /** Only a disconnected link after an actual reconnect request confirms a failed restore. */
-    fun confirmedOutcome(link: ClientLink, reconnectRequested: Boolean): Boolean? = when {
-        link == ClientLink.CONNECTED -> true
-        link == ClientLink.DISCONNECTED && reconnectRequested -> false
-        else -> null
-    }
-
-    /**
-     * Whether a wake poke may open the phone's hands-free (or headset) record, given what it would
-     * cost. Where the unit publishes its own stand-in, the poke's link is the one this app serves
-     * anyway. Elsewhere, once a restore has been seen to fail on this unit, a phone that already holds
-     * any connection to the unit ([targetLink] connected or unreadable), or a unit whose own
-     * hands-free link is up or unreadable, is not poked. A phone with no connection and no readable
-     * hands-free link is still woken. Manual requests always retain the normal wake/escalation rules.
-     */
-    fun mayTakeSlot(
-        standingInForHfp: Boolean,
-        protectionEnabled: Boolean,
-        confirmedFailures: Int,
-        protectionUntilMs: Long,
-        nowMs: Long,
-        targetLink: BluetoothWakePolicy.TargetLink,
-        handsFreeLink: BluetoothWakePolicy.HandsFreeLink,
-        userAsked: Boolean,
-    ): Boolean = standingInForHfp || userAsked || !protectionActive(
-        protectionEnabled, confirmedFailures, protectionUntilMs, nowMs
-    ) ||
-        (targetLink == BluetoothWakePolicy.TargetLink.ABSENT && handsFreeLink == BluetoothWakePolicy.HandsFreeLink.ABSENT)
 }
-

@@ -234,12 +234,6 @@ object BluetoothHelper {
         withHandsFreeClient(context) { it.getConnectionState(device) }
 
     /**
-     * CarLink: asks this unit's own hands-free client to connect to [device]
-     * (`BluetoothHeadsetClient.connect`, hidden; BLUETOOTH_ADMIN up to Android 10). Returns what the
-     * stack answered, or null when the call could not be made. Used to give a phone's hands-free link
-     * back to the car after the wake poke took it ([com.andrerinas.openheadunit.aap.HandsFreeRestorePolicy]).
-     */
-    /**
      * CarLink: this unit's hands-free client's priority for [device] (hidden `getPriority`;
      * 0 = off, 100 = on, 1000 = auto-connect), or null when it cannot be read. Diagnostics only:
      * a priority of 0 is the stack refusing to reconnect that phone.
@@ -249,6 +243,12 @@ object BluetoothHelper {
             proxy.javaClass.getMethod("getPriority", android.bluetooth.BluetoothDevice::class.java).invoke(proxy, device) as? Int
         }
 
+    /**
+     * CarLink: asks this unit's own hands-free client to connect to [device]
+     * (`BluetoothHeadsetClient.connect`, hidden; BLUETOOTH_ADMIN up to Android 10). Returns what the
+     * stack answered, or null when the call could not be made. Used to give a phone's hands-free link
+     * back to the car after the wake poke took it ([com.andrerinas.openheadunit.aap.HandsFreeRestorePolicy]).
+     */
     fun connectHandsFreeClient(context: Context, device: android.bluetooth.BluetoothDevice): Boolean? =
         withHandsFreeClient(context) { proxy ->
             val method = proxy.javaClass.getMethod("connect", android.bluetooth.BluetoothDevice::class.java)

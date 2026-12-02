@@ -9,6 +9,8 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+- Android Auto Bluetooth on the v1.7.27 test rebuild (10085): restore the previously connected hands-free call link after a wake poke, including during an established session. Remove the optional failure-based wake protection.
+
 ## [CS75 Plus 2023 v1.7.27] - 2026-12-01 (test)
 
 Test build from the published v1.7.26 source, versionCode 10080.
