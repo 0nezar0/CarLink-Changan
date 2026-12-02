@@ -36,7 +36,6 @@ class HandsFreeRestorePolicyTest {
             true, UUID.fromString("00000000-0000-0000-0000-000000000001"), false, false,
         ))
     }
-
     @Test fun successfulWakeWithNoCallsLinkCanConnectOnTheFirstAttempt() {
         assertTrue(HandsFreeRestorePolicy.shouldRestore(true, BluetoothWakePolicy.HFP_AG_UUID, false, false))
         assertEquals(HandsFreeRestorePolicy.Action.CONNECT,

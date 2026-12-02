@@ -251,6 +251,11 @@ object BluetoothHelper {
      */
     fun connectHandsFreeClient(context: Context, device: android.bluetooth.BluetoothDevice): Boolean? =
         withHandsFreeClient(context) { proxy ->
+            val activeStates = intArrayOf(BluetoothProfile.STATE_CONNECTED, BluetoothProfile.STATE_CONNECTING)
+            if (proxy.getDevicesMatchingConnectionStates(activeStates).any { it != device }) {
+                AppLog.i("BluetoothHelper: deferring hands-free reconnect while another phone has the client profile.")
+                return@withHandsFreeClient false
+            }
             val method = proxy.javaClass.getMethod("connect", android.bluetooth.BluetoothDevice::class.java)
             method.invoke(proxy, device) as? Boolean
         }
