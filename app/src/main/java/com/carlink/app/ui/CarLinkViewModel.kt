@@ -832,4 +832,3 @@ fun nativeAndroidAutoOn(context: android.content.Context): Boolean {
                 .setPackage(CarLinkViewModel.ANDROID_AUTO_PACKAGE), 0).isNotEmpty()
     }.getOrDefault(false)
 }
-

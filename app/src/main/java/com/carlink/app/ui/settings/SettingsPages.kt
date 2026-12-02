@@ -639,4 +639,3 @@ private fun ErrorLogRows(actions: SettingsActions) {
 internal fun languageLabel(tag: String): String =
     if (tag == com.carlink.core.settings.AppLanguage.SYSTEM) stringResource(R.string.carlink_settings_language_system)
     else com.carlink.app.ui.components.ltrIfLatin(com.carlink.core.settings.AppLanguage.nativeName(tag))
-
