@@ -1,0 +1,51 @@
+name: Verify Coagent Android Auto audio focus trial
+on:
+  push:
+    branches: [verify/coagent-aa-media-focus]
+    paths: ['.github/workflows/verify-coagent-aa-media-focus.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == '0nezar0/CarLink-Changan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: 0nezar0/CarLink
+          ref: 88ca09824ca96c3eea8e2d2ea5921a8377864d66
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Install required Android NDKs with retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          manager="$(command -v sdkmanager || true)"
+          if [ -z "$manager" ] && [ -d "$ANDROID_HOME/cmdline-tools" ]; then
+            manager="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)"
+          fi
+          if ! test -x "$manager"; then
+            echo '::warning::sdkmanager not found; Gradle will provision the NDK instead.'
+            exit 0
+          fi
+          for version in 28.2.13676358 29.0.14206865; do
+            for attempt in 1 2 3; do
+              if test -s "$ANDROID_HOME/ndk/$version/source.properties"; then break; fi
+              if "$manager" --sdk_root="$ANDROID_HOME" --install "ndk;$version" && test -s "$ANDROID_HOME/ndk/$version/source.properties"; then break; fi
+              if [ "$attempt" -eq 3 ]; then exit 1; fi
+              sleep "$((attempt * 10))"
+            done
+          done
+      - name: Compile and test the audio focus change
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 88ca09824ca96c3eea8e2d2ea5921a8377864d66
+          python3 scripts/resource_collisions.py --check
+          ./gradlew --no-daemon --stacktrace :carlink-core:testDebugUnitTest --tests '*AaSessionSettingsTest'
+          test -z "$(git status --porcelain --untracked-files=no)"
