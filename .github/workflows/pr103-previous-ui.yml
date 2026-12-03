@@ -66,14 +66,40 @@ jobs:
           diff -u <(printf '%s\n' "${paths[@]}" | sort) <(git diff --name-only | sort)
           git diff --check
           rm -rf .pr103-source
+          python3 - <<'PY'
+          from pathlib import Path
+
+          def edit(path, old, new):
+              p = Path(path)
+              original = p.read_text()
+              if original.count(old) != 1:
+                  raise SystemExit(f"Expected one match in {path}: {old[:100]!r}")
+              p.write_text(original.replace(old, new, 1))
+
+          edit("vendor/diauto/app/src/main/java/com/andrerinas/openheadunit/connection/NativeAaHandshakeManager.kt", "    /** elapsedRealtime() of the last credentials handed to a phone, or 0 if none since start(). */", "    // Keep the 2.0.0 host's listener rearm entry point.\n    fun needsListenerRearm(): Boolean =\n        AaListenerRecoveryPolicy.needsRearm(isRunning, aaListenersClosedForSession, aaListenerLost)\n\n    /** elapsedRealtime() of the last credentials handed to a phone, or 0 if none since start(). */")
+          edit("app/src/main/java/com/carlink/app/CarLinkApplication.kt", "        // Changan CS75 Plus build: CarPlay's Efficient video (HEVC) starts on. A stored choice wins,\n        // and without a hardware HEVC decoder the session asks for H.264 (DiPlay HevcSupport; under\n        // Automatic picture PicturePolicy also stores it off).\n        com.shilapi.xcertplay.AirPlayPersistence.hevcDefault = true\n", "")
+          edit("app/src/main/java/com/carlink/app/ui/CarLinkViewModel.kt", "    private val _cs75FirstLaunchPrompt = MutableStateFlow(\n        Cs75FirstLaunchPrompt.shouldShow(\n            freshInstall = Cs75FirstLaunchPrompt.isFreshInstall(app),\n            priorUse = uiPreferences.setupDone || uiPreferences.hevcPromptDone || com.carlink.core.connection.DeviceEnvironment.lastPhoneAddress(app) != null,\n            brandChosen = Connection.carBrand(app) != null,\n            alreadyAnswered = uiPreferences.cs75FirstLaunchPromptDone,\n        ),\n    )", "    private val _cs75FirstLaunchPrompt = MutableStateFlow(false)")
+          edit("app/src/main/java/com/carlink/app/ui/settings/SettingsSheets.kt", "val listed = CarBrand.entries.filter { it != CarBrand.OTHER }", "val listed = CarBrand.entries.filter { it != CarBrand.OTHER && it != CarBrand.CHANGAN_CS75_PLUS }")
+          edit("app/src/main/java/com/carlink/app/ui/settings/SettingsSheets.kt", "    CarBrand.CHANGAN, CarBrand.CHANGAN_CS75_PLUS -> R.drawable.carlink_logo_changan\n", "")
+          edit("app/src/main/java/com/carlink/app/ui/settings/SettingsPages.kt", "    if (ui.carBrand != null) CarStatusBarHideControls(ui, actions)\n", "")
+          edit("app/src/main/java/com/carlink/app/ui/settings/SettingsPages.kt", "                stringResource(R.string.carlink_settings_car_brand_changan_note) + \"\\n\" + detectedCarLabel(ui.detectedBrand),", "                detectedCarLabel(ui.detectedBrand),")
+          edit("carlink-core/src/main/java/com/carlink/core/settings/CarBrand.kt", "val isChanganCs75Plus: Boolean get() = this == CHANGAN_CS75_PLUS", "val isChanganCs75Plus: Boolean get() = false")
+          edit("carlink-core/src/main/java/com/carlink/core/settings/CarBrand.kt", "        migrateChanganToCs75Once()\n", "")
+          edit("carlink-core/src/main/java/com/carlink/core/settings/CarBrand.kt", "        return brand\n", "        return if (brand == CarBrand.CHANGAN_CS75_PLUS) CarBrand.CHANGAN else brand\n")
+          edit("carlink-core/src/main/java/com/carlink/core/connection/CarPlayCarButton.kt", "        if (brand == CarBrand.CHANGAN || brand?.isChanganCs75Plus == true) com.carlink.core.R.raw.carlink_changan_home\n        else com.shilapi.xcertplay.host.R.raw.ic_carlink_home", "        com.shilapi.xcertplay.host.R.raw.ic_carlink_home")
+          edit("app/src/main/java/com/carlink/app/switcher/FceSystemBar.kt", "        val action = if (hide) ACTION_HIDE else ACTION_SHOW\n        context.sendBroadcast(Intent(action))\n        Log.i(TAG, \"sent $action reason=$reason package=${context.packageName}\")", "        // Generic build: no vendor-specific system UI broadcasts.")
+          edit("app/src/main/res/values-ar/carlink_strings_diagnostics.xml", "<string name=\"carlink_diag_log_qr\">QR للسجل الكامل</string>", "<string name=\"carlink_diag_log_qr\">إرسال التقرير الكامل إلى الجوال</string>")
+          PY
+          git diff --check
+          git diff --name-only
           python3 scripts/resource_collisions.py --check
           keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/throwaway.p12" -storepass temporary -keypass temporary -alias throwaway -keyalg RSA -keysize 2048 -dname 'CN=Temporary build signer' -validity 2
           export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/throwaway.p12"
           export ANDROID_KEYSTORE_PASSWORD=temporary ANDROID_KEY_ALIAS=throwaway ANDROID_KEY_PASSWORD=temporary
           ./gradlew --no-daemon --stacktrace :androidauto:testDebugUnitTest --tests '*HandsFreeRestorePolicyTest' -Pcarlink.applicationId=com.carlink.app
-          ./gradlew --no-daemon --stacktrace :app:assembleRelease -x lintVitalAnalyzeRelease -Pcarlink.applicationId=com.carlink.app -Pcarlink.abiSplits=true -Pcarlink.versionName=2.0.0-pr103-ui -Pcarlink.versionCode=10019 -Pcarlink.versionNameSuffix=
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease -x lintVitalAnalyzeRelease -Pcarlink.applicationId=com.carlink.app -Pcarlink.abis=armeabi-v7a -Pcarlink.versionName=2.0.0-pr103-ar -Pcarlink.versionCode=10019 -Pcarlink.versionNameSuffix=
           mkdir -p payload
-          apk="$(find app/build/outputs/apk/release -name '*armeabi-v7a*.apk' -print -quit)"
+          apk="$(find app/build/outputs/apk/release -name '*release.apk' -print -quit)"
           test -f "$apk"
           cp "$apk" payload/payload.apk
       - uses: actions/upload-artifact@v5
@@ -114,23 +140,23 @@ jobs:
           export STORE_PASS="${STORE_PASS:-android}" KEY_PASS="${KEY_PASS:-android}"
           keyalias="${KEY_ALIAS:-androiddebugkey}"
           mkdir -p out
-          apk=out/CarLink-PR103-Previous-UI-armv7.apk
+          apk=out/CarLink-PR103-Previous-UI-AR-Generic-armv7.apk
           "$apksigner" sign --ks "$keystore" --ks-key-alias "$keyalias" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out "$apk" input/payload.apk
           got="$("$apksigner" verify --verbose --print-certs "$apk")"
           grep -Fq 'Number of signers: 1' <<< "$got"
           grep -Fq 'SHA-256 digest: 4b194c0c5d3f25bb65927771c30e5a78bb57a4aca1e85babd763b03dd9554a6b' <<< "$got"
           meta="$("$aapt" dump badging "$apk")"
-          grep -Fq "package: name='com.carlink.app' versionCode='10019' versionName='2.0.0-pr103-ui'" <<< "$meta"
+          grep -Fq "package: name='com.carlink.app' versionCode='10019' versionName='2.0.0-pr103-ar'" <<< "$meta"
           grep -Fq "native-code: 'armeabi-v7a'" <<< "$meta"
           ! grep -Fq 'application-debuggable' <<< "$meta"
           unzip -Z1 "$apk" > apk-entries.txt
           ! grep -Eq '^assets/offline-mfi/|\.(jks|keystore|p12|pk8|p7b)$' apk-entries.txt
-          printf '%s\n' 'App and UI: 0nezar0/CarLink-Changan@4071ca3bbe8f86fa050d2c51bd3895a609f8ce2b' 'Four Bluetooth implementation and test files: 0nezar0/CarLink@1eafa9e24c364a6eb0afa11a26bfabb1115fac29' 'Hybrid field test, not an exact upstream PR build. Target: com.carlink.app, 32-bit ARM, Android Auto only.' > out/source.txt
+          printf '%s\n' 'App and UI: 0nezar0/CarLink-Changan@4071ca3bbe8f86fa050d2c51bd3895a609f8ce2b' 'Bluetooth source before restoring the 2.0.0 listener rearm entry point: 0nezar0/CarLink@1eafa9e24c364a6eb0afa11a26bfabb1115fac29' 'Generic UI with Arabic full diagnostics; no Changan-specific controls, defaults or broadcasts. Hybrid field test, not an exact upstream PR build. Target: com.carlink.app, 32-bit ARM, Android Auto only.' > out/source.txt
           (cd out && sha256sum "$(basename "$apk")" > "$(basename "$apk").sha256")
           cat out/*.sha256
       - uses: actions/upload-artifact@v5
         with:
-          name: carlink-pr103-previous-ui-signed-armv7
+          name: carlink-pr103-generic-ar-signed-armv7
           path: out/
           retention-days: 7
           if-no-files-found: error
