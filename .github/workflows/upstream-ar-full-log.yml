@@ -1,0 +1,129 @@
+name: Build Arabic upstream CarLink with full log sharing
+on:
+  push:
+    branches: [build/upstream-ar-full-log]
+    paths: ['.github/workflows/upstream-ar-full-log.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == '0nezar0/CarLink-Changan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: 0nezar0/CarLink
+          ref: 88ca09824ca96c3eea8e2d2ea5921a8377864d66
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Install required Android NDKs with retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          manager="$(command -v sdkmanager || true)"
+          if [ -z "$manager" ] && [ -d "$ANDROID_HOME/cmdline-tools" ]; then
+            manager="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)"
+          fi
+          if ! test -x "$manager"; then
+            echo '::warning::sdkmanager not found; Gradle will provision the NDK instead.'
+            exit 0
+          fi
+          for version in 28.2.13676358 29.0.14206865; do
+            for attempt in 1 2 3; do
+              if test -s "$ANDROID_HOME/ndk/$version/source.properties"; then break; fi
+              if "$manager" --sdk_root="$ANDROID_HOME" --install "ndk;$version" && test -s "$ANDROID_HOME/ndk/$version/source.properties"; then break; fi
+              if [ "$attempt" -eq 3 ]; then exit 1; fi
+              sleep "$((attempt * 10))"
+            done
+          done
+      - uses: actions/checkout@v5
+        with:
+          path: .build-input
+          persist-credentials: false
+          sparse-checkout: .github/field/upstream-ar-full-log.patch
+          sparse-checkout-cone-mode: false
+      - name: Build upstream UI with Arabic resources and trial audio focus
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 88ca09824ca96c3eea8e2d2ea5921a8377864d66
+          test "$(git -C .build-input rev-parse HEAD)" = "$GITHUB_SHA"
+          cp .build-input/.github/field/upstream-ar-full-log.patch /tmp/upstream-ar-full-log.patch
+          echo "087528e1f5ad7a8949792d3e8b18739f25e60a2d9a5f69a7d67f69764a89bc03  /tmp/upstream-ar-full-log.patch" | sha256sum --check
+          git apply --check /tmp/upstream-ar-full-log.patch
+          git apply /tmp/upstream-ar-full-log.patch
+          rm -rf .build-input
+          git diff --check
+          python3 scripts/resource_collisions.py --check
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/throwaway.p12" -storepass temporary -keypass temporary -alias throwaway -keyalg RSA -keysize 2048 -dname 'CN=Temporary build signer' -validity 2
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/throwaway.p12"
+          export ANDROID_KEYSTORE_PASSWORD=temporary ANDROID_KEY_ALIAS=throwaway ANDROID_KEY_PASSWORD=temporary
+          ./gradlew --no-daemon --stacktrace :carlink-core:testDebugUnitTest --tests '*AaSessionSettingsTest' :app:testDebugUnitTest --tests '*FullLogOnPhoneTest' :app:assembleRelease -x lintVitalAnalyzeRelease -Pcarlink.applicationId=com.carlink.app -Pcarlink.field=ar.qr
+          mkdir -p payload
+          apk="$(find app/build/outputs/apk/release -name '*release.apk' -print -quit)"
+          test -f "$apk"
+          cp "$apk" payload/payload.apk
+      - uses: actions/upload-artifact@v5
+        with:
+          name: upstream-ar-full-log-intermediate
+          path: payload/payload.apk
+          retention-days: 7
+          if-no-files-found: error
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: build
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: upstream-ar-full-log-intermediate
+          path: input
+      - name: Verify original package and sign with the owner's CarLink key
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.CARLINK_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.CARLINK_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CARLINK_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.CARLINK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_B64"
+          sdk="${ANDROID_HOME:?}"
+          apksigner="$(find "$sdk/build-tools" -name apksigner | sort -V | tail -1)"
+          test -x "$apksigner"
+          aapt="$(dirname "$apksigner")/aapt"
+          test -x "$aapt"
+          umask 077
+          keystore="$(mktemp "$RUNNER_TEMP/pr103-sign.XXXXXX")"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$keystore"
+          unset KEYSTORE_B64
+          export STORE_PASS="${STORE_PASS:-android}" KEY_PASS="${KEY_PASS:-android}"
+          keyalias="${KEY_ALIAS:-androiddebugkey}"
+          mkdir -p out
+          apk=out/CarLink-Upstream-1.0.18-Arabic-Full-Log-armv7.apk
+          "$apksigner" sign --ks "$keystore" --ks-key-alias "$keyalias" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out "$apk" input/payload.apk
+          got="$("$apksigner" verify --verbose --print-certs "$apk")"
+          grep -Fq 'Number of signers: 1' <<< "$got"
+          grep -Fq 'SHA-256 digest: 4b194c0c5d3f25bb65927771c30e5a78bb57a4aca1e85babd763b03dd9554a6b' <<< "$got"
+          meta="$("$aapt" dump badging "$apk")"
+          grep -Fq "package: name='com.carlink.app' versionCode='10021' versionName='1.0.18-field-ar.qr'" <<< "$meta"
+          grep -Fq "native-code: 'armeabi-v7a'" <<< "$meta"
+          grep -Eq "locales: .*'ar'" <<< "$meta"
+          ! grep -Fq 'application-debuggable' <<< "$meta"
+          unzip -Z1 "$apk" > apk-entries.txt
+          ! grep -Eq '^assets/offline-mfi/|\.(jks|keystore|p12|pk8|p7b)$' apk-entries.txt
+          printf '%s\n' 'Source: 0nezar0/CarLink@88ca09824ca96c3eea8e2d2ea5921a8377864d66' "Arabic localization, full log QR patch and build recipe: https://github.com/0nezar0/CarLink-Changan/tree/$GITHUB_SHA/.github" 'Original developer UI and package com.carlink.app. 32-bit ARM. Android Auto field test only; no CarPlay authentication assets.' > out/source.txt
+          (cd out && sha256sum "$(basename "$apk")" > "$(basename "$apk").sha256")
+          cat out/*.sha256
+      - uses: actions/upload-artifact@v5
+        with:
+          name: carlink-upstream-ar-full-log-signed-armv7
+          path: out/
+          retention-days: 7
+          if-no-files-found: error
