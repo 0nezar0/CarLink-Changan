@@ -25,10 +25,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          manager="$(command -v sdkmanager || true)"
+          if [ -z "$manager" ] && [ -d "$ANDROID_HOME/cmdline-tools" ]; then
+            manager="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)"
+          fi
+          if ! test -x "$manager"; then
+            echo '::warning::sdkmanager not found; Gradle will provision the NDK instead.'
+            exit 0
+          fi
           for version in 28.2.13676358 29.0.14206865; do
             for attempt in 1 2 3; do
               if test -s "$ANDROID_HOME/ndk/$version/source.properties"; then break; fi
-              if sdkmanager --install "ndk;$version" && test -s "$ANDROID_HOME/ndk/$version/source.properties"; then break; fi
+              if "$manager" --sdk_root="$ANDROID_HOME" --install "ndk;$version" && test -s "$ANDROID_HOME/ndk/$version/source.properties"; then break; fi
               if [ "$attempt" -eq 3 ]; then exit 1; fi
               sleep "$((attempt * 10))"
             done
