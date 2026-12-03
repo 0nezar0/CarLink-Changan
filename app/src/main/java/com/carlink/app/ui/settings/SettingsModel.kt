@@ -203,11 +203,15 @@ internal fun engineRows(category: SettingsCategory, tier: Tier): List<Pair<Engin
         .let { groups -> Engine.entries.mapNotNull { engine -> groups[engine]?.let { engine to it } } }
 
 /** The label of an Advanced row's current value, or null when it is not known yet. */
+@Composable
 internal fun advancedValueLabel(setting: AdvancedSetting, value: String?): String? {
     val control = setting.control as? Control.Choice ?: return null
-    return value?.let { v -> control.options.firstOrNull { it.value == v }?.label ?: v }
+    return value?.let { v -> control.options.firstOrNull { it.value == v }?.let { advancedOptionLabel(it) } ?: v }
 }
 
+@Composable
+internal fun advancedOptionLabel(option: com.carlink.core.settings.SettingOption): String =
+    option.formatNumber?.let { stringResource(option.label, it) } ?: stringResource(option.label)
 // ---- Labels -------------------------------------------------------------------------------
 
 @Composable

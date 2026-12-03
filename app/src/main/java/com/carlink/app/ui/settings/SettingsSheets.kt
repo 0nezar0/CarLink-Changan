@@ -104,8 +104,8 @@ internal class Preset<T>(
 internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsActions, onDismiss: () -> Unit) {
     SheetKey.advanced(key)?.let { setting ->
         val control = setting.control as? Control.Choice ?: return
-        ChoiceSheet(setting.title, setting.description, setting.applies == Applies.NEXT_CONNECTION,
-            control.options.map { Preset(it.value, it.label) }, ui.advancedValues?.get(setting.id),
+        ChoiceSheet(stringResource(setting.title), stringResource(setting.description), setting.applies == Applies.NEXT_CONNECTION,
+            control.options.map { Preset(it.value, advancedOptionLabel(it)) }, ui.advancedValues?.get(setting.id),
             onSelect = { actions.setAdvanced(setting, it); onDismiss() }, onDismiss = onDismiss)
         return
     }

@@ -567,15 +567,17 @@ private fun EngineSection(category: SettingsCategory, tier: Tier, ui: SettingsUi
 
 @Composable
 internal fun EngineSettingRow(setting: AdvancedSetting, values: Map<String, String>?, actions: SettingsActions, openSheet: (String) -> Unit) {
+    val title = stringResource(setting.title)
+    val description = stringResource(setting.description)
     val value = values?.get(setting.id)
     val loaded = value != null
     val tags: (@Composable () -> Unit)? = if (setting.applies == Applies.NEXT_CONNECTION) ({ NextConnectionTag() }) else null
     when (setting.control) {
-        is Control.Toggle -> SwitchRow(setting.title, value == "true", { on -> actions.setAdvanced(setting, on.toString()) },
-            description = setting.description, enabled = loaded, tags = tags)
-        is Control.Choice -> ChoiceRow(setting.title,
+        is Control.Toggle -> SwitchRow(title, value == "true", { on -> actions.setAdvanced(setting, on.toString()) },
+            description = description, enabled = loaded, tags = tags)
+        is Control.Choice -> ChoiceRow(title,
             advancedValueLabel(setting, value) ?: stringResource(R.string.carlink_settings_loading),
-            { openSheet(SheetKey.of(setting)) }, description = setting.description, enabled = loaded, tags = tags)
+            { openSheet(SheetKey.of(setting)) }, description = description, enabled = loaded, tags = tags)
     }
 }
 

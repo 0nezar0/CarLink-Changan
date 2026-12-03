@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_advanced_cp_scale_title">Resolution</string>
+    <string name="carlink_advanced_cp_scale_description">Picture size relative to the screen. Higher is sharper and works the head unit harder.</string>
+    <string name="carlink_advanced_cp_fps_title">Frame rate</string>
+    <string name="carlink_advanced_cp_fps_description">60 fps is smoother; 30 fps is lighter on older head units.</string>
+    <string name="carlink_advanced_cp_width_title">Screen width reported to iPhone</string>
+    <string name="carlink_advanced_cp_width_description">A wider screen makes CarPlay\'s icons and text smaller.</string>
+    <string name="carlink_advanced_cp_dock_title">Dock position</string>
+    <string name="carlink_advanced_cp_dock_description">Where CarPlay shows its row of apps.</string>
+    <string name="carlink_advanced_cp_hide_top_title">Hide the status bar</string>
+    <string name="carlink_advanced_cp_hide_top_description">Use the whole screen for CarPlay.</string>
+    <string name="carlink_advanced_cp_hide_bottom_title">Hide the navigation bar</string>
+    <string name="carlink_advanced_cp_hide_bottom_description">Use the whole screen for CarPlay.</string>
+    <string name="carlink_advanced_cp_hevc_title">Efficient video (HEVC)</string>
+    <string name="carlink_advanced_cp_hevc_description">Sharper picture for the same Wi-Fi bandwidth. Needs a hardware HEVC decoder.</string>
+    <string name="carlink_advanced_cp_adapt_pip_title">Re-negotiate size in split screen</string>
+    <string name="carlink_advanced_cp_adapt_pip_description">Off scales the picture; on asks the iPhone for the new size.</string>
+    <string name="carlink_advanced_cp_direct_output_title">Direct video output</string>
+    <string name="carlink_advanced_cp_direct_output_description">Lighter on slow head units. Try it if CarPlay lags, or plays sound with a black screen.</string>
+    <string name="carlink_advanced_cp_hevc_sw_title">Software HEVC decoder</string>
+    <string name="carlink_advanced_cp_hevc_sw_description">Decode HEVC on the processor instead of the video chip.</string>
+    <string name="carlink_advanced_cp_smooth_title">Smooth video (experimental)</string>
+    <string name="carlink_advanced_cp_smooth_description">Paces frames by their timestamps.</string>
+    <string name="carlink_advanced_cp_media_stream_title">Media audio stream</string>
+    <string name="carlink_advanced_cp_media_stream_description">Change this if CarPlay music plays too quietly or on the wrong channel.</string>
+    <string name="carlink_advanced_cp_nav_stream_title">Navigation audio stream</string>
+    <string name="carlink_advanced_cp_nav_stream_description">Channel used for CarPlay directions.</string>
+    <string name="carlink_advanced_cp_focus_title">Take audio focus</string>
+    <string name="carlink_advanced_cp_focus_description">Pause the car\'s own audio while CarPlay plays.</string>
+    <string name="carlink_advanced_cp_yield_title">Mute music for car announcements</string>
+    <string name="carlink_advanced_cp_yield_description">Briefly silence CarPlay when the car plays a chime or message.</string>
+    <string name="carlink_advanced_cp_buffered_music_title">Buffered music</string>
+    <string name="carlink_advanced_cp_buffered_music_description">Lets the iPhone send music ahead for steadier playback.</string>
+    <string name="carlink_advanced_cp_clear_prompts_title">Clear navigation voice over USB</string>
+    <string name="carlink_advanced_cp_clear_prompts_description">Asks the iPhone for directions and Siri\'s replies above phone quality (8 kHz). Turn it off if directions go silent.</string>
+    <string name="carlink_advanced_cp_echo_title">Call echo cancellation</string>
+    <string name="carlink_advanced_cp_echo_description">Reduce the echo the other person hears on calls.</string>
+    <string name="carlink_advanced_cp_voice_title">Clearer call voices</string>
+    <string name="carlink_advanced_cp_voice_description">Filter road noise from your voice on calls.</string>
+    <string name="carlink_advanced_cp_call_rate_title">Calls at phone-call rate</string>
+    <string name="carlink_advanced_cp_call_rate_description">Over USB, calls and their microphone use 8 to 32 kHz audio, as stock CarPlay stereos do, instead of 48 kHz. Try it if the other person hears you choppy or robotic; turn it off if a call has no sound.</string>
+    <string name="carlink_advanced_cp_p2p_channel_title">Wi-Fi Direct channel</string>
+    <string name="carlink_advanced_cp_p2p_channel_description">Pin CarPlay\'s Wi-Fi Direct link to a band or channel if it drops.</string>
+    <string name="carlink_advanced_cp_usb_charging_title">iPhone charging over USB</string>
+    <string name="carlink_advanced_cp_usb_charging_description">Offer the iPhone less charging current if wired CarPlay drops after a few seconds.</string>
+    <string name="carlink_advanced_cp_fingers_title">Gesture for the session menu</string>
+    <string name="carlink_advanced_cp_fingers_description">Swipe down with this many fingers on CarPlay to open its menu.</string>
+    <string name="carlink_advanced_cp_debug_title">CarPlay debug logs</string>
+    <string name="carlink_advanced_cp_debug_description">Record detailed CarPlay logs for troubleshooting.</string>
+    <string name="carlink_advanced_aa_resolution_title">Resolution</string>
+    <string name="carlink_advanced_aa_resolution_description">Higher is sharper and needs more Wi-Fi and decoding power.</string>
+    <string name="carlink_advanced_aa_fps_title">Frame rate</string>
+    <string name="carlink_advanced_aa_fps_description">60 fps is smoother; 30 fps is lighter on older head units.</string>
+    <string name="carlink_advanced_aa_dpi_title">Pixel density (DPI)</string>
+    <string name="carlink_advanced_aa_dpi_description">Higher DPI makes Android Auto\'s controls bigger. On a wide screen, 100 gives the widescreen layout (media beside the map).</string>
+    <string name="carlink_advanced_aa_codec_title">Video codec</string>
+    <string name="carlink_advanced_aa_codec_description">H.265 is sharper at the same bandwidth if the head unit decodes it well.</string>
+    <string name="carlink_advanced_aa_screen_mode_title">Full screen</string>
+    <string name="carlink_advanced_aa_screen_mode_description">How Android Auto uses the screen around the car\'s bars.</string>
+    <string name="carlink_advanced_aa_stretch_title">Stretch to fill</string>
+    <string name="carlink_advanced_aa_stretch_description">Fill the screen even if the picture\'s shape differs.</string>
+    <string name="carlink_advanced_aa_sw_decode_title">Software video decoding</string>
+    <string name="carlink_advanced_aa_sw_decode_description">Try this if Android Auto shows a black or broken picture.</string>
+    <string name="carlink_advanced_aa_view_mode_title">Video surface</string>
+    <string name="carlink_advanced_aa_view_mode_description">How the picture is drawn on screen.</string>
+    <string name="carlink_advanced_aa_sw_decoder_title">Software decoder</string>
+    <string name="carlink_advanced_aa_sw_decoder_description">Which decoder software decoding uses.</string>
+    <string name="carlink_advanced_aa_sink_title">Play Android Auto audio here</string>
+    <string name="carlink_advanced_aa_sink_description">Off keeps all Android Auto sound on the phone.</string>
+    <string name="carlink_advanced_aa_separate_title">Separate audio streams</string>
+    <string name="carlink_advanced_aa_separate_description">Use different car channels for music, directions and the assistant.</string>
+    <string name="carlink_advanced_aa_static_focus_title">Always give audio to the phone</string>
+    <string name="carlink_advanced_aa_static_focus_description">Fixes music that keeps pausing on some head units.</string>
+    <string name="carlink_advanced_aa_playback_focus_title">Pause other audio</string>
+    <string name="carlink_advanced_aa_playback_focus_description">Whether the car\'s own audio pauses while Android Auto plays.</string>
+    <string name="carlink_advanced_aa_audio_buffer_title">Audio buffer</string>
+    <string name="carlink_advanced_aa_audio_buffer_description">How much sound the head unit holds back. Smaller cuts the music\'s delay; larger stops stutter.</string>
+    <string name="carlink_advanced_aa_audio_queue_title">Audio queue</string>
+    <string name="carlink_advanced_aa_audio_queue_description">How much sound can wait before it plays. Shorter keeps music in step with the picture.</string>
+    <string name="carlink_advanced_aa_mic_source_title">Microphone</string>
+    <string name="carlink_advanced_aa_mic_source_description">Which microphone Android Auto listens with.</string>
+    <string name="carlink_advanced_aa_mic_aec_title">Microphone echo cancellation</string>
+    <string name="carlink_advanced_aa_mic_aec_description">Use the head unit\'s echo cancellation on your voice.</string>
+    <string name="carlink_advanced_aa_mic_ns_title">Microphone noise suppression</string>
+    <string name="carlink_advanced_aa_mic_ns_description">Reduce road noise in your voice.</string>
+    <string name="carlink_advanced_aa_mic_agc_title">Microphone automatic gain</string>
+    <string name="carlink_advanced_aa_mic_agc_description">Let the head unit even out how loud your voice is.</string>
+    <string name="carlink_advanced_aa_aac_title">AAC audio</string>
+    <string name="carlink_advanced_aa_aac_description">Compressed audio instead of raw PCM.</string>
+    <string name="carlink_advanced_aa_rotary_title">Rotary controller</string>
+    <string name="carlink_advanced_aa_rotary_description">Tell Android Auto the car has a knob or touchpad.</string>
+    <string name="carlink_advanced_aa_media_keys_title">Send media buttons to Android Auto</string>
+    <string name="carlink_advanced_aa_media_keys_description">Whether steering-wheel media keys control Android Auto.</string>
+    <string name="carlink_advanced_aa_version_exchange_title">Modern wireless handshake</string>
+    <string name="carlink_advanced_aa_version_exchange_description">Newer handshake some phones expect.</string>
+    <string name="carlink_advanced_aa_p2p_24_title">Force Wi-Fi Direct onto 2.4 GHz</string>
+    <string name="carlink_advanced_aa_p2p_24_description">For head units whose 5 GHz Wi-Fi Direct is unreliable.</string>
+    <string name="carlink_advanced_aa_quick_reconnect_title">Quick wireless reconnect</string>
+    <string name="carlink_advanced_aa_quick_reconnect_description">After a Wi-Fi drop, offer the network again over the phone\'s open Bluetooth link.</string>
+    <string name="carlink_advanced_aa_fps_counter_title">Show frame counter</string>
+    <string name="carlink_advanced_aa_fps_counter_description">Overlay the Android Auto frame rate.</string>
+    <string name="carlink_advanced_aa_low_latency_title">Low-latency decoder</string>
+    <string name="carlink_advanced_aa_low_latency_description">Ask the decoder for its low-latency mode.</string>
+    <string name="carlink_advanced_option_automatic">Automatic</string>
+    <string name="carlink_advanced_option_media">Media</string>
+    <string name="carlink_advanced_option_alarm">Alarm</string>
+    <string name="carlink_advanced_option_notification">Notification</string>
+    <string name="carlink_advanced_option_system">System</string>
+    <string name="carlink_advanced_option_accessibility">Accessibility</string>
+    <string name="carlink_advanced_option_50_percent" translatable="false">50%</string>
+    <string name="carlink_advanced_option_75_percent" translatable="false">75%</string>
+    <string name="carlink_advanced_option_100_percent" translatable="false">100%</string>
+    <string name="carlink_advanced_option_125_percent" translatable="false">125%</string>
+    <string name="carlink_advanced_option_150_percent" translatable="false">150%</string>
+    <string name="carlink_advanced_option_30_fps">30 fps</string>
+    <string name="carlink_advanced_option_60_fps">60 fps</string>
+    <string name="carlink_advanced_option_driver_side">Driver side</string>
+    <string name="carlink_advanced_option_bottom">Bottom</string>
+    <string name="carlink_advanced_option_automatic_5_ghz">Automatic, 5 GHz</string>
+    <string name="carlink_advanced_option_automatic_2_4_ghz">Automatic, 2.4 GHz</string>
+    <string name="carlink_advanced_option_channel_36">Channel 36</string>
+    <string name="carlink_advanced_option_channel_149">Channel 149</string>
+    <string name="carlink_advanced_option_channel_1">Channel 1</string>
+    <string name="carlink_advanced_option_channel_6">Channel 6</string>
+    <string name="carlink_advanced_option_channel_11">Channel 11</string>
+    <string name="carlink_advanced_option_normal">Normal</string>
+    <string name="carlink_advanced_option_reduced_1_5_a">Reduced (1.5 A)</string>
+    <string name="carlink_advanced_option_low_0_5_a">Low (0.5 A)</string>
+    <string name="carlink_advanced_option_two_fingers">Two fingers</string>
+    <string name="carlink_advanced_option_three_fingers">Three fingers</string>
+    <string name="carlink_advanced_option_four_fingers">Four fingers</string>
+    <string name="carlink_advanced_option_800_x_480" translatable="false">800 × 480</string>
+    <string name="carlink_advanced_option_1280_x_720" translatable="false">1280 × 720</string>
+    <string name="carlink_advanced_option_1920_x_1080" translatable="false">1920 × 1080</string>
+    <string name="carlink_advanced_option_2560_x_1440" translatable="false">2560 × 1440</string>
+    <string name="carlink_advanced_option_100_widescreen_layout">100 (widescreen layout)</string>
+    <string name="carlink_advanced_option_120" translatable="false">120</string>
+    <string name="carlink_advanced_option_160" translatable="false">160</string>
+    <string name="carlink_advanced_option_200" translatable="false">200</string>
+    <string name="carlink_advanced_option_240" translatable="false">240</string>
+    <string name="carlink_advanced_option_280" translatable="false">280</string>
+    <string name="carlink_advanced_option_320" translatable="false">320</string>
+    <string name="carlink_advanced_option_h_264" translatable="false">H.264</string>
+    <string name="carlink_advanced_option_h_265" translatable="false">H.265</string>
+    <string name="carlink_advanced_option_full_screen">Full screen</string>
+    <string name="carlink_advanced_option_full_screen_avoid_the_notch">Full screen, avoid the notch</string>
+    <string name="carlink_advanced_option_keep_the_status_bar">Keep the status bar</string>
+    <string name="carlink_advanced_option_keep_both_bars">Keep both bars</string>
+    <string name="carlink_advanced_option_surfaceview" translatable="false">SurfaceView</string>
+    <string name="carlink_advanced_option_textureview" translatable="false">TextureView</string>
+    <string name="carlink_advanced_option_opengl" translatable="false">OpenGL</string>
+    <string name="carlink_advanced_option_head_unit_s_own">Head unit\'s own</string>
+    <string name="carlink_advanced_option_built_in_ffmpeg">Built-in FFmpeg</string>
+    <string name="carlink_advanced_option_always">Always</string>
+    <string name="carlink_advanced_option_never">Never</string>
+    <string name="carlink_advanced_option_1_x_shortest_delay">1× (shortest delay)</string>
+    <string name="carlink_advanced_option_2_x" translatable="false">2×</string>
+    <string name="carlink_advanced_option_4_x" translatable="false">4×</string>
+    <string name="carlink_advanced_option_8_x_default_steadiest">8× (default, steadiest)</string>
+    <string name="carlink_advanced_option_10_chunks_shortest_delay">10 chunks (shortest delay)</string>
+    <string name="carlink_advanced_option_20_chunks">20 chunks</string>
+    <string name="carlink_advanced_option_50_chunks_default">50 chunks (default)</string>
+    <string name="carlink_advanced_option_unlimited">Unlimited</string>
+    <string name="carlink_advanced_option_raw_microphone">Raw microphone</string>
+    <string name="carlink_advanced_option_voice_recognition">Voice recognition</string>
+    <string name="carlink_advanced_option_voice_communication">Voice communication</string>
+    <string name="carlink_advanced_option_bluetooth_headset">Bluetooth headset</string>
+    <string name="carlink_advanced_option_unless_bluetooth_audio_is_on">Unless Bluetooth audio is on</string>
+    <string name="carlink_advanced_option_120_mm_largest">120 mm (largest)</string>
+    <string name="carlink_advanced_option_400_mm_smallest">400 mm (smallest)</string>
+    <string name="carlink_advanced_option_width_mm">%1$d mm</string>
+</resources>
