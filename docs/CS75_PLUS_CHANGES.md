@@ -510,6 +510,238 @@ gh release create v1.6.1 \
 
 ## CI: عيّنة اللقطات وبناء الاختبار على GitHub Actions (28 نوفمبر 2026)
 
-- **`build.yml` (Build CarLink):** صار فيه مدخل `upload_test_apk` (منطقي، الافتراضي false) لتشغيل يدوي `workflow_dispatch` بوضع release فقط. لو true يرفع الـ APK الموقّع بعد نجاح فحص التوقيع كـ artifact واحد باسم `carlink-test-apk` وينتهي بعد يوم واحد (`retention-days: 1`). الدفع (push) والوسوم والتشغيل الافتراضي تبقى للتحقق فقط ولا ترفع شيء. بعد أخذ الملف يُحذف الـ artifact (`gh api -X DELETE repos/0nezar0/CarLink-Changan/actions/artifacts/<id>`).
-- **`test.yml` (Unit tests):** workflow يدوي فقط (`workflow_dispatch`) يشغّل اختبارات الوحدة: `:app:testDebugUnitTest` و`:carlink-core:testDebugUnitTest` و`:androidauto:testGithubDebugUnitTest` و`:carplay-shared:testDebugUnitTest` و`:carplay-common:testDebugUnitTest` (من ضمنها `CommManagerDestroyTest` و`AaSessionTrackerTest`). ما يستخدم أسرار، وما ينشر شيء. تقرير الاختبار يُرفع كـ artifact باسم `unit-test-reports` ينتهي بعد يوم. فشلان معروفان ومسبقان في `SettingsTranslationsTest` (values-hu) يُتجاهلان في خطوة التحقق؛ أي فشل ثاني يوقف التشغيل.
+- **`build.yml` (Build CarLink):** صار فيه مدخل `upload_test_apk` (منطقي، الافتراضي false) لتشغيل يدوي `workflow_dispatch` بوضع release فقط. لو true يرفع الـ APK الموقّع بعد نجاح فحص التوقيع كـ artifact واحد باسم `carlink-test-apk` وينتهي بعد يوم واحد (`retention-days: 1`). الدفع (push) والوسوم والتشغيل الافتراضي لا ترفع ملف APK. بعد أخذ الملف يُحذف الـ artifact (`gh api -X DELETE repos/0nezar0/CarLink-Changan/actions/artifacts/<id>`).
+- **`test.yml` (Unit tests):** workflow يدوي فقط (`workflow_dispatch`) يشغّل اختبارات الوحدة: `:app:testDebugUnitTest` و`:carlink-core:testDebugUnitTest` و`:androidauto:testGithubDebugUnitTest` و`:carplay-shared:testDebugUnitTest` و`:carplay-common:testDebugUnitTest` (من ضمنها `CommManagerDestroyTest` و`AaSessionTrackerTest`). ما يستخدم أسرار، وما ينشر شيء. تقرير الاختبار يُرفع كـ artifact باسم `unit-test-reports` ينتهي بعد يوم. أي فشل، بما فيه فشل اختبارات الترجمة، يوقف التشغيل.
+- **`screenshots.yml` (Record screenshots):** workflow يدوي فقط يشغّل معرض لقطات الواجهة (`ScreenshotGallery`، Robolectric بدون جهاز) بـ `./gradlew :app:recordScreenshots`، مع مدخلات: `areas` (مثل `diagnostics,settings,home`) و`only` (نمط اختياري لأسماء الصور)، و`localized` لتوليد اللقطات بالعربية والإنجليزية؛ ويرفع الصور اللي انولدت كـ artifact باسم `carlink-screenshots` ينتهي بعد يوم (ما تُرفع للمستودع). ما يستخدم أي أسرار.
+
+## 22. إزالة إعداد الهوامش
+
+أُزيل مفتاح الهامش العلوي (48 بكسل / اختبار الهوامش) من الإعدادات › السيارة ومن قسم شانجان، ومن نصوص ماركة السيارة. إخفاء شريط الإشعارات يكفي عشان ما يغطي الشريط الصورة، فالعرض صار بملء الشاشة (بدون هوامش). أي قيمة قديمة مشتغلة تُتجاهل وتُحذف مفاتيحها عند التحديث، فيرجع الجميع بدون هوامش. إعداد إخفاء شريط الحالة باقي كما هو. وهوامش نظام أندرويد في شاشات CarLink، وهوامش المحرك المستخدمة لقص الفيديو أو الشاشة الدوّارة، لم تُمس.
+
+## 23. إرجاع سحب شريط التنقّل أثناء CarPlay و Android Auto
+
+في v1.6.6 اتعمدت إزالة شريحتي حافة شريط التنقّل أثناء CarPlay و Android Auto عشان اللمسة العادية توصل للصورة (`92046e2c` في المستودع الخاص، ثم وصلت للعام مع مزامنة 1.6.6). هذا منع السحب اللي يفتح الشريط للتراجع. الحافتان تبقى ظاهرة أثناء الجلسة إذا كان الشريط مفعّل، والسحب للداخل يفتحه مثل ما كان قبل هذا التغيير. الضغطة والسحب العمودي ما زالوا يُمرَّرون للتطبيق اللي تحت الحافة.
+
+## 24. v1.7.8 (تجريبي، versionCode 10061): IPv4 فقط، وسدّ ثلاث ثغرات صغيرة — 28 نوفمبر 2026
+
+بُنيت من `df1efa13` (v1.7.7) على الفرع `trial/1.7.8` في هذا المستودع. القاعدة نفسها من v1.7.6: IPv4 فقط في نقطة اتصال السيارة ونقطة اتصال الآيفون والشبكة المشتركة (Same Wi-Fi)، لكل الشاشات والماركات. المراجعة اللي سبقت هذي النسخة لقت ثلاث نقاط تحتاج إغلاق (وWi-Fi Direct ما انلمس):
+
+1. **الشبكة الموجودة (نقطة الآيفون وSame Wi-Fi):** `ExistingWifiManager` كان يقارن وصلة الشبكة بعناوين IPv4 مع عنوان IPv6 المحلي، فأي ظهور أو تبدّل لعنوان IPv6 كان يعيد تشغيل الجلسة. الحين المضيف وقائمة المضيفين ومقارنة الوصلة كلها IPv4 فقط (`existingWifiIpv4Addresses` في `WirelessHostAddress.kt`)، والوصلة اللي فيها IPv6 فقط ما تُربط لين يجي IPv4.
+2. **المسار الميت للتحليل التلقائي (v1.6.6):** انحذف من `CarPlayController` ربط `CarHotspotIpSession` وفحص IPv6 والتراجع عند توقف الصورة والمستمعات المزدوجة، وانفكّ ربط `knownIpv4OnlyUnit` في `CarPlayAdapter`. صار يُسجَّل قرار «IPv4 إجباري» (`CarHotspotIpFamily.recordForcedIpv4`) بدل ما تبقى بطاقة التشخيص فاضية. بطاقة التشخيص › نوع عنوان IP تقول الحين «IPv4 فقط» والسبب «إجباري» مع وقت آخر جلسة (النصوص مترجمة للـ 11 لغة). ملفات `CarHotspotIpFamily` و`PictureStallWatchdog` باقية كمكتبة بدون استخدام في مسار التشغيل.
+3. **ربط وسائط الجلسة:** إذا مسار IPv4 فقط ما عنده عنوان IPv4 للجلسة، مقابس الصورة والصوت والتوقيت والأحداث والإبقاء حيًّا تُربط على `0.0.0.0` بدل `::` (`mediaBindAddress` في `AirPlaySession.kt`).
+
+الاختبارات: `WirelessHostAddressTest` و`ExistingWifiManagerTest` و`AirPlayMediaBindTest` و`IpFamilyCardTest`. النسخة تثبت فوق v1.7.7 (10060).
+
+## CI: عيّنة اللقطات وبناء الاختبار على GitHub Actions (28 نوفمبر 2026)
+
+- **`build.yml` (Build CarLink):** صار فيه مدخل `upload_test_apk` (منطقي، الافتراضي false) لتشغيل يدوي `workflow_dispatch` بوضع release فقط. لو true يرفع الـ APK الموقّع بعد نجاح فحص التوقيع كـ artifact واحد باسم `carlink-test-apk` وينتهي بعد يوم واحد (`retention-days: 1`). الدفع (push) والوسوم ما ترفع الـ APK. بعد أخذ الملف يُحذف الـ artifact (`gh api -X DELETE repos/0nezar0/CarLink-Changan/actions/artifacts/<id>`). من 29 نوفمبر 2026: وظيفة ثانية مستقلة اسمها `screenshots` تشتغل بالتوازي مع `build` (بدون أسرار MFi أو التوقيع) وتسجّل معرض اللقطات (`ScreenshotGallery`، `./gradlew :app:recordScreenshots`، نفس إعداد `screenshots.yml`). مدخل `screenshots` (منطقي، الافتراضي true) يشغّلها أو يوقفها في التشغيل اليدوي، و`screenshot_areas` و`screenshot_only` اختياريان. ترفع الصور كـ artifact باسم `carlink-screenshots` ينتهي بعد يوم. `continue-on-error: true` حتى فشل اللقطات ما يوقف بناء الـ APK. انظر القسم 35.
+- **`test.yml` (Unit tests):** workflow يدوي فقط (`workflow_dispatch`) يشغّل اختبارات الوحدة: `:app:testDebugUnitTest` و`:carlink-core:testDebugUnitTest` و`:androidauto:testGithubDebugUnitTest` و`:carplay-shared:testDebugUnitTest` و`:carplay-common:testDebugUnitTest` (من ضمنها `CommManagerDestroyTest` و`AaSessionTrackerTest`). ما يستخدم أسرار، وما ينشر شيء. تقرير الاختبار يُرفع كـ artifact باسم `unit-test-reports` ينتهي بعد يوم. فشل `SettingsTranslationsTest` المعروف والمسبق (لغات المحرك الإضافية values-de/fr/hu/ms/pt) يُتجاهل في خطوة التحقق لأي لغة؛ أي فشل ثاني، أو موديول بدون نتائج، يوقف التشغيل.
 - **`screenshots.yml` (Record screenshots):** workflow يدوي فقط يشغّل معرض لقطات الواجهة (`ScreenshotGallery`، Robolectric بدون جهاز) بـ `./gradlew :app:recordScreenshots`، مع مدخلين: `areas` (مثل `diagnostics,settings,home`) و`only` (نمط اختياري لأسماء الصور)، ويرفع الصور اللي انولدت كـ artifact باسم `carlink-screenshots` ينتهي بعد يوم (ما تُرفع للمستودع). ما يستخدم أي أسرار.
+
+## 25. v1.7.9 (تجريبي، versionCode 10062): مهلة Same Wi-Fi ترجع 30 ثانية — 28 نوفمبر 2026
+
+بُنيت من v1.7.8 (`1a6cecc6`) على الفرع `trial/1.7.9`، مع إصلاح انتظار الشبكة المشتركة من `f4a70060`. كل تعديلات v1.7.8 باقية (IPv4 فقط في نقطة السيارة ونقطة الآيفون وSame Wi-Fi). اللي تغيّر هو مهلة مرحلة الربط اللي انمسحت في v1.7.6 مع رجوع كود الاتصال لما قبل 1.7.x:
+
+- على Same Wi-Fi، مرحلة الانضمام (`JOINING_WIFI`) تنتظر 30 ثانية لأول اتصال من الآيفون (كانت 15–20 ثانية، وهذا كان يقطع المحاولة قبل مهلة المحرك الخاصة وهي 30 ثانية، ثم يعيد تشغيل كل شيء). تقرير ميداني من v1.7.8 على CS75 Plus 2023 وقف عند «لم يفتح الـ iPhone خدمة CarPlay عبر Wi-Fi» بعد 15 ثانية، والبلوتوث والمصافحة كانوا ناجحين.
+- لو المرحلة طوّلت على Same Wi-Fi أو نقطة السيارة، المحاولة تُعاد على نفس المسار. ما عاد يقول إنه يصفّر Wi-Fi Direct (ما فيه مجموعة Wi-Fi Direct على هالمسارين).
+
+الملفات: `StallPlaybook.kt` و`ConnectionProfiles.kt` و`SessionManager.kt`. الاختبار: `StallPlaybookTest`. النسخة تثبت فوق v1.7.8 (10061).
+
+## 26. v1.7.10 (تجريبي، versionCode 10063): تنظيف جلسة Android Auto حتى يبقى خادم الوحدة الرئيسية صالح بعد الخروج — 28 نوفمبر 2026
+
+بُنيت من v1.7.9 (`cb3e344f`) على الفرع `trial/1.7.10`، مع إصلاح تنظيف جلسة Android Auto (`97d4661c`، وهو نفس `fe594048` من v1.7.3). كل تعديلات v1.7.9 باقية (مهلة Same Wi-Fi 30 ثانية) وv1.7.8 (IPv4 فقط). بلاغ المستخدم: خادم الوحدة الرئيسية (Start head unit server) ينطفئ ويضطر يشغّله من جديد كل مرة عشان يشبك.
+
+- **السبب في التطبيق:** بعد أول ما يقفل CarLink خدمة Android Auto، `CommManager.destroy()` كان يلغي نطاق العمل بالكامل (`_scope.cancel()`). المدير يعيش طول العملية، فما عاد يقدر يشغّل التنظيف في الجلسات التالية: ما فيه ByeBye وما فيه إقفال للمقبس. خادم Android Auto في الجوال يبقى ماسك الاتصال القديم، يقبل اتصالات جديدة وما يرد، لين المستخدم يوقفه ويشغّله يدويًا. هذا الإصلاح نزل في v1.7.3 وانمسح في v1.7.6 مع رجوع كود الاتصال لما قبل 1.7.x.
+- **الإصلاح:** `destroy()` يلغي الشغل الجاري فقط (`cancelChildren`)، فتقدر كل جلسة لاحقة تودّع الجوال وتقفل المقبس. وإذا لقى فحص الخادم السيرفر أول لكن ما رد، المحاولة ترجع للانتظار وتوقظ الجوال عبر البلوتوث بعد ثوانٍ.
+- **سلوك الجوال نفسه (ما ينحل من التطبيق):** الخادم ينطفئ فعلًا عند إعادة تشغيل الجوال أو تحديث Android Auto، ويصير أصم إذا انقطع الاتصال فجأة بدون وداع (مثل إطفاء السيارة). تشغيله ممكن فقط من واجهة Android Auto.
+
+الملفات: `vendor/diauto/.../connection/CommManager.kt` و`AaSessionTracker.kt`. الاختبارات: `CommManagerDestroyTest` و`AaSessionTrackerTest`. النسخة تثبت فوق v1.7.9 (10062).
+
+## 27. v1.7.11 (تجريبي، versionCode 10064): QR للسجل الكامل في التشخيص — 28 نوفمبر 2026
+
+بُنيت من v1.7.10 (`266200d9`) على الفرع `trial/1.7.11`، مع إضافة QR للسجل الكامل من `feat/qr-full-log` (`b5e04e86`). كل تعديلات v1.7.10 باقية (تنظيف جلسة Android Auto حتى يبقى خادم الوحدة الرئيسية صالح بعد الخروج) وv1.7.9 (مهلة Same Wi-Fi 30 ثانية) وv1.7.8 (IPv4 فقط). النسخة تثبت فوق v1.7.10 (10063).
+
+طلب المستخدم: QR ينسخ «السجل كاملاً» للجوال. رمز QR واحد يتسع لحوالي 2.9 KB، والسجل الكامل يوصل ~0.6 MB (السجل المدمج + logcat)، فالرمز يحمل رابط صفحة تخدمها الشاشة نفسها على الشبكة المحلية (الخيار «ب»).
+
+- **الزر:** «QR للسجل الكامل» جنب «نسخ السجل كاملاً» في لوحة السجل (`LogPanel` في `DiagnosticsScreen.kt`). يفتح نافذة (`FullLogQrSheet` في `ui/diagnostics/FullLogQr.kt`) فيها رمز QR والرابط مكتوب فقط (كتابة الرابط كامل في متصفح الجوال تفتح السجل مباشرة)، مع تنبيه الخصوصية والإيقاف التلقائي. بطلب المستخدم ما فيه رمز 6 أرقام.
+- **الخادم:** `FullLogOnPhone.kt` يعيد استخدام `SettingsBackupServer` من DiPlay (بدون أي تعديل على vendor): رمز عشوائي (64 بت) في الرابط هو المفتاح الوحيد (الخادم يشتغل بدون صفحة الرمز، فـ `/` و`/code` يردّون 404)، السجل يُخدم كـ `text/plain; charset=utf-8` على `/b/<token>/report`، وصفحة HTML فيها مربع السجل وزر «نسخ» و«تنزيل». مسارات تصدير/استيراد الإعدادات في الخادم معطّلة (`{}` ورفض).
+- **التصدير:** على خيط IO مرة وحدة قبل تشغيل الخادم: `ConnectionLog.export` ثم `GitHubIssueReport.clean(text, savedSecrets)` (كلمات مرور الواي فاي ونقطة الاتصال المحفوظة، أسماء المالكين، الأرقام التسلسلية، العناوين). نفس التنظيف صار في «نسخ السجل كاملاً» (`exportCleanLog` في `ReportProblem.kt`).
+- **الإيقاف:** بعد 10 دقائق بدون طلب (والنافذة تنقفل)، وعند إغلاق النافذة، وعند مغادرة الشاشة.
+- **بدون شبكة:** إذا ما فيه عنوان IPv4 على واي فاي أو نقطة اتصال أو Wi-Fi Direct، تظهر رسالة: وصّل الجوال بنقطة السيارة أو نفس الواي فاي أو نقطة الآيفون، مع «حاول مرة ثانية» و«الإبلاغ على GitHub» (رمز QR المختصر الموجود) و«نسخ السجل كاملاً».
+- **النصوص:** عربي وإنجليزي (`carlink_diag_log_qr` و`carlink_fulllog_*`)؛ اللغات الثانية تعرض الإنجليزي لين تُترجم.
+- **حجم الـ APK:** بدون اعتماديات جديدة (zxing والخادم موجودين أصلاً).
+
+الاختبارات: `FullLogOnPhoneTest` (الرابط والعناوين، خدمة النص UTF-8، رمز عشوائي خاطئ، الرابط وحده يفتح السجل وما فيه إدخال رمز، الإيقاف، الإيقاف عند الخمول، الهروب في HTML/JS، التنظيف). لقطات المعرض: `diagnostics_full-log-qr*` و`diagnostics_idle-ar`.
+
+**CI:** (v1.7.11؛ أُلغي في v1.7.12 بعد إكمال الترجمات) `test.yml` صار يتجاهل فشل `SettingsTranslationsTest` لأي لغة (values-de/fr/hu/ms/pt ناقصها مفاتيح)، ويفشل لو موديول ما طلّع نتائج اختبار (يعني ما ترجم).
+
+## 28. v1.7.12 (تجريبي، versionCode 10065): خادم الوحدة الرئيسية العالق يفشل فوراً، وتسمية انقطاع الاتصال أثناء الجلسة — 28 نوفمبر 2026
+
+بُنيت على الفرع `trial/1.7.12` من `fix/aa-engine-restart` (`cf4a15c4`) فوق v1.7.11. تثبت فوق v1.7.11 (10064). كل تعديلات v1.7.11 وv1.7.10 باقية.
+
+سجل المستخدم لـ v1.7.11 (سيارة CS75 Plus، Allwinner T7، Android 9، Android Auto عبر خادم الوحدة الرئيسية): معظم المحاولات تنقطع بعد 10–13 ثانية بعبارة «الاتصال انقطع» (LINK_TOO_WEAK) وبعضها يستمر 40–60 ثانية، وبعد 7–8 دقائق من الاتصال ظهر مرتين «المحرك أعاد التشغيل» ثم الهاتف ما يرد 60 ثانية. التحليل:
+
+- **«المحرك أعاد التشغيل» تسمية خاطئة.** تجي من `AaSessionTracker.endSession()`: جلسة لاسلكية فيها صورة انتهت بدون ByeBye ولا مهلة قراءة. موت عملية `:aa` الحقيقي يمر على `onProcessDied()` وهو نهائي. الآن الرسالة «انقطع الاتصال بالهاتف أثناء الجلسة» مع آخر خطأ من المحرك (`MID_SESSION_DROP`). ولو أعيدت عملية `:aa` فعلاً تحت الجلسة، يكتب `AndroidAutoAdapter` في السجل «Android Auto engine process restarted under the session (pid A -> B)».
+- **الانقطاع بعد 10 ثواني عند البدء سببه خادم الهاتف العالق.** الهاتف يقبل اتصال TCP ثم ما يرسل أي بايت خلال مهلة تبادل النسخة (10 ثواني، `AapTransport.kt` ~692)، والمحرك يبلّغ `HEAD_UNIT_SERVER_STUCK`. لكن المتتبع كان يتجاهله لأن الجلسة تُعدّ «حيّة» من لحظة الاتصال (قبل التبادل)، فتُعاد المحاولة كـ«انقطاع» 40–60 ثانية على خادم ما يرد أبداً. الآن في مسار «خادم الوحدة الرئيسية» ووضع Self يفشل فوراً إذا ما وصلت صورة، فتظهر شاشة «أعد تشغيل خادم الوحدة الرئيسية في Android Auto» (Stop ثم Start head unit server). في الطرق اللاسلكية الثانية يبقى الخادم مجرد فحص جانبي والقاعدة القديمة (لا تؤثر على جلسة حيّة) كما هي.
+- **ما لم يثبت:** سبب انقطاع الاتصال بعد 7–8 دقائق (YouTube Music فقط). طابور الصوت محدود (50 قطعة، يرمي عند الامتلاء `AudioTrackWrapper.kt`)، فالنفاد الصوتي للذاكرة مستبعد لكن غير مُثبت. نحتاج السجل الكامل (أسطر المحرك) من جلسة انقطعت.
+- مسح `lastError` عند بداية كل جلسة حتى ما يُنسب خطأ بداية سابقة لانقطاع لاحق.
+
+- **الترجمة (طلب المستخدم: كل الاختبارات تنجح بصفر فشل):** كان `SettingsTranslationsTest` يفشل (٢ اختبار) لأن الألمانية والفرنسية والمجرية والملايو والبرتغالية (`values-de/fr/hu/ms/pt`) ناقصها 41 نصاً من إعدادات DiPlay (لوحة العدادات، شارة الماركة، مستوى صوت المكالمة، البحث بالضغط الطويل، ملاءمة شكل الشاشة…) وما لها لاحقة «تجريبي» في جدول الاختبار. أُضيفت الترجمات (42 نصاً لكل لغة بما فيها `cluster_player_vehicle_readout`) في نفس ملفات الموارد (وملفات `cluster_*.xml` الجديدة)، وأُضيفت اللواحق إلى جدول `SettingsTranslationsTest` وإلى `vendor/diplay/AGENTS.md` (`(experimentell)` و`(expérimental)` و`(kísérleti)` و`(uji kaji)` و`(experimental)`)، وصُحّحت ثلاثة نصوص ملايو كانت «(eksperimental)» إلى «(uji kaji)». لم يُضعف أي اختبار. وأُزيل من `test.yml` تجاهل فشل `SettingsTranslationsTest`: أي فشل يوقف المهمة.
+
+الاختبارات: `AaSessionTrackerTest` (3 اختبارات جديدة: الخادم العالق يفشل مسار خادم الوحدة وSelf حتى بعد فتح الاتصال، يُتجاهل مع وجود صورة، وتسمية الانقطاع مع آخر خطأ الجلسة). لقطة المعرض: `home_failed-head-unit-server-stuck-ar`.
+
+
+## 29. v1.7.13 (تجريبي، versionCode 10066): الفشل السريع عند خادم الوحدة الرئيسية العالق يمتد لكل طرق الاتصال — 28 نوفمبر 2026
+
+بُنيت على الفرع `trial/1.7.13` من `fix/aa-no-native` (`a2dc3961`) فوق v1.7.12. تثبت فوق v1.7.12 (10065). كل تعديلات v1.7.12 وv1.7.11 وv1.7.10 باقية.
+
+توضيح المستخدم (28 نوفمبر 2026): شاشة السيارة ما فيها Android Auto أصلي (من المصنع). CarLink هو Android Auto الوحيد، والاتصال يتم عبر «Start head unit server» في الجوال على نفس الشبكة.
+
+مراجعة إصلاح v1.7.12 (`AaSessionTracker`) تحت هذا التوضيح:
+
+- في v1.7.12 كان الفشل الفوري عند خادم عالق (`HEAD_UNIT_SERVER_STUCK`) محصوراً في مسار «خادم الوحدة الرئيسية» ووضع Self. في Automatic وWi-Fi Direct ونقطة السيارة وSame Wi-Fi، إذا وصل `STUCK` بعد `FOUND` ثم `CONNECTING`، كان يُتجاهل (اختبار `aStuckProbeServerDoesNotEndALiveSessionOrStartOne`) بحجة أن «الجلسة الحية قد تكون جلسة Android Auto الأصلية، وهي التي تقرر». هذي الفرضية ما تنطبق هنا: ما فيه Android Auto أصلي على الشاشة، وفحص المنفذ 5277 يسلّم مأخذه لنفس الجلسة («وجد خادم الوحدة الرئيسية على WIFI_DIRECT؛ الاتصال يتم عبره»). في سجل v1.7.11 محاولات WIFI_DIRECT (#s3 و#s4) فشلت 3 مرات بـ «Handshake failed: the peer never responded» بعد 10–13 ثانية، بالضبط لأن `STUCK` اتنسى وصار إعادة محاولة `LINK_TOO_WEAK`.
+- **التعديل:** إذا كان الاتصال جاء من الفحص (`acceptedByProbe`) والجلسة حية وما وصلت صورة، يفشل فوراً بـ `HEAD_UNIT_SERVER_STUCK` (نفس رسالة «أوقف ثم شغّل head unit server»). جلسة فيها صورة، أو مسار Bluetooth سبق وأجاب، تُترك. فحص فشل قبل فتح الاتصال يرجع للانتظار حتى ينفع إيقاظ Bluetooth.
+- **ترتيب الأسباب بعد التوضيح (ما تغيّر في الجوهر):** (1) «المحرك أعاد التشغيل» تسمية خاطئة لانقطاع بعد الصورة، مو موت عملية. (2) انقطاع 10–13 ثانية عند البدء = خادم الجوال عالق (يقبل TCP وما يرد خلال 10 ثواني). في v1.7.12 الإصلاح كان ناقصاً على WIFI_DIRECT/Automatic. (3) بعد انقطاع وسط الجلسة، 60 ثانية `PHONE_DID_NOT_ANSWER` مهلة جديدة صحيحة (`startedAt` يُصفَّر عند إعادة المحاولة من حالة Connected)؛ الهاتف فعلاً ما رد (الخادم عالق أو انقطع الـ Wi-Fi). (4) تداخل #s1 عند 19:23 مع `BOOT_COMPLETED` على الأرجح دمج `carlink.log` و`carlink.previous.log` حسب الوقت بعد إعادة التشغيل، مو مؤقّت قديم في نفس العملية.
+
+لقطات المعرض: إصلاح قصّ صورة `car-split-third` في العربية (كانت تُقصّ من اليسار بينما المحتوى في RTL على اليمين، فتظهر اللقطة بيضاء).
+
+### فكرة `ConnectionAttempts` (حارس رقم الجيل ومهلة 60 ثانية)
+
+قُيّمت على هذا الكود وهذه السيارة: **ليست الحل، ولا جزءاً لازماً منه، ولذلك لم تُنفَّذ.**
+
+- `SessionManager` عنده أصلاً حارس جيل: كل محاولة `Attempt` مستقلة، و`onEvent` يتجاهل أي حدث إذا `attempt !== a`، و`stop()` يزيد `token` ويلغي الـ watchdog (`endAttempt` → `attempt = null` و`removeCallbacks(watchdog)`). `AndroidAutoAdapter.deliver` يتجاهل الأحداث إذا `session !== s` أو فيه `stopToken`. هذا أوسع من `ConnectionAttempts`.
+- مهلة الـ 60 ثانية بعد انقطاع وسط الجلسة ليست مؤقّتاً قديماً تسرّب لجلسة جديدة؛ هي `totalDeadline` بعد تصفير `startedAt` عند `Retrying` من حالة Connected. `ConnectionAttempts` ما يحرّر خادم الجوال العالق ولا يخلّي الهاتف يرد.
+- الفكرة تبقى في قسم «أفكار مؤجلة» إذا ظهر لاحقاً ردّ قديم يؤثر على جلسة جديدة في سجل v1.7.12 أو ما بعده.
+
+
+## 30. زر «فتح إعدادات Android Auto» يظهر فقط إذا كانت الشاشة فيها Android Auto أصلي
+
+تعليق المستخدم على v1.7.13: «فتح الاعدادات يطلع للي عنده الاصلي فقط». الزر في شاشات فشل خادم الوحدة الرئيسية (`HEAD_UNIT_SERVER_STUCK` و`HEAD_UNIT_SERVER_OFF`) كان يفتح تطبيق Android Auto على **الشاشة** (`com.google.android.projection.gearhead` / DefaultSettingsActivity، وإلا صفحة معلومات التطبيق). في CS75 Plus ما فيه Android Auto أصلي، فالزر بلا فائدة. والخادم اللي يحتاج Stop/Start هو على **الجوال**.
+
+**تدقيق لكل ما يفترض وجود Android Auto أصلي على الشاشة:**
+
+- **يُصلح:** زر «فتح إعدادات Android Auto» في الرئيسية (وإعدادات الفشل نفسها في معالج الإعداد إن ظهرت). يظهر فقط إذا `androidAutoInstalled && androidAutoCanRunCar` (`ConnectionPrefs.hasNativeAndroidAuto`). بدون ذلك يُخفى، ويبقى زر «إعادة المحاولة»، ويتغيّر نص الخطوات: العمل على الجوال (Stop ثم Start head unit server) ثم «إعادة المحاولة». نفس الاختيار في تقرير GitHub (`IssueReporter`).
+- **كان صحيحاً وتُرك:** زر الرئيسية «تشغيل Android Auto على هذه الشاشة» يظهر فقط مع `offersAndroidAutoOnScreen` (المفتاح + التطبيق موجود ويقدر يشغّل وضع السيارة). مفتاح الإعدادات «Android Auto على هذه الشاشة» يظهر إذا التطبيق مثبّت، ويُعطَّل مع شرح إذا Google منع وضع السيارة (`aa_on_screen_unsupported`). نص الانتظار `server_waiting` ونص ورقة طريقة خادم الوحدة الرئيسية يقولان أصلاً «على الجوال». منطق الاتصال اللاسلكي ما يفتح تطبيق الشاشة. محرك Self Mode كان يفتح إعدادات Android Auto عند فشل الخادم المحلي، لكن CarLink يمنع ذلك (`onEngineEvent`) ويعرض الشاشة الخاصة به.
+- لقطات المعرض: `failed-head-unit-server-stuck` و`-ar` بدون الزر (مثل هذه السيارة)، و`failed-head-unit-server-stuck-native` و`-native-ar` مع الزر لشاشات فيها Android Auto أصلي.
+
+
+## 31. إصلاح مسار إعادة التسليح لسياسات DiAuto (خادم 5288 ومستمعات Bluetooth) — 28 نوفمبر 2026
+
+المصدر: [DiAuto](https://github.com/shihabal3amri/DiAuto) (رخصة GNU AGPLv3، نفس رخصة `vendor/diauto`). السياسات `WirelessServerRestartPolicy` و`AaListenerRecoveryPolicy` كانت مستوردة أصلاً مع المثبت `a5340bb39` (22 نوفمبر 2026، DiAuto 0.3.12+). مُقارنةً مع أحدث `main` (`e11553c`، 23 نوفمبر 2026) الملفان متطابقان؛ لا توجد إصلاحات أحدث فيهما. إصلاحا إعادة الاتصال أثناء مسار التنقل (#42: الرد على طلب تركيز الفيديو فور جاهزية السطح) وحلقة إعادة الاتصال على شبكة السيارة (#45: عدم إرسال بيانات الواي فاي بعد بدء الجلسة) موجودان أصلاً في نفس المثبت.
+
+**ما كان يعمل أصلاً:**
+- `WirelessServerRestartPolicy` مربوطة في `AapService.startWirelessServer()`: تفرّق بين «الخادم موجود في المتغير» و«المنفذ 5288 يستمع فعلاً»، وتعيد بناء خادم ميت مع تهدئة 10 ثوانٍ وحدّ 3 محاولات في 60 ثانية. تُستدعى عند `initWifiMode` لكل من الوضع 1 (طريقة خادم الوحدة الرئيسية) والوضع 3 (تلقائي / واي فاي مباشر / نفس الواي فاي / نقطة اتصال السيارة).
+- `AaListenerRecoveryPolicy` مربوطة في `NativeAaHandshakeManager` (الوضع 3 فقط): تعيد فتح مستمعات Bluetooth إذا أسقطها راديو السيارة (#77). مسار الـ poke ومسار إعادة التسليح بعد الانقطاع (`rearmNativeAfterDrop`) كانا يعيدان التهيئة عند الحاجة.
+- بعد انقطاع في الوضع 3 يُعاد `initWifiMode(force)` خلال 1.5 ثانية (أو إعادة اتصال سريعة على قناة Bluetooth إن فُعّلت). حلقة الاكتشاف في الوضع 1 كانت تُستأنف بعد ثانيتين.
+
+**ما كان ناقصاً (على سيارة بلا Android Auto أصلي أيضاً):**
+- `ACTION_START_WIRELESS` عندما المحرك مسلّح مسبقاً: `initWifiMode()` يخرج فوراً، فلا تُستدعى سياسة إعادة بناء 5288، ولا تُستأنف حلقة اكتشاف 5277 في الوضع 1 (الحلقة تتوقف أثناء الجلسة). مسار الـ poke يعالج المستمعات الضائعة، لكن طريقة خادم الوحدة الرئيسية لا تستخدم poke.
+- بعد الانقطاع، `scheduleReconnectIfNeeded` كانت تعيد الاكتشاف فقط، بدون `startWirelessServer()`، فخادم 5288 الميت يبقى ميتاً في الوضع 1.
+- إعادة المحاولة بعد خادم جوال عالق كانت بعد ثانيتين، فتتراكم مقابس على خادم لا يصلحه إلا الجوال.
+
+**ما تغيّر:** عند بدء لاسلكي والمحرك مسلّح، تُصلح مستمعات السيارة (`rearmWirelessIfAlreadyArmed`: إعادة تهيئة إذا مستمعات Bluetooth ضائعة أو مغلقة للجلسة، وإلا `startWirelessServer()` + استئناف الاكتشاف في الوضع 1). بعد الانقطاع يُعاد بناء 5288 ثم الاكتشاف، والتأخير يتبع `UnresponsivePeerPolicy.reconnectDelayMs`: ثانيتان لانقطاع عادي، و10 أو 60 ثانية إذا الخادم على الجوال استقبل ولم يرد. رسالة «خادم الوحدة الرئيسية عالق» لم تتغير.
+
+لا تغيير في واجهة المستخدم، ولا بناء APK في هذا الفرع.
+
+## 32. v1.7.14 (تجريبي، versionCode 10067): زر الإعدادات حسب وجود Android Auto أصلي، وإعادة تسليح مستمعات السيارة — 28 نوفمبر 2026
+
+بُنيت على الفرع `trial/1.7.14` من `fix/aa-server-recovery` (`d77e8a75`) فوق v1.7.13. تثبت فوق v1.7.13 (10066). كل تعديلات v1.7.13 وv1.7.12 وv1.7.11 باقية. تفاصيل زر «فتح إعدادات Android Auto» في القسم 30، وتفاصيل إعادة تسليح خادم 5288 ومستمعات Bluetooth في القسم 31.
+
+## 33. إصلاح: إعادة التهيئة المتكررة تقطع مسح خادم الوحدة الرئيسية بعد اتصاله (فرع `fix/aa-probe-abort`) — 28 نوفمبر 2026
+
+**من سجل v1.7.14 (سيارة CS75 Plus بلا Android Auto أصلي، هاتف Xiaomi 14T Pro):** كل محاولة Android Auto من 23:22 إلى 23:24 (بتوقيت الرياض) ثم 23:51 فشلت بـ `HEAD_UNIT_SERVER_STUCK` على `10.157.88.228:5277` خلال نحو 10 ثوانٍ (الفشل السريع يعمل). في 23:51:09 يظهر السبب المباشر في سجل المحرك: عند كل بدء، مستمع Bluetooth لـ Android Auto يموت بعد أجزاء من الثانية (`read failed … ret: -1`، في كل المحاولات) فيرى المحرك «المستمعات لا تقبل» فيُعيد `initWifiMode(force)`، ثم مسار الـ poke يُعيدها مرة ثالثة. كل إعادة تهيئة تلغي مسح 5277 الجاري. المسح الأول كان قد اتصل فعلاً بخادم الهاتف (`Found Headunit Server` 23:51:09.797) ثم أُلغي التسليم (`Handover … aborted; closing the probe socket` 23:51:09.798): اتصال فُتح وأُغلق دون أن يتابعه أحد، وهذا ما يترك خادم الهاتف أصمّ حتى يُعاد تشغيله من الهاتف (كما يوثّق DiAuto نفسه في `NetworkDiscovery` و`UnresponsivePeerPolicy`).
+
+**ما تغيّر (`vendor/diauto`، علامة `// CarLink`):**
+- `WirelessReinitPolicy` (جديد): `armedJustNow` (أقل من 5 ثوانٍ منذ آخر تسليح للوضع) و`keepProbeScan`.
+- `AapService.rearmWirelessIfAlreadyArmed` ومسار الـ poke لا يُعيدان تهيئة وضع سُلّح قبل لحظات (المستمعات فُتحت للتو، وإعادة التهيئة لا تفيد إلا بقطع الاتصال الجاري).
+- `AapService.initWifiMode(force)` على نفس وضع Native AA ونفس النقل لا يلغي مسح 5277 الجاري؛ طلب المسح الجديد ينضم إليه (`NetworkDiscovery.isScanInFlight`، و`stopWirelessServer(keepDiscovery)`).
+- اختبارات `WirelessReinitPolicyTest`.
+
+لا تغيير في واجهة المستخدم، ولا بناء APK في هذا الفرع. لا يصلح هذا خادم هاتف عالقاً أصلاً: ذلك يحتاج «إيقاف ثم تشغيل» من الهاتف.
+
+**سجل ثانٍ من نفس الرحلة (23:21 إلى 00:01 بتوقيت الرياض، v1.7.14 أيضاً):** يؤكد الصورة نفسها ولا يضيف سبباً جديداً. بعد 23:54 فشلت ستّ محاولات أخرى على Same Wi-Fi (#s37 إلى #s42) بـ `HEAD_UNIT_SERVER_STUCK` على `10.157.88.228:5277` خلال نحو 10 ثوانٍ، ثم ثلاث على «خادم الوحدة الرئيسية» (#s43 إلى #s45: عالق ثم «الاتصال انقطع» ثم «الهاتف لم يرد»). نجحت #s46 في 23:58:58 (5 ثوانٍ) بعد `driver disconnect` في 23:58:50، أي بعد أن أُعيد تشغيل الخادم على الهاتف على الأرجح. جلسة #s46 انتهت في 00:01:15 بخروج المستخدم ومعها `Byebye Response received` (إغلاق نظيف)، وبعدها نجحت #s47 فوراً في وضع «خادم الوحدة الرئيسية» (تهيئة واحدة، الخادم وُجد بعد 90 ملّي ثانية): الإغلاق النظيف لا يُعطّل الخادم، والذي يُعطّله اتصال يُفتح ويُترك. لا تغيير إضافي في الشيفرة.
+
+## 34. v1.7.15 (تجريبي، versionCode 10068): عدم قطع مسح خادم الوحدة الرئيسية، وتقليل إعادة التهيئة — 29 نوفمبر 2026
+
+بُنيت على الفرع `trial/1.7.15` من `fix/aa-probe-abort` فوق v1.7.14. تثبت فوق v1.7.14 (10067). كل تعديلات v1.7.14 وما قبلها باقية. التفاصيل في القسم 33. **شريط التنقل (طلب المستخدم):** أيقونة CarLink في الشريط (يظهر بسحبة من حافة الشاشة، بخدمة إمكانية الوصول) كانت تفتح الشاشة الرئيسية لـ CarLink (`getLaunchIntentForPackage`). صارت تفتح **إعدادات CarLink** بنفس نية زر السيارة في CarPlay وAndroid Auto (`HomeActivity.carSettingsIntent`، الصفحة `settings`)، فإذا كانت هناك جلسة تعمل فزر الرجوع من الإعدادات يعيدك إليها. زر «إعدادات أندرويد» بجانبها كما هو. نص الوصف للأيقونة (TalkBack) صار «إعدادات CarLink» (`carlink_cs75_nav_carlink_settings`) مترجماً في كل اللغات. تغيّر في `Cs75NavigationOverlay.kt` (الأزرار انتقلت إلى `NavigationBarButtons` ليستعملها الشريط الحقيقي ومعرض اللقطات معاً، و`NavigationBarDestinations`)، والاختبار `NavigationBarShortcutTest`، وصور المعرض `switcher/navigation-bar` و`switcher/navigation-bar-ar` (car-landscape وtablet، داكن وفاتح).
+
+لا تغيير في واجهة المستخدم.
+
+## 35. CI: توليد لقطات المعرض مع بناء التطبيق (29 نوفمبر 2026)
+
+وظيفة `screenshots` أُضيفت إلى `.github/workflows/build.yml` (Build CarLink) حتى يشتغل `./gradlew :app:recordScreenshots` (`ScreenshotGallery.recordGallery`) تلقائياً مع كل بناء، بالتوازي مع وظيفة `build` وبدون الوصول لأسرار MFi أو التوقيع. التشغيل اليدوي فيه مدخل `screenshots` (افتراضي true) و`screenshot_areas` و`screenshot_only` الاختياريان. الصور تُرفع كـ artifact باسم `carlink-screenshots` لمدة يوم واحد، وما تُرفع للمستودع. فشل هذه الوظيفة ما يفشل بناء الـ APK (`continue-on-error`). workflow «Record screenshots» (`screenshots.yml`) باقي للتشغيل اليدوي المستقل. الفرع: `fix/build-screenshots`، وقُدِّم إلى `trial/1.7.15`. `main` لم يُمس.
+
+## 36. معرض اللقطات: إدخالات عربية لكل التبويبات الرئيسية (29 نوفمبر 2026)
+
+أُضيفت إدخالات `-ar` في `ScreenshotGallery` (نفس المحتوى مع `locale = "ar"` كمحدّد موارد، مثل `navigation-bar-ar` و`idle-ar`) لكل تبويب كان بالإنجليزي فقط: الرئيسية (`ready-iphone-usual-ar`)، الإعدادات (`root-ar`) وأقسامها (الاتصال، الشاشة، الصوت، السيارة، التنقل، عام)، حول (`main-ar`)، الإعداد الأولي (`welcome-ar`)، المبدّل (`panel-ar`)، والتحديثات (`available-ar`). أقسام الإعدادات تستخدم `SettingsContent` حتى يُترجم العنوان. `main` لم يُمس.
+
+## 37. شريط التنقل: أيقونة CarLink ترجع تفتح الشاشة الرئيسية (29 نوفمبر 2026)
+
+بطلب المستخدم، أيقونة تطبيق CarLink في شريط التنقل رجعت لسلوكها السابق: تفتح **الشاشة الرئيسية** لـ CarLink (`PackageManager.getLaunchIntentForPackage`، نشاط `HomeActivity` بدون `page=settings`)، مو إعدادات CarLink (`HomeActivity.carSettingsIntent`) اللي انحطت في v1.7.15 (القسم 34، `0618a8fe`). زر «إعدادات أندرويد» بجانبها كما هو. وصف TalkBack رجع اسم التطبيق (`app_name`)، وأُزيل النص `carlink_cs75_nav_carlink_settings` من كل اللغات حتى ما يبقى مورد غير مستخدم. إدخالات المعرض `switcher/navigation-bar` و`navigation-bar-ar`، ووظيفة صور البناء، وبقية إدخالات المعرض العربية باقية. الاختبار `NavigationBarShortcutTest` يتحقق أن الأيقونة تفتح المشغّل. الفرع: `fix/nav-icon-revert`، وقُدِّم إلى `trial/1.7.15`. `main` لم يُمس، وما نُشر إصدار.
+
+## أفكار مؤجلة (Future ideas / postponed)
+
+### `ConnectionAttempts`: حارس رقم الجيل لمحاولات الاتصال (قرار 28 نوفمبر 2026: لا نطبّقه الآن)
+
+**الفكرة المقترحة:** كلاس على الخيط الرئيسي يعطي كل محاولة اتصال رقماً (جيلاً)، حتى لا يأثّر مؤقّت أو ردّ قديم من محاولة سابقة على جلسة جديدة.
+
+- `begin(timeoutMs = 60s)`: يلغي المحاولة السابقة، ويعطي المحاولة `++lastId`، ويضع Runnable للمهلة لا يشتغل إلا إذا كان `activeId` لا يزال هو نفس الرقم.
+- `connected(id)`: يمسح المهلة فقط إذا كان `id` هو الحالي.
+- `cancel()`: يمسح المهلة.
+
+**ملاحظات المراجعة:**
+- `connected()` يرجع `true` أكثر من مرة لنفس الرقم؛ تُضاف `isCurrent(id)` للسؤال بدون أثر جانبي.
+- استدعاء `cancel()` عند تدمير الخدمة أو الشاشة.
+- إذا استُدعي الكلاس من خارج الخيط الرئيسي: استخدم `Job` + `delay` بدل `Handler`.
+
+**سبب التأجيل:** سجل v1.7.11 أظهر خادم هاتف عالقاً وانقطاعات Wi-Fi، لا محاولات قديمة تتداخل مع جلسة جديدة، و`AaSessionTracker` عنده أصلاً مهلة 60 ثانية.
+
+**متى نطبّقه:** فقط إذا أظهر سجل v1.7.12 (أو ما بعده) ردّاً (callback) قديماً من محاولة سابقة يؤثر على جلسة جديدة.
+
+**تقييم 28 نوفمبر 2026 (سيارة بدون Android Auto أصلي):** راجع القسم 29. الفكرة ليست الحل لمشكلة الخادم العالق ولا لمهلة الـ 60 ثانية؛ `SessionManager` و`AndroidAutoAdapter` عندهم أصلاً حارس جيل (token + هوية المحاولة). لم تُنفَّذ.
+
+**الكود** (لا يدخل المشروع الآن):
+
+```kotlin
+class ConnectionAttempts(
+    private val onTimeout: (Long) -> Unit
+) {
+    private val handler = Handler(Looper.getMainLooper())
+    private var lastId = 0L
+    private var activeId: Long? = null
+    private var timeout: Runnable? = null
+
+    // تُستدعى كل الدوال على خيط الواجهة.
+    fun begin(timeoutMs: Long = 60_000L): Long {
+        cancel()
+        val id = ++lastId
+        activeId = id
+
+        val task = Runnable {
+            if (activeId == id) {
+                cancel()
+                onTimeout(id)
+            }
+        }
+        timeout = task
+        handler.postDelayed(task, timeoutMs)
+        return id
+    }
+
+    fun connected(id: Long): Boolean {
+        if (activeId != id) return false
+        clearTimeout()
+        return true
+    }
+
+    fun cancel() {
+        activeId = null
+        clearTimeout()
+    }
+
+    private fun clearTimeout() {
+        timeout?.let { handler.removeCallbacks(it) }
+        timeout = null
+    }
+}
+```

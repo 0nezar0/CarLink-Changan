@@ -8,6 +8,7 @@ import com.andrerinas.openheadunit.aap.AapTransport
 import com.andrerinas.openheadunit.aap.KeyDebouncePolicy
 import com.andrerinas.openheadunit.aap.MediaKeyRoutingPolicy
 import com.andrerinas.openheadunit.aap.PlaybackFocusPolicy
+import com.andrerinas.openheadunit.aap.ProjectionKeyPolicy // CarLink
 import com.andrerinas.openheadunit.aap.UnresponsivePeerPolicy
 import com.andrerinas.openheadunit.aap.VideoStarvationPolicy
 import com.andrerinas.openheadunit.utils.AppLog
@@ -660,6 +661,14 @@ class CommManager(
 
         AppLog.i("CommManager: TX Key -> AA=$logicalCode (isPress=$isPress) src=$source")
         _transport?.send(logicalCode, isPress)
+    }
+
+    /** CarLink: sends the same Back pair through the shared, remappable key path. */
+    fun sendBackKeyToProjection(source: String) {
+        val downTime = SystemClock.uptimeMillis()
+        ProjectionKeyPolicy.backKeyEvents().forEach { (keyCode, isPress) ->
+            sendKey(keyCode, isPress, downTime, source)
+        }
     }
 
     /**

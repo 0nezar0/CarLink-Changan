@@ -52,6 +52,12 @@ class GalleryEntry(
     val opensWindow: Boolean = false,
     /** Config names to render on; null means every config that is not opt-in. */
     val configs: Set<String>? = null,
+    /**
+     * A language to render in ("ar"), set as a resource qualifier for the whole render. Unlike a
+     * CompositionLocal override this also reaches dialog windows (CarSheet), which build their own
+     * Compose root from the activity's context.
+     */
+    val locale: String? = null,
     val content: @Composable () -> Unit,
 )
 
@@ -72,8 +78,8 @@ val galleryEntries: List<GalleryEntry> = (homeEntries() + settingsEntries() + di
 
 private object GalleryDiagnosticsActions : DiagnosticsActions
 
-private fun home(name: String, opensWindow: Boolean = false, content: @Composable () -> Unit) =
-    GalleryEntry("home", name, opensWindow, content = content)
+private fun home(name: String, opensWindow: Boolean = false, locale: String? = null, content: @Composable () -> Unit) =
+    GalleryEntry("home", name, opensWindow, locale = locale, content = content)
 
 private fun homeEntries(): List<GalleryEntry> = with(HomeFakes) { listOf(
     home("permission") { HomeContent(ui(permissionsNeeded = true, phones = emptyList()), actions) },
@@ -128,6 +134,11 @@ private fun homeEntries(): List<GalleryEntry> = with(HomeFakes) { listOf(
     },
     // A known phone's record under the headline.
     home("ready-iphone-usual") {
+        HomeContent(ui(phones = listOf(iphone, pixel), network = NetworkPreview(com.carlink.core.settings.WirelessPath.WIFI_DIRECT,
+            ssid = null)).copy(usual = com.carlink.app.ui.home.PhoneUsual(5_200,
+            com.carlink.core.settings.WirelessPath.WIFI_DIRECT)), actions)
+    },
+    home("ready-iphone-usual-ar", locale = "ar") {
         HomeContent(ui(phones = listOf(iphone, pixel), network = NetworkPreview(com.carlink.core.settings.WirelessPath.WIFI_DIRECT,
             ssid = null)).copy(usual = com.carlink.app.ui.home.PhoneUsual(5_200,
             com.carlink.core.settings.WirelessPath.WIFI_DIRECT)), actions)
@@ -197,9 +208,22 @@ private fun homeEntries(): List<GalleryEntry> = with(HomeFakes) { listOf(
     home("failed-external-module") {
         HomeContent(ui(link = failed(LinkProblem.EXTERNAL_MODULE, engine = Engine.ANDROID_AUTO), phones = listOf(pixel)), actions)
     },
-    // Android Auto's head unit server took the connection and went silent: restart it (#84).
+    // Android Auto's head unit server took the connection and went silent: restart it on the phone
+    // (this head unit has no OEM Android Auto, so Home does not offer "Open Android Auto settings").
     home("failed-head-unit-server-stuck") {
         HomeContent(ui(link = failed(LinkProblem.HEAD_UNIT_SERVER_STUCK, engine = Engine.ANDROID_AUTO), phones = listOf(pixel)), actions)
+    },
+    GalleryEntry("home", "failed-head-unit-server-stuck-ar", locale = "ar") {
+        HomeContent(ui(link = failed(LinkProblem.HEAD_UNIT_SERVER_STUCK, engine = Engine.ANDROID_AUTO), phones = listOf(pixel)), actions)
+    },
+    // Same failure on a head unit that has Google's Android Auto: the settings button is shown.
+    home("failed-head-unit-server-stuck-native") {
+        HomeContent(ui(link = failed(LinkProblem.HEAD_UNIT_SERVER_STUCK, engine = Engine.ANDROID_AUTO), phones = listOf(pixel)).copy(
+            connection = prefs.copy(androidAutoInstalled = true, androidAutoCanRunCar = true)), actions)
+    },
+    GalleryEntry("home", "failed-head-unit-server-stuck-native-ar", locale = "ar") {
+        HomeContent(ui(link = failed(LinkProblem.HEAD_UNIT_SERVER_STUCK, engine = Engine.ANDROID_AUTO), phones = listOf(pixel)).copy(
+            connection = prefs.copy(androidAutoInstalled = true, androidAutoCanRunCar = true)), actions)
     },
     home("failed-engine") {
         HomeContent(ui(link = failed(LinkProblem.ENGINE, engine = Engine.ANDROID_AUTO), phones = listOf(pixel, iphone)), actions)
@@ -268,6 +292,27 @@ private fun diagnosticsEntries(): List<GalleryEntry> = listOf(
         DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
         com.carlink.app.ui.diagnostics.IssueQrSheet(com.carlink.app.ui.diagnostics.previewIssueReport(), onShareLog = {}, onCopyLog = {}, onDone = {})
     },
+    // v1.7.11: QR for the full log, the stereo's own page on the phone (same network), in English and Arabic.
+    GalleryEntry("diagnostics", "full-log-qr", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait")) {
+        DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
+        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.previewFullLogReady(), {}, {}, {}, {})
+    },
+    GalleryEntry("diagnostics", "full-log-qr-ar", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait"), locale = "ar") {
+        DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
+        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.previewFullLogReady(), {}, {}, {}, {})
+    },
+    GalleryEntry("diagnostics", "full-log-qr-no-network", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait")) {
+        DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
+        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.FullLogQrUi.NoNetwork, {}, {}, {}, {})
+    },
+    GalleryEntry("diagnostics", "full-log-qr-no-network-ar", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait"), locale = "ar") {
+        DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
+        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.FullLogQrUi.NoNetwork, {}, {}, {}, {})
+    },
+    // The log panel's buttons in Arabic, QR for the full log among them.
+    GalleryEntry("diagnostics", "idle-ar", configs = setOf("tablet", "car-landscape", "phone-portrait"), locale = "ar") {
+        DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
+    },
     GalleryEntry("diagnostics", "phones-empty") {
         DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog(), emptyList()), GalleryDiagnosticsActions)
     },
@@ -275,6 +320,7 @@ private fun diagnosticsEntries(): List<GalleryEntry> = listOf(
 
 private fun aboutEntries(): List<GalleryEntry> = listOf(
     GalleryEntry("about", "main") { AboutContent(previewFacts, onBack = {}) },
+    GalleryEntry("about", "main-ar", locale = "ar") { AboutContent(previewFacts, onBack = {}) },
     GalleryEntry("about", "sheet-licenses", opensWindow = true) {
         AboutContent(previewFacts, onBack = {}, initialSheet = AboutSheet.LICENSES)
     },
@@ -285,9 +331,21 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
     GalleryEntry("settings", "root") {
         SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {})
     },
+    GalleryEntry("settings", "root-ar", locale = "ar") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {})
+    },
     // Opened from the car tile in Android Auto / CarPlay: the way back to the live picture.
     GalleryEntry("settings", "from-car-live") {
         SettingsContent(settingsPreviewUi().copy(liveEngine = "Android Auto"), SettingsPreviewActions, onBack = {})
+    },
+    // Settings › Connection (default page), English and Arabic.
+    GalleryEntry("settings", "connection") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.CONNECTION)
+    },
+    GalleryEntry("settings", "connection-ar", locale = "ar") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.CONNECTION)
     },
     GalleryEntry("settings", "connection-paused") {
         SettingsContent(settingsPreviewUi(paused = true), SettingsPreviewActions, onBack = {},
@@ -313,6 +371,10 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
             startCategory = SettingsCategory.CONNECTION)
     },
     GalleryEntry("settings", "display-schedule") {
+        SettingsContent(settingsPreviewUi(schedule = true), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.DISPLAY)
+    },
+    GalleryEntry("settings", "display-schedule-ar", locale = "ar") {
         SettingsContent(settingsPreviewUi(schedule = true), SettingsPreviewActions, onBack = {},
             startCategory = SettingsCategory.DISPLAY)
     },
@@ -364,6 +426,15 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
         SettingsContent(settingsPreviewUi(showAdvanced = true, lab = true), SettingsPreviewActions, onBack = {},
             startCategory = SettingsCategory.SOUND)
     },
+    // Settings › Sound (default page), English and Arabic. Uses SettingsContent so the title is translated.
+    GalleryEntry("settings", "sound") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.SOUND)
+    },
+    GalleryEntry("settings", "sound-ar", locale = "ar") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.SOUND)
+    },
     // Sound › Advanced, Android Auto's audio buffer and queue (#86), below the fold above.
     GalleryEntry("settings", "sound-advanced-aa-buffer") {
         com.carlink.app.ui.premium.PremiumScreen("Sound", onBack = {}) { margin ->
@@ -391,8 +462,16 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
         SettingsContent(settingsPreviewUi(lab = true), SettingsPreviewActions, onBack = {},
             startCategory = SettingsCategory.GENERAL)
     },
+    GalleryEntry("settings", "general-lab-ar", locale = "ar") {
+        SettingsContent(settingsPreviewUi(lab = true), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.GENERAL)
+    },
     // Settings › Car with the car brand row (Hyundai chosen on a generic screen).
     GalleryEntry("settings", "car-brand") {
+        SettingsContent(settingsPreviewUi(byd = false, carBrand = CarBrand.HYUNDAI), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.CAR)
+    },
+    GalleryEntry("settings", "car-brand-ar", locale = "ar") {
         SettingsContent(settingsPreviewUi(byd = false, carBrand = CarBrand.HYUNDAI), SettingsPreviewActions, onBack = {},
             startCategory = SettingsCategory.CAR)
     },
@@ -441,6 +520,9 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
         SettingsContent(settingsPreviewUi(byd = false), SettingsPreviewActions, onBack = {}, startCategory = SettingsCategory.CAR)
     },
     GalleryEntry("settings", "navigation") {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {}, startCategory = SettingsCategory.NAVIGATION)
+    },
+    GalleryEntry("settings", "navigation-ar", locale = "ar") {
         SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {}, startCategory = SettingsCategory.NAVIGATION)
     },
     GalleryEntry("settings", "sheet-connection-method", opensWindow = true) {
@@ -492,4 +574,3 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
             initialSheet = SheetKey.of(EssentialSheet.NAVIGATION_LEVEL))
     },
 )
-

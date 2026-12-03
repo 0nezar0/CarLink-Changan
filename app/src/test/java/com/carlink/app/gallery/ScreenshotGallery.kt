@@ -129,24 +129,31 @@ class ScreenshotGallery {
         for (config in galleryConfigs) {
             for (locale in locales) {
                 val displayQualifiers = config.display.removePrefix("ar-rSA-ldrtl-")
-                RuntimeEnvironment.setQualifiers(locale?.let { "${it.second}-${displayQualifiers}" } ?: config.display)
+                val qualifiers = locale?.let { "${it.second}-$displayQualifiers" } ?: config.display
+                RuntimeEnvironment.setQualifiers(qualifiers)
                 for (theme in config.themes) {
                     for (entry in entries) {
-                    if (entry.opensWindow && config.splitWidthDp != null) continue
-                    if (config.entries != null) {
-                        if ("${entry.area}/${entry.name}" !in config.entries) continue
-                    } else if (entry.configs?.contains(config.name) == false || (config.optIn && entry.configs == null)) continue
-                    val languageDir = locale?.first?.let { "$it/" }.orEmpty()
-                    val languageSuffix = locale?.first?.let { "_$it" }.orEmpty()
-                    val file = File(out, "${languageDir}${entry.area}/${entry.area}_${entry.name}_${config.name}_${theme.fileName}${languageSuffix}.webp")
-                    if (only != null && !only.containsMatchIn(file.name)) continue
-                    val bitmap = render(config, theme, entry)
-                    file.parentFile!!.mkdirs()
-                    // Half-size lossy WebP: ~1% of a full PNG and still sharp for reading the layout. The
-                    // public repository would otherwise grow by gigabytes with every full re-record.
-                    val small = Bitmap.createScaledBitmap(bitmap, bitmap.width / 2, bitmap.height / 2, true)
-                    file.outputStream().use { small.compress(Bitmap.CompressFormat.WEBP_LOSSY, 85, it) }
-                    written += file.relativeTo(out).path
+                        if (locale != null && entry.locale != null && entry.locale.substringBefore('-') != locale.first) continue
+                        if (entry.opensWindow && config.splitWidthDp != null) continue
+                        if (config.entries != null) {
+                            if ("${entry.area}/${entry.name}" !in config.entries) continue
+                        } else if (entry.configs?.contains(config.name) == false || (config.optIn && entry.configs == null)) continue
+                        val languageDir = locale?.first?.let { "$it/" }.orEmpty()
+                        val languageSuffix = locale?.first?.let { "_$it" }.orEmpty()
+                        val file = File(out, "${languageDir}${entry.area}/${entry.area}_${entry.name}_${config.name}_${theme.fileName}${languageSuffix}.webp")
+                        if (only != null && !only.containsMatchIn(file.name)) continue
+                        // A language entry renders with that locale (and its layout direction) as a resource qualifier.
+                        val overrideLocale = entry.locale.takeIf { locale == null }
+                        if (overrideLocale != null) RuntimeEnvironment.setQualifiers("+$overrideLocale")
+                        val bitmap = try { render(config, theme, entry) } finally {
+                            if (overrideLocale != null) RuntimeEnvironment.setQualifiers(qualifiers)
+                        }
+                        file.parentFile!!.mkdirs()
+                        // Half-size lossy WebP: ~1% of a full PNG and still sharp for reading the layout. The
+                        // public repository would otherwise grow by gigabytes with every full re-record.
+                        val small = Bitmap.createScaledBitmap(bitmap, bitmap.width / 2, bitmap.height / 2, true)
+                        file.outputStream().use { small.compress(Bitmap.CompressFormat.WEBP_LOSSY, 85, it) }
+                        written += file.relativeTo(out).path
                     }
                 }
             }
@@ -190,7 +197,12 @@ class ScreenshotGallery {
                 val split = config.splitWidthDp
                 if (split != null) {
                     val width = (split * activity.resources.displayMetrics.density).toInt().coerceAtMost(bitmap.width)
-                    bitmap = Bitmap.createBitmap(bitmap, 0, 0, width, bitmap.height)
+                    // The split box is 640.dp at the layout start. In RTL that is the right edge of
+                    // the full panel window; cropping from x=0 left a blank Arabic car-split-third
+                    // image (v1.7.12, home_failed-head-unit-server-stuck-ar).
+                    val rtl = activity.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                    val x = if (rtl) (bitmap.width - width).coerceAtLeast(0) else 0
+                    bitmap = Bitmap.createBitmap(bitmap, x, 0, width, bitmap.height)
                 }
             }
             return bitmap

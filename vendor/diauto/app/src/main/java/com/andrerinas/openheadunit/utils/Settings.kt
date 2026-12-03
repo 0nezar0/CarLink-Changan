@@ -53,6 +53,10 @@ class Settings(private val context: Context) {
     val carlinkHeadUnitServerProbe: Boolean
         get() = prefs.getBoolean(com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.SETTING_KEY, false)
 
+    /** Preserve existing phone/vehicle Bluetooth links on CarLink's native wireless routes. */
+    val carlinkPreserveBluetoothLinks: Boolean
+        get() = prefs.getBoolean(com.andrerinas.openheadunit.aap.BluetoothWakePolicy.PRESERVE_BLUETOOTH_LINKS_KEY, false)
+
     var bluetoothAddress: String
         get() = prefs.getString("bt-address", "")!!
         set(value) = prefs.edit().putString("bt-address", value).apply()

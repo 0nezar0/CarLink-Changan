@@ -40,6 +40,7 @@ internal fun setupEntries(): List<GalleryEntry> = with(HomeFakes) {
     val s25 = PairedPhone(unknown.address, "Ayush’s S25 Ultra", PhoneKind.UNKNOWN, connected = false)
     listOf(
         entry("welcome") { ui(SetupStep.WELCOME) },
+        GalleryEntry("setup", "welcome-ar", locale = "ar") { SetupContent(ui(SetupStep.WELCOME), GallerySetupActions) },
         entry("permissions") { ui(SetupStep.PERMISSIONS) },
         entry("permissions-recommended") { ui(SetupStep.PERMISSIONS, perms = recommendedMissing) },
         // Nothing chosen on a generic screen: "Other" is in effect.

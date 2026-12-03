@@ -71,4 +71,12 @@ class WirelessPolicyTest {
         // A phone whose last path was the server is not sent there by Automatic.
         assertEquals(listOf(WIFI_DIRECT), paths(Engine.ANDROID_AUTO, UnifiedSettings(), last = com.carlink.core.settings.WirelessPath.HEADUNIT_SERVER))
     }
+
+    @Test fun nativeAndroidAutoIsTheSixthIndependentMethodAndUsesCarHotspot() {
+        val native = UnifiedSettings(connectionMethod = ConnectionMethod.NATIVE_ANDROID_AUTO)
+        assertEquals(6, ConnectionMethod.entries.size)
+        assertEquals(listOf(CAR_HOTSPOT), paths(Engine.ANDROID_AUTO, native))
+        // Native AA is Android Auto only; CarPlay follows its normal Automatic policy.
+        assertEquals(listOf(WIFI_DIRECT), paths(Engine.CARPLAY, native))
+    }
 }

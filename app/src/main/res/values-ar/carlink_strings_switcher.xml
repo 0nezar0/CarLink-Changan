@@ -25,4 +25,17 @@
     <string name="carlink_switcher_stereo_home">الشاشة</string>
     <string name="carlink_switcher_stereo_home_value">المشغّل</string>
     <string name="carlink_switcher_night_next">يُطبَّق الوضع الليلي من الاتصال التالي؛ والتعتيم فوراً.</string>
+    <!-- Quick toggle in the switcher panel: CarPlay HEVC (Settings > Display > Efficient video (HEVC)); applies from the next connection. -->
+    <string name="carlink_switcher_hevc">HEVC</string>
+    <string name="carlink_switcher_hevc_on">تشغيل</string>
+    <string name="carlink_switcher_hevc_off">إيقاف</string>
+    <string name="carlink_switcher_hevc_toast_on">تم تشغيل \u2068HEVC\u2069 لـ\u2068CarPlay\u2069. يتطبّق من الاتصال الجاي.</string>
+    <string name="carlink_switcher_hevc_toast_off">تم إيقاف \u2068HEVC\u2069 لـ\u2068CarPlay\u2069. يتطبّق من الاتصال الجاي.</string>
+    <string name="carlink_switcher_size_pending">حُفظ الحجم الجديد وسيظهر عند الاتصال مجددًا.</string>
+    <string name="carlink_switcher_size_reconnect">إعادة الاتصال بالحجم الجديد</string>
+    <string name="carlink_switcher_custom_size">حجم مخصص</string>
+    <string name="carlink_switcher_custom_size_carplay">تعادل نسبة 100٪ الحجم الصغير. ارفع النسبة لتكبير عرض CarPlay.</string>
+    <string name="carlink_switcher_custom_size_aa">تعادل نسبة 100٪ الحجم الصغير. ارفع النسبة لتكبير عرض Android Auto.</string>
+    <string name="carlink_switcher_custom_size_apply">استخدام هذا الحجم</string>
+    <string name="carlink_switcher_size_percent">%1$d%%</string>
 </resources>

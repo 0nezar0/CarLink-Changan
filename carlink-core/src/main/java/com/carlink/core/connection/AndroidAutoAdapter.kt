@@ -12,7 +12,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import com.andrerinas.openheadunit.HostIntegration
 import androidx.core.content.ContextCompat
 import com.carlink.core.connection.aa.AaCommandReceiver
 import com.carlink.core.connection.aa.AaProtocol
@@ -20,7 +19,6 @@ import com.carlink.core.connection.aa.AaSessionTracker
 import com.carlink.core.core.Engine
 import com.carlink.core.core.Transport
 import com.carlink.core.settings.VehicleProfile
-import com.carlink.core.settings.WirelessPath
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -95,7 +93,6 @@ class AndroidAutoAdapter internal constructor(
         val kind = intent.getStringExtra(AaProtocol.EXTRA_KIND) ?: return@receiver
         val detail = intent.getStringExtra(AaProtocol.EXTRA_DETAIL)
         Log.i(TAG, "engine event $kind${detail?.let { " ($it)" } ?: ""}")
-        if (kind == HostIntegration.EngineEvent.DECODER_BOTTLENECK.name) LiteModeMonitor.onDecoderStrain(app, Engine.ANDROID_AUTO, detail)
         val s = session ?: return@receiver
         deliver(s, s.tracker.onEvent(kind, detail, clock()))
     }
@@ -210,8 +207,7 @@ class AndroidAutoAdapter internal constructor(
         check(!sessionOpen) { "Android Auto start while the previous session has not stopped" }
         check(plan.engine == Engine.ANDROID_AUTO) { "not an Android Auto plan: ${plan.engine}" }
         val now = clock()
-        val tracker = AaSessionTracker(plan.transport, limits, plan.selfMode,
-            headUnitServerPath = plan.path == WirelessPath.HEADUNIT_SERVER)
+        val tracker = AaSessionTracker(plan.transport, limits, plan.selfMode)
         val s = Session(plan, listener, tracker, now)
         session = s
         sessionOpen = true
@@ -334,10 +330,6 @@ class AndroidAutoAdapter internal constructor(
     }
 }
 
-/**
- * The phone to wake over Bluetooth, or null. The head unit server path (#70) pokes nothing: the
- * engine's poke re-arms its wireless mode, which would restart the discovery that is dialling the
- * phone's head unit server, and that server needs no Bluetooth wake-up.
- */
+/** The phone to wake over Bluetooth; none for the head unit server, which this screen dials over Wi-Fi (#70). */
 private val SessionPlan.pokeAddress: String?
-    get() = phoneAddress?.takeIf { path != WirelessPath.HEADUNIT_SERVER }
+    get() = if (path == com.carlink.core.settings.WirelessPath.HEADUNIT_SERVER) null else phoneAddress

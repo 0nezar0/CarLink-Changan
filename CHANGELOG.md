@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 18289)
+Total output lines: 741
+
 # Changelog
 
 CarLink's releases, newest first. Versions follow `major.minor.patch`; each one is a release on
@@ -6,195 +9,193 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
-## [CS75 Plus 2023 v1.6.6] - 2026-11-26 (test)
+- Android Auto Bluetooth on the v1.7.27 test rebuild (10085): restore the previously connected hands-free call link after a wake poke, including during an established session. Remove the optional failure-based wake protection.
 
-Private test build from branch `release/1.6.6-clean`, versionCode 10049. It installs over every earlier build, including the private trials up to 10048 and the public v1.6.5 (10041). Based on upstream CarLink 1.0.18.
+## [CS75 Plus 2023 v1.7.27] - 2026-12-01 (test)
 
-- Wireless CarPlay on the car's own hotspot now picks the address family by itself, with no setting. Before anything is advertised, CarLink probes the access-point interface. IPv6 is used only when it is clearly usable: a non-tentative, non-deprecated global/ULA address that binds and answers a local connect, IPv6 not disabled on the interface, and (when readable) a non-link-local IPv6 route on it. A link-local address alone never counts. Otherwise the path is exactly v1.6.5's IPv4-only path (A records only, listeners on the AP IPv4, 0x4301 IPv4 only).
-- When IPv6 is usable: dual stack with IPv4 first and one separate listener per IPv6 address (never a `::` listener). Bonjour and 0x4301 list the addresses that really have a listener (upstream 1.0.18 rules).
-- Automatic fallback: a dual-stack session that gets no AirPlay TCP, or no first picture within 25 s, remembers the screen as IPv4-only and restarts at once on IPv4 only.
-- The CS75 Plus 2023 car profile stays on the IPv4-only path whatever the probe sees.
-- Diagnostics has a new section «IP family (car hotspot)».
-- Navigation bar (Back, Home, Installed apps, CarLink, Android settings) and an optional 48 px top margin, both in Settings › Car for every brand (each car keeps its own choice). The bar opens by swiping inward from the left or right edge. The thin edge strips let taps through and only take a horizontal swipe; they switch off while CarPlay or Android Auto is on screen. The Changan section also shows the top margin switch, using the same CS75 Plus value.
-- Installed apps: lists the apps that can be opened; a tap opens the app, a long press opens its Android app info.
-- Connection settings: a car hotspot notice and a button that opens Android's hotspot settings.
-- About: one card credits CarLink by F-e-n-y-x, the CS75 Plus edition by Nezar Alhazmi, and shows the version; all texts are translated.
-- Includes everything from v1.6.5.
+Test build from the published v1.7.26 source, versionCode 10080.
 
+- Navigation bar, available for every car profile: choose right, left, or both swipe edges (both by default). A standard per-car switch hides the bar in both CarPlay and Android Auto by default; the user can turn it off to show the bar while testing.
+- Android Auto: the navigation-bar Back button sends a Back down/up pair through the same `CommManager.sendKey` path as the learned physical Back mapping. The learned hardware/system Back rule remains unchanged; CarPlay and Back outside Android Auto retain their existing behavior.
+- Keep the 6 dp inactive-edge capture area and pass-through gesture handling.
+- No changes to HFP, media audio, connection engines, IPv4 policy, or signing configuration.
 
-## [CS75 Plus 2023 v1.6.5] - 2026-11-21
+## [CS75 Plus 2023 v1.7.26] - 2026-11-30 (test)
 
-Public release, versionCode 10041. It installs over CS75 Plus 2023 v1.6.
-Settings › About › Check for updates offers this version on the stable channel.
+Test build from the latest successful `trial/1.7.25` line, versionCode 10079. Retains the Native Android Auto connection option introduced in v1.7.25.
 
-- The CS75 Plus 48 px top-margin switch (اختبار الهوامش / الهامش العلوي) is now off by default when that car is selected. A one-shot migration (keyed on versionCode 10041) turns it off for existing CS75 users if the stored on-value only came from the old first-launch default (top margin on together with hide-in-all-apps-except-launcher). An explicit Yes on the old margins dialog, or a custom hide mode, is left as it was. You can still turn the margin on in Settings.
-- When you select the CS75 Plus entry (first launch Yes, the brand list, or setup), the follow-up dialog is no longer the top-margin question. It now explains hiding the car's notification/status bar, with Turn on or Skip, and writes the existing CS75 bar-hide setting (all apps except the home screen, or off). The first-launch question «Is your car a Changan / CS75 Plus?» is unchanged. First-launch Yes no longer turns the top margin or bar hide on by itself.
-- The «hide in apps I pick» list was only showing a few apps on the car (Settings, FceLauncher, Radio, plus CarLink) because it queried launchers with MATCH_DEFAULT_ONLY — activities that declare MAIN/LAUNCHER but not CATEGORY_DEFAULT were dropped. It now lists all launchable user and system apps (MAIN+LAUNCHER union packages with a launch intent), with labels, icons, and a search box when the list is long. Foreground detection for that mode also watches window changes, not only window-state events.
-- CarLink's own screens now use dark mode by default, for every user and every car. Fresh installs start in dark. A one-shot migration (keyed on versionCode 10041) switches existing users only when the theme was still the untouched old default (Follow the car, never saved). An explicit Light — or an explicit Follow the car / Dark choice — is left as it was.
-- Settings › Sound plays (تشغيل الصوت) now defaults to the car's Bluetooth, for every user and every car, for both CarPlay and Android Auto. Fresh installs start on Bluetooth. A one-shot migration (keyed on versionCode 10041) switches existing users only when the setting was never saved. An explicit "Through CarLink" (or an already saved Bluetooth) choice is left as it was.
-- The notice under Settings › Car brand (ماركة السيارة) for the CS75 Plus entry now matches this behaviour: the margin test is off by default, choosing the car asks about hiding the notification bar, the per-app list is complete, sound defaults to Bluetooth, and CarPlay 400 mm / HEVC and Android Auto 200 DPI still apply.
-- The error/bug report screen (QR code and links) now opens a new issue on this build's repository (https://github.com/0nezar0/carlink-releases/issues/new), with the version, screen, error and log excerpt prefilled, instead of the upstream CarLink issues. The Android Auto engine's support QR/link is pointed there too. Diagnostics are not sent automatically. The in-app contact/support address on About and the report screen is now alhazmi.n.car@gmail.com.
-- Includes everything from v1.6.4: IPv4-only CarPlay on the car hotspot, and the rest of the CS75 work.
+- Navigation bar: choose the left, right, or both swipe edges; both remains the default. The inactive edge no longer captures touches, and the gesture strip is reduced from 8 dp to 6 dp.
+- Android Auto: Back from the navigation bar and system Back during active projection send Back to the phone through the existing learned-key path. Outside projection, Back keeps its existing exit behavior.
+- Bluetooth HFP: preserve the approved 2/6/15-second restore attempts; skip restoration during handshake, connection handoff, calls, or Bluetooth poke. Unreadable state is not a confirmed failure. Optional protection requires three confirmed failures and expires after 24 hours; manual connect and existing escalation remain available.
+- No change to CarPlay, media audio, connection engines, IPv4 policy, or signing configuration.
 
-## [CS75 Plus 2023 v1.6.4] - 2026-11-21
+## [CS75 Plus 2023 v1.7.25] - 2026-11-30 (test)
 
-Pre-release (test version), versionCode 10040. It installs over CS75 Plus 2023 v1.6 and v1.6.3.
-Turn on Settings › About › Get test versions (الحصول على نسخ تجريبية) to be offered this update from inside the app.
+Test build from the latest successful `trial/1.7.24` line, versionCode 10078.
 
-- Fix: on the car's own hotspot, an IPv6 (link-local) address on the access-point interface could conflict with AirPlay and Bonjour, so the iPhone received the Wi-Fi credentials but never opened CarPlay over Wi-Fi. This path is now IPv4-only: Bonjour advertises A records only (no AAAA), every AirPlay listener binds the AP IPv4 address (never `::` or IPv6), iAP2 0x4301 lists only that IPv4, IPv6 addresses on the AP are ignored, and a remembered or flipped address family is not used. Interface selection never takes a mobile-data iface (`rmnet*`, `ccmni*`) and prefers the AP IPv4 on `wlan0` / `softap` / `ap0`. Shared Wi-Fi is unchanged. Logs include `family=IPv4 forced` and `hotspot interface selected iface=… ipv4=…`.
-- Includes everything from v1.6.3: attaching the car hotspot with the shared-network path and the saved AirPlay identity; the CS75 Settings category; RTL title isolates; the CS75 Plus brand, hide modes, defaults, Picture bind fix, and first-launch question.
+- Android Auto: add a sixth, independent Native connection choice. It uses DiAuto's native Bluetooth handshake over the car's own hotspot, without Wi-Fi Direct or the phone's optional head unit server (TCP 5277). The hotspot path is experimental and must be tested on the CS75 Plus.
+- CarPlay and the existing five connection methods keep their current behavior.
 
-## [CS75 Plus 2023 v1.6.3] - 2026-11-21
+## [CS75 Plus 2023 v1.7.24] - 2026-11-30 (test)
 
-Pre-release (test version), versionCode 10039. It installs over CS75 Plus 2023 v1.6, v1.6.1 and v1.6.2.
-Turn on Settings › About › Get test versions (الحصول على نسخ تجريبية) to be offered this update from inside the app.
+Test build from `trial/1.7.23`, versionCode 10077. Builds on v1.7.23.
 
-- Fix: wireless CarPlay over the car's own hotspot could pass Bluetooth and then stall at Linking (الربط) — the iPhone received the Wi-Fi credentials but never opened AirPlay TCP — while the same phone on a shared Wi-Fi network worked. After the car hotspot is up, CarPlay now attaches to that access-point interface with the same shared-network path: the same address listing, Bonjour/mDNS, listeners, and the saved AirPlay receiver identity (not the AP MAC). The car hotspot also always publishes IPv4 first, so a family remembered from a previous shared-Wi-Fi session cannot advertise IPv6 on an IPv4 SoftAP.
-- Includes everything from v1.6.2: the CS75 Settings category (first, above Connection) and RTL title isolates; the CS75 Plus brand entry and migration; hide modes and the Accessibility notice; CS75-only 48 px top margin and defaults (CarPlay 400 mm, HEVC, Android Auto 200 DPI); the car-hotspot Picture bind fix; and the one-time first-launch question after a fresh install.
+- DiPlay: remove the deprecated `targetSdk = 37` declaration from the `:shared` library. The app modules keep their own target SDK 37; no runtime behavior is intended to change.
 
-## [CS75 Plus 2023 v1.6.2] - 2026-11-21
+## [CS75 Plus 2023 v1.7.23] - 2026-11-30 (test)
 
-Pre-release (test version), versionCode 10038. It installs over CS75 Plus 2023 v1.6 and v1.6.1.
-Turn on Settings › About › Get test versions (الحصول على نسخ تجريبية) to be offered this update from inside the app.
+Test build from the latest successful `trial/1.7.22` line, versionCode 10076.
 
-- Settings layout: the CS75 block is no longer a full-width card pinned above the two-pane Settings screen (that card blocked scrolling). It is now a normal category in the left list, first, above Connection (الاتصال), shown only when the CS75 Plus brand is selected. Its content — hide modes, accessibility notice, app picker, and top margin — appears in the same scrollable right pane as the other categories, on phone portrait and head-unit landscape.
-- Arabic titles that mix in «CS75 Plus 2023-2022» now wrap the Latin part in Unicode isolates (FSI/PDI) so the order stays correct in RTL. This applies to the category title, the car-list entry, and the first-launch question.
-- Includes everything from v1.6.1: the CS75 Plus brand entry and the one-time migration from generic Changan; hide modes and the Accessibility notice; CS75-only 48 px top margin and defaults (CarPlay 400 mm, HEVC, Android Auto 200 DPI); the car-hotspot CarPlay Picture bind fix; and the one-time first-launch question after a fresh install.
+- Navigation bar: select left, right, or both swipe edges; both remains the default. The hidden swipe strip is reduced from 8 dp to 6 dp, and the unused edge has no touch-capture overlay.
+- Android Auto: Back from the navigation bar and system Back during an active projection send Back to the phone, using the same key event path as a learned physical Back key. Back outside Android Auto is unchanged.
+- Bluetooth HFP: keep the approved 2/6/15-second restore attempts. Optional wake protection is off by default, ignores unreadable results, requires three confirmed failures after an actual reconnect request, and expires after 24 hours. Manual Connect and the existing escalation rules remain available.
+- No change to CarPlay, IPv4 policy, Bluetooth media routing, signing, or the connection engines.
 
-## [CS75 Plus 2023 v1.6.1] - 2026-11-21
+## [CS75 Plus 2023 v1.7.22] - 2026-11-30 (test)
 
-Pre-release (test version), versionCode 10037. It installs over CS75 Plus 2023 v1.6.
-Turn on Settings › About › Get test versions (الحصول على نسخ تجريبية) to be offered this update from inside the app.
+Test build from `trial/1.7.22`, versionCode 10075. Based on v1.7.21.
 
-- New entry in the car brand list: **Changan / CS75 Plus 2022-2023 only** (شانجان /CS75 Plus 2023-2022 فقط). All CS75-specific behaviour — the top margin, CarPlay logo, 30 fps Automatic cap, and status-bar hide — applies only to this entry. Generic Changan now behaves like any other brand.
-- If you already had Changan selected, this update moves that choice once to the new CS75 Plus entry, so your current setup keeps its CS75 behaviour.
-- A dedicated section at the top of Settings, titled **اعدادات خاصة لشانجان /CS75 Plus 2023-2022 فقط**, appears only when that CS75 entry is selected.
-- Status-bar hide has three options: Off; hide in all apps except the car's home screen; or hide only in apps you tick (✔). CarPlay and Android Auto are always hidden in both on modes.
-- A visible notice and a button to turn on the Accessibility permission for CarLink, and a status showing whether it is on, because both hide modes need it to see the open app.
-- When the CS75 Plus entry is selected (and once on the Changan → CS75 migration), CarPlay defaults to a 400 mm reported width (`cp_width` / mm400), HEVC on (`cp_hevc`), and Android Auto defaults to 200 DPI (`aa_dpi`). Values you already set are not overwritten. Other brands, including generic Changan, keep their usual defaults. The existing 48 px top margin remains available only on this entry.
-- A full Arabic notes file of this work is in `docs/CS75_PLUS_CHANGES.md`.
-- Fix: on the car's own Wi-Fi hotspot, wireless CarPlay could reach the last connection step (Picture) and never show the iPhone's screen, while Android Auto on the same hotspot worked. The AirPlay screen, timing, event, keep-alive and audio ports were bound only to IPv6 (`::`). Android treats that as IPv6-only, but a car hotspot session is usually IPv4, so the picture socket never accepted the phone. Those ports now bind the same address as the control session.
-- On the first launch after a fresh install, a one-time dialog asks in Arabic: «هل سيارتك شانجان /CS75 Plus 2023-2022؟» (نعم / لا). Yes selects the CS75 Plus entry and applies its defaults (48 px top margin, status-bar hide except the car's home screen, CarPlay 400 mm, HEVC, Android Auto 200 DPI). No closes it and leaves the normal setup. It is not shown again, and not shown when updating from an earlier build (including a migrated generic Changan choice).
+- Bluetooth phone detection no longer guesses Android from ambiguous hands-free or generic SDP records. Android Auto and iPhone names and their specific service identifiers remain supported; ambiguous devices stay unclassified until the driver selects a type.
+- No change to Bluetooth music routing.
 
 
-## [CS75 Plus 2023 v1.6] - 2026-11-20
+## [CS75 Plus 2023 v1.7.20] - 2026-11-30 (test)
 
-versionCode 10036. It installs over CS75 Plus 2023 v1.5, v1.4 and v1.2.
+Test build from `trial/1.7.20`, versionCode 10073. Based on v1.7.19; intended to check Android Auto over the car hotspot after a `PHONE_DID_NOT_ANSWER` report (`bt=NONE`).
 
-- The Changan trademark notice in Settings › About no longer describes the app as a private
-  build that is not for distribution. It still says the name and logo are used only to identify
-  the car, and that CarLink has no official connection with the company.
+- Restore the v1.7.16 Bluetooth hands-free recovery after a successful Android Auto wake poke, and avoid leaving a lost wireless listener dormant when wireless starts again.
+- Re-arm the network discovery listener when the wireless engine is already marked active but its listener is no longer accepting.
+- On Automatic, Car hotspot, Same Wi-Fi, and Wi-Fi Direct, also try the phone's Android Auto head unit server when both devices share a network; if it is not found, continue with the selected wireless connection. Keep an in-flight server handover alive during a same-route Bluetooth re-arm.
+- Extra features: expose the vehicle notification-bar hide controls for other selected car profiles, with an app picker and accessibility status. On non-Changan head units, the vehicle must support the same system-bar command.
 
-## [CS75 Plus 2023 v1.5] - 2026-11-20
+This is a diagnostic test build; the reported phone-no-response case still needs a real connection attempt on the CS75 Plus.
 
-Pre-release (test version), versionCode 10035. It installs over CS75 Plus 2023 v1.4 and v1.2.
-Turn on Settings › About › Get test versions to be offered this update from inside the app.
+## [CS75 Plus 2023 v1.7.18] - 2026-11-29 (test)
 
-- Silent install (ADB) is removed. Updates install only through Android's PackageInstaller
-  (Settings › About › Check for updates). The "Silent install (ADB)" switch and "Test connection"
-  row in Settings › About are gone.
+Test build from branch `trial/1.7.18`, versionCode 10071. It installs over v1.7.17 (10070) and earlier builds, and keeps your settings.
 
-## [CS75 Plus 2023 v1.4] - 2026-11-20
+- Android Auto: if the Native AA Bluetooth listener was closed after a handoff or lost by the car's Bluetooth stack, starting wireless again now re-arms the listener instead of silently keeping the manager that can no longer accept a phone. An active or connecting session is left alone, and a listener just armed moments earlier is not restarted.
+- CarPlay over the car's hotspot remains on the v1.6.5 IPv4-only path. IPv6 is not advertised or bound on that hotspot, preventing the CS75 Plus from stalling after the phone joins.
 
-Pre-release (test version), versionCode 10034. It installs over CS75 Plus 2023 v1.2 and v1.3.
-Turn on Settings › About › Get test versions to be offered this update from inside the app.
+## [CS75 Plus 2023 v1.7.16] - 2026-11-29 (test)
 
-- Settings › Connection › Connection status (and Settings › Diagnostics) shows live figures for
-  the current session, refreshed about once a second while connected: connection type and wireless
-  method, phone name, video (resolution, frame rate, codec, decoder, incoming fps, dropped and late
-  frames, decode latency, bitrate), audio streams and buffer, Wi-Fi band, link speed and signal
-  when wireless, session uptime and reconnect count. Anything the engines do not expose is shown
-  as unavailable.
+Test build from branch `trial/1.7.16`, versionCode 10069. It installs over v1.7.15 (10068) and earlier builds, and keeps your settings. It includes the v1.7.15 fixes, including Android Auto head unit server recovery and the full-log QR.
 
-- Settings › General › Language also offers Spanish, Portuguese, French, Italian, German, Malay,
-  Turkish, Simplified Chinese and Hungarian, each shown in its own name, with System default
-  still following the head unit. The choice is included in Settings › General › Back up / Restore.
+- Navigation bar (Changan CS75 Plus): the CarLink icon opens CarLink's launcher (Home) again, as it did before v1.7.15 (`getLaunchIntentForPackage`). It no longer opens CarLink's Settings. The button next to it still opens Android's own settings. Its TalkBack label is the app name again.
 
-## [CS75 Plus 2023 v1.3] - 2026-11-19
+## [CS75 Plus 2023 v1.7.15] - 2026-11-29 (test)
 
-- Silent install (ADB): Settings › About › "Silent install (ADB)", on by default. A checked update
-  installs with no install screen through the head unit's own adb on 127.0.0.1:5555 (never another
-  host), using the adb key CarLink already has for CarPlay's VPN consent, and CarLink opens again by
-  itself. The APK is copied to /data/local/tmp, its SHA-256 checked again there, then
-  `pm install -r` (never a downgrade). Needs USB debugging and adb on port 5555, and approving
-  "Allow USB debugging" once with "Always allow"; "Test connection" asks for that approval and
-  shows the adb port properties. If adb is off, not approved or the install fails, Android's
-  installer is used and the popup says why. Every check before installing is unchanged.
+Test build from branch `trial/1.7.15` (started from `fix/aa-probe-abort` on top of v1.7.14), versionCode 10068. It installs over v1.7.14 (10067) and every earlier build, and keeps your settings. Everything from v1.7.14 stays (the settings button only where the screen has Android Auto of its own, the car-side listener re-arm, the fast stop on a stuck head unit server, QR for the full log).
 
-## [CS75 Plus 2023 v1.2] - 2026-11-19
+- Navigation bar (Changan CS75 Plus): the CarLink icon in the bar now opens CarLink's Settings, the same screen as the car tile in CarPlay and Android Auto, and Back from it returns to a running projection. It used to open CarLink's Home screen. The button next to it still opens Android's own settings. Its label (for TalkBack) now reads "CarLink settings", translated in every language.
+- Android Auto, head unit server on a car whose Bluetooth drops the Android Auto listener at once: a start no longer re-initialises the wireless engine three times in half a second. Each of those re-initialisations cancelled the sweep for the phone's head unit server after it had already connected, leaving the server holding a connection nobody followed through, and the next attempt then failed with "the head unit server took the connection and never answered". A start now reuses what the engine armed a moment earlier, and a sweep in flight is left to finish.
 
-Test release, versionCode 10032, to try the in-app update from v1.1 (Settings › About › Check
-for updates). Same features as v1.1.
+## [CS75 Plus 2023 v1.7.14] - 2026-11-28 (test)
 
-## [CS75 Plus 2023 v1.1] - 2026-11-19
+Test build from branch `trial/1.7.14` (started from `fix/aa-server-recovery`, `d77e8a75`, on top of v1.7.13), versionCode 10067. It installs over v1.7.13 (10066) and every earlier build, and keeps your settings. Everything from v1.7.13 stays (the stuck head unit server fails at once on every wireless path, QR for the full log, and the mid-session drop wording).
 
-Private Changan build, versionCode 10031. It installs over CS75 Plus 2023 v1.0 and keeps the
-settings.
+- Android Auto, a stuck or stopped head unit server: the “Open Android Auto settings” button is shown only when this head unit has Google’s Android Auto (installed and able to run a car session). On a screen without it, such as the CS75 Plus, the button is hidden — it only opened the car’s Android Auto app, which is not there. The steps now say to Stop and Start the head unit server on the phone, and Try again stays.
+- The same rule already applied to “Run Android Auto on this screen” on Home and to the matching switch in Settings; those were left unchanged.
+- Android Auto: after a drop, the car now rebuilds its own wireless listener (port 5288) if that listener has died, and reopens Bluetooth listeners that the car’s stack dropped, with the same cooldown DiAuto already uses. A start that found the engine already armed used to skip that repair. If the phone’s head unit server is the one that is stuck, the message is unchanged (only the phone can fix it), and the car waits longer before probing it again instead of retrying every 2 seconds.
 
-- Updates work for this build: Settings › About › Check for updates (and the automatic check)
-  look at this build's own releases (`0nezar0/carlink-releases`, a public repo with only the release notes and APKs, tags `vX.Y`, asset
-  `CarLink-CS75Plus2023-vX.Y.apk` with its `.sha256`), never at upstream CarLink. The download
-  is installed only when its checksum matches, its package is `com.carlink.app.hudtest`, its
-  versionCode is higher and it is signed with this build's key.
-- The update APK is saved in Downloads/CarLink (next to the full reports) as
-  `CarLink-CS75Plus2023-vX.Y.apk` and installed from there; CarLink asks for storage access once
-  on Android 9 (without it, CarLink's own Downloads/CarLink). The checked APK stays there after
-  installing; older update APKs are removed, reports are never touched.
-- If the releases can't be read (a private repository answers "not found"), the check says so
-  instead of "You're up to date".
-- Updated from CarLink **1.0.17** by F-e-n-y-x (`1d37e9ac`, 2026-11-18; the previous base was
-  1.0.16, `0be1cdee`): Connection method › Head unit server, lower music during CarPlay
-  directions, bigger interface sizes with Extra large, HEVC for CarPlay with Picture on
-  Automatic, the CarPlay engine's hardening against malformed data from the phone, and the
-  fixes listed under 1.0.17 below. Every Changan addition is kept.
-- Screen margins are now one switch, Settings › Display › **Top margin** (الهامش العلوي), still
-  Changan only. On: 48 px at the top of CarPlay, Android Auto and CarLink's own screens
-  together; the other edges stay at zero. Off: no margins anywhere. CarLink's screens change at
-  once, CarPlay and Android Auto from the next connection.
-- Choosing Changan still asks whether to turn it on (Yes / No), with shorter, clearer text.
-- The separate CarPlay, Android Auto and CarLink-screen margin rows and the "Reset to Changan
-  margins" button are gone. An update turns the switch on when any top margin was on before,
-  otherwise off; left, right and bottom margins are dropped.
-- CarPlay's back-to-car button no longer shows a car brand's logo: every car, and no brand,
-  gets the default car icon (CarLink's icon), a BYD head unit included, which showed the BYD
-  logo before. Only Changan keeps the Changan logo.
-- Changan appears as a name only in the car brand list; its logo stays on CarPlay's
-  back-to-car button and in Settings › Car.
-- Android Auto developer settings use CarLink 1.0.17's wording, with Arabic.
-- A fresh install starts with no car brand and no margins until you choose.
-  Upgrades keep their saved settings.
-- Lite mode: turning it off now turns its video surfaces back off; while it is on, CarLink's
-  own effects stay simple (Visual effects on Automatic); Settings says when it needs Picture on
-  Automatic and when Auto has turned it on. The picture's resolution and quality are never
-  lowered.
-- Clearer names: Picture › Light is now "Low resolution" (دقة منخفضة) and Visual effects ›
-  Lite is now "Simple" (بسيط), so only Lite mode is called "خفيف". Changing Lab › Video
-  surface for Android Auto now sets Picture to Custom, like CarPlay's Direct video output.
-## [1.0.18] - 2026-11-23
+## [CS75 Plus 2023 v1.7.13] - 2026-11-28 (test)
 
-- UI polish from a full-app check: the floating ball's "Wireless · Wi-Fi Direct" badge has its own row
-  and no longer wraps, and "Extra large" is no longer cut to "Extra" on a phone; the long failure screens
-  fit a car screen; Report a problem gives its details more room (the header's close button replaces
-  Cancel); the paused card in Settings › Connection stacks on a phone; setup no longer shows the
-  plugged-in phone twice; "0.3 s" and "Phone · CarPlay" no longer break mid-value.
-- Fixed: wireless CarPlay started again right after a stop could sit on "Linking over Wi-Fi" for
-  10 s and fail once before connecting. When the iPhone joins the car's Wi-Fi but does not open
-  CarPlay within 3 s, CarLink now asks it to start once more.
-- The floating ball no longer reconnects by itself when a size cannot change live (a CarPlay width wider than
-  the one the session started with): it saves the size and offers **Reconnect with the new size**.
-- New Lab option for CarPlay calls over USB, "Calls at phone-call rate": calls and their microphone
-  use 8-32 kHz audio as stock CarPlay stereos do, for stereos where the other person hears you
-  choppy or robotic.
-- The floating switcher has a Custom size, in percent for both CarPlay and Android Auto (100% is
-  Small), with −10, −5, +5 and +10 steps and no 250 mm limit. It is saved as Settings' Custom size
-  and applies live where the session can (#83).
-- Joying (QZD) stereos: CarPlay and Android Auto directions and the voice assistant now play on the
-  streams the stereo treats as navigation and voice, so they mix over music instead of being muted
-  with it; CarPlay calls use the stereo's call stream when its settings name one.
-- Fixed: CarPlay directions over USB sounded like a phone call (#83). The iPhone picked 8 kHz audio
-  for them; CarLink now asks for a higher rate. If directions go silent on your stereo, turn off
-  Settings › Sound & voice › Show advanced › Clear navigation voice over USB.
-- CarPlay's "Screen width reported to iPhone" (Advanced) now has 10 mm steps from 120 to 200 mm,
+Test build from branch `trial/1.7.13` (started from `fix/aa-no-native`, `a2dc3961`, on top of v1.7.12), versionCode 10066. It installs over v1.7.12 (10065) and every earlier build, and keeps your settings. Everything from v1.7.12 stays (the Head unit server method already stopped at once when the phone's server was stuck, QR for the full log, and the mid-session drop wording).
+
+- Android Auto, Automatic / Wi-Fi Direct / car hotspot / Same Wi-Fi: when the phone's head unit server takes the connection and never answers, CarLink now stops at once and says to Stop and Start it, just as it already does on the Head unit server method. v1.7.12 only did this on that method; on the other wireless methods a start through the server was retried as "the connection dropped" for 40-60 s. This head unit has no built-in Android Auto — CarLink is the only one, and that connection is the session.
+
+## [CS75 Plus 2023 v1.7.12] - 2026-11-28 (test)
+
+Test build from branch `trial/1.7.12` (started from `fix/aa-engine-restart`, `cf4a15c4`, on top of v1.7.11), versionCode 10065. It installs over v1.7.11 (10064) and every earlier build, and keeps your settings. Everything from v1.7.11 stays (QR for the full log) and v1.7.10 (Android Auto session cleanup so the phone's head unit server stays usable after exit).
+
+- Android Auto, Head unit server: when the phone's head unit server takes the connection and never answers (it is still held by an earlier connection), CarLink now stops at once and says to Stop and Start it in Android Auto's developer settings, instead of retrying "the connection dropped" for 40-60 s. This also applies in Self mode.
+- Diagnostics: a wireless Android Auto session that drops after the picture came now says "the connection to the phone dropped during the session" with the engine's last error, instead of "the engine restarted" (the engine process had not restarted).
+- Languages: German, French, Hungarian, Malay and Portuguese now have all the DiPlay settings texts that were still in English (42 strings each: cluster player and background, car brand badge, call voice level, long-press seek, screen-shape fit and others), and Malay uses one form, "(uji kaji)", for experimental titles. The translation tests cover these languages and nothing is ignored any more.
+- Diagnostics: if Android Auto's engine process really is killed and starts again under a session, the log says so ("engine process restarted under the session", with the process ids). The next car log should tell a process restart from a dropped link.
+
+## [CS75 Plus 2023 v1.7.11] - 2026-11-28 (test)
+
+Test build from branch `trial/1.7.11` (started from v1.7.10, `266200d9`, plus the QR-for-the-full-log work on `feat/qr-full-log`, `b5e04e86`), versionCode 10064. It installs over v1.7.10 (10063) and every earlier build, and keeps your settings. Everything from v1.7.10 stays (Android Auto session cleanup so the phone's head unit server stays usable after exit) and v1.7.9 (the Same Wi-Fi 30 s linking wait) and v1.7.8 (IPv4 only on the car hotspot, an iPhone's Personal Hotspot and Same Wi-Fi).
+
+- New: Diagnostics › **QR for the full log**. The whole log (the same text as Copy full log) opens on your phone by scanning one QR code, with Copy and Download on the page; no internet needed. The phone must be on the same network as this screen: the car hotspot, the same Wi-Fi, or the iPhone's Personal Hotspot. Without a camera, type the link written under the QR code; it opens the log directly. The page stops after 10 minutes without use or when the sheet closes. Without a network the sheet says how to join one, and Report on GitHub (short QR code) and Copy full log still work.
+- Privacy: Copy full log and the phone page now hide saved Wi-Fi and hotspot passwords, owners' names in phone names and serial numbers, as the GitHub report already did.
+
+## [CS75 Plus 2023 v1.7.10] - 2026-11-28 (test)
+
+Test build from branch `trial/1.7.10` (started from v1.7.9, `cb3e344f`, plus the Android Auto session-cleanup fix `97d4661c`), versionCode 10063. It installs over v1.7.9 (10062) and every earlier build, and keeps your settings. Everything from v1.7.9 stays (the Same Wi-Fi 30 s linking wait) and v1.7.8 (IPv4 only on the car hotspot, an iPhone's Personal Hotspot and Same Wi-Fi).
+
+- Fix: Android Auto stopped connecting after the first session until the phone's head unit server was stopped and started again by hand. After the first time CarLink closed its Android Auto service, the connection manager could no longer run its own clean-up for the rest of the process, so a later session did not say goodbye to the phone and left its connection to the head unit server open; the phone's server stays bound to such a connection and answers nobody. It cleans up in every session now. (This fix was in v1.7.3 and was lost when v1.7.6 went back to the older connection code.)
+- Fix: when the phone's head unit server is found first but takes the connection and never answers, CarLink goes back to waiting and wakes the phone over Bluetooth again after a few seconds, instead of waiting for the step's time limit.
+
+## [CS75 Plus 2023 v1.7.9] - 2026-11-28 (test)
+
+Test build from branch `trial/1.7.9` (started from v1.7.8, `1a6cecc6`, plus the Same Wi-Fi linking fix `f4a70060`), versionCode 10062. It installs over v1.7.8 (10061) and every earlier build, and keeps your settings. Everything from v1.7.8 stays (IPv4 only on the car hotspot, an iPhone's Personal Hotspot and Same Wi-Fi). This build restores the v1.7.5 Same Wi-Fi linking wait that v1.7.6 dropped when it went back to the pre-1.7.x connection code.
+
+- Fix: on Same Wi-Fi, the linking phase now waits 30 s for the iPhone's first connection (it was 15–20 s, which could cut the run before DiPlay's own 30 s first-TCP limit and restart the whole connection). A linking stall retries the same path; it no longer says it resets Wi-Fi Direct (there is none on Same Wi-Fi or the car hotspot).
+
+## [CS75 Plus 2023 v1.7.8] - 2026-11-28 (test)
+
+Test build from branch `trial/1.7.8` (started from v1.7.7, `df1efa13`), versionCode 10061. It installs over v1.7.7 (10060) and every earlier build, and keeps your settings. IPv4 only on the car hotspot, an iPhone's Personal Hotspot and Same Wi-Fi was already the rule in v1.7.6/v1.7.7; this build closes the last places where IPv6 could still matter. Wi-Fi Direct is unchanged.
+
+- Fix: on an iPhone's Personal Hotspot and on Same Wi-Fi (existing Wi-Fi), an IPv6 address appearing, rotating or disappearing on the link no longer counts as a link change, so it cannot restart the run. The host, the host list and the link comparison now see the IPv4 addresses only, and an IPv6-only link is not attached until IPv4 arrives.
+- Change: the unused v1.6.6 automatic IPv4/IPv6 probe is removed from the wireless start path (the dual-stack listeners, the picture-stall fallback and the per-screen memory are no longer wired in). IPv4 is forced for every screen, not decided.
+- Diagnostics › IP family now says so: «IPv4 only», reason «Forced», with the time of the last wireless session that applied it (before, the card stayed empty because nothing was recorded since v1.7.6).
+- Fix: when an IPv4-only session has no IPv4 session address, the picture, audio, timing, event and keep-alive sockets bind `0.0.0.0` instead of the IPv6 wildcard `::`.
+
+## [CS75 Plus 2023 v1.7.7] - 2026-11-27 (test)
+
+Test build from branch `trial/1.7.1`, versionCode 10060. It installs over v1.7.6 (10059) and every earlier build, and keeps your settings. The connection code is the same as v1.7.6; only the first-run question below is new.
+
+- First-run CS75 question: «هل سيارتك شانجان CS75 Plus 2023؟» (نعم / لا) now also appears after the app's data is cleared (it only appeared on a first install, so a build updated over an older one never asked again). It is shown once, kept by the stored answer flag `cs75_first_launch_prompt_done`, and never on an update of a build already in use.
+- نعم now switches on both Changan features explicitly (the navigation bar, the car status-bar hide: all apps except the car's home screen, and the experimental in-CarLink status-bar hide), then offers Android's Accessibility settings when CarLink's Accessibility service is off, since both features need it. لا leaves them as they were.
+
+## [CS75 Plus 2023 v1.7.6] - 2026-11-27 (test)
+
+Test build from branch `trial/1.7.1`, versionCode 10059. It installs over v1.7.5 (10058) and every earlier build, and keeps your settings. The connection code goes back to what it was before the 1.7.x connection changes; only the IPv4 lock for an iPhone's Personal Hotspot stays.
+
+- Reverted: the Android Auto reconnect-after-exit change (v1.7.3), the CarPlay picture-stall fallback and media-socket change (v1.7.4), and the path-aware stall playbook, 30 s Same Wi-Fi linking deadline, link-settling in `ExistingWifiManager` and the family-clear marker (v1.7.5).
+Warning: truncated output (original token count: 5774)
+Total output lines: 120
+
+- Kept: wireless CarPlay over an iPhone's Personal Hotspot runs the same IPv4-only path as the car's own hotspot (no IPv6 in Bonjour, in the iAP2 hosts, on a listener or in a remembered family).
+- IPv4 only on the car hotspot too, on every car and head unit, as in v1.6.5: the automatic IPv4/IPv6 decision added in v1.6.6 is switched off.
+- Not touched: the manual install fallback for updates, the navigation-bar and status-bar changes, the Bluetooth fixes.
+
+## [CS75 Plus 2023 v1.7.5] - 2026-11-27 (test)
+
+Test build from branch `trial/1.7.1`, versionCode 10058. It installs over v1.7.4 (10057), v1.7.3 (10056) and every earlier build, and keeps your settings. Includes everything from the v1.7.4 trial, plus the iPhone Personal Hotspot changes below.
+
+- Fix: wireless CarPlay over an iPhone's Personal Hotspot now runs the same IPv4-only path as the car's own hotspot: no IPv6 address in Bonjour, in the phone's address list or on a listener, and a family remembered by an earlier build (IPv6) is cleared once. The v1.7.4 field report ended with "the iPhone did not connect" twice in a row.
+- Fix: on Same Wi-Fi and the car hotspot, a linking timeout now just tries again; it no longer says it resets Wi-Fi Direct (there is none on those paths). Same Wi-Fi waits 30 s for the iPhone's first connection (it was 20 s, which cut the run 10 s before the engine's own 30 s limit and restarted the whole connection).
+- Fix: a link-local IPv6 address appearing or changing on the iPhone's hotspot no longer restarts the run, and a changed link is checked again after 1.5 s before restarting.
+- Removed: the v1.7.4 fallback that remembered IPv4 after an IPv6 picture stall on Same Wi-Fi (Same Wi-Fi no longer uses IPv6).
+
+## [CS75 Plus 2023 v1.7.4] - 2026-11-27 (test)
+
+Test build from branch `trial/1.7.1`, versionCode 10057. It installs over v1.7.3 (10056), v1.7.2 (10055) and every earlier build, and keeps your settings. Includes everything from the v1.7.3 trial (the manual install fallback for updates and the Android Auto reconnect fix), plus the iPhone Personal Hotspot fix below.
+
+- Fix: wireless CarPlay over an iPhone's Personal Hotspot (the head unit joins the iPhone's own Wi-Fi) could stall at the picture. After the connection was set up, the screen, timing and event ports were bound to `::`, which on some head units accepts IPv6 only, so the iPhone's IPv4 connections never arrived. On existing Wi-Fi an IPv4 session now binds those ports to its IPv4 address (the way the car hotspot already did). If an existing-Wi-Fi run uses an IPv6 address and the first picture does not come within 25 s of the first connection, CarLink remembers IPv4 and restarts on it. Wi-Fi Direct and the Changan car-hotspot choice (IPv4 only, IPv6 added only when the head unit clearly runs it) are unchanged. Ported from upstream pull request F-e-n-y-x/CarLink#104.
+
+## [CS75 Plus 2023 v1.7.3] - 2026-11-27 (test)
+
+Test build from branch `trial/1.7.1`, versionCode 10056. It installs over v1.7.2 (10055), v1.7.1 (10054) and every earlier build, and keeps your settings. Includes everything from the v1.7.2 trial (the manual install fallback for updates), plus the Android Auto fixes below.
+
+- Fix: Android Auto sometimes would not connect after leaving it and coming back, until the head unit server was stopped and started again on the phone (Car hotspot and Same Wi-Fi). After the first time CarLink closed its Android Auto service, the connection manager could no longer run its own clean-up for the rest of the process, so a later session did not say goodbye to the phone and kept its connection to the phone's head unit server open until the next dial had already been accepted. It cleans up in every session now.
+- Fix: when the phone's head unit server is found first but takes the connection and never answers, CarLink goes back to waiting and wakes the phone over Bluetooth again after a few seconds, instead of waiting for the step's time limit. A Bluetooth route that has already answered, and a running session, are not touched.
+
+## [CS75 Plus 2023 v1.7.2] - 2026-11-27 (test)
+
+Test build from branch `trial/1.7.1`, versionCode 10055. It installs over v1.7.1 (10054), v1.7.0 (10053) and every earlier build, and keeps your settings. Includes everything from the v1.7.1 trial, plus the update fix below.
+
+- Updates: manual install fallback. Some head units (the Changan CS75 Plus among them) block the automatic install silently, so pressing download did nothing after the file was checked. The checked APK stays in Downloads/CarLink and the update dialog now shows its full path with an **Install manually** (تثبيت يدوي) button while Android's install screen is up or never appears, when the install fails or is cancelled, and while CarLink waits for "Install unknown apps". The button opens the APK with Android's installer or a file manager (the file is shared as a content:// link by CarLink's own file provider); if no app takes it, the folder is opened, and the path stays on screen. The automatic install is still tried first. A file that fails its checks is still deleted.
+
+## [CS75 Plus 2023 v1.7.1] - 2026-11-27 (test)
+
+Test build from branch `trial/1.7.1`, versionCode 10054. It installs over v1.7.0 (10053), v1.6.9 (10052) and every earlier build, and keeps your settings. Includes everything from the v1.7.0 trial, plus the settings and logo changes below.
+
+- The Changan logo (the same small Settings badge and the same CarPlay back-to-car icon as CS75 Plus) now also appears when the regular Changan brand is selected.
+- Experimental: hide the status bar (notification bar) inside CarLink only, with a swipe from the top to show it briefly (immersive sticky). The switch is in Extra features (مزايا إضافية) for cars other than CS75 Plus, marked تجريبي / Experimental, and defaults to off; an explicit choice is kept. It does not appear in the Changan settings section, because that car already has the broadcast hide. It does not hide the bar in other apps. The Changan CS75 Plus broadcast hide is unchanged.
+- The navigation bar (شريط التنقل) is on by default for every car, …6289 tokens truncated… from 120 to 200 mm,
   so a size between the Large and Medium presets can be picked (#83).
 - Navigation volume now goes up to +12 dB (Settings › Sound & voice), for CarPlay and Android Auto;
   boosted sound has its loudest peaks softened instead of clipped (#83).

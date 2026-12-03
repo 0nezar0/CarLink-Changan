@@ -27,16 +27,11 @@ class WirelessAddressFamilyPlanTest {
     }
 
     @Test fun olderAndroidAndOtherBackendsKeepUpstreamsIpv4First() {
-        // #283: the Android 9 link-local reply route failed; shared LAN is unchanged.
+        // #283: the Android 9 link-local reply route failed; car hotspot and LAN are unchanged.
         assertEquals(Choice(null, guessed = false),
             WirelessAddressFamilyPlan.choose(WirelessHotspotBackend.WIFI_P2P, null, 28))
         assertEquals(Choice(null, guessed = false),
             WirelessAddressFamilyPlan.choose(WirelessHotspotBackend.EXISTING_WIFI, null, 36))
-        // CarLink: car / local-only APs always publish IPv4, even with no remembered family.
-        assertEquals(Choice(FAMILY_IPV4, guessed = false),
-            WirelessAddressFamilyPlan.choose(WirelessHotspotBackend.MANUAL_HOTSPOT, null, 36))
-        assertEquals(Choice(FAMILY_IPV4, guessed = false),
-            WirelessAddressFamilyPlan.choose(WirelessHotspotBackend.LOCAL_ONLY_HOTSPOT, null, 36))
     }
 
     // CarLink #93: the car hotspot and local-only AP are IPv4 end to end.

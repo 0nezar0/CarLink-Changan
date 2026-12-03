@@ -801,11 +801,11 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
             override fun handleOnBackPressed() {
                 // CarLink: with predictive back (targetSdk 33+, Android 13+) Back comes here, never through
                 // dispatchKeyEvent, so a learned Back-to-Back (#72) must be routed to the phone here too.
-                if (commManager.connectionState.value is CommManager.ConnectionState.TransportStarted && // CarLink
-                    ProjectionKeyPolicy.shouldRouteBackKeyToProjection(cachedKeyCodes, KeyEvent.KEYCODE_BACK)) { // CarLink
-                    val now = android.os.SystemClock.uptimeMillis() // CarLink
-                    commManager.sendKey(KeyEvent.KEYCODE_BACK, true, now, "projection") // CarLink
-                    commManager.sendKey(KeyEvent.KEYCODE_BACK, false, now, "projection") // CarLink
+                if (ProjectionKeyPolicy.shouldRouteBackActionToProjection( // CarLink
+                        commManager.connectionState.value is CommManager.ConnectionState.TransportStarted,
+                        cachedKeyCodes,
+                    )) {
+                    sendBackToProjection() // CarLink: same key path as a learned hardware Back.
                     return // CarLink
                 } // CarLink
                 showExitDialog()
@@ -1521,7 +1521,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
             } catch (e: Exception) {
                 AppLog.e("Failed to enter PiP mode: ${e.message}")
                 e.printStackTrace()
-                Toast.makeText(this, "PiP failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.da_pip_error, e.localizedMessage), Toast.LENGTH_SHORT).show()
             }
         } else {
             AppLog.w("PiP mode not supported on this Android version (SDK < 26)")
@@ -1943,7 +1943,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         // route it through CommManager so it can be remapped and sent to Android Auto.
         if (commManager.connectionState.value is CommManager.ConnectionState.TransportStarted &&
             ProjectionKeyPolicy.shouldRouteBackKeyToProjection(cachedKeyCodes, event.keyCode)) {
-            commManager.sendKey(event.keyCode, action == KeyEvent.ACTION_DOWN, event.downTime, "projection")
+            sendProjectionKey(event.keyCode, action == KeyEvent.ACTION_DOWN, event.downTime)
             return true
         }
 
@@ -1962,6 +1962,15 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     private fun onKeyEvent(keyCode: Int, isPress: Boolean) {
         // Broadcasts (e.g. from CarKeyReceiver) still use this path.
         commManager.sendKey(keyCode, isPress, null, "key-broadcast")
+    }
+
+    // Shared with learned wheel/button Back mappings (#106) so the nav bar emits identical key events.
+    private fun sendBackToProjection() {
+        commManager.sendBackKeyToProjection("projection")
+    }
+
+    private fun sendProjectionKey(keyCode: Int, down: Boolean, downTime: Long?) {
+        commManager.sendKey(keyCode, down, downTime, "projection")
     }
 
     // CarLink: Android Auto agrees the picture size once per session, so a screen that settles in the
@@ -2187,7 +2196,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
             setTypeface(null, Typeface.BOLD)
             setBackgroundColor(Color.parseColor("#80000000"))
             setPadding(10, 5, 10, 5)
-            text = "FPS: --\nCPU: -- / --\nTemp: --\nFrame: --"
+            text = getString(R.string.da_performance_readout, "--", "--", "--", "--", "--")
             // Lift it above everything
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 elevation = 100f
@@ -2247,17 +2256,17 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     private fun buildPerformanceOverlayText(fpsSnapshot: Int?, lastFrameSnapshot: Long): String {
         val metrics = performanceSampler.sample()
         val frameAgeText = if (lastFrameSnapshot > 0L) {
-            "${SystemClock.elapsedRealtime() - lastFrameSnapshot}ms"
+            getString(R.string.da_frame_age, SystemClock.elapsedRealtime() - lastFrameSnapshot)
         } else {
             "--"
         }
         val fpsText = fpsSnapshot?.toString() ?: "--"
         val appCpuText = metrics.appCpuPercent?.let { "${it}%" } ?: "--"
         val totalCpuText = metrics.totalCpuPercent?.let { "${it}%" }
-            ?: metrics.loadAverage?.let { String.format(java.util.Locale.US, "%.2f load", it) }
+            ?: metrics.loadAverage?.let { getString(R.string.da_cpu_load, it) }
             ?: "--"
-        val tempText = metrics.temperatureC?.let { "${it}C" } ?: "--"
-        return "FPS: $fpsText\nCPU: app $appCpuText / sys $totalCpuText\nTemp: $tempText\nFrame: $frameAgeText"
+        val tempText = metrics.temperatureC?.let { getString(R.string.da_celsius, it) } ?: "--"
+        return getString(R.string.da_performance_readout, fpsText, appCpuText, totalCpuText, tempText, frameAgeText)
     }
 
     private class PerformanceSampler {

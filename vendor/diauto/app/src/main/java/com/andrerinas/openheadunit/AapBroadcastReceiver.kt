@@ -1,5 +1,6 @@
 package com.andrerinas.openheadunit
 
+import android.app.Activity // CarLink
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -12,6 +13,7 @@ import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.contract.KeyIntent
 import com.andrerinas.openheadunit.contract.LocationUpdateIntent
 import com.andrerinas.openheadunit.contract.MediaKeyIntent
+import com.andrerinas.openheadunit.contract.NavigationBarBackIntent // CarLink
 import com.andrerinas.openheadunit.contract.ProjectionActivityRequest
 import android.os.UserManager
 import android.os.Build
@@ -23,6 +25,7 @@ class AapBroadcastReceiver : BroadcastReceiver() {
             val filter = IntentFilter()
             filter.addAction(LocationUpdateIntent.action)
             filter.addAction(MediaKeyIntent.action)
+            filter.addAction(NavigationBarBackIntent.action) // CarLink
             filter.addAction(ProjectionActivityRequest.action)
             filter
         }
@@ -66,6 +69,11 @@ class AapBroadcastReceiver : BroadcastReceiver() {
                     it.keyCode, it.action == KeyEvent.ACTION_DOWN, it.downTime, "media-key-intent"
                 )
             }
+        } else if (intent.action == NavigationBarBackIntent.action) { // CarLink
+            if (component.commManager.connectionState.value is CommManager.ConnectionState.TransportStarted) { // CarLink
+                component.commManager.sendBackKeyToProjection("navigation-bar") // CarLink
+                if (isOrderedBroadcast) resultCode = Activity.RESULT_OK // CarLink
+            } // CarLink
         } else if (intent.action == ProjectionActivityRequest.action){
             if (component.commManager.connectionState.value is CommManager.ConnectionState.TransportStarted) {
                 val aapIntent = Intent(context, AapProjectionActivity::class.java)

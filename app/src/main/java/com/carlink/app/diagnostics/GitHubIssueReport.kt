@@ -319,7 +319,7 @@ object GitHubIssueReport {
             s?.let { if (it.failed) "failed" else "no-failure" },
             s?.problem?.let { "problem=$it" },
             s?.reason?.takeIf { it.name != s.problem?.name }?.let { "reason=$it" },
-            s?.engine?.let { timeline(facts.log, it) }?.substringAfterLast(" · ")?.let { "stop=$it" },
+            s?.engine?.let { lastCheckpoint(facts.log, it) ?: timeline(facts.log, it)?.substringAfterLast(" · ") }?.let { "stop=$it" },
             h?.let { "ram=${it.totalRamMb}MB" + if (it.lowRamDevice) "(low)" else "" },
             facts.stereoBluetooth?.let { "bt=${it.classification}" },
             facts.quirkProfile?.let { "quirks=$it" },
@@ -446,6 +446,16 @@ object GitHubIssueReport {
     /** CarLink's newest "start <ENGINE> …" line for [engine] (newest-first [log]). */
     fun lastStart(log: List<LogLine>, engine: Engine): LogLine? =
         log.firstOrNull { it.source == LogSource.CARLINK && START.find(it.text)?.groupValues?.get(1) == engine.name }
+
+    internal fun lastCheckpoint(log: List<LogLine>, engine: Engine): String? {
+        val prefix = "CarLink: Checkpoint ${engine.name} "
+        for (line in log) {
+            if (line.source != LogSource.CARLINK) continue
+            if (line.text.startsWith(prefix)) return line.text.substringAfter(prefix).substringBefore(" #s")
+            if (line.text.startsWith("CarLink: start ${engine.name} ")) break
+        }
+        return null
+    }
 
     fun sessionNumber(start: LogLine): Int? = START.find(start.text)?.groupValues?.get(2)?.toIntOrNull()
 

@@ -40,11 +40,13 @@ object WirelessPolicy {
             ConnectionMethod.SAME_WIFI -> listOf(WirelessPath.SAME_WIFI)
             ConnectionMethod.CAR_HOTSPOT -> listOf(WirelessPath.CAR_HOTSPOT)
             ConnectionMethod.WIFI_DIRECT -> listOf(WirelessPath.WIFI_DIRECT)
-            ConnectionMethod.AUTOMATIC -> automatic(inputs)
-            // Android Auto only: the phone's own head unit server (#70). CarPlay has no such
-            // server, so it keeps choosing its paths as Automatic does.
             ConnectionMethod.HEADUNIT_SERVER ->
                 if (inputs.engine == Engine.ANDROID_AUTO) listOf(WirelessPath.HEADUNIT_SERVER) else automatic(inputs)
+            // Native AA is its own method: use the head unit's AP and DiAuto's native BT handshake,
+            // with the optional 5277 side-probe kept off in AaSessionSettings.
+            ConnectionMethod.NATIVE_ANDROID_AUTO ->
+                if (inputs.engine == Engine.ANDROID_AUTO) listOf(WirelessPath.CAR_HOTSPOT) else automatic(inputs)
+            ConnectionMethod.AUTOMATIC -> automatic(inputs)
         }
     }
 

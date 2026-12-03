@@ -36,8 +36,6 @@ data class AaSessionValues(val values: Map<String, Any>, val problem: String? = 
  * The wake-poke targets (`auto-start-bt-macs`) are set by the ":aa" receiver at start.
  */
 object AaSessionSettings {
-    /** A value that removes the key from DiAuto's settings, so the engine's own default applies. */
-    object ENGINE_DEFAULT { override fun toString() = "engine default" }
     private const val BACK = android.view.KeyEvent.KEYCODE_BACK
 
     /**
@@ -149,7 +147,20 @@ object AaSessionSettings {
             // wireless in the background of every service start (DA§2.3), and must not do so with
             // an earlier session's shared network and BSSID.
             val route = if (transport == Transport.USB) WirelessPath.WIFI_DIRECT else path ?: WirelessPath.WIFI_DIRECT
+            put(com.andrerinas.openheadunit.aap.BluetoothWakePolicy.PRESERVE_BLUETOOTH_LINKS_KEY,
+                transport == Transport.WIRELESS && route != WirelessPath.HEADUNIT_SERVER)
             when (route) {
+                WirelessPath.HEADUNIT_SERVER -> {
+                    // DiAuto's mode 1: its NetworkDiscovery dials the phone's head unit server on
+                    // 5277, the Wi-Fi gateway first (the phone, on its own hotspot), then the subnet.
+                    put("wifi-connection-mode", 1)
+                    put("native-ap-transport", 0)
+                    put("hotspot-interface", "")
+                    put("hotspot-ssid", "")
+                    put("hotspot-password", "")
+                    put("static-bssid", "0")
+                    put("auto-enable-hotspot", false)
+                }
                 WirelessPath.WIFI_DIRECT -> {
                     put("native-ap-transport", 0)
                     put("hotspot-interface", "")
@@ -185,20 +196,6 @@ object AaSessionSettings {
                         put("auto-enable-hotspot", false)
                     }
                 }
-                WirelessPath.HEADUNIT_SERVER -> {
-                    // DiAuto's mode 1 (DiscoveryModePolicy): the engine probes the default gateway
-                    // (the phone, on its hotspot), then the subnet, for Android Auto's head unit
-                    // server on 5277 and connects with the probe's own socket; the server binds to
-                    // the first connection it accepts, so CarLink must not probe it separately.
-                    // No Wi-Fi Direct group, no access point, no Bluetooth poke (#70).
-                    put("wifi-connection-mode", 1)
-                    put("native-ap-transport", 0)
-                    put("hotspot-interface", "")
-                    put("hotspot-ssid", "")
-                    put("hotspot-password", "")
-                    put("static-bssid", "0")
-                    put("auto-enable-hotspot", false)
-                }
             }
             // The shared-network paths also look for the phone's head unit server (5277) beside the
             // normal handshake, so turning on "Start head unit server" is enough without picking
@@ -210,14 +207,6 @@ object AaSessionSettings {
             val address = settings.headunitServerAddress.trim()
             put(HEADUNIT_SERVER_ADDRESSES_KEY,
                 if (route == WirelessPath.HEADUNIT_SERVER && address.isNotEmpty()) setOf(address) else emptySet<String>())
-            // Head-unit screen margins (DiAuto's inset-*), written every session so a previous
-            // value cannot stick. The engine sizes the video to the usable area, pads the
-            // surface, and tells the phone the same insets, so touches stay aligned.
-            val margins = settings.screenMargins
-            put("inset-left", margins.left)
-            put("inset-top", margins.top)
-            put("inset-right", margins.right)
-            put("inset-bottom", margins.bottom)
         }
         return AaSessionValues(values, problem)
     }
@@ -229,18 +218,12 @@ object AaSessionSettings {
                 put("resolutionId", picture.aaResolutionId)
                 put("fps-limit", picture.aaFps)
                 picture.aaCodec?.let { put("video-codec", it) }
+                if (picture.aaSurfaceView == true) put("view-mode", 0) // SurfaceView: no GPU pass per frame
             }
             Picture.BEST -> { put("resolutionId", 3); put("fps-limit", 60) }
             Picture.BALANCED -> { put("resolutionId", 2); put("fps-limit", 30) }
             Picture.LIGHT -> { put("resolutionId", 1); put("fps-limit", 30) }
             Picture.CUSTOM -> Unit // Advanced owns the exact values.
-        }
-        // SurfaceView: no GPU pass per frame. False undoes CarLink's own earlier SurfaceView
-        // ([VideoSurfaceMemory]) back to DiAuto's default; Custom leaves the driver's Lab › Video surface.
-        if (settings.picture != Picture.CUSTOM) when (picture.aaSurfaceView) {
-            true -> put("view-mode", 0)
-            false -> put("view-mode", ENGINE_DEFAULT)
-            null -> Unit
         }
         // Small and Large scale the Automatic density, which already fits this screen: scaling the
         // panel's own density made Large 2.4x Medium on a 320 dpi tablet whose Automatic is 160.
@@ -366,13 +349,12 @@ object AaSessionSettings {
      *
      * On for Automatic, Car hotspot and Same Wi-Fi, on any of their native paths: the car's own
      * hotspot and a common router put both on one network, and under Automatic the car may already
-     * be on the phone's hotspot while the session starts on Wi-Fi Direct. Off for USB, for the
-     * explicit Wi-Fi Direct method (the driver chose a private link), and for the explicit Head unit
-     * server method, which is the probe alone (mode 1).
+     * be on the phone's hotspot while the session starts on Wi-Fi Direct. Off for USB, the explicit
+     * Head unit server method (the probe alone, mode 1), and the independent Native Android Auto method.
      */
     fun probesHeadUnitServer(method: ConnectionMethod, transport: Transport, path: WirelessPath?): Boolean =
         transport == Transport.WIRELESS &&
-            method in setOf(ConnectionMethod.AUTOMATIC, ConnectionMethod.CAR_HOTSPOT, ConnectionMethod.SAME_WIFI) &&
+            method in setOf(ConnectionMethod.AUTOMATIC, ConnectionMethod.CAR_HOTSPOT, ConnectionMethod.SAME_WIFI, ConnectionMethod.WIFI_DIRECT) &&
             path in setOf(WirelessPath.CAR_HOTSPOT, WirelessPath.SAME_WIFI, WirelessPath.WIFI_DIRECT)
 
     private const val MIN_WIDTH_DP = 748
@@ -388,8 +370,6 @@ object AaSessionSettings {
                 is String -> bundle.putString(key, value)
                 // The provider stores an ArrayList as a string set (connection-modes, key-codes).
                 is Set<*> -> bundle.putStringArrayList(key, ArrayList(value.map { it.toString() }))
-                // A null value makes the provider remove the key: the engine's own default.
-                ENGINE_DEFAULT -> bundle.putString(key, null)
             }
         }
         AndroidAutoSettings.write(context, bundle)

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,6 +48,10 @@ internal fun switcherEntries(): List<GalleryEntry> = with(HomeFakes) {
         method = ConnectionMethod.AUTOMATIC, page = page, edge = edge,
     )
     listOf(
+        // CS75 Plus navigation bar (CarLink's accessibility overlay), open at the right edge: the real
+        // button views, the CarLink icon opens CarLink's Settings.
+        navBarEntry("navigation-bar", null),
+        navBarEntry("navigation-bar-ar", "ar"),
         entry("bubble") {
             FakeProjection {
                 Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(if (com.carlink.app.ui.theme.CarLinkTokens.profile ==
@@ -54,6 +59,10 @@ internal fun switcherEntries(): List<GalleryEntry> = with(HomeFakes) {
             }
         },
         entry("panel") {
+            val since = remember { SystemClock.elapsedRealtime() - 754_000 }
+            FakeProjection { SwitcherOverlay(ui(since = since), GallerySwitcherActions) }
+        },
+        GalleryEntry("switcher", "panel-ar", configs = switcherConfigs, locale = "ar") {
             val since = remember { SystemClock.elapsedRealtime() - 754_000 }
             FakeProjection { SwitcherOverlay(ui(since = since), GallerySwitcherActions) }
         },
@@ -129,5 +138,30 @@ private fun FakeProjection(content: @Composable BoxScope.() -> Unit) {
         }
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp).size(80.dp).clip(CircleShape).background(Color(0xFF4F87C9)))
         content()
+    }
+}
+
+private fun navBarEntry(name: String, locale: String?) = GalleryEntry("switcher", name, configs = setOf("car-landscape", "tablet"), locale = locale) {
+    // The overlay sits on a physical edge (Gravity.RIGHT), width 11.5% of the screen height, as in
+    // Cs75NavigationOverlay. In a right-to-left language the layout direction is mirrored, so the
+    // physical right edge is the "start" side there; the real buttons then mirror their arrow too.
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    FakeProjection {
+        androidx.compose.ui.viewinterop.AndroidView(
+            modifier = Modifier.align(if (rtl) Alignment.CenterStart else Alignment.CenterEnd).fillMaxHeight()
+                .aspectRatio(0.115f, matchHeightConstraintsFirst = true),
+            factory = { context ->
+                android.widget.LinearLayout(context).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(android.graphics.Color.BLACK)
+                        cornerRadius = 12 * context.resources.displayMetrics.density
+                    }
+                    val pad = (4 * context.resources.displayMetrics.density).toInt()
+                    setPadding(0, pad, 0, pad)
+                    com.carlink.app.switcher.NavigationBarButtons.populate(this, context, {}, {}, {}, {}, {})
+                }
+            },
+        )
     }
 }

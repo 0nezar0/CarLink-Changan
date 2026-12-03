@@ -39,7 +39,10 @@ class Android7UsbReadTest {
             repeat(2) { assertEquals(UsbReadQueueCompatibilityTest.payload.size, readChunk(ncm)) }
         } finally { ncm.close() }
         assertEquals(listOf(32_768, 16_384, 16_384, 16_384), UsbQueueReplay.sizes) // CarLink: + the bulk-IN re-arm after the last completion
-        assertEquals(3, UsbQueueReplay.untimedWaits) // CarLink: the reaper also waits on the re-armed read
+        // Both reads must complete through the blocking wait. The reaper may also
+        // start waiting on the last re-armed request before the bridge closes.
+        val waits = UsbQueueReplay.untimedWaits
+        assertTrue("Expected two completed waits and at most one pending wait, got $waits", waits in 2..3)
         assertTrue(diagnostics.single().contains("api=25"))
     }
 

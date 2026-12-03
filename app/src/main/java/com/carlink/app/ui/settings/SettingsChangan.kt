@@ -33,19 +33,26 @@ import com.carlink.app.R
 import com.carlink.app.switcher.FceBarAccessibilityService
 import com.carlink.app.ui.premium.IonButton
 import com.carlink.app.ui.theme.CarLinkTokens
-import com.carlink.core.settings.CarBrand
 import com.carlink.core.settings.HideCarStatusBarMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * CS75-only switches, shown as the first Settings category when the driver has chosen
- * the CS75 Plus brand: hide-mode radios, the accessibility prompt, the app picker, and top margin.
+ * CS75-specific navigation controls. The vehicle status-bar hide controls are shared
+ * with the Extra features tab for other selected car brands.
  * Rendered in the same scrollable content pane as the other categories.
  */
 @Composable
 internal fun ChanganSettingsSection(ui: SettingsUi, actions: SettingsActions) {
     if (ui.carBrand?.isChanganCs75Plus != true) return
+    CarStatusBarHideControls(ui, actions)
+    GlassGroup {
+        NavigationBarToggleRow(ui.carBrand)
+    }
+}
+
+@Composable
+internal fun CarStatusBarHideControls(ui: SettingsUi, actions: SettingsActions) {
     val u = ui.unified
     val context = LocalContext.current
     var accessibilityOn by remember { mutableStateOf(FceBarAccessibilityService.isEnabled(context)) }
@@ -86,8 +93,6 @@ internal fun ChanganSettingsSection(ui: SettingsUi, actions: SettingsActions) {
                 },
             )
         }
-        GroupDivider()
-        TopMarginRow(ui, actions)
     }
 }
 

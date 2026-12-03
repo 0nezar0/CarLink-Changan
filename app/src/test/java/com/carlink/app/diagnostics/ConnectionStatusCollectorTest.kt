@@ -24,7 +24,7 @@ class ConnectionStatusCollectorTest {
     )
     private val session = SessionState.Active(
         SessionRequest(Engine.CARPLAY, Transport.WIRELESS, phoneAddress = null, phoneName = "Nezar's iPhone"),
-        WirelessPath.CAR_HOTSPOT, 1, SessionState.Phase.Connected, reconnectCount = 2,
+        WirelessPath.CAR_HOTSPOT, 1, SessionState.Phase.Connected,
     )
 
     @Test fun mapsCarPlaySnapshotAndWifi() {
@@ -51,7 +51,7 @@ class ConnectionStatusCollectorTest {
         snap = second
         val status = collector.collect(link, session, connectedSince = 1_000L, now = 10_000L)
         assertEquals(WirelessPath.CAR_HOTSPOT, status.wirelessPath)
-        assertEquals(2, status.reconnectCount)
+        assertNull(status.reconnectCount)
         assertEquals(9000L, status.uptimeMs)
         assertEquals("HEVC", status.video?.codec)
         assertEquals(true, status.video?.hardwareDecoder)
@@ -88,6 +88,6 @@ class ConnectionStatusCollectorTest {
         assertNull(status.video)
         assertNull(status.audio)
         assertNull(status.wifi)
-        assertEquals(2, status.reconnectCount)
+        assertNull(status.reconnectCount)
     }
 }

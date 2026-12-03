@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.map
 import com.carlink.core.settings.CarLinkPreferences
 import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.settings.WifiEnvironmentReader
-import com.carlink.core.settings.HideCarStatusBarMode
 import com.carlink.core.settings.UnifiedSettings
 import com.carlink.core.settings.UnifiedSettingsStore
 import com.carlink.core.settings.WirelessPath
@@ -73,7 +72,7 @@ data class ConnectionPrefs(
     /** Settings › Connection › Root mode (advanced). */
     val rootMode: Boolean = false,
     /** Settings › Connection › "Switch the car hotspot on" (advanced, #36). */
-    val autoCarHotspot: Boolean = false,
+    val autoCarHotspot: Boolean = true,
     /** "Android Auto on this screen (experimental)" (Settings › Connection, advanced). */
     val androidAutoOnScreen: Boolean = false,
     /** Android Auto (Gearhead) is installed on this device: Self Mode needs it. */
@@ -85,9 +84,13 @@ data class ConnectionPrefs(
     val androidAutoCanRunCar: Boolean = false,
 )
 
+/** Google's Android Auto is installed on this head unit and can run a car session (OEM / system Android Auto). */
+val ConnectionPrefs.hasNativeAndroidAuto: Boolean
+    get() = androidAutoInstalled && androidAutoCanRunCar
+
 /** Home's "Run Android Auto on this screen": the switch is on, Android Auto is here, and Home is idle. */
 fun ConnectionPrefs.offersAndroidAutoOnScreen(idle: Boolean): Boolean =
-    androidAutoOnScreen && androidAutoInstalled && androidAutoCanRunCar && idle
+    androidAutoOnScreen && hasNativeAndroidAuto && idle
 
 /** The wireless path the next session would use, for Home's Network chip. */
 data class NetworkPreview(
@@ -242,34 +245,38 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         com.carlink.app.switcher.SwitcherController.onSettingChanged()
     }
 
-    private val _cs75HideBarPrompt = MutableStateFlow(false)
-    /**
-     * True after the driver picks the CS75 Plus entry, until they answer the status-bar hide dialog.
-     * A fresh install does not ask until they say Yes to the first-launch car question.
-     * Restoring a backup does not ask. The 48 px top margin stays off unless they turn it on in Settings.
-     */
-    val cs75HideBarPrompt: StateFlow<Boolean> = _cs75HideBarPrompt.asStateFlow()
-
-    /** The brand list. Choosing the CS75 Plus entry asks whether to hide the car's notification bar. */
+    /** The brand list. The CS75 Plus entry hides the car's notification bar by default, without asking. */
     fun chooseCarBrand(brand: com.carlink.core.settings.CarBrand) {
         setCarBrand(brand)
-        if (brand.isChanganCs75Plus) _cs75HideBarPrompt.value = true
     }
 
-    /** Enable turns on hide-in-all-apps-except-launcher. Skip or Back leaves (or turns) it off. */
-    fun answerCs75HideBar(enable: Boolean) {
-        _cs75HideBarPrompt.value = false
-        updateSettings {
-            it.copy(
-                hideCarStatusBarMode = if (enable) HideCarStatusBarMode.ALL_EXCEPT_LAUNCHER
-                else HideCarStatusBarMode.OFF,
-            )
-        }
+    private val _hevcPrompt = MutableStateFlow(false)
+    /**
+     * True while the Yes/No "use HEVC?" question is on screen. It is for
+     * every car except the CS75 Plus, and is shown once ([HevcPrompt]).
+     */
+    val hevcPrompt: StateFlow<Boolean> = _hevcPrompt.asStateFlow()
+
+    private fun refreshHevcPrompt() {
+        _hevcPrompt.value = HevcPrompt.shouldShow(
+            brand = Connection.carBrand(app),
+            alreadyAnswered = uiPreferences.hevcPromptDone,
+            firstLaunchQuestionShowing = _cs75FirstLaunchPrompt.value,
+        )
+    }
+
+    /** Yes turns CarPlay HEVC on, No turns it off; both are remembered as the driver's choice. */
+    fun answerHevcPrompt(enable: Boolean) {
+        _hevcPrompt.value = false
+        uiPreferences.hevcPromptDone = true
+        // Either answer is the driver's choice, so the picture policy never undoes it (HevcChoice).
+        com.carlink.core.settings.HevcChoice.setByUser(app, enable)
     }
 
     private val _cs75FirstLaunchPrompt = MutableStateFlow(
         Cs75FirstLaunchPrompt.shouldShow(
             freshInstall = Cs75FirstLaunchPrompt.isFreshInstall(app),
+            priorUse = uiPreferences.setupDone || uiPreferences.hevcPromptDone || com.carlink.core.connection.DeviceEnvironment.lastPhoneAddress(app) != null,
             brandChosen = Connection.carBrand(app) != null,
             alreadyAnswered = uiPreferences.cs75FirstLaunchPromptDone,
         ),
@@ -279,17 +286,50 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
 
     /**
      * Yes selects [com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS] and applies its
-     * projection defaults (CarPlay 400 mm, HEVC, Android Auto 200 DPI). The 48 px top margin
-     * stays off. Then the status-bar hide prompt is shown ([answerCs75HideBar]).
-     * No dismisses the dialog and leaves the normal first-run flow. Either way the car
-     * question is not shown again.
+     * projection defaults (CarPlay 400 mm, HEVC, Android Auto 200 DPI, status-bar hide on),
+     * and the Yes/No HEVC question is never shown for it.
+     * No dismisses the dialog; the HEVC question follows ([answerHevcPrompt]).
+     * Either way the car question is not shown again.
      */
     fun answerCs75FirstLaunch(isCs75: Boolean) {
         _cs75FirstLaunchPrompt.value = false
         uiPreferences.cs75FirstLaunchPromptDone = true
-        if (!isCs75) return
-        setCarBrand(com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS)
-        _cs75HideBarPrompt.value = true
+        if (isCs75) {
+            setCarBrand(com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS)
+            enableCs75Bars()
+        }
+        refreshHevcPrompt()
+    }
+
+    private val _cs75AccessibilityGuide = MutableStateFlow(false)
+    /** True while the "turn on Accessibility for the navigation bar and status-bar hide" step is on screen. */
+    val cs75AccessibilityGuide: StateFlow<Boolean> = _cs75AccessibilityGuide.asStateFlow()
+
+    /** The guide was answered: Open goes to Android's Accessibility settings; Later just closes it. */
+    fun answerCs75AccessibilityGuide(open: Boolean) {
+        _cs75AccessibilityGuide.value = false
+        if (open) com.carlink.app.switcher.FceBarAccessibilityService.openSettings(app)
+    }
+
+    /**
+     * CarLink v1.7.7: Yes to the CS75 question switches on both Changan features, through the same stores their Settings
+     * switches write: the navigation bar ([com.carlink.app.switcher.NavigationBarPreference], key `enabled_CHANGAN_CS75_PLUS`
+     * in `cs75_navigation_overlay`) and the car status-bar hide (`hide_car_status_bar_mode` = ALL_EXCEPT_LAUNCHER in
+     * the unified settings), plus the experimental in-CarLink status-bar hide (`hide_app_status_bar` = true). Both bars need the CarLink Accessibility service, which only the driver can turn on, so the guide
+     * dialog follows when it is off.
+     */
+    private fun enableCs75Bars() {
+        com.carlink.app.switcher.NavigationBarPreference.setEnabled(app, true)
+        // The brand's own defaults were just written to the store; read them before changing one field.
+        _unified.value = unifiedStore.load()
+        updateSettings {
+            it.copy(
+                hideCarStatusBarMode = Cs75FirstLaunchPrompt.hideModeAfterYes(it.hideCarStatusBarMode),
+                hideAppStatusBar = true, // the experimental in-CarLink hide (`hide_app_status_bar`), confirmed with the Yes path
+            )
+        }
+        com.carlink.app.switcher.SwitcherController.onSettingChanged()
+        _cs75AccessibilityGuide.value = !com.carlink.app.switcher.FceBarAccessibilityService.isEnabled(app)
     }
 
     private fun readVehicle() = VehicleChoice(Connection.carBrand(app), com.carlink.core.settings.CarBrand.detect(app))
@@ -340,6 +380,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     val permissionsNeeded: StateFlow<Boolean> = _permissionsNeeded.asStateFlow()
 
     init {
+        refreshHevcPrompt()
         // Root mode re-applies its grants once per run (an update or a reinstall resets some of them).
         if (preferences.rootMode) viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             com.carlink.core.settings.RootMode.grant(app, com.carlink.app.ui.setup.SetupPermissions.runtimePermissions())
@@ -776,7 +817,18 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         session.startSelf()
     }
 
-    private companion object {
+    internal companion object {
         const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
     }
+}
+
+/** Whether this head unit has Google's Android Auto as a car app (OEM / system install). */
+fun nativeAndroidAutoOn(context: android.content.Context): Boolean {
+    val pm = context.packageManager
+    if (runCatching { pm.getPackageInfo(CarLinkViewModel.ANDROID_AUTO_PACKAGE, 0) }.isFailure) return false
+    return runCatching {
+        pm.queryIntentActivities(
+            android.content.Intent("com.google.android.gms.carsetup.START_DUPLEX")
+                .setPackage(CarLinkViewModel.ANDROID_AUTO_PACKAGE), 0).isNotEmpty()
+    }.getOrDefault(false)
 }

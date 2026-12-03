@@ -107,7 +107,7 @@ class QuickSettingsFragment : DialogFragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "audioQueueCapacity",
             nameResId = R.string.audio_queue_capacity,
-            value = if (settings.audioQueueCapacity == 0) "Unbounded (Legacy)" else "${settings.audioQueueCapacity} chunks",
+            value = if (settings.audioQueueCapacity == 0) getString(R.string.audio_queue_unbounded) else getString(R.string.audio_queue_chunks, settings.audioQueueCapacity),
             onClick = { showAudioQueueCapacityDialog() }
         ))
 
@@ -346,7 +346,7 @@ class QuickSettingsFragment : DialogFragment() {
     }
 
     private fun showAudioQueueCapacityDialog() {
-        val options = arrayOf("10 chunks (Low Latency)", "20 chunks (Balanced)", "50 chunks (High Latency)", "Unbounded (Max)")
+        val options = arrayOf(getString(R.string.audio_queue_low), getString(R.string.audio_queue_balanced), getString(R.string.audio_queue_high), getString(R.string.audio_queue_backlog))
         val values = intArrayOf(10, 20, 50, 0)
         val currentIdx = values.indexOf(settings.audioQueueCapacity).coerceAtLeast(0)
 

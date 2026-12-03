@@ -145,6 +145,12 @@ class NetworkDiscovery(
         return started
     }
 
+    /** True while this sweep may be handing a live socket to the head unit server. */
+    fun isScanInFlight(): Boolean = synchronized(PROBE_LOCK) {
+        val job = scanJob
+        job != null && job.isActive && !job.isCancelled
+    }
+
     private fun newScanJob(previous: Job?, priorProbe: Job?, generation: Generation): Job =
         CoroutineScope(Dispatchers.IO).launch {
             // Cancellation is cooperative, so a stopped scan still has probes in flight and
@@ -182,8 +188,6 @@ class NetworkDiscovery(
         var foundAny = false
         try {
             val suspects = mutableSetOf<String>()
-            // CarLink: addresses typed by the driver (Head unit server method, #70) go first.
-            try { com.andrerinas.openheadunit.App.provide(context).settings.networkAddresses.filter { it.isNotBlank() }.forEach { suspects.add(it.trim()) } } catch (e: Exception) {}
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

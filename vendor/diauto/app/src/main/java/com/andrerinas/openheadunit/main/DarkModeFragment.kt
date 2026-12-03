@@ -1156,7 +1156,7 @@ class DarkModeFragment : Fragment(), SensorEventListener {
         layout.addView(hint)
 
         val label = android.widget.TextView(context).apply {
-            text = "$initialLux Lux"
+            text = getString(R.string.da_lux_value, initialLux)
             textSize = 24f
             gravity = android.view.Gravity.CENTER
             val lp = android.widget.LinearLayout.LayoutParams(
@@ -1174,13 +1174,13 @@ class DarkModeFragment : Fragment(), SensorEventListener {
         }
 
         val minText = android.widget.TextView(context).apply {
-            text = "0 Lux"
+            text = getString(R.string.da_lux_value, 0)
             textSize = 12f
                 setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
             layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val maxText = android.widget.TextView(context).apply {
-            text = "${currentMax} Lux"
+            text = getString(R.string.da_lux_value, currentMax)
             textSize = 12f
             gravity = android.view.Gravity.END
                 setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
@@ -1189,7 +1189,7 @@ class DarkModeFragment : Fragment(), SensorEventListener {
 
         seekBar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                label.text = "$progress Lux"
+                label.text = getString(R.string.da_lux_value, progress)
             }
             override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
             override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {}
@@ -1218,8 +1218,8 @@ class DarkModeFragment : Fragment(), SensorEventListener {
             currentMax = if (isChecked) LUX_MAX_FINE else LUX_MAX
             seekBar.max = currentMax
             seekBar.progress = oldProgress.coerceIn(0, currentMax)
-            maxText.text = "${currentMax} Lux"
-            label.text = "${seekBar.progress} Lux"
+            maxText.text = getString(R.string.da_lux_value, currentMax)
+            label.text = getString(R.string.da_lux_value, seekBar.progress)
         }
         layout.addView(checkBox)
 

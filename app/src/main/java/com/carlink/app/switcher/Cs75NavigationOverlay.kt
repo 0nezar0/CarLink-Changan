@@ -2,6 +2,8 @@ package com.carlink.app.switcher
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -21,16 +23,31 @@ import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import com.carlink.app.R
+import com.andrerinas.openheadunit.contract.NavigationBarBackIntent
+import com.carlink.core.core.Engine
 import com.carlink.core.settings.CarBrandStore
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** The navigation bar switch, stored separately for each chosen car. */
+/**
+ * The navigation bar switch, stored separately for each chosen car. On by default for every car
+ * (it needs CarLink's accessibility service to show anything). A car with nothing stored takes the
+ * default, unless the driver already switched the bar off on another entry and never on anywhere:
+ * an explicit Off is not undone by choosing a different car brand.
+ */
 internal object NavigationBarPreference {
     fun preferences(context: Context): SharedPreferences =
         context.getSharedPreferences("cs75_navigation_overlay", Context.MODE_PRIVATE)
 
-    private fun key(context: Context): String = "enabled_" + (CarBrandStore(context).chosen()?.name ?: "AUTO")
+    private fun key(context: Context): String = KEY_PREFIX + (CarBrandStore(context).chosen()?.name ?: "AUTO")
+    private fun sideKey(context: Context): String = SIDE_PREFIX + (CarBrandStore(context).chosen()?.name ?: "AUTO")
+    private fun hideDuringProjectionKey(context: Context): String = HIDE_PROJECTION_PREFIX + (CarBrandStore(context).chosen()?.name ?: "AUTO")
+
+    enum class Side { LEFT, RIGHT, BOTH;
+        companion object {
+            fun fromStored(value: String?): Side = entries.firstOrNull { it.name == value } ?: Side.BOTH
+        }
+    }
 
     /**
      * The saved switch for the current car. Earlier trials kept a single `enabled` or `side`
@@ -42,22 +59,79 @@ internal object NavigationBarPreference {
             val previous = getBoolean("enabled", getString("side", null) in setOf("LEFT", "RIGHT"))
             edit().putBoolean(key, previous).remove("enabled").remove("side").apply()
         }
-        getBoolean(key, false)
+        if (contains(key)) getBoolean(key, DEFAULT_ENABLED) else defaultFor(all.filterKeys { it.startsWith(KEY_PREFIX) }.values)
+    }
+
+    const val DEFAULT_ENABLED = true
+    private const val KEY_PREFIX = "enabled_"
+
+    /** [stored]: what the other cars saved. The default, unless every saved value is an explicit Off. */
+    internal fun defaultFor(stored: Collection<Any?>): Boolean {
+        val values = stored.filterIsInstance<Boolean>()
+        return if (values.isNotEmpty() && values.none { it }) false else DEFAULT_ENABLED
     }
 
     fun setEnabled(context: Context, enabled: Boolean) {
         preferences(context).edit().putBoolean(key(context), enabled).apply()
     }
+
+    fun side(context: Context): Side = Side.fromStored(preferences(context).getString(sideKey(context), null))
+
+    fun setSide(context: Context, side: Side) {
+        preferences(context).edit().putString(sideKey(context), side.name).apply()
+    }
+
+    fun hideDuringProjection(context: Context): Boolean =
+        preferences(context).getBoolean(hideDuringProjectionKey(context), DEFAULT_HIDE_DURING_PROJECTION)
+
+    fun setHideDuringProjection(context: Context, hide: Boolean) {
+        preferences(context).edit().putBoolean(hideDuringProjectionKey(context), hide).apply()
+    }
+
+    private const val SIDE_PREFIX = "edge_side_"
+    private const val HIDE_PROJECTION_PREFIX = "hide_during_projection_"
+    const val DEFAULT_HIDE_DURING_PROJECTION = true
+}
+
+/** Pure edge-selection rule, shared with the unit tests. */
+internal object NavigationBarEdgePolicy {
+    fun isEnabled(side: NavigationBarPreference.Side, onRight: Boolean): Boolean = when (side) {
+        NavigationBarPreference.Side.BOTH -> true
+        NavigationBarPreference.Side.RIGHT -> onRight
+        NavigationBarPreference.Side.LEFT -> !onRight
+    }
+
+    fun shouldAttach(enabled: Boolean, side: NavigationBarPreference.Side, onRight: Boolean): Boolean =
+        enabled && isEnabled(side, onRight)
 }
 
 /**
- * The CS75 Plus navigation bar: an 8 dp strip on each screen edge; an inward swipe from an edge
+ * When the 6 dp edge strips are attached. They stay up during CarPlay and Android Auto
+ * ([projectionInFront] true): removing them in v1.6.6 made it impossible to swipe the bar
+ * open to go back.
+ */
+internal object NavigationBarStrips {
+    fun shouldAttach(enabled: Boolean, projectionInFront: Boolean, hideDuringProjection: Boolean): Boolean =
+        enabled && (!projectionInFront || !hideDuringProjection)
+}
+
+/** Route the bar's Back to the active Android Auto transport, without changing CarPlay/system Back. */
+internal object NavigationBarBackPolicy {
+    fun shouldSendToAndroidAuto(projections: Set<Engine>): Boolean = Engine.ANDROID_AUTO in projections
+
+    fun shouldFallBackToSystemBack(resultCode: Int, projections: Set<Engine>): Boolean =
+        resultCode != Activity.RESULT_OK && shouldSendToAndroidAuto(projections)
+}
+
+/**
+ * The CS75 Plus navigation bar: a 6 dp strip on each screen edge; an inward swipe from an edge
  * opens the bar on that edge, the same swipe again closes it.
  *
  * An overlay window cannot hand a touch it has received to the app below, so a touch on a closed
  * strip that is not an inward swipe (a tap, a long press, a vertical drag) is replayed to the app
  * underneath with [AccessibilityService.dispatchGesture] while the strip is briefly untouchable.
- * The strips are removed while CarPlay or Android Auto is on screen ([setProjectionInFront]).
+ * The strips stay up while CarPlay or Android Auto is on screen, so an inward swipe can still
+ * open the bar to go back. v1.6.6 removed them during projection, which blocked that swipe.
  */
 internal class Cs75NavigationOverlay(private val service: AccessibilityService) {
     private val windows = service.getSystemService(WindowManager::class.java)
@@ -85,7 +159,10 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
         expandedRight = null
     }
 
-    /** CarPlay or Android Auto came to the front (true) or left it (false). */
+    /**
+     * CarPlay or Android Auto came to the front (true) or left it (false). An open bar is
+     * closed so it does not sit on the new session; the edge strips stay attached.
+     */
     fun setProjectionInFront(inFront: Boolean) {
         if (inFront == projectionInFront) return
         projectionInFront = inFront
@@ -99,9 +176,14 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
 
     private fun render() {
         remove()
-        if (projectionInFront || !NavigationBarPreference.enabled(service)) return
-        addEdge(onRight = false)
-        addEdge(onRight = true)
+        if (!NavigationBarStrips.shouldAttach(
+                enabled = NavigationBarPreference.enabled(service),
+                projectionInFront = projectionInFront,
+                hideDuringProjection = NavigationBarPreference.hideDuringProjection(service),
+            )) return
+        val side = NavigationBarPreference.side(service)
+        if (NavigationBarEdgePolicy.shouldAttach(NavigationBarPreference.enabled(service), side, onRight = false)) addEdge(onRight = false)
+        if (NavigationBarEdgePolicy.shouldAttach(NavigationBarPreference.enabled(service), side, onRight = true)) addEdge(onRight = true)
     }
 
     private fun addEdge(onRight: Boolean) {
@@ -130,7 +212,7 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
             view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         params = WindowManager.LayoutParams(
-            if (expanded) (service.resources.displayMetrics.heightPixels * 0.115f).roundToInt() else dp(8),
+            if (expanded) (service.resources.displayMetrics.heightPixels * 0.115f).roundToInt() else dp(6),
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
@@ -181,23 +263,37 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
         if (!sent) setTouchable(true)
     }
 
-    internal fun addNavigationButtons(view: LinearLayout) {
-        view.button(R.drawable.carlink_ic_arrow_back, R.string.carlink_cs75_nav_back) {
+    private fun performNavigationBarBack() {
+        if (!NavigationBarBackPolicy.shouldSendToAndroidAuto(ProjectionVisibility.front.value.projections)) {
             service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            return
         }
-        view.button(R.drawable.carlink_ic_home, R.string.carlink_cs75_nav_home) {
-            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+
+        // The projection can be visible before its transport is ready to accept a key.
+        val resultReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (NavigationBarBackPolicy.shouldFallBackToSystemBack(
+                        resultCode, ProjectionVisibility.front.value.projections,
+                    )) {
+                    service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                }
+            }
         }
-        view.button(R.drawable.carlink_ic_dashboard, R.string.carlink_cs75_nav_apps) {
-            openDestination(Intent(service, InstalledAppsActivity::class.java))
-        }
-        view.button(R.mipmap.ic_launcher, R.string.app_name, tintWhite = false) {
-            val launcher = service.packageManager.getLaunchIntentForPackage(service.packageName)
-            if (launcher != null) openDestination(launcher)
-        }
-        view.button(R.drawable.carlink_ic_settings, R.string.carlink_cs75_nav_settings) {
-            openDestination(Intent(Settings.ACTION_SETTINGS))
-        }
+        service.sendOrderedBroadcast(
+            NavigationBarBackIntent().setPackage(service.packageName),
+            null, resultReceiver, null, Activity.RESULT_CANCELED, null, null,
+        )
+    }
+
+    internal fun addNavigationButtons(view: LinearLayout) {
+        NavigationBarButtons.populate(
+            view, service,
+            onBack = ::performNavigationBarBack,
+            onHome = { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) },
+            onApps = { openDestination(Intent(service, InstalledAppsActivity::class.java)) },
+            onCarLink = { NavigationBarDestinations.carLinkHome(service)?.let { openDestination(it) } },
+            onAndroidSettings = { openDestination(Intent(Settings.ACTION_SETTINGS)) },
+        )
     }
 
     private fun attach(windows: WindowManager, view: View, params: WindowManager.LayoutParams) {
@@ -232,29 +328,6 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
             }
         }
         roots.clear()
-    }
-
-    private fun LinearLayout.button(icon: Int, label: Int, tintWhite: Boolean = true, action: () -> Unit) {
-        val button = object : ImageButton(service) {
-            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-                super.onSizeChanged(w, h, oldw, oldh)
-                val iconSize = minOf(dp(32), w, h)
-                val left = (w - iconSize) / 2
-                val top = (h - iconSize) / 2
-                setPadding(left, top, w - iconSize - left, h - iconSize - top)
-            }
-        }.apply {
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            setImageResource(icon)
-            if (tintWhite) setColorFilter(Color.WHITE)
-            contentDescription = service.getString(label)
-            background = RippleDrawable(
-                ColorStateList.valueOf(0x33FFFFFF), null,
-                GradientDrawable().apply { setColor(Color.WHITE) },
-            )
-            setOnClickListener { action() }
-        }
-        addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
     private fun dp(value: Int): Int = (value * service.resources.displayMetrics.density).roundToInt()
@@ -329,5 +402,61 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
     private companion object {
         const val TAG = "Cs75NavigationOverlay"
         const val MAX_REPLAY_MILLIS = 10_000L
+    }
+}
+
+/**
+ * Where the navigation bar's buttons go.
+ *
+ * The CarLink icon opens CarLink's launcher screen (Home) through
+ * [android.content.pm.PackageManager.getLaunchIntentForPackage]. In v1.7.15 it briefly opened
+ * CarLink's Settings ([com.carlink.app.ui.HomeActivity.carSettingsIntent]); that was reverted at
+ * the driver's request.
+ */
+internal object NavigationBarDestinations {
+    fun carLinkHome(context: Context): Intent? =
+        context.packageManager.getLaunchIntentForPackage(context.packageName)
+}
+
+/** The bar's five buttons, built the same way for the live overlay and for the screenshot gallery. */
+internal object NavigationBarButtons {
+    fun populate(
+        view: LinearLayout,
+        context: Context,
+        onBack: () -> Unit,
+        onHome: () -> Unit,
+        onApps: () -> Unit,
+        onCarLink: () -> Unit,
+        onAndroidSettings: () -> Unit,
+    ) {
+        view.button(context, R.drawable.carlink_ic_arrow_back, R.string.carlink_cs75_nav_back, action = onBack)
+        view.button(context, R.drawable.carlink_ic_home, R.string.carlink_cs75_nav_home, action = onHome)
+        view.button(context, R.drawable.carlink_ic_dashboard, R.string.carlink_cs75_nav_apps, action = onApps)
+        view.button(context, R.mipmap.ic_launcher, R.string.app_name, tintWhite = false, action = onCarLink)
+        view.button(context, R.drawable.carlink_ic_settings, R.string.carlink_cs75_nav_settings, action = onAndroidSettings)
+    }
+
+    private fun LinearLayout.button(context: Context, icon: Int, label: Int, tintWhite: Boolean = true, action: () -> Unit) {
+        fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).roundToInt()
+        val button = object : ImageButton(context) {
+            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+                super.onSizeChanged(w, h, oldw, oldh)
+                val iconSize = minOf(dp(32), w, h)
+                val left = (w - iconSize) / 2
+                val top = (h - iconSize) / 2
+                setPadding(left, top, w - iconSize - left, h - iconSize - top)
+            }
+        }.apply {
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            setImageResource(icon)
+            if (tintWhite) setColorFilter(Color.WHITE)
+            contentDescription = context.getString(label)
+            background = RippleDrawable(
+                ColorStateList.valueOf(0x33FFFFFF), null,
+                GradientDrawable().apply { setColor(Color.WHITE) },
+            )
+            setOnClickListener { action() }
+        }
+        addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 }

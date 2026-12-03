@@ -22,9 +22,9 @@ import com.carlink.core.settings.DayNight
 import com.carlink.core.settings.InterfaceSize
 import com.carlink.core.settings.Picture
 import com.carlink.core.settings.SettingsCategory
+import com.carlink.core.settings.CarBrand
 import com.carlink.core.settings.Tier
 import com.carlink.core.settings.UnifiedSettings
-import com.carlink.core.settings.CarBrand
 import com.carlink.core.settings.VehicleProfile
 import java.util.Locale
 import kotlin.math.abs
@@ -119,9 +119,12 @@ private val standardCategoryOrder = listOf(
     SettingsCategory.NAVIGATION, SettingsCategory.CAR, SettingsCategory.GENERAL,
 )
 
-/** Rail and grid order. The CS75 category is first, and only present, when that brand is selected. */
-internal fun categoryOrder(includeCs75: Boolean): List<SettingsCategory> =
-    if (includeCs75) listOf(SettingsCategory.CHANGAN_CS75) + standardCategoryOrder else standardCategoryOrder
+/**
+ * Rail and grid order. The CS75 category is shown for that specific profile; every other
+ * selected brand, including an unknown/generic car, gets the shared Added Features category.
+ */
+internal fun categoryOrder(carBrand: CarBrand?): List<SettingsCategory> =
+    standardCategoryOrder + if (carBrand?.isChanganCs75Plus == true) SettingsCategory.CHANGAN_CS75 else SettingsCategory.ADDED_FEATURES
 
 @get:StringRes
 internal val SettingsCategory.title: Int
@@ -133,6 +136,7 @@ internal val SettingsCategory.title: Int
         SettingsCategory.CAR -> R.string.carlink_settings_cat_car
         SettingsCategory.GENERAL -> R.string.carlink_settings_cat_general
         SettingsCategory.CHANGAN_CS75 -> R.string.carlink_settings_group_changan
+        SettingsCategory.ADDED_FEATURES -> R.string.carlink_settings_cat_added_features
     }
 
 @get:StringRes
@@ -145,6 +149,7 @@ internal val SettingsCategory.summary: Int
         SettingsCategory.CAR -> R.string.carlink_settings_cat_car_summary
         SettingsCategory.GENERAL -> R.string.carlink_settings_cat_general_summary
         SettingsCategory.CHANGAN_CS75 -> R.string.carlink_settings_cat_cs75_summary
+        SettingsCategory.ADDED_FEATURES -> R.string.carlink_settings_cat_added_features_summary
     }
 
 @get:DrawableRes
@@ -157,6 +162,7 @@ internal val SettingsCategory.icon: Int
         SettingsCategory.CAR -> R.drawable.carlink_ic_directions_car
         SettingsCategory.GENERAL -> R.drawable.carlink_ic_tune
         SettingsCategory.CHANGAN_CS75 -> R.drawable.carlink_ic_dashboard
+        SettingsCategory.ADDED_FEATURES -> R.drawable.carlink_ic_layers
     }
 
 @get:DrawableRes
@@ -169,6 +175,7 @@ internal val SettingsCategory.selectedIcon: Int
         SettingsCategory.CAR -> R.drawable.carlink_ic_directions_car_filled
         SettingsCategory.GENERAL -> R.drawable.carlink_ic_tune_filled
         SettingsCategory.CHANGAN_CS75 -> R.drawable.carlink_ic_dashboard_filled
+        SettingsCategory.ADDED_FEATURES -> R.drawable.carlink_ic_layers
     }
 
 /** The bottom sheets Settings opens; saved by [key] so a rotation keeps the sheet open. */
@@ -196,11 +203,15 @@ internal fun engineRows(category: SettingsCategory, tier: Tier): List<Pair<Engin
         .let { groups -> Engine.entries.mapNotNull { engine -> groups[engine]?.let { engine to it } } }
 
 /** The label of an Advanced row's current value, or null when it is not known yet. */
+@Composable
 internal fun advancedValueLabel(setting: AdvancedSetting, value: String?): String? {
     val control = setting.control as? Control.Choice ?: return null
-    return value?.let { v -> control.options.firstOrNull { it.value == v }?.label ?: v }
+    return value?.let { v -> control.options.firstOrNull { it.value == v }?.let { advancedOptionLabel(it) } ?: v }
 }
 
+@Composable
+internal fun advancedOptionLabel(option: com.carlink.core.settings.SettingOption): String =
+    option.formatNumber?.let { stringResource(option.label, it) } ?: stringResource(option.label)
 // ---- Labels -------------------------------------------------------------------------------
 
 @Composable
@@ -211,6 +222,7 @@ internal fun connectionMethodLabel(method: ConnectionMethod): String = stringRes
         ConnectionMethod.CAR_HOTSPOT -> R.string.carlink_settings_method_hotspot
         ConnectionMethod.WIFI_DIRECT -> R.string.carlink_settings_method_direct
         ConnectionMethod.HEADUNIT_SERVER -> R.string.carlink_settings_method_headunit_server
+        ConnectionMethod.NATIVE_ANDROID_AUTO -> R.string.carlink_settings_method_native_aa
     },
 )
 
@@ -351,4 +363,5 @@ internal fun connectionMethodDetail(method: ConnectionMethod): Int = when (metho
     ConnectionMethod.CAR_HOTSPOT -> R.string.carlink_settings_method_hotspot_detail
     ConnectionMethod.WIFI_DIRECT -> R.string.carlink_settings_method_direct_detail
     ConnectionMethod.HEADUNIT_SERVER -> R.string.carlink_settings_method_headunit_server_detail
+    ConnectionMethod.NATIVE_ANDROID_AUTO -> R.string.carlink_settings_method_native_aa_detail
 }

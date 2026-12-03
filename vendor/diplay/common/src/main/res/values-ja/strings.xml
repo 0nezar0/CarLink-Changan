@@ -1084,4 +1084,17 @@
     <string name="settings_safe_area_fitted_summary">セーフエリア：ノッチと角に合わせて調整、%5$d×%6$d内の(%3$d, %4$d)に%1$d×%2$d</string>
     <string name="settings_wifi_direct_unavailable">利用不可</string>
     <string name="settings_wifi_direct_unsupported_help">「接続設定」で「車載ホットスポット」または「既存のWi-Fi／同一LAN」を選んでから再試行してください。</string>
+    <string name="cp_connection_channel">CarPlay 接続</string>
+    <string name="cp_connection_active">CarPlay に接続中</string>
+    <string name="cp_board_diagnostic">基板の I2C 診断</string>
+    <string name="cp_linux_device">Linux I2C デバイス</string>
+    <string name="cp_mfi_check">MFi セルフチェックを実行</string>
+    <string name="cp_ch341_config">CH341 には環境に応じた VID/PID 設定が必要です。</string>
+    <string name="cp_diag_idle">待機中</string>
+    <string name="cp_diag_running">実行中…</string>
+    <string name="cp_diag_failure">失敗：%1$s</string>
+    <string name="cp_scan_interrupted">MFi スキャンが中断されました</string>
+    <string name="cp_scan_empty">デバイスが見つかりません</string>
+    <string name="cp_scan_result">アドレス：0x%1$02X、デバイスバージョン：0x%2$02X、プロトコルのメジャーバージョン（生値）：%3$s</string>
+    <string name="cp_i2c_unavailable">I2C ネイティブライブラリが利用できません</string>
 </resources>

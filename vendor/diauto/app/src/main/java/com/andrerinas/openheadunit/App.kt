@@ -84,19 +84,19 @@ open class App : Application() {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val serviceChannel = NotificationChannel(defaultChannel, HostIntegration.serviceChannelName, NotificationManager.IMPORTANCE_LOW) // CarLink
-            serviceChannel.description = "Persistent service notification"
+            serviceChannel.description = getString(R.string.da_service_description)
             serviceChannel.setShowBadge(false)
             component.notificationManager.createNotificationChannel(serviceChannel)
 
-            val mediaChannel = NotificationChannel(BackgroundNotification.mediaChannel, "Media Playback", NotificationManager.IMPORTANCE_LOW)
+            val mediaChannel = NotificationChannel(BackgroundNotification.mediaChannel, getString(R.string.da_media_channel), NotificationManager.IMPORTANCE_LOW)
             mediaChannel.setSound(null, null)
             mediaChannel.setShowBadge(false)
             component.notificationManager.createNotificationChannel(mediaChannel)
 
             AapNavigation.createNotificationChannel(this)
 
-            val bootChannel = NotificationChannel(bootStartChannel, "Boot Auto-Start", NotificationManager.IMPORTANCE_HIGH)
-            bootChannel.description = "Shown once after boot to open the app"
+            val bootChannel = NotificationChannel(bootStartChannel, getString(R.string.da_boot_channel), NotificationManager.IMPORTANCE_HIGH)
+            bootChannel.description = getString(R.string.da_boot_description)
             bootChannel.setShowBadge(false)
             component.notificationManager.createNotificationChannel(bootChannel)
         }
