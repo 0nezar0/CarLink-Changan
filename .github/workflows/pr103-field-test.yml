@@ -21,6 +21,18 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v5
+      - name: Install required Android NDKs with retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          for version in 28.2.13676358 29.0.14206865; do
+            for attempt in 1 2 3; do
+              if test -s "$ANDROID_HOME/ndk/$version/source.properties"; then break; fi
+              if sdkmanager --install "ndk;$version" && test -s "$ANDROID_HOME/ndk/$version/source.properties"; then break; fi
+              if [ "$attempt" -eq 3 ]; then exit 1; fi
+              sleep "$((attempt * 10))"
+            done
+          done
       - name: Build unchanged upstream PR source
         shell: bash
         run: |
