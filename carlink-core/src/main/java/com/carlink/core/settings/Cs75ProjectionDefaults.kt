@@ -5,22 +5,24 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import com.carlink.core.engine.AndroidAutoSettings
 import com.shilapi.xcertplay.AirPlayPersistence
+import com.shilapi.xcertplay.airplay.AirPlayDisplaySettings
 
 /**
  * CarPlay and Android Auto starting values for [CarBrand.CHANGAN_CS75_PLUS] only.
  *
  * Applied the first time that entry is selected, and once when a saved generic Changan
  * choice is migrated to it:
- * - CarPlay width **400 mm** (Advanced setting `cp_width`, the "400 mm" option).
+ * - CarPlay width **Automatic** (calculated from display metrics when available).
  * - CarPlay **HEVC** on (Advanced setting `cp_hevc`), and kept on: only the driver's own Off ([HevcChoice]) turns it
  *   off ([hevcOverride]); no policy or safety fallback does.
- * - Android Auto pixel density **200** (Advanced setting `aa_dpi`, key `dpi-pixel-density`).
+ * - Android Auto pixel density **Automatic** (the engine computes it for the display).
  * - Car status-bar hide **on** (all apps except the car's home screen), with no question asked.
  *   Written once ([KEY_HIDE_BAR_DEFAULT_APPLIED]) and only when the driver never stored a hide
  *   mode, so an explicit Off, or a saved mode, is kept. It also reaches a CS75 Plus choice that
  *   was made before this default existed.
  *
- * Values the driver already set in Advanced are left alone. Other brands, including generic
+ * The former default values (400 mm and 200 dpi) are migrated once for the Custom preset.
+ * Other advanced values are left alone. Other brands, including generic
  * [CarBrand.CHANGAN], are not written. A one-shot flag in [CarBrandStore.PREFS] stops a later
  * explicit change from being overwritten. Interface size is set to [InterfaceSize.CUSTOM] when
  * the width or DPI default is written, so [com.carlink.core.connection.CarPlaySettingsPolicy]
@@ -28,8 +30,10 @@ import com.shilapi.xcertplay.AirPlayPersistence
  * connection.
  */
 object Cs75ProjectionDefaults {
-    const val CARPLAY_WIDTH_MM = 400
-    const val ANDROID_AUTO_DPI = 200
+    private const val LEGACY_CARPLAY_WIDTH_MM = 400
+    private const val LEGACY_AA_DPI = 200
+    private const val AUTO_AA_DPI = 0
+    private const val KEY_AUTO_SIZE_MIGRATED = "cs75_auto_size_migrated"
     const val KEY_APPLIED = "cs75_projection_defaults_applied"
     const val KEY_HIDE_BAR_DEFAULT_APPLIED = "cs75_hide_bar_default_applied"
 
@@ -43,31 +47,41 @@ object Cs75ProjectionDefaults {
         val flagPrefs = app.getSharedPreferences(CarBrandStore.PREFS, Context.MODE_PRIVATE)
         applyHideBarDefaultOnce(app, flagPrefs)
         repairStoredHevcOff(app)
-        if (flagPrefs.getBoolean(KEY_APPLIED, false)) return
+        if (flagPrefs.getBoolean(KEY_APPLIED, false)) {
+            migrateLegacySizeDefaults(app, flagPrefs)
+            return
+        }
 
         val store = UnifiedSettingsStore(app)
         val settings = store.load()
         val air = airplayPrefs(app)
-        val custom = settings.interfaceSize == InterfaceSize.CUSTOM
-
-        // Size presets rewrite width and DPI every session unless the size is Custom, so a
-        // non-Custom size means those values came from the preset, not from Advanced.
-        if (!custom) {
-            AirPlayPersistence.saveWidthPhysicalMm(app, CARPLAY_WIDTH_MM)
-            store.save(settings.copy(interfaceSize = InterfaceSize.CUSTOM))
-            writeAaDpi(app, onlyIfUnset = false)
-        } else {
-            if (!air.contains(KEY_WIDTH_PHYSICAL_MM)) {
-                AirPlayPersistence.saveWidthPhysicalMm(app, CARPLAY_WIDTH_MM)
-            }
-            writeAaDpi(app, onlyIfUnset = true)
+        if (!air.contains(KEY_WIDTH_PHYSICAL_MM)) {
+            AirPlayPersistence.saveWidthPhysicalMmSetting(app, AirPlayDisplaySettings.AUTOMATIC_WIDTH_PHYSICAL_MM)
         }
-
+        if (settings.interfaceSize != InterfaceSize.CUSTOM) {
+            store.save(settings.copy(interfaceSize = InterfaceSize.CUSTOM))
+        }
+        // DiAuto treats a missing DPI preference as Automatic. Do not replace any stored DPI.
         if (!air.contains(KEY_HEVC_ENABLED)) {
             AirPlayPersistence.saveHevcEnabled(app, true)
         }
 
-        flagPrefs.edit().putBoolean(KEY_APPLIED, true).apply()
+        flagPrefs.edit().putBoolean(KEY_AUTO_SIZE_MIGRATED, true).putBoolean(KEY_APPLIED, true).apply()
+    }
+
+    private fun migrateLegacySizeDefaults(app: Context, prefs: SharedPreferences) {
+        if (prefs.getBoolean(KEY_AUTO_SIZE_MIGRATED, false)) return
+        if (UnifiedSettingsStore(app).load().interfaceSize == InterfaceSize.CUSTOM) {
+            if (airplayPrefs(app).getInt(KEY_WIDTH_PHYSICAL_MM, -1) == LEGACY_CARPLAY_WIDTH_MM) {
+                AirPlayPersistence.saveWidthPhysicalMmSetting(app, AirPlayDisplaySettings.AUTOMATIC_WIDTH_PHYSICAL_MM)
+            }
+            val old = AndroidAutoSettings.readOrNull(app, listOf(AA_DPI_KEY)) ?: return
+            if (old.getInt(AA_DPI_KEY, AUTO_AA_DPI) == LEGACY_AA_DPI) {
+                val updated = Bundle().apply { putInt(AA_DPI_KEY, AUTO_AA_DPI) }
+                if (!AndroidAutoSettings.tryWrite(app, updated)) return
+            }
+        }
+        prefs.edit().putBoolean(KEY_AUTO_SIZE_MIGRATED, true).apply()
     }
 
     /** An off an earlier policy write left behind (the driver never chose it) is turned back on for the CS75 Plus. */
@@ -105,7 +119,7 @@ object Cs75ProjectionDefaults {
     fun shouldSuppressHevcWrite(context: Context, incoming: Boolean): Boolean =
         HevcChoice.blocksPolicyWrite(HevcChoice.userChoice(context), incoming)
 
-    /** Keep a width already stored for CS75, so a size preset cannot replace 400 mm or a typed value. */
+    /** Keep a width already stored for CS75, so a size preset cannot replace Automatic or a typed value. */
     fun shouldPreserveWidth(context: Context): Boolean {
         if (!isCs75Selected(context)) return false
         return airplayPrefs(context).contains(KEY_WIDTH_PHYSICAL_MM)
@@ -116,16 +130,4 @@ object Cs75ProjectionDefaults {
 
     private fun airplayPrefs(context: Context) =
         context.applicationContext.getSharedPreferences(AIRPLAY_PREFS, Context.MODE_PRIVATE)
-
-    private fun writeAaDpi(context: Context, onlyIfUnset: Boolean) {
-        runCatching {
-            val existing = AndroidAutoSettings.read(context, listOf(AA_DPI_KEY))
-            val present = existing.containsKey(AA_DPI_KEY)
-            val value = if (present) existing.getInt(AA_DPI_KEY) else null
-            val write = if (onlyIfUnset) !present else (!present || value == 0)
-            if (write) {
-                AndroidAutoSettings.write(context, Bundle().apply { putInt(AA_DPI_KEY, ANDROID_AUTO_DPI) })
-            }
-        }
-    }
 }

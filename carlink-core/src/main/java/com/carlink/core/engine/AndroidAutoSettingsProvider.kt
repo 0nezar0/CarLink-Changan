@@ -106,14 +106,19 @@ class AndroidAutoSettingsProvider : ContentProvider() {
 
 /** Main-process client for [AndroidAutoSettingsProvider]. Calls are synchronous IPC; keep them off the UI thread. */
 object AndroidAutoSettings {
-    fun read(context: Context, keys: List<String>? = null): Bundle {
+    fun read(context: Context, keys: List<String>? = null): Bundle = readOrNull(context, keys) ?: Bundle()
+
+    internal fun readOrNull(context: Context, keys: List<String>? = null): Bundle? {
         val extras = keys?.let { Bundle().apply { putStringArrayList(AndroidAutoSettingsProvider.EXTRA_KEYS, ArrayList(it)) } }
-        return call(context, AndroidAutoSettingsProvider.METHOD_GET, extras) ?: Bundle()
+        return call(context, AndroidAutoSettingsProvider.METHOD_GET, extras)
     }
 
     fun write(context: Context, values: Bundle) {
-        if (!values.isEmpty) call(context, AndroidAutoSettingsProvider.METHOD_PUT, values)
+        tryWrite(context, values)
     }
+
+    internal fun tryWrite(context: Context, values: Bundle): Boolean =
+        values.isEmpty || call(context, AndroidAutoSettingsProvider.METHOD_PUT, values) != null
 
     private fun call(context: Context, method: String, extras: Bundle?): Bundle? = runCatching {
         context.contentResolver.call(Uri.parse("content://${AndroidAutoSettingsProvider.authority(context)}"), method, null, extras)

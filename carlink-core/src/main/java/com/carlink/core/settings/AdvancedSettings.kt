@@ -93,8 +93,9 @@ private fun aaIntChoice(key: String, default: Int, options: List<SettingOption>)
     Control.Choice(options, { it.aaInt(key, default).toString() }, { access, value -> access.putAa(key, value.toInt()) })
 
 /** 10 mm steps where the presets sit (#83: the sweet spot was between Large's 150 and Medium's 180 mm), wider above. */
-private val widthOptions = ((120..200 step 10) + listOf(220, 250, 300, 350, 400)).map {
+private val widthOptions = (listOf(0) + (120..200 step 10) + listOf(220, 250, 300, 350, 400)).map {
     when (it) {
+        0 -> SettingOption("0", R.string.carlink_advanced_option_automatic)
         120 -> SettingOption(it.toString(), R.string.carlink_advanced_option_120_mm_largest)
         400 -> SettingOption(it.toString(), R.string.carlink_advanced_option_400_mm_smallest)
         else -> SettingOption(it.toString(), R.string.carlink_advanced_option_width_mm, it)
@@ -122,7 +123,7 @@ object AdvancedSettings {
         AdvancedSetting("cp_width", Engine.CARPLAY, SettingsCategory.DISPLAY, Tier.ADVANCED,
             R.string.carlink_advanced_cp_width_title, R.string.carlink_advanced_cp_width_description,
             Applies.NEXT_CONNECTION, carPlayIntChoice(widthOptions,
-                AirPlayPersistence::loadWidthPhysicalMm, AirPlayPersistence::saveWidthPhysicalMm), Overrides.INTERFACE_SIZE),
+                AirPlayPersistence::loadWidthPhysicalMmSetting, AirPlayPersistence::saveWidthPhysicalMmSetting), Overrides.INTERFACE_SIZE),
         AdvancedSetting("cp_dock", Engine.CARPLAY, SettingsCategory.DISPLAY, Tier.ADVANCED,
             R.string.carlink_advanced_cp_dock_title, R.string.carlink_advanced_cp_dock_description,
             Applies.NEXT_CONNECTION, Control.Choice(
