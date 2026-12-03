@@ -1,0 +1,2348 @@
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 1116317..3a5e74a 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -61,11 +61,9 @@ android {
+         applicationId = providers.gradleProperty("carlink.applicationId").get()
+         minSdk = 25
+         targetSdk = 37
+-        // Releases: change versionName only. versionCode = major * 10000 + minor * 100 + patch
+-        // (1.0.0 → 10000, 1.2.3 → 10203), so minor and patch stay below 100. The in-app updater
+-        // (update/AppVersion.kt) and scripts/release.sh rely on it; docs/RELEASING.md.
++        // Keep this private field build installable over earlier test packages.
+         versionName = "1.0.18"
+-        versionCode = carLinkVersionCode(versionName!!)
++        versionCode = 10022
+         buildConfigField("String", "DIPLAY_VERSION_NAME", "\"$diPlayVersionName\"")
+         // Field builds for the performance loop (docs/perf/LEDGER.md): `-Pcarlink.field=<label>`
+         // adds "-field-<label>" to the version and alternates experiment variants per session.
+@@ -124,7 +122,7 @@ android {
+             ndk { abiFilters += deviceAbis + "x86_64" }
+         }
+         release {
+-            ndk { abiFilters += releaseAbis }
++            ndk { abiFilters += "armeabi-v7a" }
+             // R8 shrinks and optimizes code and resources, without renaming (-dontobfuscate):
+             // app rules in src/main/keepRules/carlink.keep, engine rules in the engines'
+             // consumer files (design/RESEARCH_2026-10_R8_PLATFORM.md, phase 1).
+@@ -145,10 +143,8 @@ android {
+         buildConfig = true
+     }
+ 
+-    // CarLink ships in English only, including the engines' own screens (they carry 20
+-    // translations). Remove this filter and extend xml/locales_config.xml to bring them back.
+     androidResources {
+-        localeFilters += listOf("en")
++        localeFilters += listOf("en", "ar")
+         // Engine assets only the engines' own screens load, which CarLink never opens:
+         // DiPlayActivity's test tone and backup pages, DiAuto's map picker (MapPickerFragment).
+         // Matched by name; the files stay in vendor/.
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index a3f70e0..7c6c6c3 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -29,6 +29,14 @@
+             <category android:name="android.intent.category.BROWSABLE" />
+             <data android:scheme="https" />
+         </intent>
++        <intent>
++            <action android:name="android.intent.action.MAIN" />
++            <category android:name="android.intent.category.APP_MUSIC" />
++        </intent>
++        <intent>
++            <action android:name="android.intent.action.MAIN" />
++            <category android:name="android.intent.category.LAUNCHER" />
++        </intent>
+     </queries>
+ 
+     <application
+diff --git a/app/src/main/java/com/carlink/app/diagnostics/FullLogOnPhone.kt b/app/src/main/java/com/carlink/app/diagnostics/FullLogOnPhone.kt
+new file mode 100644
+index 0000000..4219e85
+--- /dev/null
++++ b/app/src/main/java/com/carlink/app/diagnostics/FullLogOnPhone.kt
+@@ -0,0 +1,176 @@
++package com.carlink.app.diagnostics
++
++import com.shilapi.xcertplay.backup.SettingsBackupServer
++import com.shilapi.xcertplay.backup.SettingsImportOutcome
++
++/**
++ * Diagnostics › QR for the full log (v1.7.11): the whole connection log ("Copy full log") on a phone
++ * that shares a network with the stereo (car hotspot, the same Wi-Fi or an iPhone hotspot), no
++ * internet needed. One QR code holds about 2.9 KB and the full log is up to ~0.6 MB, so the code
++ * carries a link to a page this stereo serves itself.
++ *
++ * The server is DiPlay's [SettingsBackupServer] (vendor/diplay, unchanged): a random 64-bit token in
++ * the link is the only key (no typed code: the page is started without a code page, so "/" and
++ * "/code" answer 404), and it stops by itself after [IDLE_TIMEOUT_MILLIS] without a request. Typing
++ * the link written under the QR code opens the log directly. Its settings export/import routes are
++ * not used: export answers "{}" and import refuses everything.
++ *
++ * The log is exported and passed through [GitHubIssueReport.clean] (saved Wi-Fi passwords, owners'
++ * names, serial numbers, addresses) once, before the server starts; the page shows that text.
++ */
++object FullLogOnPhone {
++    /** Ten minutes without a request, as DiPlay's own phone page. */
++    const val IDLE_TIMEOUT_MILLIS = SettingsBackupServer.IDLE_TIMEOUT_MILLIS
++
++    /** What the sheet shows: the link in the QR code (also typed as is) and the same link on other addresses. */
++    data class Endpoint(val url: String, val otherUrls: List<String> = emptyList())
++
++    /** The page's words, in the stereo's language. */
++    data class PageTexts(
++        val lang: String,
++        val rtl: Boolean,
++        val title: String,
++        val hint: String,
++        val copy: String,
++        val copied: String,
++        val copyFailed: String,
++        val download: String,
++        val loading: String,
++        val loadFailed: String,
++    )
++
++    sealed interface Start {
++        data class Started(val session: Session) : Start
++        /** No IPv4 address on Wi-Fi, a hotspot or Wi-Fi Direct: the phone cannot reach this stereo. */
++        data object NoNetwork : Start
++        data object Failed : Start
++    }
++
++    /** A running page; [stop] is safe to call more than once. */
++    class Session internal constructor(private val server: SettingsBackupServer, val endpoint: Endpoint) {
++        fun stop() = server.stop()
++    }
++
++    /**
++     * Starts the page for [logText] (already cleaned) on [addresses] (best first, as
++     * [SettingsBackupServer.addressCandidates]). [onIdle] runs on a server thread.
++     */
++    fun start(
++        logText: String,
++        texts: PageTexts,
++        addresses: List<String>,
++        onIdle: () -> Unit = {},
++        idleTimeoutMillis: Int = IDLE_TIMEOUT_MILLIS,
++    ): Start {
++        if (addresses.isEmpty()) return Start.NoNetwork
++        val report = logText.toByteArray(Charsets.UTF_8)
++        val server = SettingsBackupServer(
++            page = pageHtml(texts),
++            export = { "{}".toByteArray(Charsets.UTF_8) },
++            import = { SettingsImportOutcome(0, 0, invalid = true) },
++            report = { report },
++            // No code page: the token in the link is the only way in.
++            codePage = null,
++        )
++        server.idleTimeoutMillis = idleTimeoutMillis
++        server.onIdle = onIdle
++        val started = runCatching { server.start() }.getOrNull() ?: run { runCatching { server.stop() }; return Start.Failed }
++        return Start.Started(Session(server, Endpoint(started.url(addresses.first()), addresses.drop(1).map { started.url(it) })))
++    }
++
++    /** Escapes text for HTML element content and double-quoted attributes. */
++    fun html(text: String): String = buildString(text.length) {
++        for (c in text) when (c) {
++            '&' -> append("&amp;"); '<' -> append("&lt;"); '>' -> append("&gt;"); '"' -> append("&quot;"); '\'' -> append("&#39;")
++            else -> append(c)
++        }
++    }
++
++    /** A JavaScript string literal (double-quoted) that is also safe inside a <script> element. */
++    fun js(text: String): String = buildString(text.length + 2) {
++        append('"')
++        for (c in text) when (c) {
++            '\\' -> append("\\\\"); '"' -> append("\\\""); '\n' -> append("\\n"); '\r' -> append("\\r")
++            '<' -> append("\\u003c"); '>' -> append("\\u003e"); '&' -> append("\\u0026")
++            '\u2028' -> append("\\u2028"); '\u2029' -> append("\\u2029")
++            else -> if (c < ' ') append("\\u%04x".format(c.code)) else append(c)
++        }
++        append('"')
++    }
++
++    private const val STYLE = """
++:root { color-scheme: light dark; }
++body { margin:0; padding:20px 16px 40px; background:#101418; color:#e8eaed;
++  font:16px/1.5 -apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Arabic",sans-serif; }
++main { max-width:900px; margin:0 auto; }
++h1 { font-size:22px; margin:0 0 6px; }
++p { color:#9aa0a6; font-size:14px; margin:0 0 14px; }
++.row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
++button { flex:1 1 140px; padding:13px 16px; border-radius:999px; border:0; font-size:16px; font-weight:600; cursor:pointer;
++  background:#a8c7fa; color:#0b2540; }
++button.alt { background:#2a323d; color:#e8eaed; }
++button:disabled { opacity:.5; }
++textarea { width:100%; box-sizing:border-box; height:60vh; padding:12px; border-radius:12px; border:1px solid #2a323d;
++  background:#0b0f13; color:#e8eaed; font:12px/1.4 ui-monospace,Menlo,Consolas,monospace; direction:ltr; text-align:left; }
++#status { min-height:20px; font-size:14px; color:#81c995; margin-bottom:10px; }
++#status.bad { color:#f28b82; }
++"""
++
++    /** The page the QR link opens: the log in a text box, Copy and Download. */
++    fun pageHtml(t: PageTexts): ByteArray = """<!DOCTYPE html>
++<html lang="${html(t.lang)}" dir="${if (t.rtl) "rtl" else "ltr"}">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<meta name="robots" content="noindex">
++<title>${html(t.title)}</title>
++<style>$STYLE</style>
++</head>
++<body>
++<main>
++  <h1>${html(t.title)}</h1>
++  <p>${html(t.hint)}</p>
++  <div class="row">
++    <button id="copy" disabled>${html(t.copy)}</button>
++    <button id="download" class="alt" disabled>${html(t.download)}</button>
++  </div>
++  <div id="status">${html(t.loading)}</div>
++  <textarea id="log" spellcheck="false" autocomplete="off"></textarea>
++</main>
++<script>
++var T = {copied:${js(t.copied)}, copyFailed:${js(t.copyFailed)}, loadFailed:${js(t.loadFailed)}};
++var $ = function(id) { return document.getElementById(id); };
++var text = "";
++function status(message, bad) { $("status").textContent = message; $("status").className = bad ? "bad" : ""; }
++function fallbackCopy() {
++  var box = $("log");
++  box.focus(); box.select(); box.setSelectionRange(0, box.value.length);
++  var ok = false;
++  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
++  status(ok ? T.copied : T.copyFailed, !ok);
++}
++$("copy").addEventListener("click", function() {
++  if (navigator.clipboard && window.isSecureContext) {
++    navigator.clipboard.writeText(text).then(function() { status(T.copied, false); }, fallbackCopy);
++  } else fallbackCopy();
++});
++$("download").addEventListener("click", function() {
++  var stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "");
++  var link = document.createElement("a");
++  link.href = URL.createObjectURL(new Blob([text], {type: "text/plain;charset=utf-8"}));
++  link.download = "carlink-full-log-" + stamp + ".txt";
++  document.body.appendChild(link); link.click();
++  setTimeout(function() { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
++});
++fetch("report", {cache: "no-store"}).then(function(r) {
++  if (!r.ok) throw new Error(r.status);
++  return r.text();
++}).then(function(body) {
++  text = body; $("log").value = body; status("", false);
++  $("copy").disabled = false; $("download").disabled = false;
++}).catch(function() { status(T.loadFailed, true); });
++</script>
++</body>
++</html>
++""".toByteArray(Charsets.UTF_8)
++}
+diff --git a/app/src/main/java/com/carlink/app/entry/BootMusic.kt b/app/src/main/java/com/carlink/app/entry/BootMusic.kt
+new file mode 100644
+index 0000000..a7469ce
+--- /dev/null
++++ b/app/src/main/java/com/carlink/app/entry/BootMusic.kt
+@@ -0,0 +1,82 @@
++package com.carlink.app.entry
++
++import android.content.ComponentName
++import android.content.Context
++import android.content.Intent
++import android.content.pm.ApplicationInfo
++import android.os.SystemClock
++import android.provider.Settings
++import java.util.Locale
++import com.carlink.core.diagnostics.EventLog
++
++/** Opt-in field trial: use only a user-selected, exported launcher of a factory media app. */
++internal object BootMusic {
++    data class Player(val component: ComponentName, val label: String)
++
++    private const val FILE = "boot-music"
++    private const val PLAYER = "player"
++    private const val LAST_BOOT = "last-boot"
++    private var attemptedThisProcess = false
++
++    private val musicLabelParts = listOf(
++        "music", "bluetooth audio", "bt audio", "موسيقى", "صوت البلوتوث", "musique", "musik",
++        "música", "musica", "музык", "müzik", "音乐", "音楽", "음악",
++    )
++    internal fun isMusicLabel(label: String): Boolean =
++        musicLabelParts.any { label.lowercase(Locale.ROOT).contains(it) }
++
++    fun players(context: Context): List<Player> {
++        val pm = context.packageManager
++        val byCategory = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC)
++        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
++        return runCatching {
++            (pm.queryIntentActivities(byCategory, 0).map { it to true } +
++                pm.queryIntentActivities(launcher, 0).map { it to false })
++                .mapNotNull { (resolved, knownMusicCategory) ->
++                    val info = resolved.activityInfo ?: return@mapNotNull null
++                    val flags = ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
++                    if (!info.exported || !info.enabled || !info.applicationInfo.enabled ||
++                        info.applicationInfo.flags and flags == 0 || info.packageName == context.packageName ||
++                        !info.permission.isNullOrEmpty()) return@mapNotNull null
++                    val label = resolved.loadLabel(pm).toString().trim()
++                    if (!knownMusicCategory && !isMusicLabel(label)) return@mapNotNull null
++                    Player(ComponentName(info.packageName, info.name), label.ifEmpty { info.packageName })
++                }.distinctBy(Player::component).sortedBy(Player::label)
++        }.getOrDefault(emptyList())
++    }
++
++    fun selected(context: Context): ComponentName? =
++        preferences(context).getString(PLAYER, null)?.let(ComponentName::unflattenFromString)
++
++    fun select(context: Context, component: ComponentName?) {
++        preferences(context).edit().putString(PLAYER, component?.flattenToString()).apply()
++    }
++
++    /** True only if Android accepted the launch; never implies the vehicle switched sources. */
++    @Synchronized
++    fun tryOpen(context: Context): Boolean {
++        val picked = selected(context) ?: return false
++        val bootCount = runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT) }
++            .getOrNull()
++        val prefs = preferences(context)
++        if (attemptedThisProcess || (bootCount != null && prefs.getInt(LAST_BOOT, -1) == bootCount)) return false
++        val player = players(context).firstOrNull { it.component == picked } ?: run {
++            EventLog.add("CarLink", "Boot music: the chosen player is not an accessible factory music launcher")
++            return false
++        }
++        attemptedThisProcess = true
++        if (bootCount != null) prefs.edit().putInt(LAST_BOOT, bootCount).apply()
++        val started = SystemClock.elapsedRealtime()
++        return runCatching {
++            context.startActivity(Intent(Intent.ACTION_MAIN).setComponent(player.component)
++                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
++            EventLog.add("CarLink", "Boot music: requested factory player launch in ${SystemClock.elapsedRealtime() - started} ms")
++            true
++        }.getOrElse {
++            EventLog.add("CarLink", "Boot music: launch failed (${it.javaClass.simpleName}); continuing to CarLink")
++            false
++        }
++    }
++
++    private fun preferences(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
++}
+diff --git a/app/src/main/java/com/carlink/app/entry/HomeLauncher.kt b/app/src/main/java/com/carlink/app/entry/HomeLauncher.kt
+index 4e97917..08d3576 100644
+--- a/app/src/main/java/com/carlink/app/entry/HomeLauncher.kt
++++ b/app/src/main/java/com/carlink/app/entry/HomeLauncher.kt
+@@ -12,9 +12,11 @@ import android.provider.Settings
+ import android.util.Log
+ import android.widget.Toast
+ import androidx.core.app.NotificationCompat
++import com.carlink.app.BuildConfig
+ import com.carlink.app.R
+ import com.carlink.app.ui.HomeActivity
+ import com.carlink.core.connection.CarLinkHost
++import com.carlink.core.connection.Connection
+ import com.carlink.core.connection.CarLinkHost.OpenReason
+ import com.carlink.core.core.PhoneKind
+ 
+@@ -34,6 +36,17 @@ object HomeLauncher : CarLinkHost {
+             }
+         }
+         val canStartDirectly = Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(context)
++        if (canStartDirectly && reason == OpenReason.SYSTEM_BOOT && BuildConfig.FIELD_BUILD &&
++            BootMusic.tryOpen(context)) {
++            val app = context.applicationContext
++            Handler(Looper.getMainLooper()).postDelayed({
++                // A phone could have brought projection up while the music player was starting.
++                if (runCatching { !Connection.get(app).state.value.isActive }.getOrDefault(false)) {
++                    openHome(app, OpenReason.BOOT, address, kind, name)
++                }
++            }, 2_000L)
++            return
++        }
+         if (canStartDirectly) {
+             runCatching { context.startActivity(intent) }
+                 .onSuccess { return }
+diff --git a/app/src/main/java/com/carlink/app/ui/HomeActivity.kt b/app/src/main/java/com/carlink/app/ui/HomeActivity.kt
+index 4c05d7f..ac1a8ed 100644
+--- a/app/src/main/java/com/carlink/app/ui/HomeActivity.kt
++++ b/app/src/main/java/com/carlink/app/ui/HomeActivity.kt
+@@ -26,6 +26,15 @@ import com.carlink.app.update.showsDialog
+ class HomeActivity : ComponentActivity() {
+     private val vm: CarLinkViewModel by viewModels()
+ 
++    override fun attachBaseContext(newBase: Context) {
++        super.attachBaseContext(newBase)
++        val arabic = java.util.Locale.forLanguageTag("ar")
++        applyOverrideConfiguration(android.content.res.Configuration().apply {
++            setLocale(arabic)
++            setLayoutDirection(arabic)
++        })
++    }
++
+     override fun onCreate(savedInstanceState: Bundle?) {
+         enableEdgeToEdge()
+         super.onCreate(savedInstanceState)
+diff --git a/app/src/main/java/com/carlink/app/ui/diagnostics/DiagnosticsScreen.kt b/app/src/main/java/com/carlink/app/ui/diagnostics/DiagnosticsScreen.kt
+index 5d973d6..1b47989 100644
+--- a/app/src/main/java/com/carlink/app/ui/diagnostics/DiagnosticsScreen.kt
++++ b/app/src/main/java/com/carlink/app/ui/diagnostics/DiagnosticsScreen.kt
+@@ -138,6 +138,7 @@ internal interface DiagnosticsActions {
+     fun openSettings(category: SettingsCategory) {}
+     fun shareLog() {}
+     fun copyLog() {}
++    fun fullLogQr() {}
+     /** "Report a problem on GitHub" ([rememberReportProblem]). */
+     fun reportProblem() {}
+     fun back() {}
+@@ -186,6 +187,7 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
+     }
+     val scope = rememberCoroutineScope()
+     val reportProblem = rememberReportProblem(vm)
++    val fullLogQr = rememberFullLogOnPhone(vm, onReport = reportProblem)
+     val actions = remember(vm) {
+         object : DiagnosticsActions {
+             override fun fix(fix: CheckFix) = when (fix) {
+@@ -228,6 +230,7 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
+             override fun copyLog() {
+                 scope.launch { copyConnectionLog(context) }
+             }
++            override fun fullLogQr() = fullLogQr()
+             override fun reportProblem() = reportProblem()
+             override fun back() = onBack()
+         }
+@@ -293,7 +296,7 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions,
+                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
+                 }
+                 Spacer(Modifier.width(dimens.gutter * 1.5f))
+-                LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog,
++                LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::fullLogQr,
+                     Modifier.weight(0.53f).fillMaxHeight().padding(top = 8.dp, bottom = dimens.gutter))
+             }
+         } else {
+@@ -311,7 +314,7 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions,
+                         SessionCard(ui); PhonesHealthCard(ui.health); DetectionCard(ui.detected); ChecksCard(ui.checks, actions, initialPassedOpen)
+                     }
+                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
+-                    LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, Modifier.fillMaxWidth().height(logHeight))
++                    LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::fullLogQr, Modifier.fillMaxWidth().height(logHeight))
+                 }
+             }
+         }
+@@ -598,7 +601,7 @@ private fun StatusGlyph(status: CheckStatus, size: Dp) {
+ 
+ @Composable
+ private fun LogPanel(log: List<LogLine>?, filter: LogFilter, onFilter: (LogFilter) -> Unit, onShare: () -> Unit, onCopy: () -> Unit,
+-                     modifier: Modifier) {
++                     onFullLogQr: () -> Unit, modifier: Modifier) {
+     val scheme = MaterialTheme.colorScheme
+     val shown = remember(log, filter) { log?.let { lines -> filter.source?.let { s -> lines.filter { it.source == s } } ?: lines } }
+     GlassCard(modifier, contentPadding = PaddingValues(0.dp)) {
+@@ -609,12 +612,13 @@ private fun LogPanel(log: List<LogLine>?, filter: LogFilter, onFilter: (LogFilte
+                 Text(stringResource(R.string.carlink_diag_log_body), style = MaterialTheme.typography.bodySmall,
+                     color = scheme.onSurfaceVariant)
+                 Spacer(Modifier.height(if (isCar) 14.dp else 10.dp))
+-                // Share log and Copy full log side by side (Report on GitHub is under the summary); they wrap on a narrow pane.
++                // The log actions wrap on a narrow pane.
+                 androidx.compose.foundation.layout.FlowRow(
+                     horizontalArrangement = Arrangement.spacedBy(CarLinkTokens.dimens.targetGap),
+                     verticalArrangement = Arrangement.spacedBy(CarLinkTokens.dimens.targetGap)) {
+                     GlassButton(stringResource(R.string.carlink_diag_log_share), onShare, icon = R.drawable.carlink_ic_ios_share)
+                     GlassButton(stringResource(R.string.carlink_diag_log_copy), onCopy, icon = R.drawable.carlink_ic_content_copy)
++                    GlassButton(stringResource(R.string.carlink_diag_log_qr), onFullLogQr, icon = R.drawable.carlink_ic_qr_code_2)
+                 }
+                 Spacer(Modifier.height(if (isCar) 18.dp else 12.dp))
+             }
+diff --git a/app/src/main/java/com/carlink/app/ui/diagnostics/FullLogQr.kt b/app/src/main/java/com/carlink/app/ui/diagnostics/FullLogQr.kt
+new file mode 100644
+index 0000000..2d405c3
+--- /dev/null
++++ b/app/src/main/java/com/carlink/app/ui/diagnostics/FullLogQr.kt
+@@ -0,0 +1,202 @@
++package com.carlink.app.ui.diagnostics
++
++import android.content.Context
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.FlowRow
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.unit.dp
++import com.carlink.app.R
++import com.carlink.app.diagnostics.FullLogOnPhone
++import com.carlink.app.ui.CarLinkViewModel
++import com.carlink.app.ui.components.CarSheet
++import com.carlink.app.ui.components.QrCode
++import com.carlink.app.ui.components.ltr
++import com.carlink.app.ui.premium.GlassButton
++import com.carlink.app.ui.premium.IonButton
++import com.carlink.app.ui.settings.isCar
++import com.carlink.app.ui.theme.CarLinkTokens
++import com.shilapi.xcertplay.backup.SettingsBackupServer
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.NonCancellable
++import kotlinx.coroutines.isActive
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
++
++/** What the QR-for-the-full-log sheet shows ([FullLogQrSheet]). */
++internal sealed interface FullLogQrUi {
++    data object Preparing : FullLogQrUi
++    data class Ready(val endpoint: FullLogOnPhone.Endpoint) : FullLogQrUi
++    data object NoNetwork : FullLogQrUi
++    data object Failed : FullLogQrUi
++}
++
++/** The page's words in the stereo's language ([FullLogOnPhone.PageTexts]). */
++internal fun fullLogPageTexts(context: Context): FullLogOnPhone.PageTexts {
++    val locale = context.resources.configuration.locales[0]
++    return FullLogOnPhone.PageTexts(
++        lang = locale.language.ifEmpty { "en" },
++        rtl = android.text.TextUtils.getLayoutDirectionFromLocale(locale) == android.view.View.LAYOUT_DIRECTION_RTL,
++        title = context.getString(R.string.carlink_fulllog_title),
++        hint = context.getString(R.string.carlink_fulllog_page_hint),
++        copy = context.getString(R.string.carlink_fulllog_page_copy),
++        copied = context.getString(R.string.carlink_fulllog_page_copied),
++        copyFailed = context.getString(R.string.carlink_fulllog_page_copy_failed),
++        download = context.getString(R.string.carlink_fulllog_page_download),
++        loading = context.getString(R.string.carlink_fulllog_page_loading),
++        loadFailed = context.getString(R.string.carlink_fulllog_page_load_failed),
++    )
++}
++
++/**
++ * Diagnostics › QR for the full log: exports the full log (cleaned, on an IO thread), starts the
++ * phone page ([FullLogOnPhone]) and shows its sheet. The page stops when the sheet closes, when the
++ * screen leaves composition, or after ten idle minutes (the sheet then closes too).
++ * [onReport] is the short GitHub QR code, the fallback without a network.
++ */
++@Composable
++internal fun rememberFullLogOnPhone(vm: CarLinkViewModel, onReport: () -> Unit): () -> Unit {
++    val context = LocalContext.current
++    val scope = rememberCoroutineScope()
++    var ui by remember { mutableStateOf<FullLogQrUi?>(null) }
++    var session by remember { mutableStateOf<FullLogOnPhone.Session?>(null) }
++    var attempt by remember { mutableStateOf(0) }
++
++    fun close() {
++        attempt++
++        session?.stop()
++        session = null
++        ui = null
++    }
++
++    fun open() {
++        session?.stop()
++        session = null
++        val mine = ++attempt
++        ui = FullLogQrUi.Preparing
++        val texts = fullLogPageTexts(context)
++        // If leaving diagnostics cancels the scope while the server is starting, still take
++        // ownership of the result so a late-starting server can be stopped immediately.
++        scope.launch {
++            withContext(NonCancellable) {
++                val started = withContext(Dispatchers.IO) {
++                    runCatching {
++                        val text = exportCleanLog(context, vm::savedSecrets)
++                        FullLogOnPhone.start(text, texts, SettingsBackupServer.addressCandidates(),
++                            onIdle = { scope.launch(Dispatchers.Main) { if (attempt == mine) close() } })
++                    }.getOrDefault(FullLogOnPhone.Start.Failed)
++                }
++                if (attempt != mine || !scope.isActive) {
++                    // Closed while the log was being prepared.
++                    (started as? FullLogOnPhone.Start.Started)?.session?.stop()
++                    return@withContext
++                }
++                ui = when (started) {
++                    is FullLogOnPhone.Start.Started -> { session = started.session; FullLogQrUi.Ready(started.session.endpoint) }
++                    FullLogOnPhone.Start.NoNetwork -> FullLogQrUi.NoNetwork
++                    FullLogOnPhone.Start.Failed -> FullLogQrUi.Failed
++                }
++            }
++        }
++    }
++
++    DisposableEffect(Unit) { onDispose { attempt++; session?.stop() } }
++
++    ui?.let { shown ->
++        FullLogQrSheet(shown,
++            onRetry = { open() },
++            onReport = { close(); onReport() },
++            onCopyLog = { scope.launch { copyConnectionLog(context, vm::savedSecrets) } },
++            onDone = { close() })
++    }
++    return remember(vm) { { if (ui == null) open() } }
++}
++
++/**
++ * The QR code of the stereo's own page with the full log, the link written out (typing it opens the
++ * log too), and what to do when the phone cannot reach this screen.
++ */
++@Composable
++internal fun FullLogQrSheet(ui: FullLogQrUi, onRetry: () -> Unit, onReport: () -> Unit, onCopyLog: () -> Unit, onDone: () -> Unit) {
++    val scheme = MaterialTheme.colorScheme
++    val dimens = CarLinkTokens.dimens
++    val gap = if (isCar) 20.dp else 14.dp
++    // Every string is read here, before the sheet's dialog window: that window has its own Compose root,
++    // which takes the context of the activity.
++    val ready = ui as? FullLogQrUi.Ready
++    val preparing = stringResource(R.string.carlink_fulllog_preparing)
++    val body = stringResource(R.string.carlink_fulllog_body)
++    val a11y = stringResource(R.string.carlink_fulllog_qr_a11y)
++    val others = ready?.endpoint?.otherUrls?.takeIf { it.isNotEmpty() }
++        ?.let { urls -> stringResource(R.string.carlink_fulllog_other, urls.joinToString("  ·  ") { ltr(it) }) }
++    val privacy = stringResource(R.string.carlink_fulllog_privacy)
++    val stops = stringResource(R.string.carlink_fulllog_stops)
++    val noNetwork = stringResource(R.string.carlink_fulllog_no_network)
++    val failed = stringResource(R.string.carlink_fulllog_failed)
++    val retry = stringResource(R.string.carlink_fulllog_retry)
++    val report = stringResource(R.string.carlink_report_action)
++    val copy = stringResource(R.string.carlink_diag_log_copy)
++    val done = stringResource(R.string.carlink_report_done)
++    CarSheet(stringResource(R.string.carlink_fulllog_title), onDismiss = onDone) {
++        BoxWithConstraints(Modifier.fillMaxWidth()) {
++            val qr = minOf(maxWidth, if (isCar) 360.dp else 300.dp)
++            Column(Modifier.fillMaxWidth()) {
++                when (ui) {
++                    FullLogQrUi.Preparing ->
++                        Text(preparing, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
++                    is FullLogQrUi.Ready -> {
++                        val e = ui.endpoint
++                        Text(body, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, modifier = Modifier.widthIn(max = 720.dp))
++                        Spacer(Modifier.height(gap))
++                        QrCode(e.url, qr, a11y, Modifier.align(Alignment.CenterHorizontally))
++                        Spacer(Modifier.height(10.dp))
++                        Text(ltr(e.url), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface,
++                            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
++                        Spacer(Modifier.height(gap))
++                        if (others != null) {
++                            Note(R.drawable.carlink_ic_wifi, others)
++                            Spacer(Modifier.height(10.dp))
++                        }
++                        Note(R.drawable.carlink_ic_lock, privacy)
++                        Spacer(Modifier.height(10.dp))
++                        Note(R.drawable.carlink_ic_info, stops)
++                    }
++                    FullLogQrUi.NoNetwork -> Note(R.drawable.carlink_ic_wifi_off, noNetwork)
++                    FullLogQrUi.Failed -> Note(R.drawable.carlink_ic_warning, failed)
++                }
++                Spacer(Modifier.height(gap))
++                FlowRow(horizontalArrangement = Arrangement.spacedBy(dimens.targetGap), verticalArrangement = Arrangement.spacedBy(dimens.targetGap)) {
++                    when (ui) {
++                        FullLogQrUi.NoNetwork, FullLogQrUi.Failed -> {
++                            IonButton(retry, onRetry, icon = R.drawable.carlink_ic_refresh)
++                            GlassButton(report, onReport, icon = R.drawable.carlink_ic_qr_code_2)
++                            GlassButton(copy, onCopyLog, icon = R.drawable.carlink_ic_content_copy)
++                        }
++                        else -> {
++                            IonButton(done, onDone, icon = R.drawable.carlink_ic_check)
++                            GlassButton(copy, onCopyLog, icon = R.drawable.carlink_ic_content_copy)
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/com/carlink/app/ui/diagnostics/ReportProblem.kt b/app/src/main/java/com/carlink/app/ui/diagnostics/ReportProblem.kt
+index 85ee7f5..2b08866 100644
+--- a/app/src/main/java/com/carlink/app/ui/diagnostics/ReportProblem.kt
++++ b/app/src/main/java/com/carlink/app/ui/diagnostics/ReportProblem.kt
+@@ -136,9 +136,15 @@ internal suspend fun shareConnectionLog(context: Context) {
+  * through one Binder transaction (1 MB), so a log over [CLIP_MAX_CHARS] keeps its head (versions,
+  * stereo probe) and newest lines.
+  */
+-internal suspend fun copyConnectionLog(context: Context) {
++internal fun exportCleanLog(context: Context, secrets: () -> List<String>): String =
++    GitHubIssueReport.clean(ConnectionLog.export(context, logHeader(context)).readText(), secrets())
++
++internal suspend fun copyConnectionLog(context: Context, secrets: (() -> List<String>)? = null) {
+     val text = withContext(Dispatchers.IO) {
+-        runCatching { ConnectionLog.export(context, logHeader(context)).readText() }.getOrNull()
++        runCatching {
++            if (secrets == null) ConnectionLog.export(context, logHeader(context)).readText()
++            else exportCleanLog(context, secrets)
++        }.getOrNull()
+     } ?: return
+     val clip = if (text.length <= CLIP_MAX_CHARS) text
+     else text.take(4_000) + "\n…\n" + text.takeLast(CLIP_MAX_CHARS - 4_000)
+@@ -226,7 +232,7 @@ internal fun IssueConfirmSheet(
+ }
+ 
+ @Composable
+-private fun Note(@DrawableRes icon: Int, text: String) {
++internal fun Note(@DrawableRes icon: Int, text: String) {
+     Row(verticalAlignment = Alignment.Top) {
+         Icon(painterResource(icon), null, Modifier.padding(top = 2.dp).size(CarLinkTokens.dimens.iconTertiary),
+             tint = MaterialTheme.colorScheme.primary)
+diff --git a/app/src/main/java/com/carlink/app/ui/settings/BootMusicSetting.kt b/app/src/main/java/com/carlink/app/ui/settings/BootMusicSetting.kt
+new file mode 100644
+index 0000000..8abbadd
+--- /dev/null
++++ b/app/src/main/java/com/carlink/app/ui/settings/BootMusicSetting.kt
+@@ -0,0 +1,49 @@
++package com.carlink.app.ui.settings
++
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.res.stringResource
++import com.carlink.app.R
++import com.carlink.app.entry.BootMusic
++import com.carlink.app.ui.components.CarSheet
++
++@Composable
++internal fun BootMusicChoice(startOnBoot: Boolean) {
++    val context = LocalContext.current
++    val players = remember(context) { BootMusic.players(context) }
++    var selected by remember(context) { mutableStateOf(BootMusic.selected(context)) }
++    var choosing by remember { mutableStateOf(false) }
++    val current = players.firstOrNull { it.component == selected }
++    ChoiceRow(
++        stringResource(R.string.carlink_boot_music_title),
++        current?.label ?: stringResource(R.string.carlink_state_off),
++        onClick = { choosing = true },
++        description = stringResource(
++            if (startOnBoot) R.string.carlink_boot_music_detail else R.string.carlink_boot_music_needs_boot
++        ),
++    )
++    if (choosing) {
++        val close = { choosing = false }
++        CarSheet(stringResource(R.string.carlink_boot_music_title), onDismiss = close) {
++            LinkRow(stringResource(R.string.carlink_state_off), {
++                BootMusic.select(context, null)
++                selected = null
++                close()
++            })
++            if (players.isEmpty()) Text(stringResource(R.string.carlink_boot_music_no_player))
++            players.forEach { player ->
++                GroupDivider()
++                LinkRow(player.label, {
++                    BootMusic.select(context, player.component)
++                    selected = player.component
++                    close()
++                })
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/com/carlink/app/ui/settings/SettingsPages.kt b/app/src/main/java/com/carlink/app/ui/settings/SettingsPages.kt
+index c63d864..40d36c1 100644
+--- a/app/src/main/java/com/carlink/app/ui/settings/SettingsPages.kt
++++ b/app/src/main/java/com/carlink/app/ui/settings/SettingsPages.kt
+@@ -101,6 +101,10 @@ private fun LazyListScope.connectionPage(ui: SettingsUi, actions: SettingsAction
+             GroupDivider()
+             SwitchRow(stringResource(R.string.carlink_settings_start_boot), c.startOnBoot, actions::setStartOnBoot,
+                 description = stringResource(R.string.carlink_settings_start_boot_detail))
++            if (com.carlink.app.BuildConfig.FIELD_BUILD) {
++                GroupDivider()
++                BootMusicChoice(c.startOnBoot)
++            }
+         }
+     }
+     // A vendor projection app that takes the phone first (ZLink, FYT's Car Link): the way to turn it off.
+diff --git a/app/src/main/res/values-ar/carlink_boot_music.xml b/app/src/main/res/values-ar/carlink_boot_music.xml
+new file mode 100644
+index 0000000..7005f97
+--- /dev/null
++++ b/app/src/main/res/values-ar/carlink_boot_music.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="carlink_boot_music_title">تشغيل موسيقى الشاشة عند الإقلاع</string>
++    <string name="carlink_boot_music_detail">يفتح تطبيق الموسيقى الأصلي المختار مرة واحدة بعد إعادة تشغيل الشاشة بالكامل وقبل فتح CarLink. قد لا يتغيّر مصدر الصوت في بعض الشاشات.</string>
++    <string name="carlink_boot_music_needs_boot">فعّل «التشغيل عند تشغيل السيارة» لاستخدام هذا الخيار.</string>
++    <string name="carlink_boot_music_no_player">لم يُعثر على تطبيق موسيقى أصلي يمكن فتحه بالطريقة العادية على هذه الشاشة.</string>
++</resources>
+diff --git a/app/src/main/res/values-ar/carlink_strings.xml b/app/src/main/res/values-ar/carlink_strings.xml
+new file mode 100644
+index 0000000..2196bde
+--- /dev/null
++++ b/app/src/main/res/values-ar/carlink_strings.xml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="app_name">CarLink</string>
++    <string name="notification_channel_launch">فتح CarLink</string>
++    <string name="notification_phone_ready">%1$s قريب. اضغط للاتصال.</string>
++    <string name="notification_open">اضغط لفتح CarLink.</string>
++    <string name="carlink_notification_channel_android_auto">اتصال Android Auto</string>
++    <string name="carlink_back">رجوع</string>
++    <string name="carlink_engine_carplay">CarPlay</string>
++    <string name="carlink_engine_android_auto">Android Auto</string>
++    <string name="carlink_transport_usb">USB</string>
++    <string name="carlink_transport_wireless">لاسلكي</string>
++    <string name="carlink_transport_cable">كابل</string>
++    <string name="carlink_transport_usb_cable">كابل USB</string>
++    <string name="carlink_transport_plugged_in">موصول (USB)</string>
++    <string name="carlink_transport_with_path">%1$s · %2$s</string>
++    <string name="carlink_state_on">تشغيل</string>
++    <string name="carlink_state_off">إيقاف</string>
++    <string name="carlink_state_selected">محدّد</string>
++    <string name="diplay">CarLink</string>
++    <string name="setup_error_auth">ملفات مصادقة CarPlay غير موجودة في هذا البناء. يوضّح قسم «التشخيص» في أسفل قائمة إعدادات CarLink المتطلبات.</string>
++</resources>
+diff --git a/app/src/main/res/values-ar/carlink_strings_dashboard.xml b/app/src/main/res/values-ar/carlink_strings_dashboard.xml
+new file mode 100644
+index 0000000..101b16b
+--- /dev/null
++++ b/app/src/main/res/values-ar/carlink_strings_dashboard.xml
+@@ -0,0 +1,285 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="carlink_home_settings">الإعدادات</string>
++    <string name="carlink_home_eyebrow_setup">الإعداد</string>
++    <string name="carlink_home_eyebrow_ready">جاهز</string>
++    <string name="carlink_home_eyebrow_connecting">جارٍ الاتصال</string>
++    <string name="carlink_home_eyebrow_connected">متصل</string>
++    <string name="carlink_home_eyebrow_problem">يحتاج انتباهاً</string>
++    <string name="carlink_home_permission_title">إذن سريع</string>
++    <string name="carlink_home_permission_body">يحتاج CarLink إلى الأجهزة القريبة والموقع والميكروفون للعثور على جوالك وتشغيل CarPlay أو Android Auto.</string>
++    <string name="carlink_home_permission_action">السماح</string>
++    <string name="carlink_home_bt_off_title">Bluetooth متوقف</string>
++    <string name="carlink_home_bt_off_body">شغّله للاتصال لاسلكياً، أو صِل جوالك بكابل.</string>
++    <string name="carlink_home_bt_off_action">تشغيل Bluetooth</string>
++    <string name="carlink_home_ready_title">صِل الكابل أو قرّب جوالك</string>
++    <string name="carlink_home_ready_body">يشغّل الـ iPhone خدمة CarPlay‏، ويشغّل جوال Android خدمة Android Auto‏</string>
++    <string name="carlink_home_pair_action">إقران جوال</string>
++    <string name="carlink_home_ready_phone_title">الاتصال بـ %1$s؟</string>
++    <string name="carlink_home_ready_phone_body">%1$s عبر %2$s. التوصيل بكابل يعمل أيضاً.</string>
++    <string name="carlink_home_connect">اتصال</string>
++    <string name="carlink_home_paused">الاتصال التلقائي متوقف مؤقتاً</string>
++    <string name="carlink_home_resume">استئناف</string>
++    <string name="carlink_home_connecting_title">جارٍ تشغيل %1$s</string>
++    <string name="carlink_home_connecting_body">اترك %1$s مفتوحاً. يستغرق هذا عادةً بضع ثوانٍ.</string>
++    <string name="carlink_home_cancel">إلغاء</string>
++    <string name="carlink_home_step_reaching">الوصول إلى الجوال</string>
++    <string name="carlink_home_step_answered">الجوال ردّ</string>
++    <string name="carlink_home_step_linking">الربط</string>
++    <string name="carlink_home_step_picture">الصورة</string>
++    <string name="carlink_home_step_of">الخطوة %1$d من %2$d · %3$s</string>
++    <string name="carlink_home_connected_title">%1$s قيد التشغيل</string>
++    <string name="carlink_home_return">العودة إلى %1$s</string>
++    <string name="carlink_home_disconnect">قطع الاتصال</string>
++    <string name="carlink_home_try_again">إعادة المحاولة</string>
++    <string name="carlink_home_diagnostics">التشخيص</string>
++    <string name="carlink_home_error_auth_title">تعذّر تسجيل دخول CarPlay</string>
++    <string name="carlink_home_error_auth_body">هذه النسخة لا تتضمن ملفات توثيق CarPlay، بينما Android Auto يعمل كالمعتاد.</string>
++    <string name="carlink_home_error_iphone_title">أقرن الـ iPhone أولاً</string>
++    <string name="carlink_home_error_iphone_body">أقرنه من إعدادات Bluetooth في السيارة، ثم حاول مرة أخرى. الكابل يعمل دون إقران.</string>
++    <string name="carlink_home_error_hotspot_details_title">أضف نقطة اتصال السيارة</string>
++    <string name="carlink_home_error_hotspot_details_body">الاتصال اللاسلكي يحتاج اسم نقطة اتصال السيارة وكلمتها السرية. أضفهما مرة واحدة.</string>
++    <string name="carlink_home_error_hotspot_off_title">نقطة اتصال السيارة متوقفة</string>
++    <string name="carlink_home_error_hotspot_off_body">شغّل نقطة اتصال هذه الشاشة، أو استخدم Wi-Fi Direct الذي لا يحتاج نقطة اتصال.</string>
++    <string name="carlink_home_error_hotspot_off_body_no_direct">هذه الشاشة لا تدعم Wi-Fi Direct، لذلك يحتاج الاتصال اللاسلكي إلى نقطة اتصالها. شغّل نقطة الاتصال، أو صِل بكابل USB.</string>
++    <string name="carlink_home_error_wifi_details_title">أضف كلمة سر Wi-Fi</string>
++    <string name="carlink_home_error_wifi_details_body">تم اختيار «نفس شبكة Wi-Fi» في الإعدادات ثم الاتصال. يحتاج CarLink إلى اسم الشبكة وكلمتها السرية مرة واحدة.</string>
++    <string name="carlink_home_error_wifi_not_joined_title">هذه الشاشة ليست على شبكة Wi-Fi لديك</string>
++    <string name="carlink_home_error_wifi_not_joined_body">خيار «نفس شبكة Wi-Fi» يحتاج هذه الشاشة على الشبكة المحفوظة في الإعدادات ثم الاتصال. انضم إلى تلك الشبكة، أو استخدم Wi-Fi Direct.</string>
++    <string name="carlink_home_error_engine_title">تعذّر الاتصال</string>
++    <string name="carlink_home_error_engine_body">توقف %1$s بشكل غير متوقّع. حاول مجددًا، وأرسل تقريرًا إذا تكررت المشكلة.</string>
++    <string name="carlink_home_chip_bluetooth">البلوتوث</string>
++    <string name="carlink_battery_car">السيارة</string>
++    <string name="carlink_battery_phone">الجوال</string>
++    <string name="carlink_battery_device">هذا الجهاز</string>
++    <string name="carlink_battery_desc">بطارية %1$s، ‏%2$d بالمئة</string>
++    <string name="carlink_battery_charging_desc">بطارية %1$s، ‏%2$d بالمئة، قيد الشحن</string>
++    <string name="carlink_home_chip_network">الشبكة</string>
++    <string name="carlink_home_chip_phone">الجوال</string>
++    <string name="carlink_home_bt_chip_on">تشغيل</string>
++    <string name="carlink_home_forget_title">نسيان %1$s؟</string>
++    <string name="carlink_home_forget_body">يلغي CarLink إقرانه من Bluetooth هذه الشاشة وينسى طريقة اتصاله. إذا لم يسمح Android بذلك، تُفتح إعدادات Bluetooth لإلغاء الإقران هناك. وعلى شاشة بوحدة Bluetooth منفصلة، احذفه أيضاً من إعدادات Bluetooth الخاصة بالشاشة.</string>
++    <string name="carlink_home_forget_action">نسيان</string>
++    <string name="carlink_home_add_phone">إضافة جوال جديد</string>
++    <string name="carlink_home_new_iphone">توصيل iPhone جديد (عبر Bluetooth الشاشة)</string>
++    <string name="carlink_home_new_android">توصيل جوال Android جديد (عبر Bluetooth الشاشة)</string>
++    <string name="carlink_choose_phone_title">جوالان يحاولان الاتصال</string>
++    <string name="carlink_choose_phone_body">iPhone وجوال Android يتصلان معاً بهذه الشاشة. اختر الذي تريد استخدامه.</string>
++    <string name="carlink_choose_phone_later">ليس الآن</string>
++    <string name="carlink_choose_bt_title">البلوتوث</string>
++    <string name="carlink_choose_bt_body">لهذه الشاشة وحدتان: وحدتها الخاصة ووحدة Android. استخدم التي أُقرن جوالك بها.</string>
++    <string name="carlink_choose_bt_module">وحدة Bluetooth في الشاشة</string>
++    <string name="carlink_choose_bt_module_body">أقرن الجوالات من تطبيق Bluetooth الخاص بالشاشة</string>
++    <string name="carlink_choose_bt_android">Bluetooth هذه الشاشة</string>
++    <string name="carlink_choose_bt_android_body">Bluetooth الخاص بـ Android؛ أقرن الجوالات من إعدادات Android</string>
++    <string name="carlink_home_bt_chip_module">وحدة الشاشة</string>
++    <string name="carlink_home_ready_module_body">وحدة Bluetooth في هذه الشاشة منفصلة. أقرن جوالك من إعدادات Bluetooth أو تطبيق الجوال الخاص بالشاشة؛ بعد أول اتصال يظهره CarLink هنا.</string>
++    <string name="carlink_home_bt_chip_off">إيقاف</string>
++    <string name="carlink_home_bt_no_permission">يحتاج إذناً</string>
++    <string name="carlink_home_bt_chip_unsupported">غير متاح</string>
++    <string name="carlink_home_net_same_wifi">نفس شبكة Wi-Fi · الأسرع</string>
++    <string name="carlink_home_net_same_wifi_named">%1$s · الأسرع</string>
++    <string name="carlink_home_net_hotspot">نقطة اتصال السيارة</string>
++    <string name="carlink_home_net_direct">واي فاي مباشر</string>
++    <string name="carlink_home_net_server">خادم الوحدة الرئيسية</string>
++    <string name="carlink_home_network_sheet_title">نوع الاتصال</string>
++    <string name="carlink_home_network_sheet_now">Bluetooth يبدأ الاتصال؛ والصورة والصوت ينتقلان عبر Wi-Fi. يُستخدم الآن: %1$s.</string>
++    <string name="carlink_home_no_phones">لا يوجد جوال بعد</string>
++    <plurals name="carlink_home_phone_count">
++        <item quantity="zero">لا يوجد جوال</item>
++        <item quantity="one">جوال واحد</item>
++        <item quantity="two">جوالان</item>
++        <item quantity="few">%d جوالات</item>
++        <item quantity="many">%d جوالاً</item>
++        <item quantity="other">%d جوال</item>
++    </plurals>
++    <string name="carlink_home_phones_title">الجوالات</string>
++    <string name="carlink_home_phones_hint">اضغط على جوال للاتصال به.</string>
++    <string name="carlink_home_kind_title">ما نوع هذا الجوال؟</string>
++    <string name="carlink_home_kind_iphone">آيفون</string>
++    <string name="carlink_home_kind_android">جوال Android</string>
++    <string name="carlink_home_switch_title">التبديل إلى %1$s؟</string>
++    <string name="carlink_home_switch_body">سيتوقف %1$s.</string>
++    <string name="carlink_home_switch_action">تبديل</string>
++    <string name="carlink_home_path_same_wifi">شبكة Wi-Fi لديك</string>
++    <string name="carlink_home_path_hotspot">نقطة اتصال السيارة</string>
++    <string name="carlink_home_path_direct">واي فاي مباشر</string>
++    <string name="carlink_home_path_server">خادم وحدة العرض</string>
++    <string name="carlink_home_path_usb">USB</string>
++    <string name="carlink_home_same_wifi_title">كلمة السر لـ %1$s</string>
++    <string name="carlink_home_wifi_dialog_title">أضف شبكة Wi-Fi</string>
++    <string name="carlink_home_wifi_dialog_body">يحفظها CarLink على هذه الشاشة ويتصل بها مرة أخرى.</string>
++    <string name="carlink_home_same_wifi_password">كلمة سر Wi-Fi</string>
++    <string name="carlink_home_same_wifi_save">حفظ</string>
++    <string name="carlink_home_same_wifi_enter">إضافة كلمة السر</string>
++    <string name="carlink_home_same_wifi_invalid">كلمة سر Wi-Fi من 8 إلى 63 حرفاً.</string>
++    <string name="carlink_home_connecting_android_wireless">بانتظار أن يشغّل %1$s خدمة Android Auto. إذا لم يحدث شيء خلال ثوانٍ، أوقف Bluetooth في الجوال ثم شغّله.</string>
++    <string name="carlink_home_connecting_connect_bluetooth">صِل %1$s عبر Bluetooth. يبدأ Android Auto تلقائياً بعد الاتصال.</string>
++    <string name="carlink_home_bluetooth_settings">إعدادات Bluetooth</string>
++    <string name="carlink_home_eyebrow_not_answering">لا يوجد رد</string>
++    <string name="carlink_home_not_answering_title">جوالك لا يرد</string>
++    <string name="carlink_home_not_answering_title_iphone">تعذّر الوصول إلى الـ iPhone عبر Bluetooth</string>
++    <string name="carlink_home_not_answering_body_iphone">افتح %1$s وتأكد أن Bluetooth شغّال، أو صِله بكابل. إذا استمر الرفض: في الـ iPhone، الإعدادات ثم عام ثم CarPlay يجب ألا تكون هذه السيارة منسيّة، ووقت الشاشة ثم المحتوى والخصوصية ثم التطبيقات المسموح بها يجب أن يسمح لـ CarPlay، ويجب تشغيل «السماح لـ CarPlay أثناء القفل».</string>
++    <string name="carlink_home_not_answering_body_usb">افتح %1$s واقبل الطلب على شاشته. إذا لم يحدث شيء، افصله ثم صِله مرة أخرى.</string>
++    <string name="carlink_home_server_waiting">يبحث عن خادم الوحدة الرئيسية لجوال %1$s. أبقِ هذه الشاشة على نقطة اتصال الجوال. على الجوال افتح إعدادات Android Auto، واضغط Version حتى تُفتح إعدادات المطوّر، ثم اختر Start head unit server من القائمة. ينطفئ عند إعادة تشغيل الجوال.</string>
++    <string name="carlink_home_not_answering_body_android">تأكد أن Bluetooth في %1$s شغّال وأن الجوال مفتوح، ثم أبقه قريباً من هذه الشاشة. يبدأ Android Auto تلقائياً بعد الاتصال.</string>
++    <string name="carlink_home_error_bt_off_title">Bluetooth متوقف</string>
++    <string name="carlink_home_error_bt_off_body">الاتصالات اللاسلكية تبدأ عبر Bluetooth. شغّله، أو صِل جوالك بكابل.</string>
++    <string name="carlink_home_error_not_paired_title">هذا الجوال غير مقترن</string>
++    <string name="carlink_home_error_not_paired_body">على جوالك، افتح Bluetooth وأقرنه بهذه الشاشة، ثم حاول مرة أخرى.</string>
++    <string name="carlink_home_error_pairing_lost_title">يحتاج %1$s إلى الإقران مرة أخرى</string>
++    <string name="carlink_home_error_pairing_lost_body">على الجوال، احذف هذه الشاشة من إعدادات Bluetooth، ثم أقرنها مرة أخرى.</string>
++    <string name="carlink_home_error_pairing_lost_phone">جوالك</string>
++    <string name="carlink_home_open_bluetooth_settings">فتح إعدادات Bluetooth</string>
++    <string name="carlink_notice_call_microphone">قد يستحوذ ربط الجوال الخاص بالشاشة على الميكروفون. أجب من شاشة CarPlay أو Android Auto، أو افصل الجوال من إعدادات الاتصال في الشاشة.</string>
++    <string name="carlink_home_error_wifi_off_title">Wi-Fi متوقف</string>
++    <string name="carlink_home_error_wifi_off_body">الصورة تنتقل عبر Wi-Fi. شغّل Wi-Fi هنا؛ لا يلزم الاتصال بشبكة.</string>
++    <string name="carlink_home_error_location_off_title">الموقع متوقف</string>
++    <string name="carlink_home_error_location_off_body">عندما يكون الموقع متوقفاً، يخفي Android أسماء شبكات Wi-Fi والأجهزة القريبة، فلا يبدأ الرابط اللاسلكي. شغّله ثم عد إلى هنا.</string>
++    <string name="carlink_home_error_mic_privacy_title">الوصول إلى الميكروفون غير مفعّل</string>
++    <string name="carlink_home_error_mic_privacy_body">يمنع Android توصيل الهواتف عبر USB عند إيقاف الوصول إلى الميكروفون. فعّله من الإعدادات السريعة، ثم أعد توصيل الهاتف.</string>
++    <string name="carlink_home_error_camera_privacy_title">الوصول إلى الكاميرا غير مفعّل</string>
++    <string name="carlink_home_error_camera_privacy_body">يمنع Android توصيل هذا الهاتف عبر USB عند إيقاف الوصول إلى الكاميرا. فعّله من الإعدادات السريعة، ثم أعد توصيل الهاتف.</string>
++    <string name="carlink_home_error_permissions_title">يلزم منح الأذونات</string>
++    <string name="carlink_home_error_permissions_body">يحتاج CarLink إلى الأجهزة القريبة والموقع والميكروفون لتوصيل جوالك.</string>
++    <string name="carlink_home_error_overlay_title">اسمح لـ CarLink بالظهور فوق التطبيقات الأخرى</string>
++    <string name="carlink_home_error_overlay_body">حتى يظهر CarPlay أو Android Auto فور اتصال جوالك.</string>
++    <string name="carlink_home_error_vpn_title">السماح باتصال CarPlay</string>
++    <string name="carlink_home_error_vpn_body">CarPlay السلكي يعمل عبر رابط خاص. يطلب Android السماح به مرة واحدة.</string>
++    <string name="carlink_home_error_refused_title">تعذّر على جوالك الانضمام إلى Wi-Fi</string>
++    <string name="carlink_home_error_refused_body">حاول مجددًا. إذا تكررت المشكلة، تحقّق من كلمة مرور Wi-Fi في الإعدادات أو اختر Wi-Fi Direct.</string>
++    <string name="carlink_home_error_unreached_title">تعذّر الاتصال عبر Wi-Fi</string>
++    <string name="carlink_home_error_unreached_body">تلقّى الهاتف بيانات شبكة Wi-Fi، لكنه لم يفتح %1$s على هذه الشاشة. حاول مجددًا. إذا كانت الشبكة خاصة بك، فقد يمنع جهاز التوجيه الاتصال. اختر Wi-Fi Direct أو استخدم كابلًا.</string>
++    <string name="carlink_home_error_not_joined_title">لم ينضم iPhone إلى شبكة Wi-Fi الخاصة بالسيارة</string>
++    <string name="carlink_home_error_not_joined_body">تلقّى الهاتف بيانات الشبكة لكنه لم ينضم إليها. تأكّد من تشغيل Wi-Fi في إعداداته وحاول مجددًا. يمكن استخدام الكابل دون Wi-Fi.</string>
++    <string name="carlink_home_error_car_wifi_title">تعذّر بدء اتصال Wi-Fi على هذه الشاشة</string>
++    <string name="carlink_home_error_car_wifi_body">أوقف Wi-Fi على هذه الشاشة ثم شغّله وحاول مجددًا. يعمل كابل USB دون Wi-Fi.</string>
++    <string name="carlink_home_error_auth_failed_title">تعذّر التحقّق من مصادقة CarPlay</string>
++    <string name="carlink_home_error_auth_failed_body">تعذّرت مصادقة CarPlay على هذه الشاشة. حاول مجددًا أو استخدم كابلًا. لا يتأثر Android Auto.</string>
++    <string name="carlink_home_error_refused_body_direct">حاول مجددًا. إذا تكررت المشكلة، أوقف Wi-Fi على الهاتف ثم شغّله، أو استخدم كابلًا.</string>
++    <string name="carlink_home_error_no_answer_body_usb">افتح قفل هاتفك ووافق على الطلب الظاهر عليه. إذا لم يظهر شيء، فافصل الكابل وأعد توصيله.</string>
++    <string name="carlink_home_error_weak_body_usb">حاول مجددًا. إذا تكررت المشكلة، افصل الهاتف وأعد توصيله أو جرّب كابلًا آخر.</string>
++    <string name="carlink_home_back">رجوع</string>
++    <string name="carlink_home_error_wifi_other_title">هذه الشاشة غير متصلة بشبكة %1$s</string>
++    <string name="carlink_home_error_wifi_other_body">الشاشة متصلة بـ %1$s، لكن خيار الشبكة المشتركة مضبوط على %2$s. أضف %1$s أو استخدم Wi-Fi Direct دون شبكة مشتركة.</string>
++    <string name="carlink_home_use_wifi_instead">إضافة %1$s</string>
++    <string name="carlink_home_error_bt_unusable_title">بلوتوث هذه الشاشة لا يستطيع الوصول إلى الهواتف</string>
++    <string name="carlink_home_error_bt_unusable_body">بلوتوث Android على هذه الشاشة لا يستجيب، لذلك لا يمكن بدء الاتصال اللاسلكي. صِل هاتفك بكابل USB. لطلب دعم الاتصال اللاسلكي لهذه الشاشة، امسح الرمز لإرسال تقرير.</string>
++    <string name="carlink_home_error_weak_title">انقطع الاتصال</string>
++    <string name="carlink_home_error_weak_body">حاول مجددًا. إذا تكررت المشكلة، قرّب الهاتف من الشاشة أو راجع سجل الاتصال في التشخيص أو استخدم كابلًا.</string>
++    <string name="carlink_home_error_no_answer_title">جوالك لم يرد</string>
++    <string name="carlink_home_error_no_answer_body">افتح جوالك، وتأكد أن Bluetooth شغّال ومتصل بهذه الشاشة، ثم حاول مرة أخرى.</string>
++    <string name="carlink_home_error_bluetooth_title">فشل اتصال Bluetooth</string>
++    <string name="carlink_home_error_bluetooth_body">على جوالك، أوقف Bluetooth ثم شغّله، ثم حاول مرة أخرى. إذا استمر الفشل، احذف هذه الشاشة وأقرنها مرة أخرى.</string>
++    <string name="carlink_home_error_external_bt_title">الاتصال اللاسلكي غير متاح على هذه الشاشة بعد</string>
++    <string name="carlink_home_error_external_module_title">تعذّر الوصول إلى وحدة Bluetooth في الشاشة</string>
++    <string name="carlink_home_error_external_module_body">الاتصال اللاسلكي عبر وحدة بلوتوث السيارة تجريبي ولم ينجح هنا. على شاشات FYT، عطّل تطبيق Car Link المدمج أولًا. أو استخدم كابل USB.</string>
++    <string name="carlink_home_error_external_bt_body">بلوتوث السيارة يعمل عبر وحدة منفصلة، فلا يمكن بدء CarPlay أو Android Auto لاسلكيًا عبرها. صِل هاتفك بكابل USB أو استخدم بلوتوث الشاشة إذا كان هاتفك مقترنًا به.</string>
++    <string name="carlink_home_error_external_bt_carplay_title">CarPlay اللاسلكي غير متاح على هذه الشاشة حاليًا</string>
++    <string name="carlink_home_error_external_bt_carplay_body">بلوتوث السيارة يعمل عبر وحدة منفصلة، ولا يمكن بدء CarPlay لاسلكيًا عبرها. صِل iPhone بكابل USB أو استخدم بلوتوث الشاشة إذا كان الهاتف مقترنًا به.</string>
++    <string name="carlink_home_use_screen_bt">استخدام بلوتوث هذه الشاشة</string>
++    <string name="carlink_home_how_to_connect">طريقة التوصيل بكابل</string>
++    <string name="carlink_home_cable_only_title">صِل جوالك</string>
++    <string name="carlink_home_cable_only_body">يحتاج الاتصال اللاسلكي أن يتصل جوالك بـ Bluetooth الخاص بهذه الشاشة. وفي هذه الشاشة وحدة منفصلة لا تستطيع التطبيقات استخدامها، لذلك صِل بكابل USB — يبدأ CarPlay أو Android Auto تلقائياً.</string>
++    <string name="carlink_home_cable_title">التوصيل بكابل USB</string>
++    <string name="carlink_home_cable_body">1. صِل جوالك بمنفذ USB في الشاشة بكابل ينقل البيانات (وليس كابل شحن فقط).
++2. iPhone: يبدأ CarPlay تلقائياً. جوال Android: افتحه واسمح لـ Android Auto إذا طُلب منك.
++
++يحتاج الاتصال اللاسلكي أن يتصل جوالك بـ Bluetooth الخاص بهذه الشاشة. وفي هذه الشاشة وحدة منفصلة لا تستطيع التطبيقات استخدامها.</string>
++    <string name="carlink_home_cable_ok">حسناً</string>
++    <string name="carlink_home_error_usb_title">فشل اتصال USB</string>
++    <string name="carlink_home_error_usb_body">افتح قفل الهاتف ووافق على الطلب. إذا تكرر الفشل، افصله وأعد توصيله أو جرّب كابلًا آخر.</string>
++    <string name="carlink_home_fix_turn_on">تشغيل</string>
++    <string name="carlink_home_fix_allow">السماح</string>
++    <string name="carlink_home_fix_open_settings">فتح الإعدادات</string>
++    <string name="carlink_home_fix_use_direct">استخدام Wi-Fi Direct</string>
++    <string name="carlink_home_fix_open_wifi">فتح Wi-Fi</string>
++    <string name="carlink_home_fix_open_hotspot">فتح إعدادات نقطة الاتصال</string>
++    <string name="carlink_switch_title">التبديل إلى %1$s؟</string>
++    <string name="carlink_switch_body">سيتوقف %1$s.</string>
++    <string name="carlink_switch_confirm">تبديل</string>
++    <string name="carlink_switch_keep">ليس الآن</string>
++    <string name="carlink_switch_how">%1$s · %2$s</string>
++    <string name="carlink_switch_via_usb">موصول عبر USB</string>
++    <string name="carlink_switch_via_wireless">متاح لاسلكياً</string>
++    <string name="carlink_notice_phone_iphone">آيفون</string>
++    <string name="carlink_notice_phone_other">الجوال</string>
++    <string name="carlink_notice_slow_reaching">يستغرق وقتاً أطول من المعتاد للوصول إلى %1$s…</string>
++    <string name="carlink_notice_slow_handshake">يستغرق وقتاً أطول من المعتاد: %1$s ما زال يرد…</string>
++    <string name="carlink_notice_slow_linking">يستغرق وقتاً أطول من المعتاد: الانضمام إلى Wi-Fi…</string>
++    <string name="carlink_notice_slow_picture">يستغرق وقتاً أطول من المعتاد: بدء الصورة…</string>
++    <string name="carlink_notice_no_picture">صوت بلا صورة؟ شغّل الإخراج المباشر للفيديو</string>
++    <string name="carlink_home_direct_video_action">تشغيل وإعادة الاتصال</string>
++    <string name="carlink_notice_wake">يستغرق وقتاً أطول من المعتاد: إعادة مناداة %1$s…</string>
++    <string name="carlink_notice_restart_usb">يستغرق وقتاً أطول من المعتاد: إعادة تشغيل رابط USB…</string>
++    <string name="carlink_notice_retry">يستغرق وقتاً أطول من المعتاد: إعادة المحاولة…</string>
++    <string name="carlink_notice_fresh_wifi">يستغرق وقتاً أطول من المعتاد: إعادة الاتصال بـ Wi-Fi…</string>
++    <string name="carlink_notice_try_direct">تجربة Wi-Fi Direct بدلاً من ذلك</string>
++    <string name="carlink_notice_try_hotspot">تجربة نقطة اتصال السيارة بدلاً من ذلك</string>
++    <string name="carlink_notice_turning_on_hotspot">جارٍ تشغيل نقطة اتصال السيارة…</string>
++    <string name="carlink_notice_try_same_wifi">تجربة شبكة Wi-Fi لديك بدلاً من ذلك</string>
++    <string name="carlink_notice_try_other">تجربة طريقة اتصال أخرى</string>
++    <string name="carlink_notice_replug">افصل %1$s ثم صِله مرة أخرى</string>
++    <string name="carlink_notice_not_answering">%1$s لا يرد بعد</string>
++    <string name="carlink_notice_retry_bluetooth">إعادة المحاولة: %1$s لم يرد عبر Bluetooth</string>
++    <string name="carlink_notice_retry_refused">إعادة المحاولة: %1$s لم يقبل شبكة Wi-Fi في السيارة</string>
++    <string name="carlink_notice_retry_unreached">إعادة المحاولة: %1$s لم يتصل عبر شبكة Wi-Fi في السيارة</string>
++    <string name="carlink_notice_retry_dropped">إعادة المحاولة: انقطع الاتصال</string>
++    <string name="carlink_notice_retry_usb">إعادة المحاولة: أُعيد تشغيل رابط USB</string>
++    <string name="carlink_notice_retry_plain">إعادة المحاولة…</string>
++    <string name="carlink_seconds_short">%1$s ث</string>
++    <string name="carlink_home_aa_on_screen">تشغيل Android Auto على هذه الشاشة</string>
++    <string name="carlink_home_open_aa_settings">فتح إعدادات Android Auto</string>
++    <string name="carlink_home_error_hu_server_title">تشغيل خادم الوحدة الرئيسية في Android Auto</string>
++    <string name="carlink_home_error_hu_server_stuck_title">أعد تشغيل خادم الوحدة الرئيسية في Android Auto</string>
++    <string name="carlink_home_error_hu_server_stuck_body">استقبل خادم الوحدة الرئيسية في Android Auto الاتصال لكنه لم يرد. الخادم عالق على اتصال سابق ولا يتعافى من نفسه، لذلك أوقف CarLink المحاولة.\n1. اضغط «فتح إعدادات Android Auto».\n2. افتح قائمة ⋮ في أعلى الشاشة واضغط Stop head unit server ثم Start head unit server.\n3. عد إلى هنا: يحاول CarLink مرة أخرى تلقائياً.</string>
++    <string name="carlink_home_error_hu_server_body">يحتاج Android Auto على هذه الشاشة إلى خادم الوحدة الرئيسية في Android Auto، وهو متوقف.
++1. اضغط «فتح إعدادات Android Auto».
++2. مرّر إلى Version واضغطه 10 مرات، ثم اسمح بإعدادات المطوّر.
++3. افتح قائمة ⋮ في أعلى الشاشة واضغط Start head unit server.
++4. عد إلى هنا: يحاول CarLink مرة أخرى تلقائياً.</string>
++    <string name="carlink_repair_action">نسيان وإعادة الإقران</string>
++    <string name="carlink_repair_title">نسيان %1$s وإقرانه مرة أخرى؟</string>
++    <string name="carlink_repair_body">يحذف CarLink بيانات هذا الجوال: إقران Bluetooth، وآخر اتصال نجح، وسجل الاتصالات. تُفتح إعدادات Bluetooth بعد ذلك: أقرن الجوال هناك مرة أخرى. وعلى الجوال، احذف هذه السيارة من قائمة Bluetooth أيضاً.</string>
++    <string name="carlink_repair_confirm">نسيان وإعادة الإقران</string>
++    <string name="carlink_repair_settings_detail">عندما يتكرر تعثّر الاتصال اللاسلكي: ابدأ من جديد مع جوال واحد</string>
++    <string name="carlink_home_another_phone">هاتف آخر</string>
++    <string name="carlink_home_kind_android_short">Android</string>
++    <string name="carlink_home_last_used">آخر استخدام</string>
++    <string name="carlink_home_add_phone_hint">أقرنه من إعدادات البلوتوث في الهاتف</string>
++    <string name="carlink_home_add_phone_module_hint">أقرنه عبر بلوتوث شاشة السيارة</string>
++    <string name="carlink_home_auto_title">الاتصال تلقائياً</string>
++    <string name="carlink_home_auto_body">تتصل الهواتف المعروفة تلقائيًا عند اقترابها.</string>
++    <string name="carlink_home_line_cable">كابل</string>
++    <string name="carlink_home_line_plugged">موصول بالكابل</string>
++    <string name="carlink_home_line_use_cable">استخدام كابل</string>
++    <string name="carlink_home_line_not_started">لم يبدأ</string>
++    <string name="carlink_home_line_starting">جارٍ البدء</string>
++    <string name="carlink_home_line_hotspot_off">نقطة الاتصال متوقفة</string>
++    <string name="carlink_home_line_wifi_off">Wi-Fi متوقف</string>
++    <string name="carlink_home_line_password">كلمة المرور مطلوبة</string>
++    <string name="carlink_home_line_location_off">الموقع متوقف</string>
++    <string name="carlink_home_line_not_joined">لم ينضم إلى الشبكة</string>
++    <string name="carlink_home_steps_title">الخطوات</string>
++    <string name="carlink_home_steps_joining_wifi">جارٍ الانضمام إلى Wi-Fi</string>
++    <string name="carlink_home_steps_usually">عادةً %1$s</string>
++    <string name="carlink_home_connection_title">الاتصال الحالي</string>
++    <plurals name="carlink_home_connection_minutes">
++        <item quantity="zero">أقل من دقيقة</item>
++        <item quantity="one">دقيقة واحدة</item>
++        <item quantity="two">دقيقتان</item>
++        <item quantity="few">%d دقائق</item>
++        <item quantity="many">%d دقيقةً</item>
++        <item quantity="other">%d دقيقة</item>
++    </plurals>
++    <string name="carlink_home_kv_phone">الجوال</string>
++    <string name="carlink_home_kv_running">يعمل</string>
++    <string name="carlink_home_kv_path">المسار</string>
++    <string name="carlink_home_switch_phone_heading">تبديل الجوال</string>
++    <string name="carlink_home_switch_mini">تبديل</string>
++    <string name="carlink_home_report_title">الإبلاغ عن هذه المشكلة</string>
++    <string name="carlink_home_report_preparing">جارٍ تجهيز البلاغ…</string>
++    <string name="carlink_home_diagnostics_sub">إجراء فحوص الاتصال</string>
++    <string name="carlink_home_dock_diagnostics_value">الفحوصات</string>
++    <string name="carlink_home_dock_settings_value">جميع الإعدادات</string>
++</resources>
+diff --git a/app/src/main/res/values-ar/carlink_strings_diagnostics.xml b/app/src/main/res/values-ar/carlink_strings_diagnostics.xml
+new file mode 100644
+index 0000000..143fdeb
+--- /dev/null
++++ b/app/src/main/res/values-ar/carlink_strings_diagnostics.xml
+@@ -0,0 +1,337 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="carlink_diag_title">التشخيص</string>
++    <string name="carlink_diag_live_session">جلسة مباشرة</string>
++    <string name="carlink_diag_checks">الفحوصات</string>
++    <string name="carlink_diag_idle_title">لا يوجد جوال متصل</string>
++    <string name="carlink_diag_idle_body">تظهر التفاصيل هنا أثناء اتصال الجوال أو بعد اتصاله.</string>
++    <string name="carlink_diag_phone_unnamed">الجوال</string>
++    <string name="carlink_diag_stage_idle">غير متصل</string>
++    <string name="carlink_diag_stage_waiting">بانتظار الجوال</string>
++    <string name="carlink_diag_stage_connecting">جارٍ الاتصال</string>
++    <string name="carlink_diag_stage_connected">متصل</string>
++    <string name="carlink_diag_stage_failed">تعذّر الاتصال</string>
++    <string name="carlink_diag_tile_engine">المحرك</string>
++    <string name="carlink_diag_tile_transport">الاتصال</string>
++    <string name="carlink_diag_tile_step">الخطوة</string>
++    <string name="carlink_diag_tile_connected_for">مدة الاتصال</string>
++    <string name="carlink_diag_tile_attempt">الوقت حتى الآن</string>
++    <string name="carlink_diag_tile_last_error">آخر خطأ</string>
++    <string name="carlink_diag_tile_current_step">الخطوة الحالية</string>
++    <string name="carlink_diag_step_value">%1$d من %2$d</string>
++    <string name="carlink_diag_not_known">غير معروف بعد</string>
++    <string name="carlink_diag_checks_all_passed">كل شيء جاهز</string>
++    <plurals name="carlink_diag_checks_problems">
++        <item quantity="zero">لا شيء يحتاج انتباهاً</item>
++        <item quantity="one">أمر واحد يحتاج انتباهاً</item>
++        <item quantity="two">أمران يحتاجان انتباهاً</item>
++        <item quantity="few">%d أمور تحتاج انتباهاً</item>
++        <item quantity="many">%d أمراً يحتاج انتباهاً</item>
++        <item quantity="other">%d أمر يحتاج انتباهاً</item>
++    </plurals>
++    <string name="carlink_diag_checking">جارٍ الفحص…</string>
++    <string name="carlink_diag_status_pass">ناجح</string>
++    <string name="carlink_diag_status_warn">تنبيه</string>
++    <string name="carlink_diag_status_fail">مشكلة</string>
++    <string name="carlink_diag_status_info">ملاحظة</string>
++    <string name="carlink_diag_fix">إصلاح</string>
++    <string name="carlink_diag_resume">استئناف</string>
++    <string name="carlink_diag_fix_a11y">إصلاح: %1$s</string>
++    <string name="carlink_diag_auth_ok">ملفات توثيق CarPlay موجودة</string>
++    <string name="carlink_diag_auth_bundled">مضمّنة في هذه النسخة.</string>
++    <string name="carlink_diag_auth_installed">ثُبّتت من نسخة سابقة. هذه النسخة لا تتضمنها.</string>
++    <string name="carlink_diag_auth_missing">ملفات توثيق CarPlay غير موجودة في هذه النسخة</string>
++    <string name="carlink_diag_auth_missing_note">لا يمكن اتصال CarPlay حتى تتضمنها النسخة. Android Auto غير متأثر.</string>
++    <string name="carlink_diag_auth_external">يستخدم CarPlay توثيقاً خارجياً</string>
++    <string name="carlink_diag_auth_external_body">إعدادات CarPlay تستخدم %1$s، لذلك لا حاجة للملفات المضمّنة.</string>
++    <string name="carlink_diag_auth_target_ch341">شريحة توثيق USB (CH341)</string>
++    <string name="carlink_diag_auth_target_i2c">شريحة توثيق I²C</string>
++    <string name="carlink_diag_auth_target_remote">خادم توثيق بعيد</string>
++    <string name="carlink_diag_bt_on">Bluetooth شغّال</string>
++    <string name="carlink_diag_bt_off">Bluetooth متوقف</string>
++    <string name="carlink_diag_bt_off_body">الاتصالات اللاسلكية واكتشاف الجوال يحتاجان Bluetooth.</string>
++    <string name="carlink_diag_stereo_bt_ok">Bluetooth الشاشة</string>
++    <string name="carlink_diag_stereo_bt_ok_body">مدمج. يمكن لـ CarPlay وAndroid Auto اللاسلكي استخدامه.</string>
++    <string name="carlink_diag_stereo_bt_external">Bluetooth الشاشة وحدة منفصلة</string>
++    <string name="carlink_diag_stereo_bt_external_body">وُجد: %1$s. لا تستطيع التطبيقات استخدام هذه الوحدة، لذلك لا يمكن تشغيل CarPlay وAndroid Auto لاسلكياً على هذه الشاشة بعد. كابل USB يعمل.</string>
++    <string name="carlink_diag_stereo_bt_maybe">قد تكون وحدة Bluetooth في الشاشة منفصلة</string>
++    <string name="carlink_diag_stereo_bt_maybe_body">وُجد: %1$s. جوالك مقترن بـ Bluetooth الخاص بـ Android في هذه الشاشة، لذلك قد يعمل الاتصال اللاسلكي. وإن لم يعمل، كابل USB يكفي.</string>
++    <string name="carlink_diag_stereo_bt_override_note">خيار «الاتصال اللاسلكي عبر وحدة Bluetooth في الشاشة (تجريبي)» مفعّل في الإعدادات.</string>
++    <string name="carlink_diag_stereo_signal_service">خدمة وحدة Bluetooth قيد التشغيل</string>
++    <string name="carlink_diag_stereo_signal_fyt_setting">إعدادات الشاشة تذكر وحدة Bluetooth خارجية</string>
++    <string name="carlink_diag_stereo_signal_fyt_port">المنفذ التسلسلي لوحدة FYT</string>
++    <string name="carlink_diag_stereo_signal_module_port">منفذ تسلسلي لوحدة Bluetooth</string>
++    <string name="carlink_diag_stereo_signal_module_setting">إعدادات الشاشة تصنّف Bluetooth كوحدة خارجية</string>
++    <string name="carlink_diag_stereo_signal_separator">، </string>
++    <string name="carlink_diag_bt_absent">هذا الجهاز بلا Bluetooth</string>
++    <string name="carlink_diag_bt_absent_body">صِل الجوالات عبر USB.</string>
++    <string name="carlink_diag_bt_perm_ok">إذن Bluetooth ممنوح</string>
++    <string name="carlink_diag_bt_perm_missing">إذن Bluetooth غير ممنوح</string>
++    <string name="carlink_diag_bt_perm_body">يحتاجها CarLink للعثور على جوالاتك وبدء الاتصالات اللاسلكية.</string>
++    <plurals name="carlink_diag_phones_count">
++        <item quantity="zero">لا يوجد جوال مقترن</item>
++        <item quantity="one">جوال مقترن واحد</item>
++        <item quantity="two">جوالان مقترنان</item>
++        <item quantity="few">%d جوالات مقترنة</item>
++        <item quantity="many">%d جوالاً مقترناً</item>
++        <item quantity="other">%d جوال مقترن</item>
++    </plurals>
++    <string name="carlink_diag_phones_body">يختار CarLink CarPlay أو Android Auto لكل جوال.</string>
++    <plurals name="carlink_diag_phones_unknown">
++        <item quantity="zero">نوع الجوالات معروف.</item>
++        <item quantity="one">نوع جوال واحد غير معروف بعد. وصّله مرة واحدة للتعرّف عليه.</item>
++        <item quantity="two">نوع جوالين غير معروف بعد. وصّل كلاً منهما مرة واحدة للتعرّف عليه.</item>
++        <item quantity="few">نوع %d جوالات غير معروف بعد. وصّل كلاً منها مرة واحدة للتعرّف عليه.</item>
++        <item quantity="many">نوع %d جوالاً غير معروف بعد. وصّل كلاً منها مرة واحدة للتعرّف عليه.</item>
++        <item quantity="other">نوع %d جوال غير معروف بعد. وصّل كلاً منها مرة واحدة للتعرّف عليه.</item>
++    </plurals>
++    <string name="carlink_diag_phones_none">لا توجد جوالات مقترنة</string>
++    <string name="carlink_diag_phones_none_body">أقرن جوالك أولاً بـ Bluetooth هذه الشاشة.</string>
++    <string name="carlink_diag_auto_on">الاتصال التلقائي شغّال</string>
++    <string name="carlink_diag_auto_paused">الاتصال التلقائي متوقف مؤقتاً</string>
++    <string name="carlink_diag_auto_paused_body">يتوقف مؤقتاً عند قطعك للاتصال. استأنفه لإعادة اتصال الجوالات تلقائياً.</string>
++    <string name="carlink_diag_auto_off">الاتصال التلقائي متوقف</string>
++    <string name="carlink_diag_auto_off_body">يمكنك تشغيله من الإعدادات.</string>
++    <string name="carlink_diag_location_ok">إذن الموقع ممنوح</string>
++    <string name="carlink_diag_location_missing">إذن الموقع غير ممنوح</string>
++    <string name="carlink_diag_location_body">مطلوب للاتصالات اللاسلكية ولمشاركة موقع السيارة مع الجوال.</string>
++    <string name="carlink_diag_nearby_ok">الأجهزة القريبة عبر Wi-Fi مسموح بها</string>
++    <string name="carlink_diag_nearby_missing">الأجهزة القريبة عبر Wi-Fi غير مسموح بها</string>
++    <string name="carlink_diag_nearby_body">تحتاجها الاتصالات اللاسلكية عبر Wi-Fi.</string>
++    <string name="carlink_diag_mic_ok">الميكروفون مسموح به</string>
++    <string name="carlink_diag_mic_missing">الميكروفون غير مسموح به</string>
++    <string name="carlink_diag_mic_body">تحتاجه المكالمات والمساعد الصوتي.</string>
++    <string name="carlink_diag_notif_ok">الإشعارات مسموح بها</string>
++    <string name="carlink_diag_notif_missing">الإشعارات غير مسموح بها</string>
++    <string name="carlink_diag_notif_body">يستخدم CarLink إشعاراً ليخبرك عندما يكون الجوال جاهزاً.</string>
++    <string name="carlink_diag_privacy_ok">الوصول إلى الميكروفون والكاميرا مفعّل</string>
++    <string name="carlink_diag_privacy_off">الوصول إلى الميكروفون أو الكاميرا غير مفعّل</string>
++    <string name="carlink_diag_privacy_body">يمنع Android اتصال الهاتف عبر USB عندما تكون هذه الخيارات معطّلة في الإعدادات السريعة. فعّلها ثم أعد توصيل الهاتف.</string>
++    <string name="carlink_diag_overlay_ok">العرض فوق التطبيقات الأخرى مسموح به</string>
++    <string name="carlink_diag_overlay_missing">العرض فوق التطبيقات الأخرى غير مسموح به</string>
++    <string name="carlink_diag_overlay_body">يتيح لـ CarLink فتح CarPlay أو Android Auto عندما يتصل الجوال في الخلفية.</string>
++    <string name="carlink_diag_battery_ok">تحسين البطارية متوقف</string>
++    <string name="carlink_diag_battery_on">تحسين البطارية شغّال</string>
++    <string name="carlink_diag_battery_body">قد يوقف Android تطبيق CarLink في الخلفية فيفوت اتصال الجوال.</string>
++    <string name="carlink_diag_usb_ok">وضع مضيف USB مدعوم</string>
++    <string name="carlink_diag_usb_ok_body">يمكن توصيل الجوالات بالكابل.</string>
++    <string name="carlink_diag_usb_missing">وضع مضيف USB غير مدعوم</string>
++    <string name="carlink_diag_usb_missing_body">لا يمكن لهذا الجهاز توصيل الجوالات بالكابل. استخدم اتصالاً لاسلكياً.</string>
++    <string name="carlink_diag_p2p_ok">Wi-Fi Direct مدعوم</string>
++    <string name="carlink_diag_p2p_missing">Wi-Fi Direct غير مدعوم</string>
++    <string name="carlink_diag_p2p_missing_body">تحتاج الاتصالات اللاسلكية إلى نقطة اتصال بدلاً منه.</string>
++    <string name="carlink_diag_avc_ok">مفكّك H.264 عتادي</string>
++    <string name="carlink_diag_avc_missing">لا يوجد مفكّك H.264 عتادي</string>
++    <string name="carlink_diag_avc_missing_body">قد يتقطّع الفيديو المعروض أو لا يبدأ.</string>
++    <string name="carlink_diag_hevc_ok">مفكّك HEVC عتادي</string>
++    <string name="carlink_diag_hevc_missing">لا يوجد مفكّك HEVC عتادي</string>
++    <string name="carlink_diag_hevc_missing_body">اختياري. يُستخدم H.264 بدلاً منه.</string>
++    <string name="carlink_diag_decoder_detail">%1$s، حتى %2$s</string>
++    <string name="carlink_diag_summary_body">يعيد CarLink فحص هذا الجهاز في كل مرة تفتح فيها هذه الصفحة.</string>
++    <string name="carlink_diag_open_settings">فتح الإعدادات</string>
++    <string name="carlink_diag_log_title">سجل الاتصال</string>
++    <string name="carlink_diag_log_body">النشاط الأخير من CarPlay وAndroid Auto وCarLink، الأحدث أولاً. العناوين مخفية.</string>
++    <string name="carlink_diag_log_filter_all">الكل</string>
++    <string name="carlink_diag_log_share">مشاركة السجل</string>
++    <string name="carlink_diag_log_copy">نسخ السجل كاملاً</string>
++    <string name="carlink_diag_log_copied">نُسخ السجل كاملاً. الصقه في المسألة على GitHub.</string>
++    <string name="carlink_diag_log_share_subject">سجل اتصال CarLink</string>
++    <string name="carlink_diag_log_share_chooser">مشاركة سجل الاتصال</string>
++    <string name="carlink_diag_log_loading">جارٍ قراءة السجلات…</string>
++    <string name="carlink_diag_log_empty_title">لا يوجد نشاط اتصال بعد</string>
++    <string name="carlink_diag_log_empty_filtered">لا يوجد شيء من %1$s بعد</string>
++    <string name="carlink_diag_log_empty_body">تظهر الأسطر هنا عندما يتصل جوال أو عندما يبدأ CarLink تشغيل CarPlay أو Android Auto.</string>
++    <string name="carlink_diag_log_report_header">CarLink %1$s (%2$d) · DiPlay %3$s · DiAuto %4$s · %5$s %6$s · Android %7$s</string>
++    <string name="carlink_report_action">الإبلاغ على GitHub</string>
++    <string name="carlink_report_title">الإبلاغ عن مشكلة على GitHub</string>
++    <string name="carlink_report_intro">يفتح CarLink مسألة جديدة على GitHub وهذه التفاصيل معبأة مسبقاً. راجعها في المتصفح، ثم اضغط Submit.</string>
++    <string name="carlink_report_preparing">جارٍ تجهيز البلاغ…</string>
++    <string name="carlink_report_included">ما الذي يتضمنه البلاغ</string>
++    <string name="carlink_report_field_title">العنوان</string>
++    <string name="carlink_report_field_version">إصدار CarLink</string>
++    <string name="carlink_report_field_screen">هذه الشاشة</string>
++    <string name="carlink_report_field_phone">الجوال</string>
++    <string name="carlink_report_field_projection">CarPlay أو Android Auto</string>
++    <string name="carlink_report_field_connection">الاتصال</string>
++    <string name="carlink_report_field_car_brand">ماركة السيارة</string>
++    <string name="carlink_report_field_what_happened">ما الذي حدث</string>
++    <plurals name="carlink_report_log_lines">
++        <item quantity="zero">سجل الاتصال: لا أسطر</item>
++        <item quantity="one">سجل الاتصال: سطر واحد</item>
++        <item quantity="two">سجل الاتصال: سطران</item>
++        <item quantity="few">سجل الاتصال: %1$d أسطر</item>
++        <item quantity="many">سجل الاتصال: %1$d سطراً</item>
++        <item quantity="other">سجل الاتصال: %1$d سطر</item>
++    </plurals>
++    <plurals name="carlink_report_log_more">
++        <item quantity="zero">لا أسطر إضافية إلا في «مشاركة السجل».</item>
++        <item quantity="one">سطر إضافي واحد موجود فقط في «مشاركة السجل».</item>
++        <item quantity="two">سطران إضافيان موجودان فقط في «مشاركة السجل».</item>
++        <item quantity="few">%1$d أسطر إضافية موجودة فقط في «مشاركة السجل».</item>
++        <item quantity="many">%1$d سطراً إضافياً موجودة فقط في «مشاركة السجل».</item>
++        <item quantity="other">%1$d سطر إضافي موجود فقط في «مشاركة السجل».</item>
++    </plurals>
++    <string name="carlink_report_public">يفتح هذا مسألة عامة يمكن لأي شخص قراءتها. تُحذف العناوين وكلمات السر.</string>
++    <string name="carlink_report_sign_in">يجب أن يكون المتصفح مسجّلاً في GitHub. سجّل الدخول مرة واحدة؛ ويبقى كذلك.</string>
++    <string name="carlink_report_full_log">تتضمن المسألة جزءاً قصيراً من السجل. اضغط «نسخ السجل كاملاً» ثم الصقه في المسألة، أو أرفق الملف من «مشاركة السجل».</string>
++    <string name="carlink_report_update_first">صدر CarLink %1$s (لديك %2$s). حدّث أولاً: قد يكون الإصلاح موجوداً. إذا بقيت المشكلة، أبلغ عنها من الإصدار الجديد.</string>
++    <string name="carlink_report_update_action">التحديث إلى %1$s</string>
++    <string name="carlink_report_already_sent">أرسلت هذا البلاغ مسبقاً في %1$s. كل بلاغ يفتح مسألة جديدة: أعد الإرسال فقط إذا تغيّر شيء، أو أضف التفاصيل إلى المسألة التي فتحتها.</string>
++    <string name="carlink_report_open_again">إرسال مرة أخرى</string>
++    <string name="carlink_report_open">فتح GitHub</string>
++    <string name="carlink_report_qr_title">الإبلاغ من جوالك</string>
++    <string name="carlink_diag_hotspot_ok">غير متصل بنقطة اتصال جوال</string>
++    <string name="carlink_diag_hotspot_on_phone">هذه الشاشة على نقطة اتصال جوال</string>
++    <string name="carlink_diag_hotspot_body">شبكة Wi-Fi في هذه الشاشة متصلة بـ %1$s. عند تشغيل CarPlay أو Android Auto لاسلكياً تنطفئ نقطة الاتصال تلك فيتكرر انقطاع الاتصال. احذف هذه الشبكة من هنا، أو استخدم Wi-Fi السيارة.</string>
++    <string name="carlink_diag_unisoc_usb">شريحة Unisoc UMS512</string>
++    <string name="carlink_diag_unisoc_usb_body">على بعض الشاشات بهذه الشريحة، يتصل CarPlay السلكي لكن بيانات الـ iPhone لا تصل عبر USB. إذا لم يتجاوز الكابل مرحلة الاتصال، استخدم CarPlay اللاسلكي.</string>
++    <string name="carlink_diag_clock_ok">الساعة مضبوطة</string>
++    <string name="carlink_diag_clock_wrong">ساعة شاشة السيارة غير صحيحة</string>
++    <string name="carlink_diag_clock_body">التاريخ بعيد في الماضي، كما يحدث بعد التشغيل دون وقت الشبكة. قد تفشل التحديثات وبعض الاتصالات؛ اضبط التاريخ أو دع الجهاز يأخذ وقت الشبكة.</string>
++    <string name="carlink_diag_storage_ok">مساحة تخزين كافية</string>
++    <string name="carlink_diag_storage_low">التخزين شبه ممتلئ</string>
++    <string name="carlink_diag_storage_body">أقل من 100 MB متاح. قد يعجز CarLink عن حفظ الإعدادات أو السجلات أو ملفات إعداد CarPlay.</string>
++    <string name="carlink_diag_vpn_ok">لا يوجد VPN آخر</string>
++    <string name="carlink_diag_vpn_other">يوجد VPN آخر شغّال</string>
++    <string name="carlink_diag_vpn_body">يحتاج CarPlay السلكي إلى خانة VPN في Android. أوقف VPN الآخر أو خيار Always-on أثناء القيادة.</string>
++    <string name="carlink_diag_competing_ok">لا يوجد تطبيق عرض جوال آخر</string>
++    <string name="carlink_diag_competing_found">تطبيق عرض جوال آخر مثبّت</string>
++    <string name="carlink_diag_competing_body">قد يستحوذ %1$s على Bluetooth أو USB أو رابط Wi-Fi Direct قبل CarLink. إذا تعذّر اتصال CarLink، عطّله أو أوقفه بالقوة.</string>
++    <string name="carlink_home_report_expand">إظهار الرمز أكبر</string>
++    <string name="carlink_report_qr_with_log">التفاصيل كنص</string>
++    <string name="carlink_report_qr_simple">رابط صفحة المسألة</string>
++    <string name="carlink_home_report_scan">امسح بجوالك للإبلاغ عن هذه المشكلة. التفاصيل معبأة مسبقاً.</string>
++    <string name="carlink_report_qr_body">هذه الشاشة بلا متصفح ويب. امسح الرمز بجوالك: يفتح البلاغ على GitHub مع الإصدار وهذه الشاشة والخطأ معبأة مسبقاً.</string>
++    <string name="carlink_report_qr_log">يرجى إضافة السجل: لا يمكن إصلاح معظم المشكلات بدونه. بعد إرسال المسألة، اضغط «مشاركة السجل»، أرسل الملف إلى جوالك، وأرفقه بالمسألة.</string>
++    <string name="carlink_report_qr_a11y">رمز QR يفتح بلاغ المشكلة على GitHub</string>
++    <string name="carlink_report_done">تم</string>
++    <string name="carlink_about_title">حول</string>
++    <string name="carlink_about_tagline">CarPlay وAndroid Auto في تطبيق واحد.</string>
++    <string name="carlink_about_version_tag">الإصدار %1$s</string>
++    <string name="carlink_about_engines">المحركات</string>
++    <string name="carlink_about_open_source">مفتوح المصدر</string>
++    <string name="carlink_about_version_value">%1$s (%2$d)</string>
++    <string name="carlink_about_carplay_engine">محرك CarPlay</string>
++    <string name="carlink_about_carplay_engine_value">DiPlay %1$s</string>
++    <string name="carlink_about_aa_engine">محرك Android Auto</string>
++    <string name="carlink_about_aa_engine_value">DiAuto %1$s</string>
++    <string name="carlink_about_device">هذا الجهاز</string>
++    <string name="carlink_about_device_name">%1$s %2$s</string>
++    <string name="carlink_about_device_system">Android %1$s · %2$s بكسل</string>
++    <string name="carlink_about_licenses">رخص المصدر المفتوح</string>
++    <string name="carlink_about_licenses_body">CarLink برنامج حر بموجب GNU AGPL v3.</string>
++    <string name="carlink_about_credits">شكر وتقدير</string>
++    <string name="carlink_about_credits_body">DiPlay وDiAuto وOpen Headunit وheadunit وغيرها</string>
++    <string name="carlink_about_source">الشيفرة المصدرية</string>
++    <string name="carlink_about_source_body">امسح بجوالك للحصول على مصدر المحركين.</string>
++    <string name="carlink_about_qr_carplay">محرك CarPlay (DiPlay)</string>
++    <string name="carlink_about_qr_aa">محرك Android Auto (DiAuto)</string>
++    <string name="carlink_about_qr_a11y">رمز QR لـ %1$s</string>
++    <string name="carlink_about_legal">العلامات التجارية</string>
++    <string name="carlink_about_trademarks">CarPlay علامة تجارية لشركة Apple Inc. وAndroid Auto علامة تجارية لشركة Google LLC. CarLink غير تابع لـ Apple أو Google ولا يحظى بتركيتهما.</string>
++    <string name="carlink_about_not_certified">محرك CarPlay (DiPlay) ليس منتجاً معتمداً من Apple.</string>
++    <string name="carlink_about_byd">BYD وDiLink ملك لأصحابهما. CarLink غير تابع لـ BYD ولا يحظى بتركيتها.</string>
++    <string name="carlink_about_close">إغلاق</string>
++    <string name="carlink_about_licenses_intro">يجمع CarLink محرك CarPlay من DiPlay (GNU GPL v3) ومحرك Android Auto من DiAuto (GNU AGPL v3). يُوزَّع العمل المدمج بموجب رخصة GNU Affero العامة، الإصدار 3. يمكنك نسخه وتعديله ومشاركته وفق تلك الشروط. يأتي دون أي ضمان.</string>
++    <string name="carlink_about_licenses_source">تخوّلك الرخصة الحصول على الشيفرة المصدرية كاملة. رموز QR في صفحة حول تربط إلى مصدر المحركين.</string>
++    <string name="carlink_about_components">المكوّنات</string>
++    <string name="carlink_about_read_agpl">رخصة GNU Affero العامة الإصدار 3</string>
++    <string name="carlink_about_read_gpl">رخصة GNU العامة الإصدار 3</string>
++    <string name="carlink_about_read_bydmate">رخصة PolyForm غير التجارية 1.0.0 (أيقونات شاشة BYD الأمامية)</string>
++    <string name="carlink_about_full_texts">النصوص الكاملة للرخص</string>
++    <string name="carlink_about_text_unavailable">هذه النسخة لا تتضمن نص الرخصة.</string>
++    <string name="carlink_about_lic_diplay">GNU GPL v3. نسخة معدّلة من xcertplay لـ shilapi (GNU GPL v3).</string>
++    <string name="carlink_about_lic_diauto">GNU AGPL v3. تحتفظ بإشعارات حقوق النشر لـ Open Headunit وMichael A. Reid.</string>
++    <string name="carlink_about_lic_bydmate_name">أيقونات مناورات شاشة BYD الأمامية</string>
++    <string name="carlink_about_lic_bydmate">حقوق النشر لـ AndyShaman ‏(BYDMate، github.com/AndyShaman/BYDMate). ترخيص PolyForm Noncommercial 1.0.0. لا يشمل ترخيص CarLink هذه الصور. يصفها المشروع الأصلي بأنها مواد مقدَّمة من طرف آخر، ولم يُتحقّق من مصدرها الأول بشكل مستقل.</string>
++    <string name="carlink_about_lic_ffmpeg">GNU LGPL v2.1 أو أحدث. فك تشفير HEVC برمجياً على ARM بـ 64 بت.</string>
++    <string name="carlink_about_lic_libusb">GNU LGPL v2.1 أو أحدث.</string>
++    <string name="carlink_about_lic_speex">رخصة بأسلوب BSD من ثلاثة بنود. مؤسسة Xiph.Org والمساهمون.</string>
++    <string name="carlink_about_lic_bc">رخصة Bouncy Castle (بأسلوب MIT).</string>
++    <string name="carlink_about_lic_protobuf">رخصة BSD من ثلاثة بنود.</string>
++    <string name="carlink_about_lic_glide">BSD، وجزء منها MIT ورخصة Apache 2.0.</string>
++    <string name="carlink_about_lic_slf4j">رخصة MIT.</string>
++    <string name="carlink_about_lic_apache_name">رخصة Apache 2.0</string>
++    <string name="carlink_about_lic_apache">Material Symbols وAndroidX وJetpack Compose وMaterial Components وKotlin وConscrypt وZXing وJmDNS وDexMaker وواجهة Shizuku وlibsu.</string>
++    <string name="carlink_about_lic_others">تحتفظ كل مكتبة بإشعاراتها الأصلية. ترد قائمة التبعيات الكاملة في ملفات بناء الشفرة المصدرية.</string>
++    <string name="carlink_about_credit_diplay">محرك CarPlay، من shihabal3amri. مبني على xcertplay لـ shilapi، الذي ينسب بحث البروتوكول إلى LIVI وShowcase.</string>
++    <string name="carlink_about_credit_diauto">محرك Android Auto، من shihabal3amri. فرع مستقل من Open Headunit ومساهميه.</string>
++    <string name="carlink_about_credit_openheadunit">كان يُعرف سابقاً بـ Headunit Revived. © 2025 André Rinas والمساهمون.</string>
++    <string name="carlink_about_credit_headunit">برنامج وحدة العرض الأصلي لـ Android Auto. ‏© 2011–2015 Michael A. Reid. ترخيص GNU AGPL v3.</string>
++    <string name="carlink_about_credit_bydmate">أيقونات مناورات شاشة BYD الأمامية. حقوق النشر لـ AndyShaman.</string>
++    <string name="carlink_about_credit_symbols">أيقونات من Google، رخصة Apache 2.0.</string>
++    <string name="carlink_diag_phones">الجوالات</string>
++    <string name="carlink_diag_detected">تم اكتشافه</string>
++    <string name="carlink_diag_phones_empty_title">لا توجد اتصالات بعد</string>
++    <string name="carlink_diag_phones_empty_body">يظهر سجل كل جوال هنا بعد أول اتصال: كم مرة يتصل، ومدى سرعته، وما الذي أخفق.</string>
++    <string name="carlink_diag_phone_attempts">%1$s · اتصل %2$d من %3$d</string>
++    <string name="carlink_diag_phone_rate">%1$d%%</string>
++    <string name="carlink_diag_phone_rate_none">غير متوفر</string>
++    <string name="carlink_diag_phone_rate_description">يتصل في %1$d%% من المحاولات</string>
++    <string name="carlink_diag_phone_typical">الوقت المعتاد</string>
++    <string name="carlink_diag_phone_best">يعمل بأفضل حال عبر</string>
++    <string name="carlink_diag_phone_not_yet">ليس بعد</string>
++    <string name="carlink_diag_phone_cable">الكابل</string>
++    <string name="carlink_diag_phone_problems">مشكلات حديثة</string>
++    <string name="carlink_diag_phone_no_problems">لا مشكلات مؤخراً</string>
++    <string name="carlink_diag_phone_problem_on">%1$s · %2$s</string>
++    <string name="carlink_diag_time_yesterday">أمس %1$s</string>
++    <string name="carlink_diag_problem_no_answer">الجوال لم يرد</string>
++    <string name="carlink_diag_problem_bluetooth">فشل رابط Bluetooth</string>
++    <string name="carlink_diag_problem_external_bt">Bluetooth الشاشة خارج المتناول</string>
++    <string name="carlink_diag_problem_external_module">وحدة Bluetooth في الشاشة لم ترد</string>
++    <string name="carlink_diag_problem_refused_wifi">رفض الجوال شبكة Wi-Fi في السيارة</string>
++    <string name="carlink_diag_problem_unreached">الجوال لم يتصل عبر شبكة Wi-Fi في السيارة</string>
++    <string name="carlink_diag_problem_wifi_off">لم ينضم iPhone إلى شبكة Wi-Fi الخاصة بالسيارة</string>
++    <string name="carlink_diag_problem_dropped">انقطع الاتصال</string>
++    <string name="carlink_diag_problem_wifi_setup">لم يبدأ رابط Wi-Fi في السيارة</string>
++    <string name="carlink_diag_problem_usb">فشل رابط USB</string>
++    <string name="carlink_diag_problem_blocked">كان إذن أو مفتاح ناقصاً</string>
++    <string name="carlink_diag_problem_auth">فشل توثيق CarPlay</string>
++    <string name="carlink_diag_problem_engine">توقف المحرك</string>
++    <string name="carlink_diag_problem_slow_reaching">بطيء في الرد</string>
++    <string name="carlink_diag_problem_slow_handshake">مصافحة بطيئة</string>
++    <string name="carlink_diag_problem_slow_linking">بطيء في الانضمام إلى Wi-Fi</string>
++    <string name="carlink_diag_problem_slow_picture">بطيء في بدء الصورة</string>
++    <string name="carlink_diag_problem_slow_total">استغرق وقتاً أطول من اللازم إجمالاً</string>
++    <string name="carlink_diag_problem_other">مشكلة في الاتصال</string>
++    <string name="carlink_diag_call_test">اختبار صوت المكالمة</string>
++    <string name="carlink_diag_call_test_detail">يسجّل 5 ثوانٍ من الميكروفون الذي تستخدمه المكالمات، بمستوى الميكروفون لديك، ثم يشغّله كما تُشغَّل المكالمات.</string>
++    <string name="carlink_diag_call_test_start">تسجيل 5 ث</string>
++    <string name="carlink_diag_call_test_recording">جارٍ التسجيل… تحدّث الآن</string>
++    <string name="carlink_diag_call_test_playing">جارٍ التشغيل</string>
++    <string name="carlink_diag_call_test_result">تم. أعلى لحظة: %1$d%% من أقصى مقياس.</string>
++    <string name="carlink_diag_call_test_clipped">تم، لكن صوتك بلغ أقصى مقياس وقد يبدو مشوَّهاً: خفّض مستوى الميكروفون.</string>
++    <string name="carlink_diag_call_test_silent">لم يُسمع شيء. قد يكون السيارة أو تطبيق آخر مستحوذاً على الميكروفون.</string>
++    <string name="carlink_diag_call_test_failed">تعذّر فتح الميكروفون.</string>
++    <string name="carlink_diag_call_test_permission">يحتاج CarLink إلى إذن الميكروفون (فحوصات الجاهزية أعلاه).</string>
++    <string name="carlink_diag_call_test_busy">ليس أثناء جلسة: الجوال يستخدم الميكروفون.</string>
++    <plurals name="carlink_diag_checks_passed">
++        <item quantity="zero">لم يجتز أي فحص</item>
++        <item quantity="one">اجتاز فحصًا واحدًا</item>
++        <item quantity="two">اجتاز فحصين</item>
++        <item quantity="few">اجتاز %d فحوص</item>
++        <item quantity="many">اجتاز %d فحصًا</item>
++        <item quantity="other">اجتاز %d فحص</item>
++    </plurals>
++    <string name="carlink_diag_checks_show">إظهار</string>
++    <string name="carlink_diag_checks_hide">إخفاء</string>
++    <string name="carlink_diag_log_qr">إرسال التقرير الكامل إلى الجوال</string>
++    <string name="carlink_fulllog_title">السجل الكامل على جوالك</string>
++    <string name="carlink_fulllog_body">امسح الرمز بكاميرا الجوال، أو اكتب الرابط اللي تحته في متصفح الجوال، لفتح السجل كاملاً ثم انسخه أو احفظه كملف. لازم يكون الجوال على نفس شبكة هذه الشاشة: نقطة اتصال السيارة، أو نفس الواي فاي، أو نقطة الاتصال الشخصية في الآيفون. لا يحتاج إنترنت.</string>
++    <string name="carlink_fulllog_preparing">جارٍ تجهيز السجل الكامل…</string>
++    <string name="carlink_fulllog_other">عناوين أخرى لهذه الشاشة: %1$s</string>
++    <string name="carlink_fulllog_stops">تتوقف الصفحة بعد 10 دقائق بدون استخدام، أو عند إغلاق هذه النافذة.</string>
++    <string name="carlink_fulllog_privacy">كلمات مرور الواي فاي المحفوظة وأسماء المالكين وعناوين الأجهزة مخفية. ما دامت هذه النافذة مفتوحة، يقدر أي أحد على هذه الشبكة معه الرابط يقرأ السجل.</string>
++    <string name="carlink_fulllog_no_network">هذه الشاشة ليست على شبكة يوصل لها جوالك. وصّل الجوال بنقطة اتصال السيارة أو بنفس الواي فاي اللي عليه الشاشة، أو وصّل الشاشة بنقطة الاتصال الشخصية في الآيفون، ثم حاول مرة ثانية. بدون شبكة، زر الإبلاغ على GitHub يعرض رمز QR مختصراً، و«نسخ السجل كاملاً» ما زال يعمل.</string>
++    <string name="carlink_fulllog_failed">تعذّر تشغيل الصفحة. حاول مرة ثانية، أو استخدم «نسخ السجل كاملاً».</string>
++    <string name="carlink_fulllog_retry">حاول مرة ثانية</string>
++    <string name="carlink_fulllog_qr_a11y">رمز QR يفتح السجل الكامل على جوالك</string>
++    <string name="carlink_fulllog_page_hint">اضغط «نسخ» ثم الصق السجل حيث تحتاجه (بلاغ GitHub أو واتساب أو الإيميل)، أو نزّله كملف.</string>
++    <string name="carlink_fulllog_page_copy">نسخ</string>
++    <string name="carlink_fulllog_page_copied">تم النسخ. الصقه حيث تحتاجه.</string>
++    <string name="carlink_fulllog_page_copy_failed">ما قدرنا ننسخ تلقائياً. حدّد كل النص في المربع وانسخه.</string>
++    <string name="carlink_fulllog_page_download">تنزيل</string>
++    <string name="carlink_fulllog_page_loading">جارٍ تحميل السجل…</string>
++    <string name="carlink_fulllog_page_load_failed">تعذّر الوصول لشاشة السيارة. تأكد أن الجوال ما زال على نفس الشبكة ثم أعد تحميل الصفحة.</string>
++</resources>
+diff --git a/app/src/main/res/values-ar/carlink_strings_settings.xml b/app/src/main/res/values-ar/carlink_strings_settings.xml
+new file mode 100644
+index 0000000..6923591
+--- /dev/null
++++ b/app/src/main/res/values-ar/carlink_strings_settings.xml
+@@ -0,0 +1,385 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="carlink_settings_title">الإعدادات</string>
++    <string name="carlink_settings_back">رجوع</string>
++    <string name="carlink_settings_show_advanced">إظهار المتقدم</string>
++    <string name="carlink_settings_show_advanced_detail">كل خيارات CarPlay وAndroid Auto، داخل فئتها</string>
++    <string name="carlink_settings_about">حول</string>
++    <string name="carlink_settings_about_summary">الإصدار والرخص والشكر</string>
++    <string name="carlink_settings_cat_connection">الاتصال</string>
++    <string name="carlink_settings_cat_display">الشاشة</string>
++    <string name="carlink_settings_cat_sound">الصوت والمساعد</string>
++    <string name="carlink_settings_cat_navigation">التنقل</string>
++    <string name="carlink_settings_cat_car">السيارة</string>
++    <string name="carlink_settings_cat_general">عام</string>
++    <string name="carlink_settings_cat_connection_summary">البدء التلقائي وWi-Fi ونقطة الاتصال</string>
++    <string name="carlink_settings_cat_display_summary">الصورة والحجم والنهار والليل</string>
++    <string name="carlink_settings_cat_sound_summary">أين يُشغَّل الصوت والمكالمات</string>
++    <string name="carlink_settings_cat_navigation_summary">موقع السيارة والاتجاهات</string>
++    <string name="carlink_settings_cat_car_summary">جهة القيادة وأدوات التحكم</string>
++    <string name="carlink_settings_cat_general_summary">مظهر CarLink والمساعدة والإصدار</string>
++    <string name="carlink_settings_custom">مخصّص (يُضبط من المتقدم)</string>
++    <string name="carlink_settings_custom_detail">تُضبط القيم الدقيقة من العرض › الدقة ومعدل الإطارات والفيديو.</string>
++    <string name="carlink_settings_applies_next">يُطبَّق عند الاتصال التالي</string>
++    <string name="carlink_settings_loading">جارٍ التحميل…</string>
++    <string name="carlink_settings_not_set">غير محدّد</string>
++    <string name="carlink_settings_done">تم</string>
++    <string name="carlink_settings_group_start">البدء</string>
++    <string name="carlink_settings_auto_bluetooth">الاتصال تلقائيًا عبر البلوتوث</string>
++    <string name="carlink_settings_auto_bluetooth_detail">عند اتصال جوال مقترن عبر Bluetooth‏، يُشغَّل CarPlay أو Android Auto‏</string>
++    <string name="carlink_settings_auto_usb">الاتصال تلقائيًا عبر USB</string>
++    <string name="carlink_settings_auto_usb_detail">البدء فور توصيل جوال بكابل USB</string>
++    <string name="carlink_settings_start_boot">التشغيل عند تشغيل السيارة</string>
++    <string name="carlink_settings_start_boot_detail">يفتح CarLink عند تشغيل الشاشة. في بعض الشاشات، يلزم إضافة CarLink إلى قائمة التشغيل التلقائي الخاصة بها.</string>
++    <string name="carlink_settings_paused_title">الاتصال التلقائي متوقف مؤقتاً</string>
++    <string name="carlink_settings_paused_body">لقد قطعت الاتصال، لذلك لن يعيد CarLink الاتصال من تلقاء نفسه حتى تتصل مرة أخرى.</string>
++    <string name="carlink_settings_resume">استئناف</string>
++    <string name="carlink_settings_group_wireless">لاسلكي</string>
++    <string name="carlink_settings_root">وضع Root</string>
++    <string name="carlink_settings_root_detail">لأجهزة الصوت ذات صلاحية Root. يمنح كل ما يطلبه الإعداد دون نوافذ منبثقة، ويبقي Wi-Fi في وضع زمن الاستجابة المنخفض أثناء اتصال جوال. يطلب مدير Root الموافقة مرة واحدة.</string>
++    <string name="carlink_settings_root_unavailable">صلاحية Root غير متاحة أو رُفضت، لذلك يبقى وضع Root متوقفاً.</string>
++    <string name="carlink_settings_auto_hotspot">تشغيل نقطة اتصال السيارة</string>
++    <string name="carlink_settings_auto_hotspot_detail">عندما يحتاج اتصال لاسلكي إلى نقطة اتصال الشاشة وهي متوقفة، يحاول CarLink تشغيلها. يلزم إذن «تعديل إعدادات النظام» لـ CarLink؛ وبعض الشاشات لا تسمح بذلك إلا بعد الموافقة على تصحيح الأخطاء (USB debugging).</string>
++    <string name="carlink_settings_external_bt">الاتصال اللاسلكي عبر وحدة Bluetooth في الشاشة (تجريبي)</string>
++    <string name="carlink_settings_external_bt_detail">وحدة Bluetooth في هذه الشاشة منفصلة. يصل Android Auto وCarPlay اللاسلكي إلى جوالك عبرها؛ والخيار شغّال افتراضياً. أوقفه إذا لم يعمل الاتصال اللاسلكي جيداً على هذه الشاشة؛ USB يبقى يعمل. يُطبَّق من الاتصال التالي.</string>
++    <string name="carlink_settings_use_stereo_bt">استخدام بلوتوث شاشة السيارة دائمًا</string>
++    <string name="carlink_settings_use_stereo_bt_detail">يصل CarPlay وAndroid Auto لاسلكيًا إلى هاتفك عبر وحدة بلوتوث السيارة، حتى عند إقران الهاتف بهذه الشاشة أيضًا. عند الإيقاف، يختار CarLink المسار. يُطبَّق من الاتصال التالي.</string>
++    <string name="carlink_settings_external_bt_fyt_note">عطّل أولاً تطبيق «Car Link» الخاص بالشاشة (com.syu.carlink) من إعدادات Android ثم التطبيقات.</string>
++    <string name="carlink_settings_method">طريقة الاتصال</string>
++    <string name="carlink_settings_method_detail">كيف يتشارك الجوال والسيارة شبكة Wi-Fi</string>
++    <string name="carlink_settings_method_auto">تلقائي</string>
++    <string name="carlink_settings_method_same_wifi">نفس شبكة Wi-Fi</string>
++    <string name="carlink_settings_method_hotspot">نقطة اتصال السيارة</string>
++    <string name="carlink_settings_method_direct">واي فاي مباشر</string>
++    <string name="carlink_settings_method_auto_detail">يستخدم Wi-Fi Direct، أو نقطة اتصال السيارة إذا حُفظت بياناتها. لا يختار الشبكة المشتركة تلقائيًا.</string>
++    <string name="carlink_settings_method_same_wifi_detail">الجوال والسيارة على موجّه واحد، وهو أسرع مسار. تحتاج كلمة سر Wi-Fi مرة واحدة.</string>
++    <string name="carlink_settings_method_hotspot_detail">ينضم الجوال إلى نقطة اتصال Wi-Fi التي تنشئها السيارة. يعمل مع كل الجوالات.</string>
++    <string name="carlink_settings_method_direct_detail">رابط مباشر بين الجوال والسيارة. لا حاجة لشبكة.</string>
++    <string name="carlink_settings_method_server">خادم الوحدة الرئيسية</string>
++    <string name="carlink_settings_method_server_detail">خيار بديل لـ Android Auto: تنضم الشاشة إلى نقطة اتصال الهاتف. فعّل «بدء خادم وحدة العرض» على الهاتف.</string>
++    <string name="carlink_settings_method_sheet_body">يبدأ Bluetooth الاتصال (ما عدا خادم الوحدة الرئيسية)؛ ثم تنتقل الصورة والصوت عبر Wi-Fi.</string>
++    <string name="carlink_settings_hotspot">نقطة اتصال السيارة</string>
++    <string name="carlink_settings_hotspot_detail">اسم نقطة اتصال السيارة وكلمتها السرية</string>
++    <string name="carlink_settings_hotspot_sheet_body">يقرأها CarLink من السيارة حيث يستطيع ويمرّرها إلى جوالك. غيّرها هنا فيغيّر CarLink نقطة اتصال السيارة أيضاً، حيث يسمح Android بذلك.</string>
++    <string name="carlink_settings_hotspot_read">قراءة من السيارة</string>
++    <string name="carlink_settings_hotspot_reading">جارٍ قراءة نقطة اتصال السيارة…</string>
++    <string name="carlink_settings_hotspot_unreadable">لا تسمح هذه الشاشة لـ CarLink بقراءة نقطة اتصالها. أدخل الاسم وكلمة السر تماماً كما تظهر في إعدادات نقطة اتصال السيارة.</string>
++    <string name="carlink_settings_hotspot_applied">تستخدم نقطة اتصال السيارة الآن هذا الاسم وكلمة السر</string>
++    <string name="carlink_settings_hotspot_not_applied">حُفظ في CarLink. لا تسمح هذه الشاشة لـ CarLink بتغيير نقطة اتصالها: اضبط الاسم وكلمة السر نفسيهما في إعدادات نقطة اتصال السيارة.</string>
++    <string name="carlink_settings_same_wifi">نفس شبكة Wi-Fi</string>
++    <string name="carlink_settings_same_wifi_detail">الموجّه الذي تنضم إليه السيارة والـ iPhone معاً</string>
++    <string name="carlink_settings_same_wifi_wired">عبر شبكة سلكية (إيثرنت)</string>
++    <string name="carlink_settings_same_wifi_wired_detail">خاص بـ CarPlay. تتصل الشاشة بالموجّه عبر محوّل USB إلى إيثرنت، ويتصل الآيفون بشبكة Wi-Fi المحددة أعلاه.</string>
++    <string name="carlink_settings_same_wifi_sheet_body">يجب أن تكون السيارة أصلاً على شبكة Wi-Fi هذه. يخبر CarLink الـ iPhone بالانضمام إليها عبر Bluetooth.</string>
++    <string name="carlink_settings_wifi_connected_now">متصل الآن</string>
++    <string name="carlink_settings_wifi_saved">محفوظ</string>
++    <string name="carlink_settings_wifi_add">إضافة شبكة</string>
++    <string name="carlink_settings_wifi_name">اسم الشبكة</string>
++    <string name="carlink_settings_wifi_password">كلمة السر</string>
++    <string name="carlink_settings_wifi_name_error">أدخل اسماً حتى 32 حرفاً</string>
++    <string name="carlink_settings_wifi_password_error">استخدم من 8 إلى 63 حرفاً، أو اتركها فارغة لشبكة مفتوحة</string>
++    <string name="carlink_settings_wifi_show">إظهار</string>
++    <string name="carlink_settings_wifi_hide">إخفاء</string>
++    <string name="carlink_settings_wifi_save">حفظ</string>
++    <string name="carlink_settings_wifi_forget">نسيان</string>
++    <string name="carlink_settings_wifi_use_current">استخدام «%1$s»</string>
++    <string name="carlink_settings_group_phones">الجوالات والأذونات</string>
++    <string name="carlink_settings_bluetooth">إقران جوال</string>
++    <string name="carlink_settings_bluetooth_detail">يفتح إعدادات Bluetooth في Android</string>
++    <string name="carlink_settings_permissions">أذونات التطبيق</string>
++    <string name="carlink_settings_permissions_detail">راجع ما يُسمح لـ CarLink باستخدامه</string>
++    <string name="carlink_settings_group_projection">CarPlay وAndroid Auto</string>
++    <string name="carlink_settings_picture">الصورة</string>
++    <string name="carlink_settings_picture_detail">حدة الصورة وسلاستها</string>
++    <string name="carlink_settings_picture_auto">تلقائي</string>
++    <string name="carlink_settings_picture_best">الأفضل</string>
++    <string name="carlink_settings_picture_balanced">متوازن</string>
++    <string name="carlink_settings_picture_light">فاتح</string>
++    <string name="carlink_settings_picture_auto_detail">مُستحسن لهذه الشاشة</string>
++    <string name="carlink_settings_picture_best_detail">الأحدّ، بمعدل 60 إطاراً في الثانية. يحتاج جهازاً سريعاً.</string>
++    <string name="carlink_settings_picture_balanced_detail">حاد بمعدل 30 إطاراً في الثانية. أنسب للأجهزة الأقدم.</string>
++    <string name="carlink_settings_picture_light_detail">دقة أقل، لشبكة Wi-Fi بطيئة أو عتاد أقدم.</string>
++    <string name="carlink_settings_interface_size">حجم الواجهة</string>
++    <string name="carlink_settings_interface_size_detail">حجم الأيقونات والنص في CarPlay وAndroid Auto</string>
++    <string name="carlink_settings_size_small">صغير</string>
++    <string name="carlink_settings_size_medium">متوسط</string>
++    <string name="carlink_settings_size_large">كبير</string>
++    <string name="carlink_settings_size_default">افتراضي</string>
++    <string name="carlink_settings_size_extra_large">كبير جداً</string>
++    <string name="carlink_settings_size_small_detail">يظهر المزيد على الشاشة</string>
++    <string name="carlink_settings_size_medium_detail">مُستحسن</string>
++    <string name="carlink_settings_size_large_detail">أسهل للقراءة والضغط</string>
++    <string name="carlink_settings_size_extra_large_detail">لشاشة بعيدة عن السائق</string>
++    <string name="carlink_settings_daynight">النهار والليل</string>
++    <string name="carlink_settings_daynight_detail">متى تصبح الخرائط والشاشات داكنة</string>
++    <string name="carlink_settings_daynight_auto">تلقائي</string>
++    <string name="carlink_settings_daynight_auto_short">تلقائي</string>
++    <string name="carlink_settings_daynight_day">نهار</string>
++    <string name="carlink_settings_daynight_night">ليل</string>
++    <string name="carlink_settings_daynight_schedule">جدول</string>
++    <string name="carlink_settings_daynight_auto_detail">يتبع السيارة وغروب الشمس</string>
++    <string name="carlink_settings_daynight_day_detail">فاتح دائماً</string>
++    <string name="carlink_settings_daynight_night_detail">داكن دائماً</string>
++    <string name="carlink_settings_daynight_schedule_detail">داكن بين وقتين تختارهما</string>
++    <string name="carlink_settings_night_start">بداية الليل</string>
++    <string name="carlink_settings_night_end">نهاية الليل</string>
++    <string name="carlink_settings_time_earlier">قبل 15 دقيقة</string>
++    <string name="carlink_settings_time_later">بعد 15 دقيقة</string>
++    <string name="carlink_settings_group_sound">الصوت</string>
++    <string name="carlink_settings_sound">تشغيل الصوت</string>
++    <string name="carlink_settings_sound_detail">أين يُشغَّل الموسيقى والاتجاهات والمكالمات</string>
++    <string name="carlink_settings_sound_carlink">عبر CarLink</string>
++    <string name="carlink_settings_sound_bluetooth">عبر Bluetooth في السيارة</string>
++    <string name="carlink_settings_sound_carlink_detail">تشغّل شاشة السيارة كل الصوت. مُستحسن.</string>
++    <string name="carlink_settings_sound_bluetooth_detail">تمر الموسيقى عبر صوت Bluetooth الخاص بالسيارة بدلاً من ذلك.</string>
++    <string name="carlink_settings_audio_delay">تأخير صوت CarPlay</string>
++    <string name="carlink_settings_audio_delay_detail">مقدار تخزين صوت الموسيقى والفيديو خلف الصورة</string>
++    <string name="carlink_settings_audio_delay_low">منخفض</string>
++    <string name="carlink_settings_audio_delay_normal">عادي</string>
++    <string name="carlink_settings_audio_delay_high">مرتفع</string>
++    <string name="carlink_settings_audio_delay_low_detail">الصوت الأقرب إلى الصورة: نحو 0.1 ث عبر USB. اللاسلكي يبقى عند 0.3 ث. جرّب «عادي» إذا تقطّعت الموسيقى.</string>
++    <string name="carlink_settings_audio_delay_normal_detail">نحو 0.3 ث عبر USB واللاسلكي. مُستحسن.</string>
++    <string name="carlink_settings_audio_delay_high_detail">أكثر ثباتاً للموسيقى على رابط ضعيف: نحو 0.5 ث عبر USB، و1 ث لاسلكياً.</string>
++    <string name="carlink_settings_group_levels">المستويات</string>
++    <string name="carlink_settings_level_media">الوسائط</string>
++    <string name="carlink_settings_level_media_detail">الموسيقى والبودكاست والوسائط الأخرى</string>
++    <string name="carlink_settings_level_navigation">التنقل</string>
++    <string name="carlink_settings_level_navigation_detail">الاتجاهات المنطوقة والمساعد الصوتي</string>
++    <string name="carlink_settings_level_calls">المكالمات</string>
++    <string name="carlink_settings_level_calls_detail">مكالمات CarPlay. مكالمات Android Auto تمر عبر اتصال Bluetooth الحر في السيارة.</string>
++    <string name="carlink_settings_level_sheet_body">أعلى أو أخفض مما يرسله الجوال، لكل من CarPlay وAndroid Auto. فوق «عادي»، قد تتشوّه المقاطع العالية جداً.</string>
++    <string name="carlink_settings_level_normal">عادي</string>
++    <string name="carlink_settings_level_db">%1$s ديسيبل</string>
++    <string name="carlink_settings_call_stream">صوت المكالمة يُشغَّل كـ</string>
++    <string name="carlink_settings_call_stream_detail">كيف تشغّل شاشة السيارة مكالمات CarPlay</string>
++    <string name="carlink_settings_call_stream_phone">مكالمة هاتفية</string>
++    <string name="carlink_settings_call_stream_phone_detail">مُستحسن. تعاملها الشاشة كمكالمة وتلغي الصدى.</string>
++    <string name="carlink_settings_call_stream_media">وسائط</string>
++    <string name="carlink_settings_call_stream_media_detail">للشاشات التي تُشغّل المكالمات بصوت منخفض جدًا أو لا تُشغّلها. إذا سمع الطرف الآخر صدى، فعّل إلغاء صدى المكالمات من الصوت › متقدم، أو ارجع إلى مسار «المكالمات الهاتفية».</string>
++    <string name="carlink_settings_resume_music">استئناف الموسيقى بعد إعادة الاتصال</string>
++    <string name="carlink_settings_resume_music_detail">إذا كانت الموسيقى تعمل عند انقطاع الجوال، اضغط تشغيل عند عودته</string>
++    <string name="carlink_settings_aa_back">استخدام زر الرجوع للتنقل داخل Android Auto</string>
++    <string name="carlink_settings_aa_back_detail">عند إيقاف الخيار، يفتح زر الرجوع قائمة الخروج من Android Auto. يمكنك دائمًا فتحها بالسحب بإصبعين من الحافة اليسرى إلى الداخل.</string>
++    <string name="carlink_settings_duck_directions">خفض الموسيقى أثناء الاتجاهات</string>
++    <string name="carlink_settings_duck_directions_detail">يخفض CarPlay موسيقاه أثناء نطق توجيه الملاحة</string>
++    <string name="carlink_settings_group_microphone">الميكروفون</string>
++    <string name="carlink_settings_mic_gain">مستوى الميكروفون</string>
++    <string name="carlink_settings_mic_gain_detail">مستوى وصول صوتك إلى المكالمات والمساعد الصوتي</string>
++    <string name="carlink_settings_mic_gain_sheet_body">ارفعه إذا قيل إنك تبدو بعيداً؛ وخفّضه إذا بدا صوتك مشوَّهاً. جرّبه عبر «اختبار صوت المكالمة» في التشخيص.</string>
++    <string name="carlink_settings_group_location">الموقع</string>
++    <string name="carlink_settings_location">إرسال موقع السيارة</string>
++    <string name="carlink_settings_location_detail">مشاركة GPS السيارة مع الجوال لاتجاهات أكثر ثباتاً</string>
++    <string name="carlink_settings_byd">الاتجاهات على الشاشة الأمامية ولوحة العدادات</string>
++    <string name="carlink_settings_byd_detail">إظهار المنعطف التالي على لوحة عدادات BYD والشاشة الأمامية</string>
++    <string name="carlink_settings_group_battery">البطارية</string>
++    <string name="carlink_settings_share_battery">مشاركة بيانات البطارية مع الهاتف</string>
++    <string name="carlink_settings_share_battery_detail">تنبّهك خرائط Apple في CarPlay عند انخفاض الشحن وتقترح محطات الشحن. وتخطّط خرائط Google في Android Auto لتوقفات الشحن باستخدام نسبة الشحن وسعة البطارية ودرجة الحرارة الخارجية.</string>
++    <string name="carlink_settings_battery_check">قراءة البطارية</string>
++    <string name="carlink_settings_battery_check_detail">اضغط للتحقق. قد تطلب السيارة الإذن لـ CarLink؛ اختر «سماح» على شاشتها.</string>
++    <string name="carlink_settings_battery_check_tap">تحقّق</string>
++    <string name="carlink_settings_battery_checking">جارٍ البحث…</string>
++    <string name="carlink_settings_battery_ready">جاهز: %1$d %%</string>
++    <string name="carlink_settings_battery_no_reading">متصل، ولا توجد قراءة بعد</string>
++    <string name="carlink_settings_battery_approve">امنح CarLink الإذن على شاشة السيارة</string>
++    <string name="carlink_settings_battery_adb_off">فعّل ADB عبر الشبكة</string>
++    <string name="carlink_settings_battery_pairing">تتطلب هذه السيارة إقران ADB</string>
++    <string name="carlink_settings_battery_failed">تعذّر التحقّق</string>
++    <string name="carlink_settings_ev_model">طراز السيارة</string>
++    <string name="carlink_settings_ev_model_detail">يحدّد سعة البطارية واستهلاك السيارة للطاقة حتى تخطّط خرائط Google لتوقفات الشحن.</string>
++    <string name="carlink_settings_ev_model_unknown_detail">اختر سيارتك، وإلا سيعرضها Android Auto كمركبة كهربائية عندما يقرأ CarLink نسبة شحن تبلغ 50 % أو أكثر.</string>
++    <string name="carlink_settings_ev_model_sheet_body">تستخدم خرائط Google سعة البطارية ووزن السيارة وشكلها لتقدير نسبة الشحن عند الوصول. اختر سعة بطارية سيارتك.</string>
++    <string name="carlink_settings_ev_model_automatic">تلقائي</string>
++    <string name="carlink_settings_ev_model_automatic_detail">يتعرّف على سعة البطارية من السيارة</string>
++    <string name="carlink_settings_ev_model_learned">تلقائي (%1$s كيلوواط ساعة)</string>
++    <string name="carlink_settings_charging_plugs">موصلات الشحن</string>
++    <string name="carlink_settings_charging_plugs_detail">أنواع الشواحن التي يقترحها الهاتف</string>
++    <string name="carlink_settings_plugs_ccs2">CCS2 وType 2</string>
++    <string name="carlink_settings_plugs_gbt">GB/T</string>
++    <string name="carlink_settings_plugs_ccs1">CCS1 وJ1772</string>
++    <string name="carlink_settings_group_car">سيارتك</string>
++    <string name="carlink_settings_driving_side">جهة القيادة</string>
++    <string name="carlink_settings_driving_side_detail">يبقي عناصر التحكم في CarPlay وAndroid Auto بجانب السائق</string>
++    <string name="carlink_settings_drive_left">مقود يسار</string>
++    <string name="carlink_settings_drive_right">مقود يمين</string>
++    <string name="carlink_settings_drive_left_detail">المقود على اليسار</string>
++    <string name="carlink_settings_drive_right_detail">المقود على اليمين</string>
++    <string name="carlink_settings_group_carlink">CarLink</string>
++    <string name="carlink_settings_appearance">المظهر</string>
++    <string name="carlink_settings_appearance_detail">ألوان شاشات CarLink نفسها</string>
++    <string name="carlink_settings_appearance_follow">متابعة السيارة</string>
++    <string name="carlink_settings_appearance_dark">داكن</string>
++    <string name="carlink_settings_appearance_light">فاتح</string>
++    <string name="carlink_settings_appearance_follow_detail">داكن ليلاً وفاتح نهاراً</string>
++    <string name="carlink_settings_appearance_dark_detail">رمادي فحمي، الأسهل ليلاً</string>
++    <string name="carlink_settings_appearance_light_detail">رمادي فحمي فاتح دافئ</string>
++    <string name="carlink_settings_layout">نوع الشاشة</string>
++    <string name="carlink_settings_layout_detail">جهاز صوت السيارة أو جوال/جهاز لوحي: تخطيط CarLink وكيفية ملاءمة CarPlay وAndroid Auto للشاشة</string>
++    <string name="carlink_settings_layout_auto">تلقائي</string>
++    <string name="carlink_settings_layout_car">جهاز صوت السيارة</string>
++    <string name="carlink_settings_layout_handheld">جوال أو جهاز لوحي</string>
++    <string name="carlink_settings_layout_auto_detail">يكتشف هذا الجهاز. اختر يدوياً إذا ظهرت أشرطة سوداء في CarPlay أو إذا دارت الصورة دون داعٍ</string>
++    <string name="carlink_settings_layout_car_detail">شاشة ثابتة في السيارة: عناصر تحكم كبيرة، والصورة لا تدور</string>
++    <string name="carlink_settings_layout_handheld_detail">جوال أو جهاز لوحي كشاشة: أحجام قياسية، وتدور الصورة مع الشاشة</string>
++    <string name="carlink_settings_rendering">التأثيرات البصرية</string>
++    <string name="carlink_settings_rendering_detail">الإضاءة والتوهج والحركة في شاشات CarLink</string>
++    <string name="carlink_settings_rendering_auto">تلقائي</string>
++    <string name="carlink_settings_rendering_full">كامل</string>
++    <string name="carlink_settings_rendering_lite">خفيف</string>
++    <string name="carlink_settings_rendering_auto_value">تلقائي · %1$s</string>
++    <string name="carlink_settings_rendering_auto_detail_lite">يستخدم الوضع الخفيف على هذا الجهاز لمحدودية الذاكرة أو قدرة المعالج.</string>
++    <string name="carlink_settings_rendering_auto_detail_full">كامل على هذا الجهاز</string>
++    <string name="carlink_settings_rendering_full_detail">إضاءة ناعمة وتوهج وحبيبات وحركة سلسة</string>
++    <string name="carlink_settings_rendering_lite_detail">تعبئة بسيطة وإعادة رسم أقل، للأجهزة الأبطأ. نفس التخطيط والألوان</string>
++    <string name="carlink_settings_carlink_size">حجم نص CarLink</string>
++    <string name="carlink_settings_carlink_size_detail">حجم شاشات CarLink نفسها</string>
++    <string name="carlink_settings_group_help">المساعدة</string>
++    <string name="carlink_settings_diagnostics">التشخيص</string>
++    <string name="carlink_settings_diagnostics_detail">الفحوصات وتفاصيل الاتصال المباشرة</string>
++    <string name="carlink_settings_group_about">حول</string>
++    <string name="carlink_settings_version">الإصدار</string>
++    <plurals name="carlink_settings_lab_taps">
++        <item quantity="zero">اضغط لإظهار Lab</item>
++        <item quantity="one">اضغط مرة أخرى لإظهار Lab</item>
++        <item quantity="two">اضغط مرتين إضافيتين لإظهار Lab</item>
++        <item quantity="few">اضغط %1$d مرات إضافية لإظهار Lab</item>
++        <item quantity="many">اضغط %1$d مرة إضافية لإظهار Lab</item>
++        <item quantity="other">اضغط %1$d مرة إضافية لإظهار Lab</item>
++    </plurals>
++    <string name="carlink_settings_lab_toggle">إظهار إعدادات Lab</string>
++    <string name="carlink_settings_lab_toggle_detail">خيارات التجربة وتصحيح الأخطاء في نهاية كل صفحة إعدادات متقدمة.</string>
++    <string name="carlink_settings_about_open">حول CarLink</string>
++    <string name="carlink_settings_advanced">المتقدم</string>
++    <string name="carlink_settings_advanced_detail">إعدادات المحرك للسائقين ذوي الخبرة. تغيير قيمة الصورة أو الحجم هنا يجعل الإعداد المطابق أعلاه «مخصّصاً».</string>
++    <string name="carlink_settings_lab">الميزات التجريبية</string>
++    <string name="carlink_settings_lab_detail">خيارات تجريبية وتصحيح أخطاء. إذا توقف اتصال، أوقفها أولاً.</string>
++    <string name="carlink_settings_floating_switcher">المبدّل العائم</string>
++    <string name="carlink_settings_floating_switcher_detail">زر صغير فوق CarPlay وAndroid Auto لتبديل الجوالات أو فتح CarLink أو قطع الاتصال</string>
++    <string name="carlink_settings_floating_switcher_permission">السماح بالعرض فوق التطبيقات الأخرى</string>
++    <string name="carlink_settings_floating_switcher_permission_detail">يحتاج Android إلى ذلك قبل أن يظهر CarLink الزر</string>
++    <string name="carlink_settings_car_brand">ماركة السيارة</string>
++    <string name="carlink_settings_car_brand_detail">يضيف اختيار BYD ميزات DiLink. تُستخدم العلامات الأخرى لتسمية السيارة فقط.</string>
++    <string name="carlink_settings_car_brand_sheet_body">اختر ماركة هذه السيارة. يعمل CarPlay وAndroid Auto بالطريقة نفسها في كل سيارة.</string>
++    <string name="carlink_settings_car_generic">عام</string>
++    <string name="carlink_settings_car_byd">BYD (DiLink)</string>
++    <string name="carlink_settings_car_detected">اكتُشف: %1$s</string>
++    <string name="carlink_settings_car_not_chosen">أخرى / عام</string>
++    <string name="carlink_settings_car_other">أخرى / غير مدرجة</string>
++    <string name="carlink_settings_car_popular">شائعة في الهند</string>
++    <string name="carlink_settings_car_luxury">فاخرة</string>
++    <string name="carlink_settings_car_motorcycles">دراجات نارية</string>
++    <string name="carlink_settings_car_byd_extras">إضافات DiLink</string>
++    <string name="carlink_settings_car_byd_not_dilink">هذه الشاشة ليست وحدة BYD DiLink، لذلك لا يمكن لإضافات BYD أن تعمل هنا. اختر ماركة سيارتك، أو «أخرى».</string>
++    <string name="carlink_settings_car_explain_byd">تضيف BYD إضافات DiLink: الاتجاهات على الشاشة الأمامية ولوحة العدادات، وأزرار مقود BYD.</string>
++    <string name="carlink_settings_car_explain_other">يعمل CarPlay وAndroid Auto كما في أي سيارة. الماركة تسمّي هذه السيارة في CarLink فقط.</string>
++    <string name="carlink_wheel_keys">أزرار المقود</string>
++    <string name="carlink_wheel_keys_detail">علّم CarLink أزرار مقودك للصوت والمكالمات والموسيقى في CarPlay وAndroid Auto</string>
++    <plurals name="carlink_wheel_keys_value">
++        <item quantity="zero">لم يُضبط شيء</item>
++        <item quantity="one">ضُبط واحد</item>
++        <item quantity="two">ضُبط اثنان</item>
++        <item quantity="few">ضُبط %d</item>
++        <item quantity="many">ضُبط %d</item>
++        <item quantity="other">ضُبط %d</item>
++    </plurals>
++    <string name="carlink_wheel_keys_sheet_body">اضغط «تعليم»، ثم اضغط الزر على المقود. الأزرار التي تحتفظ بها الشاشة لنفسها لا تصل إلى CarLink ولا يمكن تعليمها.</string>
++    <string name="carlink_wheel_action_voice">المساعد الصوتي</string>
++    <string name="carlink_wheel_action_voice_detail">Siri أو Google Assistant</string>
++    <string name="carlink_wheel_action_answer">الرد على المكالمة</string>
++    <string name="carlink_wheel_action_hang_up">إنهاء المكالمة</string>
++    <string name="carlink_wheel_action_play_pause">تشغيل / إيقاف مؤقت</string>
++    <string name="carlink_wheel_action_next">التالي</string>
++    <string name="carlink_wheel_action_previous">السابق</string>
++    <string name="carlink_wheel_action_left">يسار (أدر المقبض إلى اليسار)</string>
++    <string name="carlink_wheel_action_left_detail">ينقل التحديد داخل شاشة CarPlay أو Android Auto.</string>
++    <string name="carlink_wheel_action_right">يمين (أدر المقبض إلى اليمين)</string>
++    <string name="carlink_wheel_action_right_detail">ينقل التحديد داخل شاشة CarPlay أو Android Auto.</string>
++    <string name="carlink_wheel_action_up">أعلى</string>
++    <string name="carlink_wheel_action_down">أسفل</string>
++    <string name="carlink_wheel_action_select">اختيار / موافق</string>
++    <string name="carlink_wheel_action_back">رجوع</string>
++    <string name="carlink_wheel_action_back_detail">اضغط زر الرجوع في السيارة لتعيينه؛ بعد ذلك يُرسل الأمر إلى الهاتف بدلًا من CarLink.</string>
++    <string name="carlink_wheel_action_home">الرئيسية</string>
++    <string name="carlink_wheel_action_carlink">عناصر تحكّم CarLink</string>
++    <string name="carlink_wheel_action_carlink_detail">يفتح لوحة CarLink فوق CarPlay أو Android Auto ويغلقها دون إرسال الأمر إلى الهاتف.</string>
++    <string name="carlink_wheel_action_home_detail">يفتح الصفحة الرئيسية في CarPlay أو Android Auto.</string>
++    <string name="carlink_wheel_key_value">%1$s · %2$d</string>
++    <string name="carlink_wheel_key_unnamed">المفتاح %1$d</string>
++    <string name="carlink_wheel_key_learn">تعليم</string>
++    <string name="carlink_wheel_key_reset">إعادة ضبط الكل</string>
++    <string name="carlink_wheel_key_waiting">اضغط زراً على المقود…</string>
++    <string name="carlink_wheel_key_waiting_for">لأجل: %1$s</string>
++    <plurals name="carlink_wheel_key_seconds">
++        <item quantity="zero">بانتظار %d ثانية</item>
++        <item quantity="one">بانتظار ثانية واحدة</item>
++        <item quantity="two">بانتظار ثانيتين</item>
++        <item quantity="few">بانتظار %d ثوانٍ</item>
++        <item quantity="many">بانتظار %d ثانية</item>
++        <item quantity="other">بانتظار %d ثانية</item>
++    </plurals>
++    <string name="carlink_wheel_key_waiting_note">لا يمكن استخدام أزرار مستوى الصوت أو الرئيسية. زر الرجوع يلغي العملية، إلا عند تعيينه.</string>
++    <string name="carlink_wheel_key_timed_out">لم يصل أي زر. قد تحتفظ الشاشة بذلك الزر لنفسها.</string>
++    <string name="carlink_wheel_key_cancel">إلغاء</string>
++    <string name="carlink_settings_setup_again">إعادة الإعداد</string>
++    <string name="carlink_settings_setup_again_detail">الأذونات وماركة السيارة وإقران جوال، خطوة بخطوة</string>
++    <string name="carlink_settings_aa_on_screen">Android Auto على هذه الشاشة (تجريبي)</string>
++    <string name="carlink_settings_aa_on_screen_unsupported">غير مدعوم من Android Auto على هذا الجهاز: تعطّل Google وضع السيارة على شاشات لا تدعمها كهواتف (مثل أجهزة Samsung اللوحية). يعمل حيث يكون Android Auto مثبّتاً كتطبيق نظام، كما في كثير من شاشات Android للسيارات.</string>
++    <string name="carlink_settings_aa_on_screen_detail">يضيف زراً في الرئيسية يشغّل Android Auto على هذا الجهاز نفسه، دون جوال. يلزم Android Auto 17.4 أو أحدث مع تشغيل خادم الوحدة الرئيسية من إعدادات المطوّر في Android Auto؛ توضّح الرئيسية الطريقة.</string>
++    <string name="carlink_backup_action">نسخ الإعدادات احتياطياً</string>
++    <string name="carlink_backup_detail">حفظ إعدادات CarLink في ملف، لاستعادتها لاحقاً أو على شاشة أخرى</string>
++    <string name="carlink_restore_action">استعادة الإعدادات</string>
++    <string name="carlink_restore_detail">تحميل الإعدادات من ملف نسخة احتياطية</string>
++    <string name="carlink_backup_passwords_title">تضمين كلمات سر Wi-Fi؟</string>
++    <string name="carlink_backup_passwords_body">أي شخص يملك الملف يمكنه قراءته. تُستثنى كلمات سر نقطة اتصال السيارة ونفس شبكة Wi-Fi ما لم تضمّنها.</string>
++    <string name="carlink_backup_without_passwords">بدون كلمات السر</string>
++    <string name="carlink_backup_with_passwords">تضمين كلمات السر</string>
++    <string name="carlink_backup_done">نُسخت الإعدادات احتياطياً</string>
++    <string name="carlink_backup_failed">تعذّر حفظ النسخة الاحتياطية</string>
++    <string name="carlink_restore_title">استعادة الإعدادات؟</string>
++    <string name="carlink_restore_body">تُستبدل إعدادات CarLink بـ %1$s في هذه النسخة الاحتياطية. تبقى جوالاتك وإقرانها كما هي.</string>
++    <string name="carlink_restore_body_dated">تُستبدل إعدادات CarLink بـ %1$s في النسخة الاحتياطية بتاريخ %2$s. تبقى جوالاتك وإقرانها كما هي.</string>
++    <string name="carlink_restore_passwords_kept">النسخة الاحتياطية بلا كلمات سر Wi-Fi: تُحفظ الكلمات المحفوظة هنا.</string>
++    <plurals name="carlink_restore_count">
++        <item quantity="zero">لا إعدادات</item>
++        <item quantity="one">إعداد واحد</item>
++        <item quantity="two">إعدادان</item>
++        <item quantity="few">%d إعدادات</item>
++        <item quantity="many">%d إعداداً</item>
++        <item quantity="other">%d إعداد</item>
++    </plurals>
++    <string name="carlink_restore_confirm">استعادة</string>
++    <string name="carlink_restore_done">استُعيدت الإعدادات</string>
++    <string name="carlink_restore_error_title">لا يمكن استعادة هذا الملف</string>
++    <string name="carlink_restore_error_body">ليس نسخة احتياطية لإعدادات CarLink، أو تم تغييره (%1$s). لم يُغيَّر شيء.</string>
++    <string name="carlink_restore_error_ok">حسناً</string>
++    <string name="carlink_settings_applies_now">يُطبَّق الآن</string>
++    <string name="carlink_settings_advanced_intro">إعدادات للمستخدمين المتمرّسين. تُطبَّق التغييرات عند الاتصال التالي ما لم يُذكر أنها فورية. ضبط قيمة للصورة أو الحجم هنا يغيّر وضعها إلى «مخصّص».</string>
++    <string name="carlink_settings_advanced_connection">قناة Wi-Fi Direct وشحن iPhone ونقطة اتصال السيارة ووضع الجذر</string>
++    <string name="carlink_settings_advanced_sound">تأخير الصوت وصوت المكالمات ومسارات الصوت والمخزن المؤقت والميكروفون</string>
++    <string name="carlink_settings_advanced_car">إيماءة قائمة الجلسة، والمقبض الدوّار، وأزرار الوسائط، وزر الرجوع</string>
++    <string name="carlink_settings_advanced_general">سجلات التصحيح وعدّاد الإطارات</string>
++    <string name="carlink_settings_experimental">تجريبي</string>
++    <string name="carlink_settings_group_this_stereo">هذه الشاشة</string>
++    <string name="carlink_settings_picture_more">الدقة ومعدل الإطارات والفيديو</string>
++    <string name="carlink_settings_picture_more_detail">الحدّة و60 إطارًا في الثانية وترميز HEVC وعرض الواجهة لـ CarPlay وAndroid Auto</string>
++    <string name="carlink_settings_group_other_apps">تطبيقات عرض الهاتف الأخرى</string>
++    <string name="carlink_settings_other_apps_title">أوقِف %1$s</string>
++    <string name="carlink_settings_other_apps_detail">يتّصل التطبيق بالهاتف قبل CarLink. اختر «تعطيل» أو «إيقاف إجباري» من صفحة معلوماته.</string>
++    <string name="carlink_settings_daynight_projection">CarPlay وAndroid Auto</string>
++    <string name="carlink_settings_appearance_carlink">شاشات واجهة CarLink</string>
++    <string name="carlink_settings_group_size">الحجم</string>
++    <string name="carlink_settings_sound_bluetooth_short">بلوتوث السيارة</string>
++    <string name="carlink_settings_levels">مستويات الصوت</string>
++    <string name="carlink_settings_levels_detail">رفع أو خفض صوت الوسائط والإرشادات والمكالمات</string>
++    <plurals name="carlink_settings_levels_changed">
++        <item quantity="zero">لم يتغيّر أي مستوى</item>
++        <item quantity="one">تغيّر مستوى واحد</item>
++        <item quantity="two">تغيّر مستويان</item>
++        <item quantity="few">تغيّرت %d مستويات</item>
++        <item quantity="many">تغيّر %d مستوىً</item>
++        <item quantity="other">تغيّر %d مستوى</item>
++    </plurals>
++    <string name="carlink_settings_level_quieter">أخفض</string>
++    <string name="carlink_settings_level_louder">أعلى</string>
++    <string name="carlink_settings_backup_restore">النسخ الاحتياطي والاستعادة</string>
++    <string name="carlink_settings_backup_restore_detail">حفظ هذه الإعدادات في ملف أو استعادتها منه</string>
++</resources>
+diff --git a/app/src/main/res/values-ar/carlink_strings_setup.xml b/app/src/main/res/values-ar/carlink_strings_setup.xml
+new file mode 100644
+index 0000000..d19ce7a
+--- /dev/null
++++ b/app/src/main/res/values-ar/carlink_strings_setup.xml
+@@ -0,0 +1,153 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="carlink_setup_title">الإعداد</string>
++    <string name="carlink_setup_skip_home">التخطي إلى الرئيسية</string>
++    <string name="carlink_setup_close">التخطي إلى الرئيسية</string>
++    <string name="carlink_setup_back">رجوع</string>
++    <string name="carlink_setup_continue">متابعة</string>
++    <string name="carlink_setup_step_of">الخطوة %1$d من %2$d</string>
++    <string name="carlink_setup_step_done">تم</string>
++    <string name="carlink_setup_chapter_device">جهازك</string>
++    <string name="carlink_setup_chapter_phone">جوالك</string>
++    <string name="carlink_setup_chapter_connect">اتصال</string>
++    <string name="carlink_setup_chapter_done">تم</string>
++    <string name="carlink_setup_badge">%1$s · %2$s</string>
++    <string name="carlink_setup_welcome_eyebrow">CARLINK</string>
++    <string name="carlink_setup_welcome_title">هاتفك على هذه الشاشة</string>
++    <string name="carlink_setup_welcome_body">يعرض CarLink واجهة CarPlay لهاتف iPhone وواجهة Android Auto لهاتف Android. يستغرق الإعداد نحو دقيقتين، ويمكنك إيقافه في أي وقت.</string>
++    <string name="carlink_setup_welcome_start">ابدأ</string>
++    <string name="carlink_setup_welcome_time">نحو دقيقتين</string>
++    <string name="carlink_setup_device_eyebrow">1 · جهازك</string>
++    <string name="carlink_setup_device_title">أين تستخدم هذه الشاشة؟</string>
++    <string name="carlink_setup_device_body">اختر نوع الجهاز. اختيار العلامة التجارية اختياري ويُستخدم لتسمية الشاشة فقط.</string>
++    <string name="carlink_setup_device_car">السيارة</string>
++    <string name="carlink_setup_device_two_wheeler">مركبة بعجلتين</string>
++    <string name="carlink_setup_device_tablet">جهاز لوحي</string>
++    <string name="carlink_setup_device_mobile">هاتف محمول</string>
++    <string name="carlink_setup_brand_label">العلامة التجارية (اختياري)</string>
++    <string name="carlink_setup_brand_detected">اكتُشف: %1$s</string>
++    <string name="carlink_setup_brand_skip">تخطّي العلامة التجارية</string>
++    <string name="carlink_setup_device_note">يمكنك تغيير هذا لاحقًا من الإعدادات › السيارة.</string>
++    <string name="carlink_setup_device_note_two_wheeler">أجرِ الإعداد والمركبة متوقفة. يمكنك إبقاء الهاتف في جيبك.</string>
++    <string name="carlink_setup_phone_eyebrow">2 · هاتفك</string>
++    <string name="carlink_setup_phone_title">أي هاتف تريد توصيله؟</string>
++    <string name="carlink_setup_phone_title_mobile">أي هاتف تريد توصيله بهذا الهاتف؟</string>
++    <string name="carlink_setup_phone_body">سنعرض لك الخطوات المناسبة. إذا لم تكن متأكدًا، صِل الهاتف وسنتعرّف عليه.</string>
++    <string name="carlink_setup_phone_iphone">آيفون</string>
++    <string name="carlink_setup_phone_iphone_detail">يفتح Apple CarPlay</string>
++    <string name="carlink_setup_phone_android">جوال Android</string>
++    <string name="carlink_setup_phone_android_detail">يفتح Android Auto</string>
++    <string name="carlink_setup_phone_not_sure">غير متأكد</string>
++    <string name="carlink_setup_connect_eyebrow">3 · الاتصال</string>
++    <string name="carlink_setup_allow_title">اسمح لـ CarLink بالعثور على هاتفك</string>
++    <string name="carlink_setup_allow_body">سيطلب Android عدة أذونات للعثور على هاتفك والاتصال به.</string>
++    <string name="carlink_setup_allow_note">سيُطلب إذن الميكروفون والإشعارات بعد الاتصال الأول.</string>
++    <string name="carlink_setup_allow">سماح</string>
++    <string name="carlink_setup_allow_again">السماح مجددًا</string>
++    <string name="carlink_setup_cable_instead">استخدام كابل بدلًا من ذلك</string>
++    <string name="carlink_setup_permission_allowed">مسموح</string>
++    <string name="carlink_setup_permission_allow">السماح</string>
++    <string name="carlink_setup_perm_bluetooth">البلوتوث</string>
++    <string name="carlink_setup_perm_bluetooth_detail">للعثور على iPhone وتنبيهه لبدء الاتصال اللاسلكي</string>
++    <string name="carlink_setup_perm_bluetooth_detail_phone">للعثور على هاتفك وتنبيهه لبدء الاتصال اللاسلكي</string>
++    <string name="carlink_setup_perm_wifi">أجهزة Wi-Fi القريبة</string>
++    <string name="carlink_setup_perm_wifi_detail">لإعداد اتصال Wi-Fi الخاص</string>
++    <string name="carlink_setup_perm_location">الموقع</string>
++    <string name="carlink_setup_perm_location_detail">يطلب Android هذا الإذن لاستخدام Wi-Fi Direct</string>
++    <string name="carlink_setup_perm_local_network">الشبكة المحلية</string>
++    <string name="carlink_setup_perm_local_network_detail">يتيح لـ CarPlay اللاسلكي الوصول إلى iPhone</string>
++    <string name="carlink_setup_perm_local_network_detail_phone">يتيح لـ Android Auto اللاسلكي الوصول إلى هاتفك</string>
++    <string name="carlink_setup_denied_bluetooth">من دون البلوتوث، لن يتمكّن CarLink من العثور على هاتفك.</string>
++    <string name="carlink_setup_denied_wifi">من دون إذن «أجهزة Wi-Fi القريبة»، لن يتمكّن CarLink من إعداد اتصال Wi-Fi.</string>
++    <string name="carlink_setup_denied_location">من دون إذن الموقع، لن يسمح Android باستخدام Wi-Fi Direct.</string>
++    <string name="carlink_setup_denied_local_network">من دون إذن الشبكة المحلية، لن يتمكّن CarLink من الوصول إلى هاتفك.</string>
++    <string name="carlink_setup_blocked_title">لا يستطيع CarLink استخدام %1$s بعد</string>
++    <string name="carlink_setup_blocked_body">لن يطلب Android الإذن مجددًا. افتح الإعدادات وامنحه الإذن، أو صِل هاتفك بكابل.</string>
++    <string name="carlink_setup_blocked_card">الأذونات التالية غير مفعّلة لـ CarLink: %1$s</string>
++    <string name="carlink_setup_blocked_open">فتح إعدادات Android</string>
++    <string name="carlink_setup_perm_microphone">الميكروفون</string>
++    <string name="carlink_setup_perm_microphone_detail">لسيري والمساعد والمكالمات</string>
++    <string name="carlink_setup_perm_notifications">الإشعارات</string>
++    <string name="carlink_setup_perm_notifications_detail">يُظهر أن CarLink متصل</string>
++    <string name="carlink_setup_perm_battery">التشغيل في الخلفية</string>
++    <string name="carlink_setup_perm_battery_detail">يحافظ على الاتصال عند سكون الشاشة</string>
++    <string name="carlink_setup_perm_overlay">العرض فوق التطبيقات الأخرى</string>
++    <string name="carlink_setup_perm_overlay_detail">يتيح لـ CarLink فتح نفسه عند اتصال هاتفك.</string>
++    <string name="carlink_setup_perm_vpn">السماح باتصال CarPlay عبر الكابل</string>
++    <string name="carlink_setup_perm_vpn_detail">يعمل CarPlay عبر كابل USB باتصال محلي على هذه الشاشة. لا تُرسل أي بيانات إلى الإنترنت. يطلب Android الإذن مرة واحدة.</string>
++    <string name="carlink_setup_not_now">ليس الآن</string>
++    <string name="carlink_setup_vpn_note">يظهر هذا الطلب عند توصيل iPhone، وليس قبل ذلك.</string>
++    <string name="carlink_setup_pair_eyebrow">3 · الاتصال</string>
++    <string name="carlink_setup_pair_waiting_title_iphone">افتح البلوتوث على iPhone واضغط على %1$s</string>
++    <string name="carlink_setup_pair_waiting_title">على جوالك، افتح Bluetooth واضغط %1$s</string>
++    <string name="carlink_setup_pair_waiting_title_unnamed">افتح البلوتوث على هاتفك واضغط على اسم هذه الشاشة</string>
++    <string name="carlink_setup_pair_waiting_title_mobile">افتح البلوتوث على هاتفك واضغط على اسم هذا الهاتف</string>
++    <string name="carlink_setup_pair_waiting_body">أبقِ هذه الشاشة مفتوحة. إذا ظهر رمز، فتأكّد من مطابقته واضغط على «إقران».</string>
++    <string name="carlink_setup_pair_waiting_status_iphone">بانتظار iPhone</string>
++    <string name="carlink_setup_pair_waiting_status">بانتظار هاتفك</string>
++    <string name="carlink_setup_pair_none_status">لم يُعثر على هاتف بعد</string>
++    <string name="carlink_setup_pair_none_body">أبقِ هذه الشاشة مفتوحة. تأكّد من تشغيل البلوتوث وفتح قفل الهاتف.</string>
++    <string name="carlink_setup_pair_pairing_title">جارٍ الإقران مع %1$s…</string>
++    <string name="carlink_setup_pair_pairing_title_unnamed">جارٍ الإقران مع جوالك…</string>
++    <string name="carlink_setup_pair_pairing_body">أكد الرمز على الجوال وعلى هذه الشاشة.</string>
++    <string name="carlink_setup_pair_bt_off_title">شغّل Bluetooth</string>
++    <string name="carlink_setup_pair_bt_off_body">تعثر الهواتف على هذه الشاشة عبر البلوتوث.</string>
++    <string name="carlink_setup_pair_bt_on">تشغيل Bluetooth</string>
++    <string name="carlink_setup_pair_cable">التوصيل بكابل بدلًا من ذلك</string>
++    <string name="carlink_setup_pair_skip">التخطّي الآن</string>
++    <string name="carlink_setup_pair_other">استخدام جوال آخر</string>
++    <string name="carlink_setup_pair_external_bt">الاتصال اللاسلكي غير متاح على هذه الشاشة حاليًا. صِل هاتفك بكابل USB.</string>
++    <string name="carlink_setup_pair_wireless">الإقران عبر Bluetooth بدلاً من ذلك</string>
++    <string name="carlink_setup_pair_cable_title">صِل جوالك بهذه الشاشة</string>
++    <string name="carlink_setup_pair_cable_body">صِل كابل شحن الهاتف بمنفذ USB في الشاشة وافتح قفل الهاتف. سيبدأ CarLink تلقائيًا.</string>
++    <string name="carlink_setup_pair_cable_prompts">عند التوصيل، سيطلب Android الإذن مرة واحدة. اختر «فتح CarLink دائمًا». على iPhone، سيُطلب منك الوثوق بهذه الشاشة.</string>
++    <string name="carlink_setup_pair_cable_waiting">بانتظار جوال على الكابل…</string>
++    <string name="carlink_setup_pair_name_label">اسم البلوتوث لهذه الشاشة</string>
++    <string name="carlink_setup_pair_name_unknown">شغّل Bluetooth لرؤيته</string>
++    <string name="carlink_setup_pair_visible">ظاهر للجوالات</string>
++    <string name="carlink_setup_pair_not_visible">غير ظاهر للجوالات الجديدة بعد</string>
++    <string name="carlink_setup_pair_make_visible">جعله ظاهراً</string>
++    <string name="carlink_setup_pair_known">أُقرن من قبل</string>
++    <string name="carlink_setup_pair_connect_known">الاتصال بـ %1$s</string>
++    <string name="carlink_setup_pair_found_iphone">عُثر على iPhone ← CarPlay</string>
++    <string name="carlink_setup_pair_found_android">عُثر على جوال Android ← Android Auto</string>
++    <string name="carlink_setup_pair_found">عُثر على جوال</string>
++    <string name="carlink_setup_pair_kind_title">أُقرن %1$s</string>
++    <string name="carlink_setup_pair_kind_body">هل هو iPhone أم جوال Android؟</string>
++    <string name="carlink_setup_other_eyebrow">قبل الإقران</string>
++    <string name="carlink_setup_other_app_title">أوقِف %1$s أولًا</string>
++    <string name="carlink_setup_other_app_body">التطبيق %1$s نشط ويتصل بالهاتف قبل CarLink. أوقِفه من صفحة معلوماته ثم ارجع.</string>
++    <string name="carlink_setup_other_app_card">التطبيق %1$s مفعّل</string>
++    <string name="carlink_setup_other_app_card_detail">يتعارض تشغيل تطبيقَين لعرض واجهة الهاتف في الوقت نفسه.</string>
++    <string name="carlink_setup_other_app_action">فتح إعدادات %1$s</string>
++    <string name="carlink_setup_other_app_anyway">المتابعة على أي حال</string>
++    <string name="carlink_setup_pair_accept_iphone">اقبل «استخدام CarPlay» على الـ iPhone</string>
++    <string name="carlink_setup_pair_accept_iphone_body">أبقِ %1$s مفتوح القفل. قد يستغرق الاتصال الأول حتى 30 ثانية.</string>
++    <string name="carlink_setup_pair_accept_android">اقبل Android Auto على جوالك</string>
++    <string name="carlink_setup_pair_accept_android_body">أبقِ %1$s مفتوح القفل. قد يستغرق الاتصال الأول حتى 30 ثانية.</string>
++    <string name="carlink_setup_row_paired">مقترن</string>
++    <string name="carlink_setup_row_link">إنشاء الاتصال</string>
++    <string name="carlink_setup_row_link_wireless">لاسلكي</string>
++    <string name="carlink_setup_row_link_cable">كابل USB</string>
++    <string name="carlink_setup_row_now">الآن</string>
++    <string name="carlink_setup_row_next">التالي</string>
++    <string name="carlink_setup_row_picture">ظهور الصورة الأولى</string>
++    <string name="carlink_setup_row_picture_detail">يبدأ %1$s تلقائيًا</string>
++    <string name="carlink_setup_pair_failed_title">تعذّر الاتصال</string>
++    <string name="carlink_setup_pair_failed_body">لم يستجب الهاتف. افتح قفله وحاول مرة أخرى.</string>
++    <string name="carlink_setup_pair_connected_title">%1$s متصل</string>
++    <string name="carlink_setup_pair_connected_body">%1$s قيد التشغيل. في المرة التالية يبدأ من تلقاء نفسه.</string>
++    <string name="carlink_setup_done_eyebrow">4 · تم الإعداد</string>
++    <string name="carlink_setup_done_title">%1$s متصل</string>
++    <string name="carlink_setup_done_body">تعمل واجهة %1$s الآن على هذه الشاشة. في المرة القادمة سيبدأ الاتصال تلقائيًا.</string>
++    <string name="carlink_setup_done_label">أكمِل الإعداد متى شئت</string>
++    <string name="carlink_setup_done_open">فتح %1$s</string>
++    <string name="carlink_setup_done_action">الذهاب إلى الرئيسية</string>
++    <string name="carlink_setup_size_title">الحجم</string>
++    <string name="carlink_setup_size_body">إذا بدت الصورة أصغر أو أكبر من اللازم، فغيّر حجمها هنا.</string>
++    <string name="carlink_setup_finish_eyebrow">إكمال الإعداد</string>
++    <string name="carlink_setup_finish_title">إكمال الإعداد</string>
++    <string name="carlink_setup_finish_body">هذه الخطوات اختيارية الآن، لكنها تحسّن عمل CarLink. يكفي الضغط مرة لكل خطوة.</string>
++    <string name="carlink_setup_finish_card">إكمال الإعداد (%1$d)</string>
++    <string name="carlink_setup_finish_card_detail">السماح بالأذونات التي تخطّيتها</string>
++</resources>
+diff --git a/app/src/main/res/values-ar/carlink_strings_switcher.xml b/app/src/main/res/values-ar/carlink_strings_switcher.xml
+new file mode 100644
+index 0000000..67fe489
+--- /dev/null
++++ b/app/src/main/res/values-ar/carlink_strings_switcher.xml
+@@ -0,0 +1,37 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="carlink_switcher_bubble">عناصر تحكّم CarLink</string>
++    <string name="carlink_switcher_switch_body">سيتوقف %1$s، وسيبدأ %2$s على %3$s.</string>
++    <string name="carlink_switcher_disconnect_title">هل تريد فصل %1$s؟</string>
++    <string name="carlink_switcher_disconnect_body">سيتوقف تشغيل الإرشادات والموسيقى، وسيتوقف الاتصال التلقائي مؤقتًا لمدة 10 دقائق.</string>
++    <plurals name="carlink_switcher_phones">
++        <item quantity="zero">لا هواتف</item>
++        <item quantity="one">هاتف واحد</item>
++        <item quantity="two">هاتفان</item>
++        <item quantity="few">%d هواتف</item>
++        <item quantity="many">%d هاتفًا</item>
++        <item quantity="other">%d هاتف</item>
++    </plurals>
++    <string name="carlink_switcher_picture_size">حجم الصورة</string>
++    <string name="carlink_switcher_stereo_apps">تطبيقات شاشة السيارة</string>
++    <string name="carlink_switcher_stereo_apps_value">المشغّل</string>
++    <string name="carlink_switcher_open">فتح</string>
++    <string name="carlink_switcher_open_carlink">فتح CarLink</string>
++    <string name="carlink_switcher_reconnecting">جارٍ إعادة الاتصال</string>
++    <string name="carlink_switcher_step_of">الخطوة %1$d من %2$d</string>
++    <string name="carlink_switcher_picture_stopped">توقفت الصورة</string>
++    <string name="carlink_switcher_smaller">أصغر</string>
++    <string name="carlink_switcher_larger">أكبر</string>
++    <string name="carlink_switcher_size_hint">يتغيّر حجم الصورة فورًا. يعرض الهاتف واجهة %1$s بحجم أكبر أو أصغر.</string>
++    <string name="carlink_switcher_size_pending">حُفظ الحجم الجديد وسيظهر عند الاتصال مجددًا.</string>
++    <string name="carlink_switcher_size_reconnect">إعادة الاتصال بالحجم الجديد</string>
++    <string name="carlink_switcher_size_upright">والجهاز عمودي، يتوقف Android Auto عند %1$s</string>
++    <string name="carlink_switcher_size_percent">%1$d%%</string>
++    <string name="carlink_switcher_back">رجوع</string>
++    <string name="carlink_switcher_plugged_in">الهاتف موصول بالكابل</string>
++    <string name="carlink_switcher_prompt_body">%1$s · %2$s. سيتوقف %3$s.</string>
++    <string name="carlink_switcher_not_now">ليس الآن</string>
++    <string name="carlink_switcher_phone_fallback">الجوال الجديد</string>
++    <string name="carlink_switcher_dimmer">التعتيم</string>
++    <string name="carlink_switcher_dimmer_off">إيقاف</string>
++</resources>
+diff --git a/app/src/main/res/values-ar/carlink_strings_update.xml b/app/src/main/res/values-ar/carlink_strings_update.xml
+new file mode 100644
+index 0000000..1265f40
+--- /dev/null
++++ b/app/src/main/res/values-ar/carlink_strings_update.xml
+@@ -0,0 +1,51 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="carlink_update_available_title">يتوفر تحديث</string>
++    <string name="carlink_update_version">CarLink %1$s</string>
++    <string name="carlink_update_installed">لديك %1$s</string>
++    <string name="carlink_update_whats_new">ما الجديد</string>
++    <string name="carlink_update_no_notes">لا توجد ملاحظات إصدار لهذه النسخة.</string>
++    <string name="carlink_update_ignore">تجاهل هذه النسخة</string>
++    <string name="carlink_update_later">لاحقاً</string>
++    <string name="carlink_update_download">تنزيل وتثبيت</string>
++    <string name="carlink_update_downloading_title">جارٍ تنزيل CarLink %1$s</string>
++    <string name="carlink_update_progress">%1$s من %2$s</string>
++    <string name="carlink_update_progress_unknown">تم تنزيل %1$s</string>
++    <string name="carlink_update_download_body">يمكنك متابعة استخدام CarLink. لا يُثبَّت شيء حتى يُفحص التنزيل.</string>
++    <string name="carlink_update_cancel">إلغاء</string>
++    <string name="carlink_update_verifying_title">جارٍ فحص التنزيل</string>
++    <string name="carlink_update_verifying_body">للتأكد أن الملف مكتمل وموقَّع من CarLink.</string>
++    <string name="carlink_update_permission_title">اسمح لـ CarLink بتثبيت التحديث</string>
++    <string name="carlink_update_permission_body">يحتاج Android إلى إذنك مرة واحدة. في الشاشة التالية، شغّل «السماح من هذا المصدر»، ثم عد إلى CarLink. يكمل التحديث من تلقاء نفسه.</string>
++    <string name="carlink_update_open_settings">فتح الإعدادات</string>
++    <string name="carlink_update_installing_title">جارٍ تثبيت CarLink %1$s</string>
++    <string name="carlink_update_installing_body">أكد في شاشة التثبيت في Android. يُغلق CarLink أثناء التحديث؛ افتحه مرة أخرى عند انتهائه.</string>
++    <string name="carlink_update_failed_title">لم يُثبَّت التحديث</string>
++    <string name="carlink_update_error_download">لم يكتمل التنزيل. تحقق من اتصال الإنترنت وحاول مرة أخرى.</string>
++    <string name="carlink_update_error_checksum_missing">لا يوجد ملف تحقق لهذه النسخة، لذلك لا يمكن فحص التنزيل. حاول لاحقاً.</string>
++    <string name="carlink_update_error_checksum">الملف المنزَّل لا يطابق بصمته، وقد يكون تالفاً. حُذف.</string>
++    <string name="carlink_update_error_unreadable">الملف المنزَّل ليس تطبيقاً صالحاً. حُذف.</string>
++    <string name="carlink_update_error_package">الملف المنزَّل ليس CarLink. حُذف.</string>
++    <string name="carlink_update_error_not_newer">الملف المنزَّل ليس أحدث من النسخة لديك. حُذف.</string>
++    <string name="carlink_update_error_signer">الملف المنزَّل غير موقَّع بمفتاح إصدار CarLink، لذلك لم يُثبَّت. حُذف.</string>
++    <string name="carlink_update_error_install">لم يثبّت Android التحديث. حاول مرة أخرى.</string>
++    <string name="carlink_update_error_install_detail">لم يثبّت Android التحديث (%1$s). حاول مرة أخرى.</string>
++    <string name="carlink_update_error_install_cancelled">أُلغي التثبيت.</string>
++    <string name="carlink_update_try_again">إعادة المحاولة</string>
++    <string name="carlink_update_close">إغلاق</string>
++    <string name="carlink_about_updates">التحديثات</string>
++    <string name="carlink_about_check_updates">التحقق من التحديثات</string>
++    <string name="carlink_about_updates_last_checked">الإصدار %1$s · آخر تحقق %2$s</string>
++    <string name="carlink_about_updates_never">الإصدار %1$s · لم يُتحقق بعد</string>
++    <string name="carlink_about_updates_checking">جارٍ التحقق…</string>
++    <string name="carlink_about_updates_just_now">الآن</string>
++    <string name="carlink_about_updates_up_to_date">أنت على أحدث إصدار</string>
++    <string name="carlink_about_updates_available">يتوفر CarLink %1$s</string>
++    <string name="carlink_about_updates_failed">تعذّر الوصول إلى GitHub. تحقق من اتصال الإنترنت وحاول مرة أخرى.</string>
++    <string name="carlink_about_updates_rate_limited">GitHub مشغول الآن. حاول بعد قليل.</string>
++    <string name="carlink_about_updates_unsupported">هذه النسخة لا تحدّث نفسها. ثبّت الإصدار من GitHub للحصول على التحديثات.</string>
++    <string name="carlink_about_auto_updates">التحقق تلقائياً من التحديثات</string>
++    <string name="carlink_about_auto_updates_body">كل 6 ساعات أثناء فتح CarLink وعدم اتصال أي جوال. لا يُنزَّل شيء دون سؤالك.</string>
++    <string name="carlink_about_test_versions">الحصول على نسخ تجريبية</string>
++    <string name="carlink_about_test_versions_body">عرض النسخ التجريبية المنشورة قبل الإصدار أيضاً. قد تواجه مشكلات جديدة؛ يُرجى الإبلاغ عنها. تُفحص كل منها وتُوقَّع مثل الإصدار.</string>
++</resources>
+diff --git a/app/src/main/res/values/carlink_boot_music.xml b/app/src/main/res/values/carlink_boot_music.xml
+new file mode 100644
+index 0000000..6e897d5
+--- /dev/null
++++ b/app/src/main/res/values/carlink_boot_music.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="carlink_boot_music_title">Factory music at startup</string>
++    <string name="carlink_boot_music_detail">Opens the selected factory music app once on a full reboot, before CarLink. This may not switch the audio source on every stereo.</string>
++    <string name="carlink_boot_music_needs_boot">Turn on Start when the car turns on to use this option.</string>
++    <string name="carlink_boot_music_no_player">No factory music app with a normal launcher was found on this screen.</string>
++</resources>
+diff --git a/app/src/main/res/values/carlink_strings_diagnostics.xml b/app/src/main/res/values/carlink_strings_diagnostics.xml
+index a19db7d..f2e4f71 100644
+--- a/app/src/main/res/values/carlink_strings_diagnostics.xml
++++ b/app/src/main/res/values/carlink_strings_diagnostics.xml
+@@ -356,4 +356,22 @@
+     </plurals>
+     <string name="carlink_diag_checks_show">Show</string>
+     <string name="carlink_diag_checks_hide">Hide</string>
++    <string name="carlink_diag_log_qr">Send full report to phone</string>
++    <string name="carlink_fulllog_title">Full log on your phone</string>
++    <string name="carlink_fulllog_body">Scan with your phone’s camera, or type the link below in the phone’s browser, to open the whole log, then copy it or save it as a file. The phone must be on the same network as this screen: the car hotspot, the same Wi-Fi, or the iPhone’s Personal Hotspot. No internet needed.</string>
++    <string name="carlink_fulllog_preparing">Preparing the full log…</string>
++    <string name="carlink_fulllog_other">Other addresses of this screen: %1$s</string>
++    <string name="carlink_fulllog_stops">The page stops after 10 minutes without use, or when you close this.</string>
++    <string name="carlink_fulllog_privacy">Saved Wi-Fi passwords, owners’ names and device addresses are hidden. While this is open, anyone on this network with the link can read the log.</string>
++    <string name="carlink_fulllog_no_network">This screen is not on a network your phone can reach. Put the phone on the car hotspot or on the same Wi-Fi as this screen, or join this screen to the iPhone’s Personal Hotspot, then try again. Without a network, Report on GitHub shows a short QR code, and Copy full log still works.</string>
++    <string name="carlink_fulllog_failed">The page could not start. Try again, or use Copy full log.</string>
++    <string name="carlink_fulllog_retry">Try again</string>
++    <string name="carlink_fulllog_qr_a11y">QR code that opens the full log on your phone</string>
++    <string name="carlink_fulllog_page_hint">Tap Copy, then paste the log where you need it (the GitHub issue, WhatsApp, email), or download it as a file.</string>
++    <string name="carlink_fulllog_page_copy">Copy</string>
++    <string name="carlink_fulllog_page_copied">Copied. Paste it where you need it.</string>
++    <string name="carlink_fulllog_page_copy_failed">Could not copy by itself. Select all the text in the box and copy it.</string>
++    <string name="carlink_fulllog_page_download">Download</string>
++    <string name="carlink_fulllog_page_loading">Loading the log…</string>
++    <string name="carlink_fulllog_page_load_failed">Could not reach the car screen. Check that the phone is still on the same network, then reload.</string>
+ </resources>
+diff --git a/app/src/main/res/xml/locales_config.xml b/app/src/main/res/xml/locales_config.xml
+index 9123c4c..4dd28fa 100644
+--- a/app/src/main/res/xml/locales_config.xml
++++ b/app/src/main/res/xml/locales_config.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- CarLink ships in English only (see androidResources.localeFilters in app/build.gradle.kts). -->
+ <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+     <locale android:name="en" />
++    <locale android:name="ar" />
+ </locale-config>
+diff --git a/app/src/test/java/com/carlink/app/diagnostics/FullLogOnPhoneTest.kt b/app/src/test/java/com/carlink/app/diagnostics/FullLogOnPhoneTest.kt
+new file mode 100644
+index 0000000..022f72b
+--- /dev/null
++++ b/app/src/test/java/com/carlink/app/diagnostics/FullLogOnPhoneTest.kt
+@@ -0,0 +1,138 @@
++package com.carlink.app.diagnostics
++
++import java.net.HttpURLConnection
++import java.net.URL
++import java.util.concurrent.CountDownLatch
++import java.util.concurrent.TimeUnit
++import org.junit.After
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class FullLogOnPhoneTest {
++    private val texts = FullLogOnPhone.PageTexts(
++        lang = "ar", rtl = true, title = "السجل <الكامل>", hint = "hint", copy = "نسخ", copied = "copied \"ok\"",
++        copyFailed = "fail</script><script>alert(1)</script>", download = "dl", loading = "loading", loadFailed = "lf",
++    )
++    private val log = "CarLink full log\n2026-11-28 17:00:00.000  CP E  فشل الاتصال\n"
++    private var session: FullLogOnPhone.Session? = null
++
++    @After
++    fun stop() {
++        session?.stop()
++    }
++
++    private fun start(addresses: List<String> = listOf("127.0.0.1"), onIdle: () -> Unit = {}, idle: Int = FullLogOnPhone.IDLE_TIMEOUT_MILLIS):
++        FullLogOnPhone.Session {
++        val started = FullLogOnPhone.start(log, texts, addresses, onIdle = onIdle, idleTimeoutMillis = idle)
++        assertTrue("$started", started is FullLogOnPhone.Start.Started)
++        return (started as FullLogOnPhone.Start.Started).session.also { session = it }
++    }
++
++    private class Answer(val status: Int, val type: String?, val body: String)
++
++    private fun request(url: String, method: String = "GET", body: String? = null): Answer {
++        val connection = URL(url).openConnection() as HttpURLConnection
++        connection.requestMethod = method
++        connection.connectTimeout = 5000
++        connection.readTimeout = 5000
++        if (body != null) {
++            val bytes = body.toByteArray()
++            connection.doOutput = true
++            connection.setFixedLengthStreamingMode(bytes.size)
++            connection.outputStream.use { it.write(bytes) }
++        }
++        val status = connection.responseCode
++        val stream = if (status < 400) connection.inputStream else connection.errorStream
++        val text = stream?.readBytes()?.toString(Charsets.UTF_8).orEmpty()
++        val type = connection.contentType
++        connection.disconnect()
++        return Answer(status, type, text)
++    }
++
++    @Test
++    fun noAddressMeansNoNetwork() {
++        assertEquals(FullLogOnPhone.Start.NoNetwork, FullLogOnPhone.start(log, texts, emptyList()))
++    }
++
++    @Test
++    fun endpointUsesTheBestAddressAndListsTheOthers() {
++        val e = start(listOf("127.0.0.1", "10.0.0.9")).endpoint
++        assertTrue(e.url, e.url.matches(Regex("http://127\\.0\\.0\\.1:\\d+/b/[0-9a-f]{16}/")))
++        assertEquals(1, e.otherUrls.size)
++        assertTrue(e.otherUrls[0].startsWith("http://10.0.0.9:"))
++    }
++
++    @Test
++    fun servesTheLogAsUtf8PlainText() {
++        val e = start().endpoint
++        val page = request(e.url)
++        assertEquals(200, page.status)
++        assertTrue(page.body.contains("السجل &lt;الكامل&gt;"))
++        assertTrue(page.body.contains("dir=\"rtl\""))
++        val report = request(e.url + "report")
++        assertEquals(200, report.status)
++        assertEquals("text/plain; charset=utf-8", report.type)
++        assertEquals(log, report.body)
++    }
++
++    @Test
++    fun aWrongTokenGetsNothing() {
++        val e = start().endpoint
++        val wrong = e.url.replace(Regex("/b/[0-9a-f]{16}/"), "/b/0000000000000000/") + "report"
++        assertEquals(404, request(wrong).status)
++        // The settings routes of DiPlay's server give nothing away.
++        assertEquals("{}", request(e.url + "export").body)
++    }
++
++    /** No six-digit code: the token in the link is the only way in, and the link alone opens the log. */
++    @Test
++    fun theLinkAloneOpensTheLogAndThereIsNoCodeEntry() {
++        val e = start().endpoint
++        val root = e.url.substringBefore("/b/") + "/"
++        assertEquals(404, request(root).status)
++        assertEquals(404, request(root + "code", "POST", "123456").status)
++        assertEquals(log, request(e.url + "report").body)
++        val page = String(FullLogOnPhone.pageHtml(texts), Charsets.UTF_8)
++        assertFalse(page.contains("<input"))
++    }
++
++    @Test
++    fun stopEndsThePage() {
++        val s = start()
++        assertEquals(200, request(s.endpoint.url + "report").status)
++        s.stop()
++        val after = runCatching { request(s.endpoint.url + "report").status }.getOrNull()
++        assertTrue("still answered: $after", after == null || after == 404)
++        s.stop() // twice is fine
++    }
++
++    @Test
++    fun stopsByItselfWhenIdle() {
++        val idle = CountDownLatch(1)
++        start(onIdle = { idle.countDown() }, idle = 300)
++        assertTrue(idle.await(10, TimeUnit.SECONDS))
++    }
++
++    @Test
++    fun pageTextsCannotBreakOutOfTheScript() {
++        val page = String(FullLogOnPhone.pageHtml(texts), Charsets.UTF_8)
++        assertFalse(page.contains("<script>alert(1)"))
++        assertTrue(page.contains("\\u003c/script\\u003e"))
++        assertEquals("\"a\\\"b\\\\c\\n\\u003c\"", FullLogOnPhone.js("a\"b\\c\n<"))
++        assertEquals("&lt;b&gt; &amp; &quot;x&quot; &#39;", FullLogOnPhone.html("<b> & \"x\" '"))
++    }
++
++    /** What both Copy full log and the phone page get: saved passwords and addresses hidden. */
++    @Test
++    fun theServedLogIsCleaned() {
++        val raw = "Same Wi-Fi joined, key Sup3rSecret!, peer aa:bb:cc:dd:ee:ff, password=hunter22 Ayush's S25 Ultra"
++        val clean = GitHubIssueReport.clean(raw, listOf("Sup3rSecret!", ""))
++        assertFalse(clean, clean.contains("Sup3rSecret!"))
++        assertFalse(clean, clean.contains("hunter22"))
++        assertFalse(clean, clean.contains("aa:bb:cc:dd:ee:ff"))
++        assertFalse(clean, clean.contains("Ayush"))
++        assertTrue(clean, clean.contains("S25 Ultra"))
++    }
++}
+diff --git a/app/src/test/java/com/carlink/app/entry/BootMusicTest.kt b/app/src/test/java/com/carlink/app/entry/BootMusicTest.kt
+new file mode 100644
+index 0000000..b4539c8
+--- /dev/null
++++ b/app/src/test/java/com/carlink/app/entry/BootMusicTest.kt
+@@ -0,0 +1,19 @@
++package com.carlink.app.entry
++
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class BootMusicTest {
++    @Test fun recognizesStockMusicLabels() {
++        listOf("Music", "Bluetooth Audio", "موسيقى", "موسيقى البلوتوث", "音乐", "Musique").forEach {
++            assertTrue(it, BootMusic.isMusicLabel(it))
++        }
++    }
++
++    @Test fun excludesUnrelatedLauncherLabels() {
++        listOf("Bluetooth", "Phone", "Car Settings", "مكيف الهواء", "مسجل القيادة", "هاتف").forEach {
++            assertFalse(it, BootMusic.isMusicLabel(it))
++        }
++    }
++}
+diff --git a/carlink-core/src/main/java/com/carlink/core/connection/CarLinkCore.kt b/carlink-core/src/main/java/com/carlink/core/connection/CarLinkCore.kt
+index 6e2bfcc..7f8ae88 100644
+--- a/carlink-core/src/main/java/com/carlink/core/connection/CarLinkCore.kt
++++ b/carlink-core/src/main/java/com/carlink/core/connection/CarLinkCore.kt
+@@ -24,6 +24,9 @@ interface CarLinkHost {
+         /** The device booted and `CarLinkPreferences.startOnBoot` is on. */
+         BOOT,
+ 
++        /** Android framework cold boot, not an OEM ignition or screen-wake broadcast. */
++        SYSTEM_BOOT,
++
+         /**
+          * A known phone's Bluetooth connected (address, kind and name are set). The host's main
+          * screen calls `Connection.onBluetoothPhone(context, address, kind, name)` once it is
+diff --git a/carlink-core/src/main/java/com/carlink/core/entry/SystemEventReceiver.kt b/carlink-core/src/main/java/com/carlink/core/entry/SystemEventReceiver.kt
+index 623710c..bd59cfe 100644
+--- a/carlink-core/src/main/java/com/carlink/core/entry/SystemEventReceiver.kt
++++ b/carlink-core/src/main/java/com/carlink/core/entry/SystemEventReceiver.kt
+@@ -40,7 +40,11 @@ class SystemEventReceiver : BroadcastReceiver() {
+                 // #23: a report must show whether this stereo sends any wake broadcast at all.
+                 EventLog.add("CarLink", "wake broadcast ${intent.action}; start with the car " +
+                     when { !on -> "off"; running -> "on: a session is running, Home stays behind"; else -> "on: opening Home" })
+-                if (on && !running) CarLinkCore.config.host.openHome(context, CarLinkHost.OpenReason.BOOT)
++                if (on && !running) {
++                    val reason = if (intent.action == Intent.ACTION_BOOT_COMPLETED) CarLinkHost.OpenReason.SYSTEM_BOOT
++                                 else CarLinkHost.OpenReason.BOOT
++                    CarLinkCore.config.host.openHome(context, reason)
++                }
+             }
+             BluetoothDevice.ACTION_ACL_CONNECTED -> onPhoneLink(context, intent, sdpDone = false)
+             // Only delivered here on Android 7.x: since 8.0 an implicit ACTION_UUID never reaches
+diff --git a/carlink-core/src/main/res/values-ar/carlink_core_strings.xml b/carlink-core/src/main/res/values-ar/carlink_core_strings.xml
+new file mode 100644
+index 0000000..e1c89f5
+--- /dev/null
++++ b/carlink-core/src/main/res/values-ar/carlink_core_strings.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="carlink_core_usb_always_hint">اختر «دائمًا» لـ CarLink في نافذة USB حتى يتصل iPhone دون طلب إذن آخر.</string>
++    <string name="carlink_core_ipad_no_carplay">لا يدعم iPad أو iPod تشغيل CarPlay. صِل جهاز iPhone.</string>
++</resources>
