@@ -119,12 +119,12 @@ private val standardCategoryOrder = listOf(
     SettingsCategory.NAVIGATION, SettingsCategory.CAR, SettingsCategory.GENERAL,
 )
 
-/**
- * Rail and grid order. The CS75 category is shown for that specific profile; every other
- * selected brand, including an unknown/generic car, gets the shared Added Features category.
- */
-internal fun categoryOrder(carBrand: CarBrand?): List<SettingsCategory> =
-    standardCategoryOrder + if (carBrand?.isChanganCs75Plus == true) SettingsCategory.CHANGAN_CS75 else SettingsCategory.ADDED_FEATURES
+/** The CS75 pane supplements the shared Extra features pane instead of replacing it. */
+internal fun categoryOrder(carBrand: CarBrand?): List<SettingsCategory> = buildList {
+    addAll(standardCategoryOrder)
+    if (carBrand?.isChanganCs75Plus == true) add(SettingsCategory.CHANGAN_CS75)
+    add(SettingsCategory.ADDED_FEATURES)
+}
 
 @get:StringRes
 internal val SettingsCategory.title: Int

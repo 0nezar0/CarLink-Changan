@@ -9,18 +9,19 @@ import org.junit.Test
 import java.io.File
 
 class Cs75SettingsCategoryTest {
-    @Test fun brandSpecificCategoryFollowsGeneral() {
+    @Test fun changanKeepsItsOwnCategoryAndAlsoGetsAddedFeatures() {
         val withCs75 = categoryOrder(CarBrand.CHANGAN_CS75_PLUS)
         val without = categoryOrder(CarBrand.TOYOTA)
         assertEquals(SettingsCategory.CONNECTION, withCs75.first())
-        assertEquals(SettingsCategory.GENERAL, withCs75[withCs75.lastIndex - 1])
-        assertEquals(SettingsCategory.CHANGAN_CS75, withCs75.last())
-        assertFalse(SettingsCategory.ADDED_FEATURES in withCs75)
+        assertEquals(
+            listOf(SettingsCategory.GENERAL, SettingsCategory.CHANGAN_CS75, SettingsCategory.ADDED_FEATURES),
+            withCs75.takeLast(3),
+        )
         assertEquals(SettingsCategory.CONNECTION, without.first())
         assertEquals(SettingsCategory.GENERAL, without[without.lastIndex - 1])
         assertEquals(SettingsCategory.ADDED_FEATURES, without.last())
         assertFalse(SettingsCategory.CHANGAN_CS75 in without)
-        assertEquals(withCs75.dropLast(1), without.dropLast(1))
+        assertEquals(without, withCs75.filterNot { it == SettingsCategory.CHANGAN_CS75 })
     }
 
     @Test fun everyNonCs75BrandGetsSharedAddedFeaturesCategory() {
