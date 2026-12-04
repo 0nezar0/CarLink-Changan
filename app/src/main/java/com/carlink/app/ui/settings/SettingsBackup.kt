@@ -145,6 +145,9 @@ object SettingsBackup {
             Type.FLOAT -> (raw as? Number)?.toFloat()?.takeIf { it.isFinite() }
             Type.STRING -> raw as? String
         } ?: throw IllegalArgumentException("bad value for ${f.key}")
+        if (f.file == UNIFIED && f.key == "connection_method" && value is String && ConnectionMethod.isRetired(value)) {
+            return ConnectionMethod.fromStored(value).name
+        }
         require(f.allowed == null || value in f.allowed) { "bad value for ${f.key}" }
         require(f.range == null || (value as Number).toDouble() in f.range) { "${f.key} out of range" }
         return value

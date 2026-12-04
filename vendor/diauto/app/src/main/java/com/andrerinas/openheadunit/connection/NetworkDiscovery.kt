@@ -207,8 +207,15 @@ class NetworkDiscovery(
                 // usually is x.x.x.1), and a cellular modem's gateway is the carrier's.
                 val own = localIpv4Addresses()
                 val ownIps = own.map { it.second }.toSet()
-                suspects.removeAll(ownIps)
-                suspects.addAll(com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.gatewaySuspects(own))
+                val policy = com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy
+                val subnets = policy.subnets(own).toSet()
+                val configured = com.andrerinas.openheadunit.App.provide(context).settings.networkAddresses
+                    .filter { policy.isPrivate(it) && it !in ownIps && it.substringBeforeLast('.') in subnets }
+                val gateways = suspects.filter { it !in ownIps && it.substringBeforeLast('.') in subnets }
+                suspects.clear()
+                suspects.addAll(configured)
+                suspects.addAll(gateways)
+                suspects.addAll(policy.gatewaySuspects(own))
             } else {
                 collectInterfaceSuspects(suspects)
             }

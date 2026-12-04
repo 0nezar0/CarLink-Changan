@@ -103,6 +103,7 @@ data class NetworkPreview(
     val savedHotspot: String = "",
     /** The driver's choice; [path] is what it resolves to right now. */
     val method: ConnectionMethod = ConnectionMethod.AUTOMATIC,
+    val headUnitServerNetworkReady: Boolean = false,
 )
 
 /**
@@ -522,6 +523,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
             savedSameWifi = settings.homeWifi.ssid,
             savedHotspot = effective.carHotspot.ssid,
             method = settings.connectionMethod,
+            headUnitServerNetworkReady = WirelessPolicy.canProbeHeadUnitServer(settings, wifi),
         )
     }
 

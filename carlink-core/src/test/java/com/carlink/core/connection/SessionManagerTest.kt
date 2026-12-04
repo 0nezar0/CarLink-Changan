@@ -1068,6 +1068,23 @@ class SessionManagerTest {
         assertEquals(LinkProblem.HEAD_UNIT_SERVER_STUCK, (m.state.value as SessionState.Failed).toLinkState().problem)
     }
 
+    @Test fun wirelessFailureAfterServerDetectionOffersRestartInsteadOfChangingPaths() {
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+        androidAuto.emit(AdapterEvent.Failed(FailureReason.LINK_TOO_WEAK, "silent")); idle()
+        assertEquals(LinkProblem.HEAD_UNIT_SERVER_STUCK, (m.state.value as SessionState.Failed).toLinkState().problem)
+        assertEquals(1, starts.size)
+    }
+
+    @Test fun ordinaryWirelessFailureDoesNotBlameAnUndetectedServer() {
+        paths = listOf(WirelessPath.HEADUNIT_SERVER)
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        androidAuto.emit(AdapterEvent.Failed(FailureReason.PHONE_DID_NOT_ANSWER, "no server answered")); idle()
+        assertEquals(LinkProblem.PHONE_DID_NOT_ANSWER, (m.state.value as SessionState.Failed).toLinkState().problem)
+    }
+
     @Test fun theLogNamesSelfMode() {
         assertEquals("SELF_MODE", where(null, selfMode = true))
         assertEquals("USB", where(null, selfMode = false))

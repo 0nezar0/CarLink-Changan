@@ -171,7 +171,7 @@ internal data class HomeUi(
     val cableOnly: Boolean get() = stereo != null && (home.defaultPhone?.kind?.engine?.let(::listOf) ?: Engine.entries)
         .all { DeviceEnvironment.wirelessBlocked(stereo, connection.wirelessOnExternalBluetooth, it) &&
             // The head unit server needs no Bluetooth (DeviceEnvironment.wirelessUnavailable).
-            !(it == Engine.ANDROID_AUTO && network?.method == com.carlink.core.settings.ConnectionMethod.HEADUNIT_SERVER) }
+            !(it == Engine.ANDROID_AUTO && network?.headUnitServerNetworkReady == true) }
 
     /** Wireless Android Auto goes through the stereo's Bluetooth module (the driver's experimental opt-in). */
     val bluetoothViaModule: Boolean get() =
@@ -698,7 +698,7 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
                 stringResource(R.string.carlink_home_connected_body, phoneName, pathName(ui.network?.path, link.transport),
                     formatElapsed(elapsed))
         }
-        HomeMode.FAILED -> failureCopy(link, ui.connection.hasNativeAndroidAuto)
+        HomeMode.FAILED -> failureCopy(link, ui.connection.hasNativeAndroidAuto && link.transport == null)
     }
     val titleStyle = when {
         title.length <= 14 -> MaterialTheme.typography.displayLarge
@@ -801,7 +801,7 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
                 GlassButton(stringResource(R.string.carlink_home_disconnect), actions::disconnect, icon = R.drawable.carlink_ic_link_off)
             }
             HomeMode.FAILED -> {
-                FailureActions(link, ui.network, actions, repairPhone = failedPhone(ui).takeIf { offersRepair(link) }, nativeAndroidAuto = ui.connection.hasNativeAndroidAuto)
+                FailureActions(link, ui.network, actions, repairPhone = failedPhone(ui).takeIf { offersRepair(link) }, nativeAndroidAuto = ui.connection.hasNativeAndroidAuto && link.transport == null)
                 // The log and the error go straight into a GitHub issue (no copying from the stereo).
                 TertiaryButton(stringResource(R.string.carlink_report_action), actions::reportProblem, icon = R.drawable.carlink_ic_bug_report)
                 // Nothing to tap on the stereo: the report is already a QR code for the driver's phone.

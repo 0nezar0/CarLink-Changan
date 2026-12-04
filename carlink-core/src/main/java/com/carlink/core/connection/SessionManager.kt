@@ -291,8 +291,14 @@ class SessionManager(
         var totalFired = false
         var phoneSilent = false
         var connectedOnce = false
-        /** The engine is connecting through the phone's head unit server (explicit path or the ride-along probe). */
-        var viaHeadUnitServer = plan.path == WirelessPath.HEADUNIT_SERVER
+        var headUnitServerDetected = false
+        /** Avoid disrupting a dedicated discovery run or a connection already accepted by the phone. */
+        val viaHeadUnitServer get() = plan.path == WirelessPath.HEADUNIT_SERVER || headUnitServerDetected
+
+        fun failureWithServerGuidance(reason: FailureReason): FailureReason =
+            if (headUnitServerDetected && !connectedOnce &&
+                (reason == FailureReason.PHONE_DID_NOT_ANSWER || reason == FailureReason.LINK_TOO_WEAK)
+            ) FailureReason.HEAD_UNIT_SERVER_STUCK else reason
     }
 
     /**
@@ -809,8 +815,8 @@ class SessionManager(
                 _state.value = current.copy(phase = SessionState.Phase.Connected, notice = null)
             }
             AdapterEvent.ViaHeadUnitServer -> {
-                if (!a.viaHeadUnitServer) note("${plan.engine}: found the phone's head unit server on ${plan.path ?: "USB"}; connecting through it")
-                a.viaHeadUnitServer = true
+                if (!a.headUnitServerDetected) note("${plan.engine}: found the phone's head unit server on ${plan.path ?: "USB"}; connecting through it")
+                a.headUnitServerDetected = true
             }
             is AdapterEvent.Stalled -> {
                 val now = clock()
@@ -847,15 +853,16 @@ class SessionManager(
                 stop()
             }
             is AdapterEvent.Failed -> {
-                profiles.recordFailure(request, plan.path, event.reason.name, a.stage, event.detail)
+                val reason = a.failureWithServerGuidance(event.reason)
+                profiles.recordFailure(request, plan.path, reason.name, a.stage, event.detail)
                 val next = a.index + 1
-                if (event.reason.pathRelated && next < a.paths.size) {
+                if (reason.pathRelated && next < a.paths.size) {
                     note("${plan.engine} on ${plan.path} failed (${event.reason}${event.detail?.let { ": $it" } ?: ""}); trying ${a.paths[next]}")
                     // Same session for the driver: keep showing progress, not a failure.
                     replaceAttempt(a, next, SessionState.Phase.Retrying(next + 1, event.reason, a.stage,
                         event.detail ?: event.reason.retryText(plan.engine)), notice = null)
                 } else {
-                    failSession(a, event.reason, event.detail)
+                    failSession(a, reason, event.detail)
                 }
             }
         }
@@ -1018,7 +1025,7 @@ class SessionManager(
             RecoveryAction.GIVE_UP -> {
                 profiles.recordFailure(request, plan.path, kind, stage, message)
                 val (reason, detail) = StallPlaybook.failure(plan.engine, plan.transport, stage, waited)
-                failSession(a, reason, detail)
+                failSession(a, a.failureWithServerGuidance(reason), detail)
             }
         }
     }

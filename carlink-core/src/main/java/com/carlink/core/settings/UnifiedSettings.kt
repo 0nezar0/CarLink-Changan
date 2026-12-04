@@ -53,7 +53,7 @@ data class UnifiedSettings(
     /** The head unit's Back key goes back inside Android Auto (GitHub #72); off, it opens the session menu. */
     val androidAutoBack: Boolean = true,
     /**
-     * [ConnectionMethod.HEADUNIT_SERVER] only: the phone's address typed by the driver, tried before
+     * Android Auto only: the phone's optional local address, tried before
      * the gateway and the subnet scan. Empty: discovery only.
      */
     val headunitServerAddress: String = "",
@@ -82,15 +82,21 @@ data class UnifiedSettings(
 
 data class WifiDetails(val ssid: String = "", val password: String = "")
 
-/**
- * [HEADUNIT_SERVER] (Android Auto only, GitHub #70): CarLink dials the phone's own Android Auto head
- * unit server (developer settings, "Start head unit server", TCP 5277) over the Wi-Fi both are on,
- * the phone's hotspot or a shared router. CarPlay treats it as [AUTOMATIC].
- * [NATIVE_ANDROID_AUTO] (Android Auto only): use DiAuto's native Bluetooth handshake over the
- * head unit's own Wi-Fi hotspot, without probing for the phone's optional server on TCP 5277.
- * CarPlay treats it as [AUTOMATIC]. This is a separate choice from [HEADUNIT_SERVER].
- */
-enum class ConnectionMethod { AUTOMATIC, SAME_WIFI, CAR_HOTSPOT, WIFI_DIRECT, HEADUNIT_SERVER, NATIVE_ANDROID_AUTO }
+/** Network choices shown to the driver; Android Auto's servers are internal transports. */
+enum class ConnectionMethod {
+    AUTOMATIC, SAME_WIFI, CAR_HOTSPOT, WIFI_DIRECT;
+
+    companion object {
+        /** Also reads preferences and backups written before the server choices were retired. */
+        fun fromStored(name: String?): ConnectionMethod = when (name) {
+            "HEADUNIT_SERVER" -> AUTOMATIC
+            "NATIVE_ANDROID_AUTO" -> CAR_HOTSPOT
+            else -> entries.firstOrNull { it.name == name } ?: AUTOMATIC
+        }
+
+        fun isRetired(name: String?): Boolean = name == "HEADUNIT_SERVER" || name == "NATIVE_ANDROID_AUTO"
+    }
+}
 
 /** Quality versus load; [CUSTOM] when Advanced picked exact per-engine values. */
 enum class Picture { AUTOMATIC, BEST, BALANCED, LIGHT, CUSTOM }
@@ -114,7 +120,7 @@ class UnifiedSettingsStore(context: Context) {
     }
 
     private fun read() = UnifiedSettings(
-        connectionMethod = enumOr(prefs.getString("connection_method", null), ConnectionMethod.AUTOMATIC),
+        connectionMethod = ConnectionMethod.fromStored(prefs.getString("connection_method", null)),
         carHotspot = WifiDetails(prefs.getString("car_hotspot_ssid", "")!!, prefs.getString("car_hotspot_password", "")!!),
         homeWifi = WifiDetails(prefs.getString("home_wifi_ssid", "")!!, prefs.getString("home_wifi_password", "")!!),
         picture = enumOr(prefs.getString("picture", null), Picture.AUTOMATIC),

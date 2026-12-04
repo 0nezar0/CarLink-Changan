@@ -162,7 +162,7 @@ private fun ConnectionEssentials(ui: SettingsUi, actions: SettingsActions, openS
                     description = stringResource(R.string.carlink_settings_same_wifi_wired_detail), icon = R.drawable.carlink_ic_wifi)
             }
         }
-        if (method == ConnectionMethod.HEADUNIT_SERVER) {
+        if (ui.unified.showAdvanced) {
             GroupDivider()
             ChoiceRow(stringResource(R.string.carlink_settings_headunit_server_address),
                 ui.unified.headunitServerAddress.ifEmpty { stringResource(R.string.carlink_settings_headunit_server_address_auto) },
@@ -588,8 +588,6 @@ internal fun methodIcon(method: ConnectionMethod): Int = when (method) {
     ConnectionMethod.SAME_WIFI -> R.drawable.carlink_ic_wifi
     ConnectionMethod.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
     ConnectionMethod.WIFI_DIRECT -> R.drawable.carlink_ic_p2p
-    ConnectionMethod.HEADUNIT_SERVER -> R.drawable.carlink_ic_android
-    ConnectionMethod.NATIVE_ANDROID_AUTO -> R.drawable.carlink_ic_wifi_tethering
 }
 
 internal fun dayNightIcon(mode: DayNight): Int = when (mode) {
