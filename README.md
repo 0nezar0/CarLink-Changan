@@ -104,12 +104,13 @@
   <br><sub>دليل مصوّر لتثبيت CarLink على شانجان CS75 Plus 2022 و2023 (ES File Explorer ثم FTP ثم /oem/app). · Illustrated install guide for the Changan CS75 Plus 2022/2023.</sub>
 </p>
 
-الإصدار الحالي: [CS75 Plus 2023 v1.6.6 (تجريبي)](https://github.com/0nezar0/carlink-releases/releases/tag/v1.6.6). كل النسخ في [صفحة الإصدارات](https://github.com/0nezar0/carlink-releases/releases).
+الإصدار الحالي: [CS75 Plus 2023 v2.0.0](https://github.com/0nezar0/carlink-releases/releases/tag/v2.0.0). كل النسخ في [صفحة الإصدارات](https://github.com/0nezar0/carlink-releases/releases).
 
 ## الجديد
 
 | النسخة | الجديد |
 |---|---|
+| [CS75 Plus 2023 v2.0.0](https://github.com/0nezar0/carlink-releases/releases/tag/v2.0.0) | الإصدار المستقر الأول بعد v1.6.5، ورقم البناء 10092. Android Auto اللاسلكي: استعادة أفضل للاتصال، وخيار اتصال مباشر عبر نقطة اتصال السيارة. البلوتوث: إصلاح انقطاع رابط المكالمات عند بدء الاتصال اللاسلكي. شريط التنقّل: اختيار الجهة (يمين أو يسار أو الجانبين)، وسهم الرجوع يرجع خطوة داخل Android Auto. التشخيص: التقرير الكامل على الجوال برمز QR. اللغات: تعريب الإعدادات المتقدمة وترجمتها لـ 11 لغة. وعلى شانجان CS75 Plus صار عرض CarPlay وكثافة Android Auto تلقائيين. التفاصيل في [docs/releases/v2.0.0.md](docs/releases/v2.0.0.md) و[CHANGELOG.md](CHANGELOG.md). |
 | [CS75 Plus 2023 v1.6.6 (تجريبي)](https://github.com/0nezar0/carlink-releases/releases/tag/v1.6.6) | مبني على CarLink 1.0.18، ورقم البناء 10049 (يثبت فوق كل النسخ السابقة). شريط التنقّل بالسحب من الحافتين وزر التطبيقات المثبّتة والهامش العلوي متاحة لكل السيارات من الإعدادات › السيارة (اختيار مستقل لكل ماركة). ونقطة اتصال السيارة تختار IPv4 أو IPv4 مع IPv6 تلقائياً بدون أي إعداد: تفحص الشاشة قبل الإعلان، وتبقى على IPv4 فقط (مثل v1.6.5) إلا إذا كان IPv6 صالح فعلاً. وإذا علق الاتصال مع IPv6 (بدون اتصال أو عند مرحلة الصورة) ترجع تلقائياً لـ IPv4 فقط وتحفظ ذلك لهذه الشاشة. خيار CS75 Plus 2023 يبقى على IPv4 فقط. وفي التشخيص قسم جديد يبيّن نوع العنوان المستخدم وهل الشاشة تدعم IPv6 والسبب ووقت القرار. |
 | [CS75 Plus 2023 v1.6.5](https://github.com/0nezar0/carlink-releases/releases/tag/v1.6.5) | الهامش العلوي 48 بكسل (اختبار الهوامش) صار مطفي افتراضياً لخيار CS75، مع ترحيل مرة واحدة إن كانت القيمة من الافتراضي القديم فقط. وعند اختيار السيارة يظهر حوار إخفاء شريط الإشعارات (تشغيل / تخطي) بدل سؤال الهامش. ومظهر تطبيق CarLink نفسه صار الوضع الداكن افتراضياً للجميع ولكل السيارات (بدون تغيير من اختار الفاتح). وتشغيل الصوت صار عبر Bluetooth في السيارة افتراضياً (بدون تغيير من اختار عبر CarLink). وقائمة «تطبيقات أختارها» تعرض كل التطبيقات القابلة للتشغيل لا بضعة تطبيقات فقط. وعبارة التنبيه في ماركة السيارة تحدّثت لتناسب هذا السلوك. وبلاغات المشاكل (رمز QR والروابط) تروح لمستودع الإصدارات هذا بدل مستودع CarLink، وبريد الدعم هو alhazmi.n.car@gmail.com (في حول التطبيق وشاشة البلاغ). ويشمل كل جديد v1.6.4: مسار نقطة اتصال السيارة IPv4 فقط. تفاصيل العمل في docs/CS75_PLUS_CHANGES.md. |
 | [CS75 Plus 2023 v1.6.4](https://github.com/0nezar0/carlink-releases/releases/tag/v1.6.4) (تجريبي) | إصلاح CarPlay عبر نقطة اتصال السيارة: المسار IPv4 فقط (بدون AAAA/IPv6، والمستمعات على عنوان IPv4 لنقطة الاتصال، بدون قلب عائلة العناوين). ويشمل كل جديد v1.6.3: المسار مثل الشبكة المشتركة وهوية AirPlay المحفوظة، وتصنيف إعدادات CS75، وإصلاح الصورة وسؤال أول تشغيل. تفاصيل العمل في docs/CS75_PLUS_CHANGES.md. |
@@ -198,7 +199,7 @@ This build is based on [CarLink](https://github.com/F-e-n-y-x/CarLink) by **F-e-
   <br><sub>Illustrated car hotspot setup guide. · دليل مصوّر لإعداد نقطة اتصال السيارة.</sub>
 </p>
 
-The current build is [CS75 Plus 2023 v1.6.6 (test)](https://github.com/0nezar0/carlink-releases/releases/tag/v1.6.6). All builds are on the [releases page](https://github.com/0nezar0/carlink-releases/releases).
+The current build is [CS75 Plus 2023 v2.0.0](https://github.com/0nezar0/carlink-releases/releases/tag/v2.0.0). All builds are on the [releases page](https://github.com/0nezar0/carlink-releases/releases).
 
 ### Contact
 

@@ -2,6 +2,9 @@ package com.carlink.core.settings
 
 import android.app.Application
 import android.content.Context
+import android.os.Bundle
+import com.carlink.core.engine.AndroidAutoSettings
+import com.carlink.core.engine.AndroidAutoSettingsProvider
 import com.shilapi.xcertplay.AirPlayPersistence
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -26,9 +30,9 @@ class Cs75ProjectionDefaultsTest {
         ctx.getSharedPreferences("carlink_unified", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
-    @Test fun firstCs75SelectionWritesWidthHevcAndCustomSize() {
+    @Test fun firstCs75SelectionUsesAutomaticWidthAndKeepsHevcOn() {
         CarBrandStore(ctx).set(CarBrand.CHANGAN_CS75_PLUS)
-        assertEquals(Cs75ProjectionDefaults.CARPLAY_WIDTH_MM, air.getInt("display_width_physical_mm", 0))
+        assertEquals(0, AirPlayPersistence.loadWidthPhysicalMmSetting(ctx))
         assertTrue(air.getBoolean("hevc_enabled", false))
         assertEquals(InterfaceSize.CUSTOM, UnifiedSettingsStore(ctx).load().interfaceSize)
         assertTrue(vehicle.getBoolean(Cs75ProjectionDefaults.KEY_APPLIED, false))
@@ -63,8 +67,43 @@ class Cs75ProjectionDefaultsTest {
     @Test fun migratingASavedChanganAppliesTheDefaultsOnce() {
         vehicle.edit().putString(CarBrandStore.KEY_BRAND, CarBrand.CHANGAN.name).commit()
         assertEquals(CarBrand.CHANGAN_CS75_PLUS, CarBrandStore(ctx).chosen())
-        assertEquals(Cs75ProjectionDefaults.CARPLAY_WIDTH_MM, air.getInt("display_width_physical_mm", 0))
+        assertEquals(0, AirPlayPersistence.loadWidthPhysicalMmSetting(ctx))
         assertTrue(air.getBoolean("hevc_enabled", false))
+    }
+
+    @Test fun anExistingDefaultWidthMigratesToAutomatic() {
+        val store = UnifiedSettingsStore(ctx)
+        store.save(store.load().copy(interfaceSize = InterfaceSize.CUSTOM))
+        AirPlayPersistence.saveWidthPhysicalMm(ctx, 400)
+        vehicle.edit().putBoolean(Cs75ProjectionDefaults.KEY_APPLIED, true).apply()
+        CarBrandStore(ctx).set(CarBrand.CHANGAN_CS75_PLUS)
+        assertEquals(0, AirPlayPersistence.loadWidthPhysicalMmSetting(ctx))
+    }
+
+    @Test fun anExistingNonDefaultWidthDoesNotMigrate() {
+        val store = UnifiedSettingsStore(ctx)
+        store.save(store.load().copy(interfaceSize = InterfaceSize.CUSTOM))
+        AirPlayPersistence.saveWidthPhysicalMm(ctx, 250)
+        vehicle.edit().putBoolean(Cs75ProjectionDefaults.KEY_APPLIED, true).apply()
+        CarBrandStore(ctx).set(CarBrand.CHANGAN_CS75_PLUS)
+        assertEquals(250, AirPlayPersistence.loadWidthPhysicalMmSetting(ctx))
+    }
+
+    @Test fun legacyDpiMigratesOnceAndSubsequentManualChoicesAreKept() {
+        Robolectric.setupContentProvider(AndroidAutoSettingsProvider::class.java, AndroidAutoSettingsProvider.authority(ctx))
+        val key = Cs75ProjectionDefaults.AA_DPI_KEY
+        fun writeDpi(dpi: Int) = AndroidAutoSettings.write(ctx, Bundle().apply { putInt(key, dpi) })
+        val store = UnifiedSettingsStore(ctx)
+        store.save(store.load().copy(interfaceSize = InterfaceSize.CUSTOM))
+        vehicle.edit().putBoolean(Cs75ProjectionDefaults.KEY_APPLIED, true).apply()
+        writeDpi(200)
+        assertEquals(200, AndroidAutoSettings.read(ctx, listOf(key)).getInt(key, -1))
+
+        CarBrandStore(ctx).set(CarBrand.CHANGAN_CS75_PLUS)
+        assertEquals(0, AndroidAutoSettings.read(ctx, listOf(key)).getInt(key, -1))
+        writeDpi(200)
+        CarBrandStore(ctx).chosen()
+        assertEquals(200, AndroidAutoSettings.read(ctx, listOf(key)).getInt(key, -1))
     }
 
     private val hideMode get() = UnifiedSettingsStore(ctx).load().hideCarStatusBarMode

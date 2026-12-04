@@ -157,6 +157,8 @@
 
 ### 7.1 عرض CarPlay «mm400»
 
+> **تحديث v2.0.0:** القيمة الافتراضية صارت «تلقائي» بدل 400 mm، وكذلك كثافة Android Auto بدل 200 DPI. انظر القسم 38.
+
 - إعداد Advanced: **`cp_width`**
 - العنوان: Screen width reported to iPhone
 - الخيار: **400 mm** (أصغر خيار بالمليمتر)
@@ -678,6 +680,17 @@ gh release create v1.6.1 \
 ## 37. شريط التنقل: أيقونة CarLink ترجع تفتح الشاشة الرئيسية (29 نوفمبر 2026)
 
 بطلب المستخدم، أيقونة تطبيق CarLink في شريط التنقل رجعت لسلوكها السابق: تفتح **الشاشة الرئيسية** لـ CarLink (`PackageManager.getLaunchIntentForPackage`، نشاط `HomeActivity` بدون `page=settings`)، مو إعدادات CarLink (`HomeActivity.carSettingsIntent`) اللي انحطت في v1.7.15 (القسم 34، `0618a8fe`). زر «إعدادات أندرويد» بجانبها كما هو. وصف TalkBack رجع اسم التطبيق (`app_name`)، وأُزيل النص `carlink_cs75_nav_carlink_settings` من كل اللغات حتى ما يبقى مورد غير مستخدم. إدخالات المعرض `switcher/navigation-bar` و`navigation-bar-ar`، ووظيفة صور البناء، وبقية إدخالات المعرض العربية باقية. الاختبار `NavigationBarShortcutTest` يتحقق أن الأيقونة تفتح المشغّل. الفرع: `fix/nav-icon-revert`، وقُدِّم إلى `trial/1.7.15`. `main` لم يُمس، وما نُشر إصدار.
+
+## 38. v2.0.0 (مستقر، versionCode 10092): عرض CarPlay وكثافة Android Auto تلقائيان — 3 ديسمبر 2026
+
+من الفرع `release/2.0.0`. يشمل كل ما في v1.7.36، ومعه تغيير واحد في السلوك:
+
+- **القيم الافتراضية لـ CS75 Plus:** عرض CarPlay (`cp_width`) صار **تلقائي** (القيمة 0) بدل 400 mm، وكثافة Android Auto (`dpi-pixel-density`) صارت **تلقائي** بدل 200 DPI.
+- **حساب العرض التلقائي:** `عرض الشاشة بالبكسل × 25.4 ÷ xdpi`. إذا كانت قراءة الشاشة غير صالحة، أو طلعت النتيجة خارج 100–400 mm، يُستخدم المقاس المتوسط (300 mm). التنفيذ في `AirPlayDisplaySettings.automaticWidthPhysicalMm`.
+- **الترحيل مرة واحدة** (العلم `cs75_auto_size_migrated`): إذا حجم الواجهة «مخصّص» والقيمة المحفوظة 400 mm أو 200 DPI بالضبط، تتحوّل إلى تلقائي. أي قيمة ثانية تبقى كما هي. وإذا فشلت الكتابة في إعدادات Android Auto، ما يُحفظ العلم، فيعيد المحاولة لاحقاً.
+- **السبب:** على السيارة كانت واجهة CarPlay بقيمة 400 mm صغيرة جداً. التلقائي يعطي واجهة أكبر، وهو المعتمد (4 ديسمبر 2026).
+
+الاختبارات: `Cs75ProjectionDefaultsTest` و`AirPlayDisplaySettingsTest`. تعديلات DiPlay موثّقة في `docs/VENDOR_CHANGES.md`.
 
 ## أفكار مؤجلة (Future ideas / postponed)
 
