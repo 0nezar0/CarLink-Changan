@@ -889,6 +889,7 @@ object AirPlayPersistence {
             .apply()
     }
 
+    // CarLink: the stored width setting, where 0 means Automatic (see docs/VENDOR_CHANGES.md).
     fun loadWidthPhysicalMmSetting(context: Context): Int {
         val value = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(
             KEY_WIDTH_PHYSICAL_MM,
@@ -898,6 +899,7 @@ object AirPlayPersistence {
             else AirPlayDisplaySettings.sanitizeWidthPhysicalMm(value)
     }
 
+    // CarLink: Automatic resolves to a width from the display metrics.
     fun loadWidthPhysicalMm(context: Context): Int {
         val value = loadWidthPhysicalMmSetting(context)
         if (value != AirPlayDisplaySettings.AUTOMATIC_WIDTH_PHYSICAL_MM) return value
@@ -905,6 +907,7 @@ object AirPlayPersistence {
         return AirPlayDisplaySettings.automaticWidthPhysicalMm(metrics.widthPixels, metrics.xdpi)
     }
 
+    // CarLink: stores Automatic (0) as is; any other width goes through saveWidthPhysicalMm.
     fun saveWidthPhysicalMmSetting(context: Context, value: Int) {
         if (value != AirPlayDisplaySettings.AUTOMATIC_WIDTH_PHYSICAL_MM) {
             saveWidthPhysicalMm(context, value)
