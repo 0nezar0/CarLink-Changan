@@ -85,7 +85,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      # Robolectric's Android jars (see scripts/ci/robolectric.sh): reused between runs.
+      # Robolectric's Android jars (see scripts/ci/robolectric.sh): reused between runs, one cache
+      # per job because each job needs different SDK levels.
       - name: Robolectric cache key
         id: robolectric
         run: echo "key=$(scripts/ci/robolectric.sh key)" >> "$GITHUB_OUTPUT"
@@ -94,8 +95,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: ${{ steps.robolectric.outputs.key }}
-          restore-keys: robolectric-
+          key: ${{ github.job }}-${{ steps.robolectric.outputs.key }}
+          restore-keys: ${{ github.job }}-robolectric-
 
       - name: Check resource collisions and run unit tests
         run: |
@@ -248,7 +249,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      # Robolectric's Android jars (see scripts/ci/robolectric.sh): reused between runs.
+      # Robolectric's Android jars (see scripts/ci/robolectric.sh): reused between runs, one cache
+      # per job because each job needs different SDK levels.
       - name: Robolectric cache key
         id: robolectric
         run: echo "key=$(scripts/ci/robolectric.sh key)" >> "$GITHUB_OUTPUT"
@@ -257,8 +259,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: ${{ steps.robolectric.outputs.key }}
-          restore-keys: robolectric-
+          key: ${{ github.job }}-${{ steps.robolectric.outputs.key }}
+          restore-keys: ${{ github.job }}-robolectric-
 
       - name: Record the gallery
         env:
