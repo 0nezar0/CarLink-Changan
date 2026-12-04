@@ -428,10 +428,6 @@ internal fun HideAppStatusBarToggleRow(ui: SettingsUi, actions: SettingsActions)
 
 @Composable
 internal fun AddedFeaturesSection(ui: SettingsUi, actions: SettingsActions) {
-    if (ui.carBrand?.isChanganCs75Plus == true) {
-        GlassGroup { CarStatusBarAccessibilityNotice() }
-        return
-    }
     if (ui.carBrand != null) CarStatusBarHideControls(ui, actions)
     GlassGroup {
         NavigationBarToggleRow(ui.carBrand)

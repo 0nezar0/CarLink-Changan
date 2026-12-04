@@ -1,5 +1,7 @@
 package com.carlink.app.ui.settings
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,7 +38,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * CS75-specific navigation controls and vehicle status-bar hide settings.
+ * CS75-specific navigation controls. The vehicle status-bar hide controls are shared
+ * with the Extra features tab for other selected car brands.
  * Rendered in the same scrollable content pane as the other categories.
  */
 @Composable
@@ -52,9 +55,16 @@ internal fun ChanganSettingsSection(ui: SettingsUi, actions: SettingsActions) {
 internal fun CarStatusBarHideControls(ui: SettingsUi, actions: SettingsActions) {
     val u = ui.unified
     val context = LocalContext.current
+    var accessibilityOn by remember { mutableStateOf(FceBarAccessibilityService.isEnabled(context)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        accessibilityOn = FceBarAccessibilityService.isEnabled(context)
+        onPauseOrDispose { }
+    }
     val mode = u.hideCarStatusBarMode
     GlassGroup {
-        CarStatusBarAccessibilityNotice()
+        AccessibilityNotice(enabled = accessibilityOn, onOpenSettings = {
+            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        })
         GroupDivider()
         SwitchRow(
             title = stringResource(R.string.carlink_settings_hide_bar_all),
@@ -84,17 +94,6 @@ internal fun CarStatusBarHideControls(ui: SettingsUi, actions: SettingsActions) 
             )
         }
     }
-}
-
-@Composable
-internal fun CarStatusBarAccessibilityNotice() {
-    val context = LocalContext.current
-    var accessibilityOn by remember(context) { mutableStateOf(FceBarAccessibilityService.isEnabled(context)) }
-    androidx.lifecycle.compose.LifecycleResumeEffect(context) {
-        accessibilityOn = FceBarAccessibilityService.isEnabled(context)
-        onPauseOrDispose { }
-    }
-    AccessibilityNotice(accessibilityOn) { FceBarAccessibilityService.openSettings(context) }
 }
 
 @Composable
