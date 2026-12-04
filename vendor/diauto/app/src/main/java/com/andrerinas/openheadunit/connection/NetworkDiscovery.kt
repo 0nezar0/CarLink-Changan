@@ -207,6 +207,8 @@ class NetworkDiscovery(
                 // usually is x.x.x.1), and a cellular modem's gateway is the carrier's.
                 val own = localIpv4Addresses()
                 val ownIps = own.map { it.second }.toSet()
+                // CarLink (v2.0.1): the driver's typed address first, then gateways, both only on a
+                // connected private /24; then each interface's x.x.x.1.
                 val policy = com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy
                 val subnets = policy.subnets(own).toSet()
                 val configured = com.andrerinas.openheadunit.App.provide(context).settings.networkAddresses

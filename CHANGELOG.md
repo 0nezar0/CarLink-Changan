@@ -9,6 +9,19 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v2.0.1] - 2026-12-04 (test)
+
+Test build from `trial/2.0.1-r2`, versionCode 10094. Everything from v2.0.0 stays.
+
+- Android Auto connection choices: **Head unit server** and **Native Android Auto** are no longer separate choices. A saved Head unit server choice becomes Automatic and a saved Native Android Auto choice becomes Car hotspot, including in restored backups.
+- Every wireless Android Auto connection now also looks for the phone's head unit server (Android Auto developer settings, "Start head unit server") and uses it when it answers. This now includes the former Native Android Auto choice.
+- When this screen's Bluetooth cannot be used, or the chosen wireless route cannot start, Android Auto connects through the head unit server alone. This needs a Wi-Fi network both are on, or the car hotspot. The car hotspot counts even when Wi-Fi is off.
+- The phone's address typed in the settings is now tried on every wireless route, but only when it is on this screen's local network.
+- If the phone's head unit server was found but never answered, CarLink says to stop and start it on the phone, instead of "the phone did not answer".
+- Extra features: with no car brand selected, the tab now shows the accessibility settings shortcut that the car status-bar controls need. On the Changan CS75 Plus these controls stay in the Changan settings.
+
+These are connection changes and still need a test on the CS75 Plus.
+
 ## [CS75 Plus 2023 v2.0.0] - 2026-12-03
 
 Stable release from `release/2.0.0`, versionCode 10092. It contains everything from v1.7.36, the test builds since v1.6.5, and the change below. The release notes for users are in `docs/releases/v2.0.0.md`.
