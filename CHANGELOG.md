@@ -9,6 +9,12 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v2.0.0] - 2026-12-03
+
+Stable release from `release/2.0.0`, versionCode 10092. It contains everything from v1.7.36, the test builds since v1.6.5, and the change below. The release notes for users are in `docs/releases/v2.0.0.md`.
+
+- Changan CS75 Plus 2023 display: CarPlay width and Android Auto pixel density are now Automatic by default, calculated for the screen. They were 400 mm and 200 dpi. Drivers who still have those former defaults move to Automatic once. Any other value is kept, and the manual options stay in the advanced display settings.
+
 ## [CS75 Plus 2023 v1.7.36] - 2026-12-03 (test)
 
 Test build from `trial/1.7.35`, versionCode 10090. Everything from v1.7.35 stays.
