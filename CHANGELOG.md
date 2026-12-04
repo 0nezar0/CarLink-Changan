@@ -9,7 +9,57 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
-- Android Auto Bluetooth on the v1.7.27 test rebuild (10085): restore the previously connected hands-free call link after a wake poke, including during an established session. Remove the optional failure-based wake protection.
+## [CS75 Plus 2023 v2.0.1] - 2026-12-04 (test)
+
+Test build from `trial/2.0.1-r2`, versionCode 10094. Everything from v2.0.0 stays.
+
+- Android Auto connection choices: **Head unit server** and **Native Android Auto** are no longer separate choices. A saved Head unit server choice becomes Automatic and a saved Native Android Auto choice becomes Car hotspot, including in restored backups.
+- Every wireless Android Auto connection now also looks for the phone's head unit server (Android Auto developer settings, "Start head unit server") and uses it when it answers. This now includes the former Native Android Auto choice.
+- When this screen's Bluetooth cannot be used, or the chosen wireless route cannot start, Android Auto connects through the head unit server alone. This needs a Wi-Fi network both are on, or the car hotspot. The car hotspot counts even when Wi-Fi is off.
+- The phone's address typed in the settings is now tried on every wireless route, but only when it is on this screen's local network.
+- If the phone's head unit server was found but never answered, CarLink says to stop and start it on the phone, instead of "the phone did not answer".
+- Extra features: with no car brand selected, the tab now shows the accessibility settings shortcut that the car status-bar controls need. On the Changan CS75 Plus these controls stay in the Changan settings.
+
+These are connection changes and still need a test on the CS75 Plus.
+
+## [CS75 Plus 2023 v2.0.0] - 2026-12-03
+
+Stable release from `release/2.0.0`, versionCode 10092. It contains everything from v1.7.36, the test builds since v1.6.5, and the change below. The release notes for users are in `docs/releases/v2.0.0.md`.
+
+- Changan CS75 Plus 2023 display: CarPlay width and Android Auto pixel density are now Automatic by default, calculated for the screen. They were 400 mm and 200 dpi. Drivers who still have those former defaults move to Automatic once. Any other value is kept, and the manual options stay in the advanced display settings.
+
+## [CS75 Plus 2023 v1.7.36] - 2026-12-03 (test)
+
+Test build from `trial/1.7.35`, versionCode 10090. Everything from v1.7.35 stays.
+
+- Languages: Settings › Show advanced settings is now translated in every supported language (Arabic, German, Spanish, French, Hungarian, Italian, Malay, Portuguese, Turkish and Simplified Chinese). It used to show English in all of them. This covers the titles, descriptions and choices, including the audio-stream and size options.
+- No change to connections, Bluetooth, audio routing or signing.
+
+## [CS75 Plus 2023 v1.7.35] - 2026-12-02 (test)
+
+Test build from v1.7.34, versionCode 10089. GitHub Actions builds the signed test APK from `trial/1.7.35`.
+
+- Android Auto over a wireless method (Automatic, Car hotspot, Same Wi-Fi, Wi-Fi Direct, Native): CarLink no longer takes the phone's existing Bluetooth links to wake it. It opens a Bluetooth wake only when the phone has neither a hands-free link nor another Bluetooth link to this screen. If the Bluetooth state cannot be read, CarLink does not wake the phone. If the phone connects during the first wake attempt, the second attempt is skipped. When the head unit server probe is on, CarLink first gives the head unit server and the phone's own Android Auto connection up to 6 seconds. The Head unit server method and USB are unchanged.
+- Navigation bar Back while Android Auto is still connecting: if the phone cannot receive Back yet, the bar uses Android's own Back instead of doing nothing.
+- Bluetooth music controls: Android Auto keeps its own media controls, as before. A trial that let the car's Bluetooth player handle the previous and next track buttons was taken out again.
+
+## [CS75 Plus 2023 v1.7.34] - 2026-12-02 (test)
+
+Test build from v1.7.33, versionCode 10088.
+
+- Android Auto call audio: after the first Bluetooth wake, the screen's own hands-free connection is now restored even when it was not connected before the wake or its state could not be read. Calls go through the car again on the first connection. The restore stops as soon as the phone is connected.
+- When another phone already holds the car's hands-free connection, CarLink waits instead of taking it.
+
+## [CS75 Plus 2023 v1.7.33] - 2026-12-02 (test)
+
+Test build from v1.7.32, versionCode 10087. Code cleanup only, with no change in behaviour.
+
+## [CS75 Plus 2023 v1.7.32] - 2026-12-02 (test)
+
+Test build of the v1.7.27 Bluetooth fix (first built as v1.7.27, versionCode 10085), versionCode 10086. Versions 1.7.28 to 1.7.31 were not released.
+
+- Android Auto call audio: after a Bluetooth wake, CarLink gives the phone's hands-free call link back to the car's own Bluetooth, also during a session that is already running.
+- The optional failure-based wake protection from v1.7.23 to v1.7.26 is removed. The 2, 6 and 15 second restore attempts stay.
 
 ## [CS75 Plus 2023 v1.7.27] - 2026-12-01 (test)
 

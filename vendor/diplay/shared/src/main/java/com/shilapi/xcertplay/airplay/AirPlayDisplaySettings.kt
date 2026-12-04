@@ -17,7 +17,7 @@ object AirPlayDisplaySettings {
     const val FPS_STEP = 5
     const val DEFAULT_FPS = MAX_FPS
 
-    const val AUTOMATIC_WIDTH_PHYSICAL_MM = 0
+    const val AUTOMATIC_WIDTH_PHYSICAL_MM = 0 // CarLink
     const val MIN_WIDTH_PHYSICAL_MM = 100
     const val MAX_WIDTH_PHYSICAL_MM = 400
     // Fine steps: iOS changes its layout at a few physical sizes, and 50 mm could jump past them (#489).
@@ -39,6 +39,7 @@ object AirPlayDisplaySettings {
             WIDTH_PHYSICAL_MM_STEP,
         )
 
+    // CarLink: width for the Automatic setting (see docs/VENDOR_CHANGES.md).
     /** Some head units report generic or invalid DPI. Use the existing medium preset in that case. */
     fun automaticWidthPhysicalMm(widthPixels: Int, xdpi: Float): Int {
         if (widthPixels <= 0 || !xdpi.isFinite() || xdpi <= 0f) return CarPlaySize.DEFAULT.widthMillimeters
