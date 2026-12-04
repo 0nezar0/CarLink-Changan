@@ -429,6 +429,7 @@ internal fun HideAppStatusBarToggleRow(ui: SettingsUi, actions: SettingsActions)
 @Composable
 internal fun AddedFeaturesSection(ui: SettingsUi, actions: SettingsActions) {
     if (ui.carBrand != null) CarStatusBarHideControls(ui, actions)
+    else GlassGroup { CarStatusBarAccessibilityNotice() }
     GlassGroup {
         NavigationBarToggleRow(ui.carBrand)
         GroupDivider()
