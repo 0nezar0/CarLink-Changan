@@ -34,12 +34,24 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # Robolectric's Android jars (see scripts/ci/robolectric.sh): reused between runs.
+      - name: Robolectric cache key
+        id: robolectric
+        run: echo "key=$(scripts/ci/robolectric.sh key)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Robolectric's Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric.outputs.key }}
+          restore-keys: robolectric-
+
       - name: Unit tests
         id: tests
         continue-on-error: true
         run: |
           set -uo pipefail
-          ./gradlew --no-daemon --continue \
+          scripts/ci/robolectric.sh run ./gradlew --no-daemon --continue \
             :app:testDebugUnitTest \
             :carlink-core:testDebugUnitTest \
             :androidauto:testGithubDebugUnitTest \

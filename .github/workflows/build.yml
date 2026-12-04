@@ -85,11 +85,23 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # Robolectric's Android jars (see scripts/ci/robolectric.sh): reused between runs.
+      - name: Robolectric cache key
+        id: robolectric
+        run: echo "key=$(scripts/ci/robolectric.sh key)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Robolectric's Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric.outputs.key }}
+          restore-keys: robolectric-
+
       - name: Check resource collisions and run unit tests
         run: |
           set -euo pipefail
           python3 scripts/resource_collisions.py --check
-          ./gradlew --no-daemon :app:testDebugUnitTest :carlink-core:testDebugUnitTest \
+          scripts/ci/robolectric.sh run ./gradlew --no-daemon :app:testDebugUnitTest :carlink-core:testDebugUnitTest \
             :androidauto:testGithubDebugUnitTest :carplay-shared:testDebugUnitTest \
             :carplay-common:testDebugUnitTest --stacktrace
 
@@ -236,6 +248,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # Robolectric's Android jars (see scripts/ci/robolectric.sh): reused between runs.
+      - name: Robolectric cache key
+        id: robolectric
+        run: echo "key=$(scripts/ci/robolectric.sh key)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Robolectric's Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric.outputs.key }}
+          restore-keys: robolectric-
+
       - name: Record the gallery
         env:
           AREAS: ${{ inputs.screenshot_areas }}
@@ -246,7 +270,7 @@ jobs:
           args=()
           [ -n "$AREAS" ] && args+=("-Pcarlink.gallery.areas=$AREAS")
           [ -n "$ONLY" ] && args+=("-Pcarlink.only=$ONLY")
-          ./gradlew --no-daemon :app:recordScreenshots "${args[@]}" --stacktrace
+          scripts/ci/robolectric.sh run ./gradlew --no-daemon :app:recordScreenshots "${args[@]}" --stacktrace
 
       - name: Collect the images that were just rendered
         run: |
