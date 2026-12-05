@@ -1158,7 +1158,7 @@ private class VideoDecoder(
     }
 
     fun submit(nalus: ByteArray, senderNanos: Long = 0L, arrivalNanos: Long = 0L) {
-        stats.onReceived(nalus.size)
+        stats.onReceived(nalus.size, senderNanos, arrivalNanos)
         liveReceived.incrementAndGet()
         liveBytes.addAndGet(nalus.size.toLong()) // CarLink
         // Pacing runs on the worker, in queue order: callbacks of a replaced stream may still deliver here.

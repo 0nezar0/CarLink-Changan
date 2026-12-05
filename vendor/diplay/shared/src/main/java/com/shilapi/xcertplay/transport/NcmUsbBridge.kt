@@ -33,6 +33,7 @@ class NcmUsbBridge internal constructor(
     private val onDiagnostic: (String) -> Unit = {},
     private val onLinkEvent: (NcmLinkEvent) -> Unit = {}, // CarLink
     private val isDeviceAlive: () -> Boolean = { usbDeviceResponds(connection) }, // CarLink
+    nanoTime: () -> Long = System::nanoTime, // upstream PR #1396 (CarLink: last, after CarLink's own)
 ) : Closeable {
     private val descriptorMac = descriptorHostMac?.copyOf()
     val hostMac: ByteArray? get() = descriptorMac?.copyOf()
@@ -69,6 +70,8 @@ class NcmUsbBridge internal constructor(
     private val readQueuePolicy = UsbReadQueuePolicy.forCurrentPlatform()
     private val readRequests = UsbRequestQueue(connection, "ncm-read-reaper")
     private val traffic = NcmTrafficCounter()
+    // Upstream PR #1396. CarLink: the writer thread reports bulk OUT, so outBytes counts NTB16 blocks.
+    private val linkStats = NcmLinkStats(onDiagnostic, nanoTime)
     // CarLink: the interrupt (status) endpoint is read continuously by a second persistent async
     // request on the same connection, reaped by the NCM reader's requestWait(). Upstream polled it
     // with a 20 ms bulkTransfer every 500 ms and only logged the first notification.
@@ -161,11 +164,24 @@ class NcmUsbBridge internal constructor(
         return true
     }
 
+    /** A report line from the tunnel pumps that run on this bridge; never throws into the caller. Upstream PR #1396. */
+    internal fun diagnostic(line: String) {
+        runCatching { onDiagnostic(line) }
+    }
+
     // CarLink
     private fun runWriter() = try {
         // CarLink: every wired byte (video, audio, touch acks) funnels through the NCM threads;
         // at default priority a busy little core delayed them behind the stereo's own services.
-        runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY) }
+        // Upstream PR #1396 runs its pumps at audio priority; this writer is CarLink's bulk OUT pump.
+        val refused = runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO) }
+            .exceptionOrNull()
+        // Logcat only: the report keeps upstream's two pump lines, and the framing tests count report lines.
+        runCatching {
+            val nice = runCatching { android.os.Process.getThreadPriority(android.os.Process.myTid()) }.getOrNull()
+            Log.i(IphoneCarPlayConfiguration.TAG, com.shilapi.xcertplay.orchestration.ConnectionDiagnosticLines.ncmPumpPriority(
+                "writer", nice, refused?.javaClass?.simpleName?.ifEmpty { "Throwable" }))
+        }
         writeLoop()
     } catch (_: InterruptedException) {
         // close() or the owner interrupted the writer; nothing else to do.
@@ -178,8 +194,10 @@ class NcmUsbBridge internal constructor(
                 if (!writerRunning.get()) return
                 outbound.peek()!! to pacing.attemptTimeoutMillis(writeTimeoutMillis)
             }
+            val writeStarted = linkStats.now() // upstream PR #1396
             val transferred = try {
                 connection.bulkTransfer(outEndpoint, block, block.size, timeout)
+                    .also { linkStats.wrote(block.size, writeStarted, delivered = it == block.size) }
             } catch (error: RuntimeException) {
                 if (writerRunning.get()) failSession("NCM write failed", error)
                 return
@@ -471,6 +489,7 @@ class NcmUsbBridge internal constructor(
         val frame = frames.removeFirst()
         queuedBytes -= frame.size
         traffic.received(frame)
+        linkStats.frameRead() // upstream PR #1396
         return frame
     }
 
@@ -564,6 +583,7 @@ class NcmUsbBridge internal constructor(
             readQueued = false
             val transferred = directReadBuffer.position()
             if (transferred <= 0) return null
+            linkStats.read(transferred) // upstream PR #1396
             directReadBuffer.flip()
             directReadBuffer.get(readBuffer, 0, transferred)
             rearmRead() // CarLink
