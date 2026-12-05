@@ -9,6 +9,8 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+- On Changan/Oshan units with the ChinaTSP voice assistant (Coagent firmware), the steering-wheel Previous, Next and voice keys work in Android Auto, and CarPlay and Android Auto follow the headlights for day and night. Units with a SETTING_SCREEN_ILL headlight setting follow it too. Other cars are unchanged.
+
 ## [CS75 Plus 2023 v2.0.1] - 2026-12-04 (test)
 
 Test build from `trial/2.0.1-r2`, versionCode 10094. Everything from v2.0.0 stays.
