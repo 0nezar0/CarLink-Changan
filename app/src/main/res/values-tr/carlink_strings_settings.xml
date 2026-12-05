@@ -281,7 +281,7 @@
     <string name="carlink_settings_car_detected">Algılandı: %1$s</string>
     <string name="carlink_settings_car_not_chosen">Diğer / Genel</string>
     <string name="carlink_settings_car_other">Diğer / listede yok</string>
-    <string name="carlink_settings_car_popular">Hindistan’da popüler</string>
+    <string name="carlink_settings_car_popular">Popüler markalar</string>
     <string name="carlink_settings_car_luxury">Lüks</string>
     <string name="carlink_settings_car_motorcycles">Motosikletler</string>
     <string name="carlink_settings_car_byd_extras">DiLink ekstraları</string>

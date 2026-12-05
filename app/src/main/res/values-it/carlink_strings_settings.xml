@@ -281,7 +281,7 @@
     <string name="carlink_settings_car_detected">Rilevato: %1$s</string>
     <string name="carlink_settings_car_not_chosen">Altro / Generico</string>
     <string name="carlink_settings_car_other">Altro / non in elenco</string>
-    <string name="carlink_settings_car_popular">Popolari in India</string>
+    <string name="carlink_settings_car_popular">Marchi popolari</string>
     <string name="carlink_settings_car_luxury">Lusso</string>
     <string name="carlink_settings_car_motorcycles">Motociclette</string>
     <string name="carlink_settings_car_byd_extras">Extra DiLink</string>
