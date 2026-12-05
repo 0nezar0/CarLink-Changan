@@ -9,6 +9,7 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+- A USB reset that fails half-way no longer leaves its USB library resources behind, and two silent start-up failures are now written to the log.
 - Android Auto answers the phone's keep-alive check correctly, and sends one receipt per video or audio message instead of sometimes two.
 - Android Auto closes the link to the phone properly again after you leave it and come back (this fix was lost when the 1.0.18 connection code was restored).
 
