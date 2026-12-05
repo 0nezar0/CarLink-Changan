@@ -2357,7 +2357,8 @@ private class AudioRenderer(
         // CarLink: upstream's streamChannel() excludes speakerphone calls; callsAsMedia also maps calls to MEDIA.
         if (mappedChannel == AudioChannel.MEDIA && format.audioType != "telephony" && trackStall == null) trackStall = MediaTrackStall()
         // Only music plays long enough for the clocks to drift apart; calls keep their echo reference exact.
-        clockTrim = if (mappedChannel == AudioChannel.MEDIA) MediaClockTrim(format.sampleRate, (startThresholdBytes / frameBytes).toLong(),
+        // CarLink: like trackStall above, a call played as media keeps its echo reference exact.
+        clockTrim = if (mappedChannel == AudioChannel.MEDIA && format.audioType != "telephony") MediaClockTrim(format.sampleRate, (startThresholdBytes / frameBytes).toLong(),
             measuresTarget = true) else null
         val trackMetadata = runCatching {
             "api=${Build.VERSION.SDK_INT} trackState=${built.state} trackRate=${built.sampleRate} " +
