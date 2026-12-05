@@ -6,10 +6,20 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v2.0.2] - 2026-12-05 (test)
+
+Test build from `trial/2.0.2`, versionCode 10095. Everything from v2.0.1 stays.
+
 - A USB reset that fails half-way no longer leaves its USB library resources behind, and two silent start-up failures are now written to the log.
 - Android Auto answers the phone's keep-alive check correctly, and sends one receipt per video or audio message instead of sometimes two.
 - Android Auto closes the link to the phone properly again after you leave it and come back (this fix was lost when the 1.0.18 connection code was restored).
 - On Changan/Oshan units with the ChinaTSP voice assistant (Coagent firmware), the steering-wheel Previous, Next and voice keys work in Android Auto, and CarPlay and Android Auto follow the headlights for day and night. Units with a SETTING_SCREEN_ILL headlight setting follow it too. Other cars are unchanged.
+- CarPlay: a wireless session that is hidden behind another screen but still receives sound or picture is no longer dropped by the handoff timeout.
+- CarPlay music: a music track the car takes no sound from is noticed and rebuilt, and a track the car refused to start plays again when the sound comes back to it.
+- CarPlay by cable: a restart waits up to 20 s for the previous connection to clean up and then offers Retry instead of waiting forever, and the USB link's data runs at audio priority.
+- CarPlay calls played as media are kept out of the music checks, so the other side does not hear an echo.
+
+These are connection changes and still need a test on the CS75 Plus: Android Auto (leave it and come back several times) and CarPlay (music and a call).
 
 ## [CS75 Plus 2023 v2.0.1] - 2026-12-04 (test)
 
