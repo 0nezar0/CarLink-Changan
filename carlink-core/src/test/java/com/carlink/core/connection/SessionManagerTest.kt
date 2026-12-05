@@ -1071,10 +1071,27 @@ class SessionManagerTest {
     @Test fun wirelessFailureAfterServerDetectionOffersRestartInsteadOfChangingPaths() {
         val m = manager()
         m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
-        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
-        androidAuto.emit(AdapterEvent.Failed(FailureReason.LINK_TOO_WEAK, "silent")); idle()
+        val path = androidAuto.plan!!.path
+        repeat(1 + SessionManager.MAX_SERVER_STUCK_RETRIES) {
+            androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+            androidAuto.emit(AdapterEvent.Failed(FailureReason.LINK_TOO_WEAK, "silent")); idle()
+            assertEquals("the same path every time", path, androidAuto.plan!!.path)
+        }
         assertEquals(LinkProblem.HEAD_UNIT_SERVER_STUCK, (m.state.value as SessionState.Failed).toLinkState().problem)
-        assertEquals(1, starts.size)
+        assertEquals("fresh starts on the same path, never the next one", 1 + SessionManager.MAX_SERVER_STUCK_RETRIES, starts.size)
+    }
+
+    @Test fun aSilentPhoneServerIsStartedAgainBeforeTheFailureShows() {
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+        androidAuto.emit(AdapterEvent.Failed(FailureReason.HEAD_UNIT_SERVER_STUCK, "silent")); idle()
+        assertTrue("started again, not failed", m.state.value is SessionState.Active)
+        assertEquals(2, starts.size)
+        // The fresh start reaches the picture: an ordinary connected session.
+        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        assertTrue((m.state.value as SessionState.Active).phase == SessionState.Phase.Connected)
     }
 
     @Test fun ordinaryWirelessFailureDoesNotBlameAnUndetectedServer() {
