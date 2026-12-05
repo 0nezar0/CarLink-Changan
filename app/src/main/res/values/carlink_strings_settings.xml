@@ -315,7 +315,7 @@
     <!-- The car brand when the driver never chose one and the screen is not a BYD. -->
     <string name="carlink_settings_car_not_chosen">Other / Generic</string>
     <string name="carlink_settings_car_other">Other / not listed</string>
-    <string name="carlink_settings_car_popular">Popular in India</string>
+    <string name="carlink_settings_car_popular">Popular brands</string>
     <string name="carlink_settings_car_luxury">Luxury</string>
     <string name="carlink_settings_car_motorcycles">Motorcycles</string>
     <string name="carlink_settings_car_byd_extras">DiLink extras</string>

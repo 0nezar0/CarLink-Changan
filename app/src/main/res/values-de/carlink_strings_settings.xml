@@ -281,7 +281,7 @@
     <string name="carlink_settings_car_detected">Erkannt: %1$s</string>
     <string name="carlink_settings_car_not_chosen">Andere / Allgemein</string>
     <string name="carlink_settings_car_other">Andere / nicht aufgeführt</string>
-    <string name="carlink_settings_car_popular">Beliebt in Indien</string>
+    <string name="carlink_settings_car_popular">Beliebte Marken</string>
     <string name="carlink_settings_car_luxury">Luxus</string>
     <string name="carlink_settings_car_motorcycles">Motorräder</string>
     <string name="carlink_settings_car_byd_extras">DiLink-Extras</string>

@@ -281,7 +281,7 @@
     <string name="carlink_settings_car_detected">Dikesan: %1$s</string>
     <string name="carlink_settings_car_not_chosen">Lain / Umum</string>
     <string name="carlink_settings_car_other">Lain / tidak tersenarai</string>
-    <string name="carlink_settings_car_popular">Popular di India</string>
+    <string name="carlink_settings_car_popular">Jenama popular</string>
     <string name="carlink_settings_car_luxury">Mewah</string>
     <string name="carlink_settings_car_motorcycles">Motosikal</string>
     <string name="carlink_settings_car_byd_extras">Tambahan DiLink</string>
