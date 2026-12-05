@@ -2075,7 +2075,8 @@ private class AudioRenderer(
      * track is kept. The channel is the one createTrack() maps: both depend only on what this renderer was built with.
      */
     private val focusRestart =
-        if (!speakerphoneCall && mappedSelection().channel == AudioChannel.MEDIA) MediaFocusRestart() else null
+        // CarLink: a call played as media (speakerphone or HostAudio.callsAsMedia) is no music stream.
+        if (format.audioType != "telephony" && mappedSelection().channel == AudioChannel.MEDIA) MediaFocusRestart() else null
     /** Reads Android's music volume for the report; a property like [callBufferMillis]. */
     var readMusicVolume: () -> MusicVolume? = { null }
     private var musicVolume: MusicVolume? = null
@@ -2353,7 +2354,8 @@ private class AudioRenderer(
         diagnosticStage = "track-capacity"
         val capacityBytes = built.bufferSizeInFrames * frameBytes
         startThresholdBytes = MediaAudioBuffer.startBytesFor(plan.startBytes, capacityBytes, PREBUFFER_WRITE_CHUNK_BYTES)
-        if (mappedChannel == AudioChannel.MEDIA && trackStall == null) trackStall = MediaTrackStall() // CarLink: no streamChannel() (speakerphone calls) in this pin
+        // CarLink: upstream's streamChannel() excludes speakerphone calls; callsAsMedia also maps calls to MEDIA.
+        if (mappedChannel == AudioChannel.MEDIA && format.audioType != "telephony" && trackStall == null) trackStall = MediaTrackStall()
         // Only music plays long enough for the clocks to drift apart; calls keep their echo reference exact.
         clockTrim = if (mappedChannel == AudioChannel.MEDIA) MediaClockTrim(format.sampleRate, (startThresholdBytes / frameBytes).toLong(),
             measuresTarget = true) else null
