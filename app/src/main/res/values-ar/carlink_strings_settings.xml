@@ -291,7 +291,7 @@
     <string name="carlink_settings_car_detected">اكتُشف: %1$s</string>
     <string name="carlink_settings_car_not_chosen">أخرى / عام</string>
     <string name="carlink_settings_car_other">أخرى / غير مدرجة</string>
-    <string name="carlink_settings_car_popular">شائعة في الهند</string>
+    <string name="carlink_settings_car_popular">ماركات شائعة</string>
     <string name="carlink_settings_car_luxury">فاخرة</string>
     <string name="carlink_settings_car_motorcycles">دراجات نارية</string>
     <string name="carlink_settings_car_byd_extras">إضافات DiLink</string>
