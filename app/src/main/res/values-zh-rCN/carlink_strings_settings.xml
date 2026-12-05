@@ -281,7 +281,7 @@
     <string name="carlink_settings_car_detected">已检测到：%1$s</string>
     <string name="carlink_settings_car_not_chosen">其他 / 通用</string>
     <string name="carlink_settings_car_other">其他 / 未列出</string>
-    <string name="carlink_settings_car_popular">在印度较常见</string>
+    <string name="carlink_settings_car_popular">热门品牌</string>
     <string name="carlink_settings_car_luxury">豪华</string>
     <string name="carlink_settings_car_motorcycles">摩托车</string>
     <string name="carlink_settings_car_byd_extras">DiLink 附加功能</string>

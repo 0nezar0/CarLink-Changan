@@ -52,6 +52,19 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # Robolectric's Android jars (see scripts/ci/robolectric.sh): reused between runs, one cache
+      # per job because each job needs different SDK levels.
+      - name: Robolectric cache key
+        id: robolectric
+        run: echo "key=$(scripts/ci/robolectric.sh key)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Robolectric's Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ github.job }}-${{ steps.robolectric.outputs.key }}
+          restore-keys: ${{ github.job }}-robolectric-
+
       - name: Record the gallery
         env:
           AREAS: ${{ inputs.areas }}
@@ -64,7 +77,7 @@ jobs:
           [ -n "$AREAS" ] && args+=("-Pcarlink.gallery.areas=$AREAS")
           [ -n "$ONLY" ] && args+=("-Pcarlink.only=$ONLY")
           [ "$LOCALIZED" = "true" ] && args+=("-Pcarlink.screenshots.localized=true")
-          ./gradlew --no-daemon :app:recordScreenshots "${args[@]}" --stacktrace
+          scripts/ci/robolectric.sh run ./gradlew --no-daemon :app:recordScreenshots "${args[@]}" --stacktrace
 
       - name: Collect the images that were just rendered
         run: |

@@ -281,7 +281,7 @@
     <string name="carlink_settings_car_detected">Felismerve: %1$s</string>
     <string name="carlink_settings_car_not_chosen">Egyéb / Általános</string>
     <string name="carlink_settings_car_other">Egyéb / nincs a listán</string>
-    <string name="carlink_settings_car_popular">Indiában népszerű</string>
+    <string name="carlink_settings_car_popular">Népszerű márkák</string>
     <string name="carlink_settings_car_luxury">Luxus</string>
     <string name="carlink_settings_car_motorcycles">Motorkerékpárok</string>
     <string name="carlink_settings_car_byd_extras">DiLink-extrák</string>
