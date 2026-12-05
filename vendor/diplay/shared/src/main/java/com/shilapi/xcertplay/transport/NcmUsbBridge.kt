@@ -12,6 +12,9 @@ import java.nio.ByteBuffer
 import java.util.ArrayDeque
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * A blocking NCM data pipe that moves Ethernet frames as NTB16 blocks over bulk endpoints.
@@ -35,7 +38,8 @@ class NcmUsbBridge internal constructor(
     val hostMac: ByteArray? get() = descriptorMac?.copyOf()
     private val stateLock = Any()
     private val readLock = Any()
-    private val writeLock = Any()
+    private val writeLock = ReentrantLock() // CarLink: upstream PR #1212 (tryLock for neighbor replies)
+    private val directAdvertisements = AtomicInteger()
     private var closed = false
     private var failure: IphoneUsbException? = null
     private var sequence = 0
@@ -99,7 +103,31 @@ class NcmUsbBridge internal constructor(
      * Returns true once queued (upstream PR #1212 returns whether the phone accepted the write;
      * here the queue keeps a refused frame until it does).
      */
-    fun send(frame: ByteArray, timeoutMillis: Int): Boolean = synchronized(writeLock) { // CarLink: #1212's Boolean
+    fun send(frame: ByteArray, timeoutMillis: Int): Boolean = writeLock.withLock { // CarLink: #1212's Boolean
+        queueLocked(frame, timeoutMillis)
+    }
+
+    /**
+     * Upstream PR #1212: a neighbor advertisement must not hold up inbound audio or video, so it is
+     * skipped (and the solicitation goes to the tunnel) when another sender holds the lock.
+     * CarLink: queued like [send], waiting at most [timeoutMillis] for room in the queue; the
+     * writer's bulk-out timeout stays the one [send] last set.
+     */
+    internal fun trySendAdvertisement(frame: ByteArray, timeoutMillis: Int): Boolean {
+        require(timeoutMillis > 0) { "timeoutMillis must be positive" }
+        if (!writeLock.tryLock()) return false
+        return try {
+            val sent = queueLocked(frame, timeoutMillis, setsWriteTimeout = false)
+            if (sent && directAdvertisements.incrementAndGet() == 1) {
+                runCatching { onDiagnostic("NCM answered first USB neighbor solicitation directly") }
+            }
+            sent
+        } finally {
+            writeLock.unlock()
+        }
+    }
+
+    private fun queueLocked(frame: ByteArray, timeoutMillis: Int, setsWriteTimeout: Boolean = true): Boolean {
         checkOpen()
         require(timeoutMillis > 0) { "timeoutMillis must be positive" }
         val sequence = synchronized(stateLock) {
@@ -108,7 +136,8 @@ class NcmUsbBridge internal constructor(
         }
         val block = Ntb16Codec.build(frame, sequence)
         synchronized(outLock) {
-            writeTimeoutMillis = timeoutMillis
+            // CarLink: a short advertisement wait must not shorten the writer's bulk-out attempts.
+            if (setsWriteTimeout) writeTimeoutMillis = timeoutMillis
             val deadline = System.nanoTime() + timeoutMillis * NANOS_PER_MILLISECOND
             while (!outbound.hasRoomFor(block) && writerRunning.get()) {
                 val remaining = deadline - System.nanoTime()
@@ -129,7 +158,7 @@ class NcmUsbBridge internal constructor(
             }
             outLock.notifyAll()
         }
-        true
+        return true
     }
 
     // CarLink
@@ -297,6 +326,8 @@ class NcmUsbBridge internal constructor(
         connection.close()
         runCatching { requestToClose?.close() }
         runCatching { statusToClose?.close() } // CarLink
+        val answered = directAdvertisements.get() // CarLink: upstream PR #1212
+        if (answered > 0) runCatching { onDiagnostic("NCM directly answered USB neighbor solicitations=$answered") }
     }
 
     /**
