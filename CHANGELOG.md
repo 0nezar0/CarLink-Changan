@@ -9,6 +9,7 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+- Android Auto answers the phone's keep-alive check correctly, and sends one receipt per video or audio message instead of sometimes two.
 - Android Auto closes the link to the phone properly again after you leave it and come back (this fix was lost when the 1.0.18 connection code was restored).
 
 ## [CS75 Plus 2023 v2.0.1] - 2026-12-04 (test)
