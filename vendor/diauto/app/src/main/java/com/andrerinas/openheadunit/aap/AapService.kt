@@ -2797,7 +2797,9 @@ class AapService : Service(), UsbReceiver.Listener {
         // binds to the connection nobody follows through -- deaf until the user restarts it by
         // hand. Keeping the instance lets startScan() serialise, which is what it was written for.
         // A real mode change still gets a fresh instance: stopWirelessServer() nulls this.
-        val discovery = networkDiscovery ?: NetworkDiscovery(this, headUnitServerOnly = mode == 3, listener = object : NetworkDiscovery.Listener {
+        // CarLink: mode 1 with CarLink's probe key sweeps 5277 only, like the Native AA ride-along (v2.0.1).
+        val serverOnly = mode == 3 || (mode == 1 && settings.carlinkHeadUnitServerProbe)
+        val discovery = networkDiscovery ?: NetworkDiscovery(this, headUnitServerOnly = serverOnly, listener = object : NetworkDiscovery.Listener {
             override fun onServiceFound(ip: String, port: Int, socket: java.net.Socket?) {
                 if (commManager.isBusy) {
                     // Connected, or connecting, by the time this callback fired; discard the

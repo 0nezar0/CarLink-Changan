@@ -94,17 +94,20 @@ class AaSessionSettingsTest {
         assertEquals("", unsaved["hotspot-ssid"])
     }
 
-    @Test fun nativeAndroidAutoUsesHeadUnitHotspotAndNeverProbesPhoneServer() {
-        val native = values(settings = base.copy(
-            connectionMethod = com.carlink.core.settings.ConnectionMethod.NATIVE_ANDROID_AUTO,
-            carHotspot = WifiDetails("CarAP", "password1"),
-        ), path = WirelessPath.CAR_HOTSPOT).values
-        assertEquals(3, native["wifi-connection-mode"])
-        assertEquals(1, native["native-ap-transport"])
-        assertEquals("CarAP", native["hotspot-ssid"])
-        assertEquals("password1", native["hotspot-password"])
-        assertEquals(false, native[AaSessionSettings.HEADUNIT_SERVER_PROBE_KEY])
-        assertEquals(emptySet<String>(), native[AaSessionSettings.HEADUNIT_SERVER_ADDRESSES_KEY])
+    @Test fun everyWirelessRouteCanDiscoverThePhoneServerButUsbClearsDiscovery() {
+        val key = AaSessionSettings.HEADUNIT_SERVER_PROBE_KEY
+        val addresses = AaSessionSettings.HEADUNIT_SERVER_ADDRESSES_KEY
+        val withHint = base.copy(headunitServerAddress = "192.168.43.12", homeWifi = WifiDetails("Home", "secret123"))
+        for (path in WirelessPath.entries) {
+            val session = values(settings = withHint, path = path, wifi = joined).values
+            assertEquals(path.name, true, session[key])
+            assertEquals(path.name, setOf("192.168.43.12"), session[addresses])
+            assertEquals(path.name, if (path == WirelessPath.HEADUNIT_SERVER) 1 else 3,
+                session["wifi-connection-mode"])
+        }
+        val usb = values(settings = withHint, transport = Transport.USB, path = null).values
+        assertEquals(false, usb[key])
+        assertEquals(emptySet<String>(), usb[addresses])
     }
 
     @Test fun sameWifiNamesTheRouterAndItsExactBssid() {

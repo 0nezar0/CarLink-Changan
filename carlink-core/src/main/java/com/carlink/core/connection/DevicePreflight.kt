@@ -53,7 +53,7 @@ object DevicePreflight {
             // The head unit server needs only this screen's Wi-Fi: no Bluetooth, and no network
             // names to read, so Location does not matter either (#70).
             if (path == WirelessPath.HEADUNIT_SERVER) {
-                if (!facts.wifiOn) add(Problem.WIFI_OFF)
+                if (!facts.wifiOn && wifi.carHotspotOn != true) add(Problem.WIFI_OFF)
                 return@buildList
             }
             if (bluetoothViaModule) Unit

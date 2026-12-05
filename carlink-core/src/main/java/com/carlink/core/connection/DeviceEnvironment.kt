@@ -17,7 +17,6 @@ import com.carlink.core.detect.PhoneClassifier
 import com.carlink.core.diagnostics.EventLog
 import com.carlink.core.entry.UsbRouterActivity
 import com.carlink.core.settings.CarLinkPreferences
-import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.settings.WifiEnvironmentReader
 import com.carlink.core.settings.UnifiedSettingsStore
 import com.carlink.core.settings.WirelessPath
@@ -46,9 +45,12 @@ class DeviceEnvironment(
         set(value) { preferences.autoConnectPaused = value }
 
     // The head unit server needs no Bluetooth, so a stereo whose Bluetooth CarLink cannot use still has it (#70).
-    override fun wirelessUnavailable(engine: Engine): Boolean =
-        !(engine == Engine.ANDROID_AUTO && unified.load().connectionMethod == ConnectionMethod.HEADUNIT_SERVER) &&
-            wirelessBlocked(effectiveStereo(app), preferences.wirelessOnExternalBluetooth, engine)
+    override fun wirelessUnavailable(engine: Engine): Boolean {
+        if (!wirelessBlocked(effectiveStereo(app), preferences.wirelessOnExternalBluetooth, engine)) return false
+        if (engine != Engine.ANDROID_AUTO) return true
+        val settings = unified.load()
+        return !WirelessPolicy.canProbeHeadUnitServer(settings, WifiEnvironmentReader.read(app, settings))
+    }
 
     private val rechecking = java.util.concurrent.atomic.AtomicBoolean(false)
     /** The latest blocked request's engine and callback: a second block while a recheck runs replaces the first. */
@@ -90,14 +92,24 @@ class DeviceEnvironment(
 
     override fun wirelessPaths(request: SessionRequest): List<WirelessPath> {
         val settings = unified.load()
-        return WirelessPolicy.candidates(WirelessPolicy.Inputs(
+        val wifi = WifiEnvironmentReader.read(app, settings)
+        val candidates = WirelessPolicy.candidates(WirelessPolicy.Inputs(
             engine = request.engine,
             settings = settings,
-            wifi = WifiEnvironmentReader.read(app, settings),
+            wifi = wifi,
             headUnit = HeadUnitDetector.looksLikeCarDisplay(app),
             lastWorking = request.phoneAddress?.let { paths.lastWorking(request.engine, it) },
             wifiDirect = WifiDirectSupport.supported(app),
         ))
+        if (request.engine != Engine.ANDROID_AUTO || !WirelessPolicy.canProbeHeadUnitServer(settings, wifi)) {
+            return candidates
+        }
+        // A usable native path already probes 5277 while receiving the native handshake on 5288.
+        // Use one TCP-only attempt when the native route cannot start; never run two probes in parallel.
+        val nativeBlocked = wirelessBlocked(effectiveStereo(app), preferences.wirelessOnExternalBluetooth, request.engine) ||
+            preflight(request, candidates.first()).isNotEmpty()
+        val server = WirelessPath.HEADUNIT_SERVER
+        return if (nativeBlocked && preflight(request, server).isEmpty()) listOf(server) else candidates
     }
 
     override fun carPlayPictureNeverCame() {

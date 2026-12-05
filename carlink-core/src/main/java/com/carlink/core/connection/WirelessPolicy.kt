@@ -40,14 +40,17 @@ object WirelessPolicy {
             ConnectionMethod.SAME_WIFI -> listOf(WirelessPath.SAME_WIFI)
             ConnectionMethod.CAR_HOTSPOT -> listOf(WirelessPath.CAR_HOTSPOT)
             ConnectionMethod.WIFI_DIRECT -> listOf(WirelessPath.WIFI_DIRECT)
-            ConnectionMethod.HEADUNIT_SERVER ->
-                if (inputs.engine == Engine.ANDROID_AUTO) listOf(WirelessPath.HEADUNIT_SERVER) else automatic(inputs)
-            // Native AA is its own method: use the head unit's AP and DiAuto's native BT handshake,
-            // with the optional 5277 side-probe kept off in AaSessionSettings.
-            ConnectionMethod.NATIVE_ANDROID_AUTO ->
-                if (inputs.engine == Engine.ANDROID_AUTO) listOf(WirelessPath.CAR_HOTSPOT) else automatic(inputs)
             ConnectionMethod.AUTOMATIC -> automatic(inputs)
         }
+    }
+
+    /** A TCP-only fallback needs an existing local link, not Bluetooth or a new Direct group. */
+    fun canProbeHeadUnitServer(settings: UnifiedSettings, wifi: WifiEnvironment): Boolean = when (settings.connectionMethod) {
+        ConnectionMethod.CAR_HOTSPOT -> wifi.carHotspotOn == true
+        ConnectionMethod.SAME_WIFI -> wifi.joinedNetworks > 0 &&
+            (settings.homeWifi.ssid.isBlank() || wifi.joinedSsid == null || wifi.joinedSsid == settings.homeWifi.ssid)
+        ConnectionMethod.AUTOMATIC, ConnectionMethod.WIFI_DIRECT ->
+            wifi.joinedNetworks > 0 || wifi.carHotspotOn == true
     }
 
     private fun automatic(inputs: Inputs): List<WirelessPath> {

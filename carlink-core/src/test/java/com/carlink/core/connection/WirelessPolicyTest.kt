@@ -63,20 +63,24 @@ class WirelessPolicyTest {
         assertEquals(listOf(WIFI_DIRECT), paths(Engine.CARPLAY, UnifiedSettings(connectionMethod = ConnectionMethod.WIFI_DIRECT)))
     }
 
-    @Test fun headUnitServerIsAndroidAutoOnly() { // #70
-        val s = UnifiedSettings(connectionMethod = ConnectionMethod.HEADUNIT_SERVER)
-        assertEquals(listOf(com.carlink.core.settings.WirelessPath.HEADUNIT_SERVER), paths(Engine.ANDROID_AUTO, s))
-        // CarPlay has no head unit server: it falls back to Automatic.
-        assertEquals(listOf(WIFI_DIRECT), paths(Engine.CARPLAY, s))
-        // A phone whose last path was the server is not sent there by Automatic.
-        assertEquals(listOf(WIFI_DIRECT), paths(Engine.ANDROID_AUTO, UnifiedSettings(), last = com.carlink.core.settings.WirelessPath.HEADUNIT_SERVER))
+    @Test fun retiredChoicesHaveCompatibleReplacements() {
+        assertEquals(4, ConnectionMethod.entries.size)
+        assertEquals(ConnectionMethod.AUTOMATIC, ConnectionMethod.fromStored("HEADUNIT_SERVER"))
+        assertEquals(ConnectionMethod.CAR_HOTSPOT, ConnectionMethod.fromStored("NATIVE_ANDROID_AUTO"))
+        ConnectionMethod.entries.forEach { assertEquals(it, ConnectionMethod.fromStored(it.name)) }
     }
 
-    @Test fun nativeAndroidAutoIsTheSixthIndependentMethodAndUsesCarHotspot() {
-        val native = UnifiedSettings(connectionMethod = ConnectionMethod.NATIVE_ANDROID_AUTO)
-        assertEquals(6, ConnectionMethod.entries.size)
-        assertEquals(listOf(CAR_HOTSPOT), paths(Engine.ANDROID_AUTO, native))
-        // Native AA is Android Auto only; CarPlay follows its normal Automatic policy.
-        assertEquals(listOf(WIFI_DIRECT), paths(Engine.CARPLAY, native))
+    @Test fun directTcpFallbackRequiresAnExistingLocalNetwork() {
+        val disconnected = onHome.copy(joinedNetworks = 0, joinedSsid = null, carHotspotOn = false)
+        for (method in ConnectionMethod.entries) {
+            assertEquals(method.name, false, WirelessPolicy.canProbeHeadUnitServer(
+                UnifiedSettings(connectionMethod = method), disconnected))
+        }
+        val same = UnifiedSettings(connectionMethod = ConnectionMethod.SAME_WIFI, homeWifi = home)
+        assertEquals(true, WirelessPolicy.canProbeHeadUnitServer(same, onHome))
+        assertEquals(false, WirelessPolicy.canProbeHeadUnitServer(same, onHome.copy(joinedSsid = "Other")))
+        val ap = UnifiedSettings(connectionMethod = ConnectionMethod.CAR_HOTSPOT)
+        assertEquals(false, WirelessPolicy.canProbeHeadUnitServer(ap, onHome))
+        assertEquals(true, WirelessPolicy.canProbeHeadUnitServer(ap, disconnected.copy(carHotspotOn = true)))
     }
 }

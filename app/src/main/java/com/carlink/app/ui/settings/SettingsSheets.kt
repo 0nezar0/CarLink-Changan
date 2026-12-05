@@ -610,7 +610,7 @@ private fun WifiSheet(title: String, body: String, initial: WifiDetails, suggest
 }
 
 /**
- * The phone's address for the Head unit server method (#70): optional, since the engine finds the
+ * The phone's address for Android Auto's optional head unit server: the engine can also find the
  * phone by itself (its hotspot gateway, then the subnet). Empty saves "find automatically".
  */
 @Composable
