@@ -1056,4 +1056,5 @@
     <string name="cp_scan_empty">لم يُعثر على جهاز</string>
     <string name="cp_scan_result">العنوان: 0x%1$02X، إصدار الجهاز: 0x%2$02X، الإصدار الرئيسي للبروتوكول (خام): %3$s</string>
     <string name="cp_i2c_unavailable">مكتبة I2C الأصلية غير متاحة</string>
+    <string name="wired_teardown_pending">لا يزال تنظيف USB جارياً. افصل iPhone وانتظر، ثم اضغط على «%1$s».</string>
 </resources>
