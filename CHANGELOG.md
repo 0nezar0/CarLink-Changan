@@ -6,6 +6,10 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v2.0.3] - 2026-12-05 (test)
+
+Test build from `trial/2.0.2`, versionCode 10096. Everything from v2.0.2 stays.
+
 - Android Auto through the phone's head unit server: when the server takes the connection and then stays silent, CarLink starts again by itself, up to two times, before it shows the "head unit server is stuck" screen. Before, it gave up on the first silence, and the driver had to press Retry two or three times. Self Mode still shows the screen at once. This is a connection change and still needs a test on the CS75 Plus.
 
 ## [CS75 Plus 2023 v2.0.2] - 2026-12-05 (test)
