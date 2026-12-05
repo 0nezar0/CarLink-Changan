@@ -57,6 +57,7 @@ class CarKeyBroadcastReceiver : BroadcastReceiver(), CarKeyReceiver {
         val filter = IntentFilter().apply {
             priority = 1000
             ACTIONS.forEach { addAction(it) }
+            com.andrerinas.openheadunit.HostIntegration.extraKeyActions.forEach { addAction(it) } // CarLink
         }
 
         ContextCompat.registerReceiver(
@@ -86,6 +87,12 @@ class CarKeyBroadcastReceiver : BroadcastReceiver(), CarKeyReceiver {
         // Try to abort broadcast to prevent other apps (like built-in radio) from reacting
         if (isOrderedBroadcast) {
             abortBroadcast()
+        }
+
+        // CarLink: a broadcast the host translates (Coagent KEY_CHANGED)
+        if (action in com.andrerinas.openheadunit.HostIntegration.extraKeyActions) {
+            com.andrerinas.openheadunit.HostIntegration.extraKey?.invoke(intent)?.let { handleKey(context, it.first, it.second) }
+            return
         }
 
         // 1. Standard / OEM Media Button extraction (already has KeyEvent with proper DOWN/UP)
