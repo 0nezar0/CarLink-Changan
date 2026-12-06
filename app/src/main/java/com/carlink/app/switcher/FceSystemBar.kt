@@ -19,15 +19,83 @@ import com.carlink.core.settings.UnifiedSettingsStore
  *
  * FceSystemUI re-shows the bar when the task stack changes if the top package is not on its
  * whitelist (CarLink, including `com.carlink.app.hudtest`, is not). Hide is therefore sent
- * again on every foreground-app change and on a short timer.
+ * again after every change: at once, then in a short burst ([REHIDE_BURST_MS]), then only on a
+ * slow safety timer ([REHIDE_FALLBACK_MS]). Until 2.0.3 two timers each sent hide every 500 ms
+ * (about 14,400 broadcasts and log lines an hour with a projection in front).
  */
 object FceSystemBar {
     const val ACTION_HIDE = "com_fce_system_statusbar_hide"
     const val ACTION_SHOW = "com_fce_system_statusbar_show"
     const val TAG = "CarLinkFceBar"
 
-    /** Same interval Bar Hider used, so a re-show from System UI is hidden again quickly. */
+    /** Bar Hider's interval. Used only by [SwitcherController] while the accessibility service is off. */
     const val REHIDE_INTERVAL_MS = 500L
+
+    /** After a change, hide is sent again at these times (ms after the first hide), then stops. */
+    val REHIDE_BURST_MS: LongArray = longArrayOf(300L, 1_000L, 2_000L)
+
+    /** Safety re-hide while hidden, for a re-show that comes with no window event. */
+    const val REHIDE_FALLBACK_MS = 5_000L
+
+    /** FceSystemUI's own package: its windows are the bar. */
+    const val FCE_PACKAGE = "com.android.fcesystemui"
+
+    /**
+     * Delay before re-hide number [step] (0-based) of a burst started by a change: the gaps
+     * between [REHIDE_BURST_MS], then [REHIDE_FALLBACK_MS] for every later step.
+     */
+    fun rehideDelay(step: Int): Long = when {
+        step < 0 -> 0L
+        step == 0 -> REHIDE_BURST_MS[0]
+        step < REHIDE_BURST_MS.size -> REHIDE_BURST_MS[step] - REHIDE_BURST_MS[step - 1]
+        else -> REHIDE_FALLBACK_MS
+    }
+
+    /** Burst steps report as "burst"; later steps as "fallback". */
+    fun rehideReason(step: Int): String = if (step < REHIDE_BURST_MS.size) "burst" else "fallback"
+
+    /** The settings the hide decision needs, kept in memory and dropped when either store changes. */
+    private class Snapshot(
+        val brandChosen: Boolean,
+        val mode: HideCarStatusBarMode,
+        val packages: Set<String>,
+        val homePackage: String?,
+    )
+
+    @Volatile private var snapshot: Snapshot? = null
+    private var listening = false
+    // SharedPreferences keeps listeners weakly: this field keeps it alive.
+    private val invalidator = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> invalidate() }
+
+    /** Drops the cached settings; the next decision reads them again. */
+    fun invalidate() {
+        snapshot = null
+    }
+
+    private fun settings(context: Context): Snapshot {
+        snapshot?.let { return it }
+        val app = context.applicationContext
+        synchronized(this) {
+            if (!listening) {
+                listening = true
+                app.getSharedPreferences(UnifiedSettingsStore.PREFS, Context.MODE_PRIVATE)
+                    .registerOnSharedPreferenceChangeListener(invalidator)
+                app.getSharedPreferences(CarBrandStore.PREFS, Context.MODE_PRIVATE)
+                    .registerOnSharedPreferenceChangeListener(invalidator)
+            }
+        }
+        val unified: UnifiedSettings = UnifiedSettingsStore(app).load()
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val home = runCatching {
+            app.packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        }.getOrNull()
+        return Snapshot(
+            brandChosen = CarBrandStore(app).chosen() != null,
+            mode = unified.hideCarStatusBarMode,
+            packages = unified.hideCarStatusBarPackages,
+            homePackage = home,
+        ).also { snapshot = it }
+    }
 
     /** The CS75 Plus home/launcher packages: Mode 1 leaves the bar visible on these. */
     val LAUNCHER_PACKAGES: Set<String> = setOf(
@@ -41,13 +109,13 @@ object FceSystemBar {
         changanSelected && settingEnabled && projectionInFront
 
     fun vehicleAndEnabled(context: Context): Boolean {
-        if (CarBrandStore(context).chosen() == null) return false
-        return modeEnabled(UnifiedSettingsStore(context).load().hideCarStatusBarMode)
+        val settings = settings(context)
+        return settings.brandChosen && modeEnabled(settings.mode)
     }
 
     fun shouldHide(context: Context, projectionInFront: Boolean): Boolean = shouldHide(
-        changanSelected = CarBrandStore(context).chosen() != null,
-        settingEnabled = modeEnabled(UnifiedSettingsStore(context).load().hideCarStatusBarMode),
+        changanSelected = settings(context).brandChosen,
+        settingEnabled = modeEnabled(settings(context).mode),
         projectionInFront = projectionInFront,
     )
 
@@ -71,29 +139,25 @@ object FceSystemBar {
     }
 
     fun shouldHideForPackage(context: Context, packageName: String): Boolean {
-        if (CarBrandStore(context).chosen() == null) return false
-        val settings: UnifiedSettings = UnifiedSettingsStore(context).load()
-        if (settings.hideCarStatusBarMode == HideCarStatusBarMode.ALL_EXCEPT_LAUNCHER &&
-            isHomeLauncher(context, packageName)) return false
+        val settings = settings(context)
+        if (!settings.brandChosen) return false
+        if (settings.mode == HideCarStatusBarMode.ALL_EXCEPT_LAUNCHER &&
+            (packageName in LAUNCHER_PACKAGES || packageName == settings.homePackage)) return false
         return shouldHideForPackage(
             packageName = packageName,
-            mode = settings.hideCarStatusBarMode,
-            selectedPackages = settings.hideCarStatusBarPackages,
+            mode = settings.mode,
+            selectedPackages = settings.packages,
             ownPackage = context.packageName,
         )
     }
 
-    private fun isHomeLauncher(context: Context, packageName: String): Boolean {
-        if (packageName in LAUNCHER_PACKAGES) return true
-        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val homePackage = context.packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
-            ?.activityInfo?.packageName
-        return packageName == homePackage
-    }
-
-    fun apply(context: Context, hide: Boolean, reason: String) {
+    /**
+     * Sends hide or show. [log] is false for the repeated re-hides of a burst or the safety
+     * timer: the log gets the changes (hidden, shown, bar seen again), not every repeat.
+     */
+    fun apply(context: Context, hide: Boolean, reason: String, log: Boolean = true) {
         val action = if (hide) ACTION_HIDE else ACTION_SHOW
         context.sendBroadcast(Intent(action))
-        Log.i(TAG, "sent $action reason=$reason package=${context.packageName}")
+        if (log) Log.i(TAG, "sent $action reason=$reason package=${context.packageName}")
     }
 }

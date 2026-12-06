@@ -6,6 +6,16 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v2.0.4] - 2026-12-06 (test)
+
+Test build from `trial/2.0.4` (based on `trial/2.0.2`), versionCode 10097. Everything from v2.0.3 stays.
+
+- Hiding the car's status bar is much quieter. Before, CarLink sent the hide command twice every half second without stopping (about 14,400 times an hour) and wrote a log line each time. Now it sends hide when the app in front changes, again after 0.3, 1 and 2 seconds, and then only every 5 seconds as a safety net. When the car puts the bar back while the same app stays in front, CarLink notices the bar's window and hides it again at once.
+- The log only says when the bar is hidden or shown, when the car puts it back, and, when it is shown again, how many repeats were sent while it was hidden. The hide settings are kept in memory instead of being read again each time.
+- A downloaded update stays in Downloads/CarLink, and is checked again (checksum and signer) right before it is installed, in case the file was changed after the first check. If it no longer matches, the install is cancelled, the file is deleted, and you can check for the update again.
+- GitHub Actions now stops a release build when the internal version number was not raised above the latest published release, so an update cannot go out with the same number as the one already on the screen.
+- To check in the car: the bar should stay hidden in CarPlay and Android Auto. If it comes back and stays for up to 5 seconds, send the log: the lines "FceSystemUI bar window visible/gone" show whether CarLink can see the bar. After a CarPlay or Android Auto session, a waiting update should still install, and the file should stay in Downloads.
+
 ## [CS75 Plus 2023 v2.0.3] - 2026-12-05 (test)
 
 Test build from `trial/2.0.2`, versionCode 10096. Everything from v2.0.2 stays.

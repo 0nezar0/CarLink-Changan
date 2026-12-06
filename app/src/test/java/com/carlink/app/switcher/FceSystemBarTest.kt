@@ -1,6 +1,7 @@
 package com.carlink.app.switcher
 
 import com.carlink.core.settings.HideCarStatusBarMode
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,5 +36,28 @@ class FceSystemBarTest {
         assertTrue(hide("com.example.nav"))
         assertFalse(hide("com.android.chrome"))
         assertFalse(hide("com.faurecia.app.in"))
+    }
+
+    @Test fun rehideRunsAShortBurstThenOnlyTheSlowSafetyTimer() {
+        // Absolute times after the first hide: 300 ms, 1 s, 2 s, then every 5 s.
+        var at = 0L
+        val times = (0 until 6).map { at += FceSystemBar.rehideDelay(it); at }
+        assertEquals(listOf(300L, 1_000L, 2_000L, 7_000L, 12_000L, 17_000L), times)
+        assertEquals("burst", FceSystemBar.rehideReason(0))
+        assertEquals("burst", FceSystemBar.rehideReason(2))
+        assertEquals("fallback", FceSystemBar.rehideReason(3))
+    }
+
+    @Test fun anHourWithTheSameAppInFrontSendsFarFewerThanTheOldTwoTimers() {
+        var at = 0L
+        var sent = 1 // the hide on the change itself
+        var step = 0
+        while (true) {
+            at += FceSystemBar.rehideDelay(step++)
+            if (at > 3_600_000L) break
+            sent++
+        }
+        assertTrue("sent $sent", sent < 800)
+        assertTrue("sent $sent", sent < 2 * 3_600_000L / FceSystemBar.REHIDE_INTERVAL_MS)
     }
 }
