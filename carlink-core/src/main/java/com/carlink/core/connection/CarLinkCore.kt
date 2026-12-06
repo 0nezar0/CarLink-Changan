@@ -99,6 +99,7 @@ object CarLinkCore {
             AaEngineHooks.install(app)
         } else {
             EventLog.attachFile(java.io.File(app.filesDir, "logs"))
+            com.carlink.core.detect.BluetoothDiagnostics.attach(app)
             // Before Home's automatic start reads a phone's type: old guessed types go (KnownPhones).
             val paths = PathMemory(app)
             com.carlink.core.detect.KnownPhones(app).dropUnprovenAndroid { paths.lastWorking(com.carlink.core.core.Engine.ANDROID_AUTO, it) != null }

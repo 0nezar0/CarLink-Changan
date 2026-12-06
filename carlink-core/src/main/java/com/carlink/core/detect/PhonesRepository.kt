@@ -101,6 +101,7 @@ class PhonesRepository(
             }
         }
         refresh()
+        runCatching { BluetoothDiagnostics.onRepositoryStarted(app) }
     }
 
     fun stop() {
@@ -112,6 +113,7 @@ class PhonesRepository(
         val open = proxies.toMap()
         proxies.clear()
         open.forEach { (profile, proxy) -> runCatching { adapter?.closeProfileProxy(profile, proxy) } }
+        runCatching { BluetoothDiagnostics.onRepositoryStopped() }
     }
 
     /**
