@@ -13,6 +13,8 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.os.Build
+import android.util.DisplayMetrics
 import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
@@ -199,7 +201,7 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
                 expandedRight = if (expandedRight == onRight) null else onRight
                 render()
             },
-            onReplay = { stroke, duration -> replay(manager, view, params, stroke, duration) },
+            onReplay = { plan -> replay(manager, view, params, plan) },
         )
         if (expanded) {
             view.background = GradientDrawable().apply {
@@ -213,27 +215,43 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
         }
         params = WindowManager.LayoutParams(
             if (expanded) (service.resources.displayMetrics.heightPixels * 0.115f).roundToInt() else dp(6),
-            WindowManager.LayoutParams.MATCH_PARENT,
+            NavigationBarReplay.stripHeight(
+                expanded = expanded,
+                projectionInFront = projectionInFront,
+                realScreenHeight = if (!expanded && projectionInFront) realScreenHeight(manager) else 0,
+                fraction = PROJECTION_EDGE_HEIGHT_FRACTION,
+            ),
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.CENTER_VERTICAL or if (onRight) Gravity.RIGHT else Gravity.LEFT
+            y = 0 // CENTER_VERTICAL centres the strip only with no vertical offset.
             title = service.getString(R.string.carlink_cs75_nav_title)
         }
         attach(manager, view, params)
     }
 
+    /** The screen height including the system bars: the strip's height is a share of it. */
+    @Suppress("DEPRECATION")
+    private fun realScreenHeight(manager: WindowManager): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            manager.currentWindowMetrics.bounds.height()
+        } else {
+            DisplayMetrics().also { manager.defaultDisplay.getRealMetrics(it) }.heightPixels
+        }
+
     /**
      * Sends a touch the closed strip received to the app below: the strip stops taking touches,
-     * the same stroke is dispatched, and the strip takes touches again when it ends.
+     * the recorded path is dispatched, and the strip takes touches again when the last part ends.
+     * A rest at the start (long press, then drag) goes as a stationary stroke that the move
+     * continues, so the app sees the long press.
      */
     private fun replay(
         manager: WindowManager,
         view: View,
         params: WindowManager.LayoutParams,
-        stroke: Path,
-        durationMillis: Long,
+        plan: ReplayPlan,
     ) {
         if (view !in roots) return
         fun setTouchable(touchable: Boolean) {
@@ -246,21 +264,60 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
                 Log.w(TAG, "navigation strip already removed", error)
             }
         }
-        setTouchable(false)
-        val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(stroke, 0, durationMillis.coerceIn(1L, MAX_REPLAY_MILLIS)))
-            .build()
-        val restore = object : AccessibilityService.GestureResultCallback() {
-            override fun onCompleted(gestureDescription: GestureDescription?) = setTouchable(true)
-            override fun onCancelled(gestureDescription: GestureDescription?) = setTouchable(true)
-        }
-        val sent = try {
-            service.dispatchGesture(gesture, restore, null)
+        fun dispatch(gesture: GestureDescription, callback: AccessibilityService.GestureResultCallback): Boolean = try {
+            service.dispatchGesture(gesture, callback, null)
         } catch (error: IllegalStateException) {
             Log.w(TAG, "touch replay unavailable", error)
             false
         }
-        if (!sent) setTouchable(true)
+        setTouchable(false)
+        val first = plan.segments.first()
+        val firstStroke = GestureDescription.StrokeDescription(
+            toPath(first.points), 0, first.durationMillis.coerceAtLeast(1L), first.willContinue,
+        )
+        val last = plan.segments.getOrNull(1)
+        val restore = object : AccessibilityService.GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) = setTouchable(true)
+            override fun onCancelled(gestureDescription: GestureDescription?) = setTouchable(true)
+        }
+        if (last == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            if (!dispatch(GestureDescription.Builder().addStroke(firstStroke).build(), restore)) setTouchable(true)
+            return
+        }
+        // The finger is down after the first part: if the move cannot go, a short stroke at the same
+        // point lifts it, so no finger stays stuck on the app below.
+        fun endTouchAtStart() {
+            val end = try {
+                firstStroke.continueStroke(toPath(listOf(first.points.first())), 0, FALLBACK_END_MILLIS, false)
+            } catch (error: IllegalArgumentException) {
+                Log.w(TAG, "touch replay could not end the held touch", error)
+                setTouchable(true)
+                return
+            }
+            if (!dispatch(GestureDescription.Builder().addStroke(end).build(), restore)) setTouchable(true)
+        }
+        val afterHold = object : AccessibilityService.GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) {
+                val move = try {
+                    GestureDescription.Builder()
+                        .addStroke(firstStroke.continueStroke(toPath(last.points), 0, last.durationMillis.coerceAtLeast(1L), false))
+                        .build()
+                } catch (error: IllegalArgumentException) {
+                    Log.w(TAG, "touch replay move rejected", error)
+                    return endTouchAtStart()
+                }
+                if (!dispatch(move, restore)) endTouchAtStart()
+            }
+
+            override fun onCancelled(gestureDescription: GestureDescription?) = setTouchable(true)
+        }
+        if (!dispatch(GestureDescription.Builder().addStroke(firstStroke).build(), afterHold)) setTouchable(true)
+    }
+
+    private fun toPath(points: List<TouchPoint>): Path = Path().apply {
+        val xy = NavigationBarReplay.pathPoints(points)
+        moveTo(xy[0].first.coerceAtLeast(0f), xy[0].second.coerceAtLeast(0f))
+        for (i in 1 until xy.size) lineTo(xy[i].first.coerceAtLeast(0f), xy[i].second.coerceAtLeast(0f))
     }
 
     private fun performNavigationBarBack() {
@@ -342,13 +399,13 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
         private val onRight: Boolean,
         private val passThrough: Boolean,
         private val onSwipe: () -> Unit,
-        private val onReplay: (stroke: Path, durationMillis: Long) -> Unit,
+        private val onReplay: (plan: ReplayPlan) -> Unit,
     ) : LinearLayout(context) {
         private val slop = ViewConfiguration.get(context).scaledTouchSlop
         private val threshold = maxOf(2 * slop, (24 * resources.displayMetrics.density).roundToInt())
         private var downX = 0f
         private var downY = 0f
-        private var downTime = 0L
+        private val recorder = TouchRecorder()
         private var intercepting = false
 
         init { orientation = VERTICAL }
@@ -375,25 +432,38 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX
                     downY = event.rawY
-                    downTime = event.eventTime
+                    recorder.down(event.rawX, event.rawY, event.eventTime)
                 }
+                MotionEvent.ACTION_MOVE -> recorder.move(
+                    rawX = event.rawX, rawY = event.rawY, x = event.x, y = event.y, eventTime = event.eventTime,
+                    historySize = event.historySize,
+                    historicalX = { event.getHistoricalX(it) },
+                    historicalY = { event.getHistoricalY(it) },
+                    historicalTime = { event.getHistoricalEventTime(it) },
+                )
                 MotionEvent.ACTION_UP -> {
+                    recorder.up(event.rawX, event.rawY, event.eventTime)
                     val x = event.rawX - downX
                     val y = event.rawY - downY
                     val towardCenter = if (onRight) -x else x
                     if (towardCenter >= threshold && abs(x) > abs(y)) {
                         post { onSwipe() }
                     } else if (passThrough) {
-                        val stroke = Path().apply {
-                            moveTo(downX.coerceAtLeast(0f), downY.coerceAtLeast(0f))
-                            lineTo(event.rawX.coerceAtLeast(0f), event.rawY.coerceAtLeast(0f))
-                        }
-                        val duration = event.eventTime - downTime
-                        post { onReplay(stroke, duration) }
+                        val plan = NavigationBarReplay.plan(
+                            points = recorder.points.toList(),
+                            touchSlop = slop.toFloat(),
+                            longPressMillis = ViewConfiguration.getLongPressTimeout().toLong(),
+                            maxDurationMillis = minOf(MAX_REPLAY_MILLIS, GestureDescription.getMaxGestureDuration()),
+                            supportsContinue = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O,
+                        )
+                        if (plan != null) post { onReplay(plan) }
                     }
                     intercepting = false
                 }
-                MotionEvent.ACTION_CANCEL -> intercepting = false
+                MotionEvent.ACTION_CANCEL -> {
+                    recorder.cancel()
+                    intercepting = false
+                }
             }
             return true
         }
@@ -402,6 +472,10 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
     private companion object {
         const val TAG = "Cs75NavigationOverlay"
         const val MAX_REPLAY_MILLIS = 10_000L
+        /** A closed strip during projection covers this share of the screen height, in the middle of the edge. */
+        const val PROJECTION_EDGE_HEIGHT_FRACTION = 0.70f
+        /** Length of the stroke that lifts a held finger when the move part cannot be sent. */
+        const val FALLBACK_END_MILLIS = 10L
     }
 }
 
