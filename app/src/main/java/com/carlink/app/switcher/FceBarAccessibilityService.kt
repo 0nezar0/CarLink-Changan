@@ -19,8 +19,10 @@ import android.view.inputmethod.InputMethodManager
 /**
  * Foreground-app watcher used by the vehicle status-bar hide modes, following Bar Hider 2.0:
  * [AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED], then [FceSystemBar] hide/show broadcasts.
- * Hide is sent again on every change (and on a short timer) because FceSystemUI re-shows the
- * bar when the top package is not on its whitelist.
+ * Hide is sent again after every change because FceSystemUI re-shows the bar when the top
+ * package is not on its whitelist: at once, in a short burst, then on a slow safety timer
+ * ([FceSystemBar.rehideDelay]). A window change that shows FceSystemUI's bar again while it
+ * should be hidden hides it at once (2.0.4); before, a 500 ms timer did that blindly.
  *
  * Unlike Bar Hider, this service does not ignore CarLink's own package: both hide modes keep
  * the bar hidden while a CarLink screen or projection is in front.
@@ -32,9 +34,22 @@ class FceBarAccessibilityService : AccessibilityService() {
     private var lastSentHide: Boolean? = null
     private var lastTrackedPkg: String? = null
 
+    /** Next re-hide step of the current burst ([FceSystemBar.rehideDelay]). */
+    private var rehideStep = 0
+
+    /** Whether FceSystemUI's bar window was on screen at the last window check; null = not checked yet. */
+    private var barSeen: Boolean? = null
+    private var lastBarHideAt = 0L
+
+    /** Hides sent since the bar was last hidden by a change, by reason, for the summary line. */
+    private val repeats = HashMap<String, Int>()
+
     private val rehideRunnable = Runnable {
         if (lastSentHide == true) {
-            FceSystemBar.apply(this, hide = true, reason = "timer")
+            val reason = FceSystemBar.rehideReason(rehideStep)
+            FceSystemBar.apply(this, hide = true, reason = reason, log = false)
+            count(reason)
+            rehideStep++
             scheduleRehide()
         }
     }
@@ -58,8 +73,11 @@ class FceBarAccessibilityService : AccessibilityService() {
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) trackProjection(event)
         val pkg = foregroundPackage() ?: event.packageName?.toString() ?: return
         if (shouldIgnore(pkg)) return
-        // WINDOWS_CHANGED is frequent; the rehide timer already covers FceSystemUI re-showing the bar.
-        if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED && pkg == lastTrackedPkg) return
+        // WINDOWS_CHANGED is frequent: with the same app in front it only matters if it put the bar back.
+        if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED && pkg == lastTrackedPkg) {
+            checkBarWindow()
+            return
+        }
         lastTrackedPkg = pkg
         applyForPackage(pkg, reason = "window:$pkg")
     }
@@ -71,6 +89,8 @@ class FceBarAccessibilityService : AccessibilityService() {
         handler.removeCallbacks(rehideRunnable)
         lastSentHide = null
         lastTrackedPkg = null
+        barSeen = null
+        repeats.clear()
         if (instance === this) instance = null
         Log.i(FceSystemBar.TAG, "accessibility service unbound")
         return super.onUnbind(intent)
@@ -97,18 +117,76 @@ class FceBarAccessibilityService : AccessibilityService() {
         val hide = FceSystemBar.shouldHideForPackage(this, pkg)
         handler.removeCallbacks(rehideRunnable)
         if (hide) {
-            FceSystemBar.apply(this, hide = true, reason = reason)
+            // Every foreground change still sends hide (FceSystemUI may have re-shown the bar),
+            // but only the change from shown to hidden is logged.
+            val wasHidden = lastSentHide == true
+            FceSystemBar.apply(this, hide = true, reason = reason, log = !wasHidden)
+            if (wasHidden) count("app-change")
             lastSentHide = true
-            scheduleRehide()
+            startBurst()
         } else if (lastSentHide != false) {
+            if (lastSentHide == true) logRepeats()
             FceSystemBar.apply(this, hide = false, reason = reason)
             lastSentHide = false
         }
     }
 
+    /** Re-hide in a short burst after a change, then on the slow safety timer. */
+    private fun startBurst() {
+        rehideStep = 0
+        scheduleRehide()
+    }
+
     private fun scheduleRehide() {
         handler.removeCallbacks(rehideRunnable)
-        handler.postDelayed(rehideRunnable, FceSystemBar.REHIDE_INTERVAL_MS)
+        handler.postDelayed(rehideRunnable, FceSystemBar.rehideDelay(rehideStep))
+    }
+
+    /**
+     * With the bar meant to be hidden and the same app in front, looks for FceSystemUI's bar
+     * among the windows. When it appears again, hides it at once and starts a new burst. Its
+     * visibility changes are logged, so a car log shows whether this check sees the bar at all.
+     */
+    private fun checkBarWindow() {
+        if (lastSentHide != true) return
+        val seen = barWindowVisible() ?: return
+        val before = barSeen
+        barSeen = seen
+        if (seen == before) return
+        Log.i(FceSystemBar.TAG, "FceSystemUI bar window ${if (seen) "visible" else "gone"}")
+        if (!seen) return
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastBarHideAt < BAR_REHIDE_MIN_GAP_MS) return
+        lastBarHideAt = now
+        FceSystemBar.apply(this, hide = true, reason = "bar-window")
+        count("bar-window")
+        handler.removeCallbacks(rehideRunnable)
+        startBurst()
+    }
+
+    /** True if an FceSystemUI window with a non-empty area is on screen; null if windows cannot be read. */
+    private fun barWindowVisible(): Boolean? {
+        val windows = runCatching { windows }.getOrNull() ?: return null
+        val bounds = android.graphics.Rect()
+        return windows.any { window ->
+            if (window.type == AccessibilityWindowInfo.TYPE_APPLICATION ||
+                window.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
+            ) return@any false
+            window.getBoundsInScreen(bounds)
+            !bounds.isEmpty() && packageOf(window) == FceSystemBar.FCE_PACKAGE
+        }
+    }
+
+    private fun count(reason: String) {
+        repeats[reason] = (repeats[reason] ?: 0) + 1
+    }
+
+    /** One line when the bar is shown again: how many hides were repeated while it was hidden. */
+    private fun logRepeats() {
+        if (repeats.isEmpty()) return
+        val summary = repeats.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value}" }
+        Log.i(FceSystemBar.TAG, "while hidden, hide was repeated: $summary")
+        repeats.clear()
     }
 
     /**
@@ -162,8 +240,14 @@ class FceBarAccessibilityService : AccessibilityService() {
             "com.andrerinas.openheadunit.aap.AapProjectionActivity",
         )
 
+        /** A burst of window events re-hides at most this often. */
+        private const val BAR_REHIDE_MIN_GAP_MS = 250L
+
         @Volatile
         private var instance: FceBarAccessibilityService? = null
+
+        /** Whether the service is connected now; [SwitcherController] runs its own timer only when it is not. */
+        fun isRunning(): Boolean = instance != null
 
         fun isEnabled(context: Context): Boolean {
             val expected = ComponentName(context, FceBarAccessibilityService::class.java)
@@ -197,6 +281,7 @@ class FceBarAccessibilityService : AccessibilityService() {
 
         /** Re-apply the current setting (for example after the driver changes mode or the app list). */
         fun refresh(context: Context) {
+            FceSystemBar.invalidate()
             val service = instance ?: return
             val pkg = service.foregroundPackage() ?: context.packageName
             service.applyForPackage(pkg, reason = "setting-changed")
