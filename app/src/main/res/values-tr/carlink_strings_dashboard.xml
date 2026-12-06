@@ -140,8 +140,10 @@
     <string name="carlink_home_error_vpn_body">Kablolu CarPlay özel bir bağlantı üzerinden çalışır. Android bir kez izin ister.</string>
     <string name="carlink_home_error_refused_title">Telefonunuz Wi-Fi’ye katılamadı</string>
     <string name="carlink_home_error_refused_body">Ayarlar’da Wi-Fi parolasını kontrol edin veya bağlantı türünü Wi-Fi Direct olarak değiştirin.</string>
+    <string name="carlink_home_error_refused_body_no_direct">Ayarlar’da Wi-Fi parolasını kontrol edin veya araç erişim noktasını deneyin.</string>
     <string name="carlink_home_error_unreached_title">iPhone’unuz CarPlay’i Wi-Fi üzerinden açmadı</string>
     <string name="carlink_home_error_unreached_body">Wi-Fi bilgilerini aldı ama bu ekrana hiç bağlanmadı. Yeniden deneyin. Kendi Wi-Fi’nizde yönlendirici CarPlay’i engelleyebilir: Wi-Fi Direct’i seçin veya bir kablo takın.</string>
+    <string name="carlink_home_error_unreached_body_no_direct">Wi-Fi bilgilerini aldı ama bu ekrana hiç bağlanmadı. Yeniden deneyin. Kendi Wi-Fi’nizde yönlendirici CarPlay’i engelleyebilir: araç erişim noktasını kullanın veya bir kablo takın.</string>
     <string name="carlink_home_error_wifi_phone_off_title">iPhone’unuzun Wi-Fi’sini açın</string>
     <string name="carlink_home_error_wifi_phone_off_body">Kablosuz CarPlay buna ihtiyaç duyar. iPhone’da Ayarlar › Wi-Fi’yi açıp açın, sonra yeniden deneyin. Veya bir kablo takın.</string>
     <string name="carlink_home_error_weak_title">Kablosuz bağlantı çok zayıftı</string>

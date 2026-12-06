@@ -140,8 +140,10 @@
     <string name="carlink_home_error_vpn_body">O CarPlay por cabo funciona numa ligação privada. O Android pede permissão uma vez.</string>
     <string name="carlink_home_error_refused_title">O telemóvel não conseguiu juntar-se ao Wi-Fi</string>
     <string name="carlink_home_error_refused_body">Verifique a palavra-passe Wi-Fi nas Definições, ou mude o tipo de ligação para Wi-Fi Direct.</string>
+    <string name="carlink_home_error_refused_body_no_direct">Verifique a palavra-passe Wi-Fi nas Definições, ou tente o hotspot do carro.</string>
     <string name="carlink_home_error_unreached_title">O iPhone não abriu o CarPlay por Wi-Fi</string>
     <string name="carlink_home_error_unreached_body">Recebeu os dados do Wi-Fi mas nunca se ligou a este ecrã. Tente novamente. No seu próprio Wi-Fi, o router pode bloquear o CarPlay: escolha Wi-Fi Direct, ou ligue um cabo.</string>
+    <string name="carlink_home_error_unreached_body_no_direct">Recebeu os dados do Wi-Fi mas nunca se ligou a este ecrã. Tente novamente. No seu próprio Wi-Fi, o router pode bloquear o CarPlay: use o hotspot do carro, ou ligue um cabo.</string>
     <string name="carlink_home_error_wifi_phone_off_title">Ligue o Wi-Fi do iPhone</string>
     <string name="carlink_home_error_wifi_phone_off_body">O CarPlay sem fios precisa dele. Abra Definições › Wi-Fi no iPhone, ligue-o e tente novamente. Ou ligue um cabo.</string>
     <string name="carlink_home_error_weak_title">A ligação sem fios era demasiado fraca</string>

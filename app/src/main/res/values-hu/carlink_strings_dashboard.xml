@@ -140,8 +140,10 @@
     <string name="carlink_home_error_vpn_body">A vezetékes CarPlay egy privát kapcsolaton fut. Az Android egyszer kér engedélyt.</string>
     <string name="carlink_home_error_refused_title">A telefonja nem tudott csatlakozni a Wi-Fihez</string>
     <string name="carlink_home_error_refused_body">Ellenőrizze a Wi-Fi-jelszót a Beállításokban, vagy váltsa a kapcsolat típusát Wi-Fi Directre.</string>
+    <string name="carlink_home_error_refused_body_no_direct">Ellenőrizze a Wi-Fi-jelszót a Beállításokban, vagy próbálja az autó hotspotját.</string>
     <string name="carlink_home_error_unreached_title">Az iPhone nem nyitotta meg a CarPlayt Wi-Fin</string>
     <string name="carlink_home_error_unreached_body">Megkapta a Wi-Fi adatait, de soha nem csatlakozott ehhez a képernyőhöz. Próbálja újra. A saját Wi-Fijén a router blokkolhatja a CarPlayt: válassza a Wi-Fi Directet, vagy csatlakoztasson kábelt.</string>
+    <string name="carlink_home_error_unreached_body_no_direct">Megkapta a Wi-Fi adatait, de soha nem csatlakozott ehhez a képernyőhöz. Próbálja újra. A saját Wi-Fijén a router blokkolhatja a CarPlayt: használja az autó hotspotját, vagy csatlakoztasson kábelt.</string>
     <string name="carlink_home_error_wifi_phone_off_title">Kapcsolja be az iPhone Wi-Fijét</string>
     <string name="carlink_home_error_wifi_phone_off_body">A vezeték nélküli CarPlaynek szüksége van rá. Nyissa meg az iPhone-on a Beállítások › Wi-Fi menüt, kapcsolja be, majd próbálja újra. Vagy csatlakoztasson kábelt.</string>
     <string name="carlink_home_error_weak_title">A vezeték nélküli kapcsolat túl gyenge volt</string>

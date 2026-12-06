@@ -140,8 +140,10 @@
     <string name="carlink_home_error_vpn_body">Kabelgebundenes CarPlay läuft über eine private Verbindung. Android fragt einmal nach der Erlaubnis.</string>
     <string name="carlink_home_error_refused_title">Ihr Telefon konnte dem WLAN nicht beitreten</string>
     <string name="carlink_home_error_refused_body">Prüfen Sie das WLAN-Passwort in den Einstellungen, oder stellen Sie den Verbindungstyp auf WLAN Direct um.</string>
+    <string name="carlink_home_error_refused_body_no_direct">Prüfen Sie das WLAN-Passwort in den Einstellungen, oder versuchen Sie den Auto-Hotspot.</string>
     <string name="carlink_home_error_unreached_title">Ihr iPhone hat CarPlay nicht über WLAN geöffnet</string>
     <string name="carlink_home_error_unreached_body">Es hat die WLAN-Daten erhalten, sich aber nie mit diesem Bildschirm verbunden. Versuchen Sie es erneut. In Ihrem eigenen WLAN kann der Router CarPlay blockieren: wählen Sie WLAN Direct, oder stecken Sie ein Kabel ein.</string>
+    <string name="carlink_home_error_unreached_body_no_direct">Es hat die WLAN-Daten erhalten, sich aber nie mit diesem Bildschirm verbunden. Versuchen Sie es erneut. In Ihrem eigenen WLAN kann der Router CarPlay blockieren: nutzen Sie den Auto-Hotspot, oder stecken Sie ein Kabel ein.</string>
     <string name="carlink_home_error_wifi_phone_off_title">Schalten Sie das WLAN Ihres iPhone ein</string>
     <string name="carlink_home_error_wifi_phone_off_body">Kabelloses CarPlay braucht es. Öffnen Sie Einstellungen › WLAN auf dem iPhone, schalten Sie es ein und versuchen Sie es erneut. Oder stecken Sie ein Kabel ein.</string>
     <string name="carlink_home_error_weak_title">Die kabellose Verbindung war zu schwach</string>
