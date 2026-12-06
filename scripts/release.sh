@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Builds, checks and (optionally) publishes a CarLink release from THIS computer.
-# Release APKs are never built by GitHub Actions: the signing key and the CarPlay accessory
-# identity live only in ~/.carlink-private. See docs/RELEASING.md.
+# Builds, checks and (optionally) publishes a CarLink CS75 Plus 2023 release from THIS computer.
+# Public releases are published to 0nezar0/carlink-releases. The "Build CarLink" workflow can also
+# produce a signed test APK as an artifact; this script is the computer-side path. See docs/RELEASING.md.
 #
-#   scripts/release.sh 1.0.0                         build and check; stops at dist/
-#   scripts/release.sh 1.0.0 --publish               ... then tag v1.0.0, push the tag and create the
+#   scripts/release.sh 2.0.4                         build and check; stops at dist/
+#   scripts/release.sh 2.0.4 --publish               ... then tag v2.0.4, push the tag and create the
 #                                                    GitHub release (notes from CHANGELOG.md)
-#   scripts/release.sh 1.0.0 --notes-file F --publish   ... with the release notes in F
-#   scripts/release.sh 1.0.0 --prerelease --publish  ... as a GitHub pre-release ("Get test versions" only)
+#   scripts/release.sh 2.0.4 --notes-file F --publish   ... with the release notes in F
+#   scripts/release.sh 2.0.4 --prerelease --publish  ... as a GitHub pre-release ("Get test versions" only)
 #
 # Every check stops the script with "release: ERROR: ...". Never run it in CI.
-# Rehearsal on another branch (never publishes): CARLINK_RELEASE_ALLOW_BRANCH=1 scripts/release.sh 1.0.0
+# Rehearsal on another branch (never publishes): CARLINK_RELEASE_ALLOW_BRANCH=1 scripts/release.sh 2.0.4
 set -euo pipefail
 
 die() { echo "release: ERROR: $*" >&2; exit 1; }
@@ -34,7 +34,10 @@ done
 [ -n "${CI:-}" ] && die "this script is for a release computer, not CI"
 [[ "$VERSION" =~ ^[0-9]{1,4}\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || die "version must be X.Y.Z (minor and patch below 100), got '$VERSION'"
 TAG="v$VERSION"
-APK_NAME="CarLink-$VERSION.apk"
+APK_NAME="CarLink-CS75Plus2023-v$VERSION.apk"
+RELEASES_REPO="${CARLINK_RELEASES_REPO:-0nezar0/carlink-releases}"
+RELEASE_PACKAGE="com.carlink.app.hudtest"
+VERSION_NAME="CS75 Plus 2023 v$VERSION"
 
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || die "not inside the CarLink repository"
 cd "$ROOT"
@@ -55,10 +58,22 @@ if [ "$BRANCH" != main ]; then
 fi
 [ -z "$(git status --porcelain --untracked-files=normal)" ] || die "the working tree is not clean (commit or stash first):
 $(git status --short)"
-GRADLE_VERSION="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)"
-[ "$GRADLE_VERSION" = "$VERSION" ] || die "app/build.gradle.kts has versionName \"$GRADLE_VERSION\", not \"$VERSION\""
-IFS=. read -r MAJOR MINOR PATCH <<<"$VERSION"
-VERSION_CODE=$((10#$MAJOR * 10000 + 10#$MINOR * 100 + 10#$PATCH))
+gradle_prop() {
+  local key="$1"
+  awk -F= -v key="$key" '
+    $0 !~ /^[[:space:]]*#/ && $1 == key { val = substr($0, index($0, "=")+1) }
+    END { print val }
+  ' gradle.properties
+}
+GRADLE_NAME="$(gradle_prop carlink.versionName)"
+GRADLE_CODE="$(gradle_prop carlink.versionCode)"
+[ "$GRADLE_NAME" = "$VERSION_NAME" ] || die "gradle.properties has carlink.versionName \"$GRADLE_NAME\", not \"$VERSION_NAME\""
+[[ "$GRADLE_CODE" =~ ^[0-9]+$ ]] || die "gradle.properties has no integer carlink.versionCode (got \"$GRADLE_CODE\")"
+VERSION_CODE="$GRADLE_CODE"
+# versionCode is set by hand; never compute major*10000+minor*100+patch (2.0.3 would become
+# 20003, but the published APK is 10096). Confirm it is newer than every published release.
+scripts/check-version-code.sh --strict --version-code "$VERSION_CODE" \
+  --releases-repo "$RELEASES_REPO" || die "versionCode $VERSION_CODE is not newer than the published releases"
 PIN="$(sed -n 's/.*const val CERT_SHA256 = "\([0-9A-Fa-f:]*\)".*/\1/p' app/src/main/java/com/carlink/app/update/UpdateVerifier.kt)"
 [ ${#PIN} -eq 95 ] || die "cannot read the pinned release certificate from update/UpdateVerifier.kt"
 PIN_NORM="$(echo "$PIN" | tr -d ':' | tr 'A-F' 'a-f')"
@@ -70,6 +85,7 @@ if [ "$PUBLISH" = 1 ]; then
   git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1 && die "tag $TAG already exists on GitHub"
   command -v gh >/dev/null || die "the GitHub CLI (gh) is not installed"
   gh auth status >/dev/null 2>&1 || die "gh is not logged in (gh auth login)"
+  gh release view "$TAG" -R "$RELEASES_REPO" >/dev/null 2>&1 && die "release $TAG already exists in $RELEASES_REPO"
   if [ -z "$NOTES_FILE" ]; then
     NOTES_FILE="$(mktemp)"
     trap 'rm -f "$NOTES_FILE"' EXIT
@@ -114,7 +130,9 @@ step "4/8 Unit tests"
 step "5/8 Release build (R8, lint vital)"
 APK="app/build/outputs/apk/release/app-release.apk"
 rm -f "$APK"
-./gradlew --no-daemon -q :app:assembleRelease || die "assembleRelease failed"
+./gradlew --no-daemon -q :app:assembleRelease \
+  -Pcarlink.applicationId="$RELEASE_PACKAGE" \
+  -Pcarlink.abis=arm64-v8a,armeabi-v7a || die "assembleRelease failed"
 [ -f "$APK" ] || die "no APK at $APK"
 
 # ---- 6. Checks on the APK --------------------------------------------------------------------
@@ -142,9 +160,9 @@ echo "contains assets/offline-mfi/"
 BADGING="$("$AAPT2" dump badging "$APK")" || die "aapt2 cannot read the APK"
 grep -q '^application-debuggable' <<<"$BADGING" && die "the APK is debuggable"
 PACKAGE_LINE="$(grep '^package:' <<<"$BADGING")"
-grep -q "name='com.carlink.app' " <<<"$PACKAGE_LINE" || die "unexpected package: $PACKAGE_LINE"
+grep -q "name='$RELEASE_PACKAGE' " <<<"$PACKAGE_LINE" || die "unexpected package: $PACKAGE_LINE"
 grep -q "versionCode='$VERSION_CODE' " <<<"$PACKAGE_LINE" || die "expected versionCode $VERSION_CODE: $PACKAGE_LINE"
-grep -q "versionName='$VERSION'" <<<"$PACKAGE_LINE" || die "expected versionName $VERSION: $PACKAGE_LINE"
+grep -q "versionName='$VERSION_NAME'" <<<"$PACKAGE_LINE" || die "expected versionName $VERSION_NAME: $PACKAGE_LINE"
 echo "not debuggable; $PACKAGE_LINE"
 
 # ---- 7. dist/ --------------------------------------------------------------------------------
@@ -180,13 +198,13 @@ PAGE_FILE="$(mktemp)"
 } > "$PAGE_FILE"
 grep -q '{{' "$PAGE_FILE" && die "release page still has an unfilled {{placeholder}}"
 # A pre-release reaches only copies with "Get test versions" on (releases/latest skips it);
-# promote it later with: gh release edit "$TAG" --prerelease=false --latest
+# promote it later with: gh release edit "$TAG" -R "$RELEASES_REPO" --prerelease=false --latest
 if [ "$PRERELEASE" = 1 ]; then
-  KIND=(--prerelease --latest=false); TITLE="CarLink $VERSION (test version)"
+  KIND=(--prerelease --latest=false); TITLE="CarLink CS75 Plus 2023 v$VERSION (تجريبي)"
 else
-  KIND=(--latest); TITLE="CarLink $VERSION"
+  KIND=(--latest); TITLE="CarLink CS75 Plus 2023 v$VERSION"
 fi
 gh release create "$TAG" "dist/$APK_NAME" "dist/$APK_NAME.sha256" \
-  --verify-tag --title "$TITLE" --notes-file "$PAGE_FILE" "${KIND[@]}" \
+  -R "$RELEASES_REPO" --title "$TITLE" --notes-file "$PAGE_FILE" "${KIND[@]}" \
   || die "gh release create failed; the tag $TAG is pushed, finish the release on GitHub or delete the tag"
-echo "published: $(gh release view "$TAG" --json url --jq .url)"
+echo "published: $(gh release view "$TAG" -R "$RELEASES_REPO" --json url --jq .url)"

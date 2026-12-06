@@ -20,6 +20,11 @@
 # This workflow never creates a GitHub release. The signed APK is uploaded only on manual runs
 # with upload_test_apk enabled, after tests, MFi validation and signer checks. The artifact expires
 # after one day. Pushes and tags validate without uploading a signed APK.
+# version-code: scripts/check-version-code.sh compares carlink.versionCode with every published
+# release in 0nezar0/carlink-releases (pre-releases included). It fails the job on v* tags, main,
+# and workflow_dispatch release builds when the number is not strictly greater. Other branches and
+# validate builds only warn. If the releases API is unreachable, the script warns and does not
+# fail (documented in docs/RELEASING.md); that is not a pass.
 # Never add pull_request /
 # pull_request_target triggers: secrets must not reach code from forks.
 #
@@ -68,9 +73,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Compare carlink.versionCode with published releases before the long test and APK jobs.
+  # No signing or MFi secrets. Public repo API only (GITHUB_TOKEN is enough).
+  version-code:
+    if: github.repository == '0nezar0/CarLink-Changan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Check versionCode is newer than published releases
+        env:
+          MODE: ${{ inputs.mode || 'release' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/check-version-code.sh
+
   # Gate every APK build on the complete pure/unit test suite. This job has no signing or MFi secrets.
   tests:
     if: github.repository == '0nezar0/CarLink-Changan'
+    needs: version-code
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

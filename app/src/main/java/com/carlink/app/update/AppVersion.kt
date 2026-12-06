@@ -4,9 +4,9 @@ package com.carlink.app.update
  * A release version of this private build, `major.minor[.patch]`: versionName
  * `CS75 Plus 2023 v1.1`, tag `v1.1`, asset `CarLink-CS75Plus2023-v1.1.apk`.
  *
- * Its Android versionCode is set by hand in app/build.gradle.kts (10031 for v1.1) and must go up
- * with every release: the updater installs an APK only when its versionCode is higher than the
- * installed one ([UpdateVerifier]).
+ * Its Android versionCode is set by hand in gradle.properties (`carlink.versionCode`; 10096
+ * for v2.0.3) and must go up with every release: the updater installs an APK only when its
+ * versionCode is higher than the installed one ([UpdateVerifier]).
  */
 data class AppVersion(val major: Int, val minor: Int, val patch: Int = 0) : Comparable<AppVersion> {
 
