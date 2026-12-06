@@ -74,6 +74,67 @@ class UpdateControllerTest {
         quiet!!.complete(Unit)
         assertEquals(UpdateState.Installing(release), c.state.value)
         assertEquals(apkBytes, installer.installed.single())
+        assertTrue("the public Downloads copy is kept", keptApk.exists())
+        assertEquals(apkBytes, keptApk.readText())
+    }
+
+    @Test fun fileChangedAfterFirstVerifyIsNotInstalled() {
+        quiet = kotlinx.coroutines.CompletableDeferred()
+        val c = controller()
+        c.checkNow()
+        c.download()
+        assertTrue("nothing installs over a projection", installer.installed.isEmpty())
+        assertEquals(apkBytes, keptApk.readText())
+        keptApk.writeText("tampered after verify")
+        quiet!!.complete(Unit)
+        val failed = c.state.value as UpdateState.Failed
+        assertEquals(UpdateError.CHECKSUM_MISMATCH, failed.error)
+        assertFalse("the bad file is deleted", keptApk.exists())
+        assertTrue(installer.installed.isEmpty())
+        assertNull(c.manualApk.value)
+        assertEquals(ManualInstall.NONE, c.installManually())
+    }
+
+    @Test fun signerChangedAfterFirstVerifyIsNotInstalled() {
+        quiet = kotlinx.coroutines.CompletableDeferred()
+        val c = controller()
+        c.checkNow()
+        c.download()
+        facts = facts!!.copy(signerSha256 = setOf("f".repeat(64)))
+        quiet!!.complete(Unit)
+        val failed = c.state.value as UpdateState.Failed
+        assertEquals(UpdateError.WRONG_SIGNER, failed.error)
+        assertFalse("the refused file is deleted", keptApk.exists())
+        assertTrue(installer.installed.isEmpty())
+        assertNull(c.manualApk.value)
+    }
+
+    @Test fun fileChangedWhileWaitingForPermissionIsNotInstalled() {
+        installer.allowed = false
+        val c = controller()
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateState.NeedsPermission(release), c.state.value)
+        keptApk.writeText("tampered while waiting")
+        installer.allowed = true
+        c.maybeAutoCheck(true)
+        val failed = c.state.value as UpdateState.Failed
+        assertEquals(UpdateError.CHECKSUM_MISMATCH, failed.error)
+        assertFalse(keptApk.exists())
+        assertTrue(installer.installed.isEmpty())
+        assertNull(c.manualApk.value)
+    }
+
+    @Test fun fileChangedDuringSessionCopyIsNotInstalled() {
+        installer.tamperOnInstall = true
+        val c = controller()
+        c.checkNow()
+        c.download()
+        val failed = c.state.value as UpdateState.Failed
+        assertEquals(UpdateError.CHECKSUM_MISMATCH, failed.error)
+        assertFalse("the bad file is deleted", keptApk.exists())
+        assertTrue(installer.installed.isEmpty())
+        assertNull(c.manualApk.value)
     }
 
     @Test fun noAutomaticCheckDuringASession() {
@@ -383,11 +444,17 @@ class UpdateControllerTest {
         var allowed = true
         var openedSettings = false
         var installThrows = false
+        var tamperOnInstall = false
         val installed = mutableListOf<String>()
         override fun canInstall() = allowed
         override fun openInstallPermissionSettings() { openedSettings = true }
-        override fun install(file: File) {
+        override fun install(file: File, expectedSha256: String) {
             if (installThrows) throw IOException("session refused")
+            if (tamperOnInstall) file.writeText("changed during copy")
+            val actual = JavaSha256.sha256Hex(file)
+            if (!actual.equals(expectedSha256.trim(), ignoreCase = true)) {
+                throw ApkChecksumChangedException(actual, expectedSha256)
+            }
             installed += file.readText()
         }
         var manualOpens = true

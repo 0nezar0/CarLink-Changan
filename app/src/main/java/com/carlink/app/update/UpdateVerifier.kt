@@ -1,6 +1,7 @@
 package com.carlink.app.update
 
 import java.io.File
+import java.io.OutputStream
 import java.security.MessageDigest
 
 /** This build's signing key. An update is installed only when its APK is signed by it. */
@@ -31,6 +32,25 @@ object JavaSha256 : Sha256Digest {
                 val read = input.read(buffer)
                 if (read < 0) break
                 digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /**
+     * Copies [file] to [output] and returns the lowercase hex SHA-256 of the bytes that were copied.
+     * Used when writing an APK into a PackageInstaller session, so a change underfoot is noticed
+     * before the session is committed.
+     */
+    fun copyAndSha256Hex(file: File, output: OutputStream, bufferSize: Int = 64 * 1024): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(bufferSize)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+                output.write(buffer, 0, read)
             }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
