@@ -6,7 +6,7 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
-- Android Auto: going back to CarLink's Home during a session no longer leaves the video decoder writing to a closed screen.
+- Android Auto: going back to CarLink's Home during a session no longer leaves the video decoder writing to a closed screen. The decoder is also detached from that screen in the same step, so a late frame cannot rebuild it after it has been stopped.
 
 ## [CS75 Plus 2023 v2.0.4] - 2026-12-06 (test)
 

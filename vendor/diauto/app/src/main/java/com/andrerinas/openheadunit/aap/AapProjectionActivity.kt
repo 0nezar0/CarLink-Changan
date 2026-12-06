@@ -1812,13 +1812,13 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         // setSurface. Acting on it then would release video focus for a stream the new instance
         // is rendering and stop a decoder that was just rebuilt. All surface ownership changes
         // happen on the main thread, so this read cannot race the send below.
+        if (ownSurface === surface) ownSurface = null // CarLink
         if (!videoDecoder.isCurrentSurface(surface)) {
             AppLog.i("SurfaceCallback: onSurfaceDestroyed for a stale surface - ignoring. Surface: $surface")
             return
         }
         AppLog.i("SurfaceCallback: onSurfaceDestroyed. Surface: $surface")
         isSurfaceSet = false
-        if (ownSurface === surface) ownSurface = null // CarLink
         commManager.send(VideoFocusEvent(gain = false, unsolicited = false))
         videoDecoder.stopIfCurrentSurface(surface, DecoderStopPolicy.REASON_SURFACE_DESTROYED)
     }
@@ -2088,10 +2088,17 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         // CarLink: a TextureView tears its surface down only after onDestroy, when the callback is
         // already removed below, so the decoder kept rendering into an abandoned BufferQueue (codec
         // errors, a forced restart, keyframe cycling with no screen). Hand the surface back first;
-        // onSurfaceDestroyed skips it when a relaunched instance already owns the decoder.
+        // a relaunched instance that already owns the decoder is skipped by the compare-and-stop.
+        // CarLink: atomic hand-back. Stop + detach in one critical section, then tell the
+        // phone there is no screen so it stops sending video.
         ownSurface?.let { s ->
-            runCatching { onSurfaceDestroyed(s) }
-                .onFailure { AppLog.w("onDestroy: surface hand-back failed: $it") }
+            runCatching {
+                if (videoDecoder.stopAndDetachIfCurrentSurface(s)) {
+                    isSurfaceSet = false
+                    commManager.send(VideoFocusEvent(gain = false, unsolicited = false))
+                    AppLog.i("onDestroy: handed back surface $s")
+                }
+            }.onFailure { AppLog.w("onDestroy: surface hand-back failed: $it") }
         }
         ownSurface = null
         // On a singleTask relaunch the new instance's onCreate runs before this old instance's
