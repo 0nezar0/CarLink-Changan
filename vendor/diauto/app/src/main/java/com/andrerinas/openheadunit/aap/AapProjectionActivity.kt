@@ -1603,6 +1603,14 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         return super.dispatchTouchEvent(ev)
     }
 
+    /**
+     * CarLink: the surface this instance last gave the decoder, handed back in [onDestroy].
+     * The watchdog may pass a fresh wrapper of the TextureView's SurfaceTexture, so this can
+     * differ from the view's own surface; that is fine, onDestroy only needs what the decoder holds.
+     * Main thread only.
+     */
+    private var ownSurface: android.view.Surface? = null
+
     override fun onSurfaceCreated(surface: android.view.Surface) {
         AppLog.i("[UI_DEBUG] [AapProjectionActivity] onSurfaceCreated")
         // Decoder configuration is now in onSurfaceChanged
@@ -1612,6 +1620,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         AppLog.i("[UI_DEBUG] [AapProjectionActivity] onSurfaceChanged. Actual surface dimensions: width=$width, height=$height")
         isSurfaceSet = true
         postOrientationCheck() // CarLink: a rotation that rebuilt the activity (CarLink #31)
+        ownSurface = surface // CarLink: handed back in onDestroy, see there
 
         videoDecoder.setSurface(surface)
         // A surface arriving inside a cycle's own gap must not strand the pending gain.
@@ -1809,6 +1818,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         }
         AppLog.i("SurfaceCallback: onSurfaceDestroyed. Surface: $surface")
         isSurfaceSet = false
+        if (ownSurface === surface) ownSurface = null // CarLink
         commManager.send(VideoFocusEvent(gain = false, unsolicited = false))
         videoDecoder.stopIfCurrentSurface(surface, DecoderStopPolicy.REASON_SURFACE_DESTROYED)
     }
@@ -2075,6 +2085,15 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         performanceExecutor.shutdownNow()
         AppLog.i("AapProjectionActivity.onDestroy called. isFinishing=$isFinishing")
         App.isPiPActive = false
+        // CarLink: a TextureView tears its surface down only after onDestroy, when the callback is
+        // already removed below, so the decoder kept rendering into an abandoned BufferQueue (codec
+        // errors, a forced restart, keyframe cycling with no screen). Hand the surface back first;
+        // onSurfaceDestroyed skips it when a relaunched instance already owns the decoder.
+        ownSurface?.let { s ->
+            runCatching { onSurfaceDestroyed(s) }
+                .onFailure { AppLog.w("onDestroy: surface hand-back failed: $it") }
+        }
+        ownSurface = null
         // On a singleTask relaunch the new instance's onCreate runs before this old instance's
         // onDestroy, so it has already registered its own view callback and decoder listeners.
         // Deregister only what still belongs to this instance, or the teardown of the old

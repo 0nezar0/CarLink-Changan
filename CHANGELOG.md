@@ -6,6 +6,8 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+- Android Auto: going back to CarLink's Home during a session no longer leaves the video decoder writing to a closed screen.
+
 ## [CS75 Plus 2023 v2.0.4] - 2026-12-06 (test)
 
 Test build from `trial/2.0.4` (based on `trial/2.0.2`), versionCode 10097. Everything from v2.0.3 stays.
