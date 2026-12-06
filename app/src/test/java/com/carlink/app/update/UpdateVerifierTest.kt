@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
 
 class UpdateVerifierTest {
     @get:Rule val temp = TemporaryFolder()
@@ -20,6 +21,15 @@ class UpdateVerifierTest {
         // printf 'abc' | sha256sum
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
             JavaSha256.sha256Hex(temp.newFile().apply { writeText("abc") }))
+    }
+
+    @Test fun copyAndSha256HexHashesTheBytesItWrites() {
+        val file = temp.newFile().apply { writeText("abc") }
+        val out = ByteArrayOutputStream()
+        val hex = JavaSha256.copyAndSha256Hex(file, out)
+        assertEquals("abc", out.toString("UTF-8"))
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", hex)
+        assertEquals(hex, JavaSha256.sha256Hex(file))
     }
 
     @Test fun pinnedFingerprintNormalizes() {
