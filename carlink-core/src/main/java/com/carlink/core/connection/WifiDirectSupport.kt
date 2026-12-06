@@ -29,4 +29,8 @@ object WifiDirectSupport {
     }
 
     fun connected(context: Context) = prefs(context).edit().remove(KEY).apply()
+
+    /** Whether the hardware declares Wi-Fi Direct, ignoring a learned failure. For the method pickers. */
+    fun hardwareSupported(context: Context): Boolean =
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT)
 }

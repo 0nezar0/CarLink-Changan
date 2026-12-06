@@ -73,6 +73,8 @@ import com.carlink.app.ui.settings.RowGlyph
 import com.carlink.app.ui.settings.SelectableGlass
 import com.carlink.app.ui.settings.connectionMethodLabel
 import com.carlink.app.ui.settings.methodIcon
+import com.carlink.app.ui.settings.rememberWifiDirectHere
+import com.carlink.app.ui.settings.shownConnectionMethods
 import com.carlink.app.ui.theme.CarLinkTokens
 import com.carlink.app.ui.theme.CarMotion
 import com.carlink.app.ui.theme.LocalReduceMotion
@@ -492,7 +494,7 @@ private fun ConnectionTypePage(ui: SwitcherUi, actions: SwitcherActions) {
     NextConnectionTag()
     Spacer(Modifier.height(dimens.gutter))
     Column(verticalArrangement = Arrangement.spacedBy(dimens.targetGap)) {
-        ConnectionMethod.entries.forEach { method ->
+        shownConnectionMethods(rememberWifiDirectHere(), ui.method).forEach { method ->
             SelectableGlass(method == ui.method, { actions.setConnectionMethod(method) }, Modifier.fillMaxWidth(),
                 role = Role.RadioButton) {
                 Row(Modifier.defaultMinSize(minHeight = dimens.minTouch).padding(horizontal = dimens.gutter, vertical = 12.dp),

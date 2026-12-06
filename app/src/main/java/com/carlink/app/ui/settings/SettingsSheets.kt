@@ -117,7 +117,7 @@ internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsAc
         null -> Unit
         EssentialSheet.CONNECTION_METHOD -> ChoiceSheet(
             stringResource(R.string.carlink_settings_method), stringResource(R.string.carlink_settings_method_sheet_body), true,
-            ConnectionMethod.entries.map { m ->
+            shownConnectionMethods(rememberWifiDirectHere(), u.connectionMethod).map { m ->
                 Preset(m, connectionMethodLabel(m), stringResource(connectionMethodDetail(m)), methodIcon(m))
             },
             u.connectionMethod, onSelect = { m -> select { it.copy(connectionMethod = m) } }, onDismiss = onDismiss,

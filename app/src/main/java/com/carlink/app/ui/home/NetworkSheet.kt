@@ -7,6 +7,8 @@ import com.carlink.app.ui.settings.ChoiceSheet
 import com.carlink.app.ui.settings.Preset
 import com.carlink.app.ui.settings.connectionMethodLabel
 import com.carlink.app.ui.settings.methodIcon
+import com.carlink.app.ui.settings.rememberWifiDirectHere
+import com.carlink.app.ui.settings.shownConnectionMethods
 import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.settings.WirelessPath
 
@@ -22,14 +24,15 @@ internal fun NetworkSheet(ui: HomeUi, actions: HomeActions, onDismiss: () -> Uni
         WirelessPath.HEADUNIT_SERVER -> stringResource(R.string.carlink_home_net_headunit_server)
         WirelessPath.WIFI_DIRECT, null -> stringResource(R.string.carlink_home_net_direct)
     }
+    val selected = ui.network?.method ?: ConnectionMethod.AUTOMATIC
     ChoiceSheet(
         stringResource(R.string.carlink_home_network_sheet_title),
         stringResource(R.string.carlink_home_network_sheet_now, now),
         nextConnection = true,
-        options = ConnectionMethod.entries.map { m ->
+        options = shownConnectionMethods(rememberWifiDirectHere(), selected).map { m ->
             Preset(m, connectionMethodLabel(m), stringResource(com.carlink.app.ui.settings.connectionMethodDetail(m)), methodIcon(m))
         },
-        selected = ui.network?.method ?: ConnectionMethod.AUTOMATIC,
+        selected = selected,
         onSelect = { m -> actions.setConnectionMethod(m); onDismiss() },
         onDismiss = onDismiss,
     )
