@@ -71,6 +71,9 @@ class PhonesRepository(
         }
     }
 
+    /** Identity token for BluetoothProfileSupport; avoids holding this repository and the this/this@ trap. */
+    private val btOwner = Any()
+
     /** The listener of the running start(); a callback from any other one is late and dropped. */
     private var currentListener: BluetoothProfile.ServiceListener? = null
 
@@ -91,7 +94,7 @@ class PhonesRepository(
                 runCatching { closeProxy(profile, proxy) }
                 return
             }
-            BluetoothProfileSupport.onProxyConnected(profile)
+            BluetoothProfileSupport.onProxyConnected(profile, btOwner)
             val old = proxies.put(profile, proxy)
             if (old != null && old !== proxy) { // Android hands back the same object on a rebind: not closed
                 runCatching { closeProxy(profile, old) }
@@ -102,7 +105,7 @@ class PhonesRepository(
 
         override fun onServiceDisconnected(profile: Int) {
             if (this !== currentListener) return
-            BluetoothProfileSupport.onProxyDisconnected(profile)
+            BluetoothProfileSupport.onProxyDisconnected(profile, btOwner)
             proxies.remove(profile)
         }
     }
@@ -110,7 +113,7 @@ class PhonesRepository(
     fun start() {
         if (started) return
         started = true
-        BluetoothProfileSupport.onStarted()
+        BluetoothProfileSupport.onStarted(btOwner)
         val listener = newProfileListener()
         currentListener = listener
         val filter = IntentFilter().apply {
@@ -144,7 +147,7 @@ class PhonesRepository(
         val open = proxies.toMap()
         proxies.clear()
         open.forEach { (profile, proxy) -> runCatching { closeProxy(profile, proxy) } }
-        BluetoothProfileSupport.onStopped()
+        BluetoothProfileSupport.onStopped(btOwner)
         runCatching { BluetoothDiagnostics.onRepositoryStopped() }
     }
 
@@ -153,7 +156,7 @@ class PhonesRepository(
         if (!BluetoothProfileSupport.shouldRequestProxy(profile)) return
         val bt = adapter ?: return
         val asked = runCatching { bt.getProfileProxy(app, listener, profile) }.getOrNull()
-        BluetoothProfileSupport.afterRequest(profile, asked)
+        BluetoothProfileSupport.afterRequest(profile, asked, btOwner)
     }
 
     /**
