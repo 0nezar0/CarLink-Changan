@@ -798,16 +798,24 @@ class SessionManager(
                 val now = clock()
                 main.removeCallbacks(watchdog)
                 val took = now - a.startedAt
+                // Wi-Fi Direct was selected but the phone's own head unit server answered: the P2P
+                // link was never proven, so neither the profile nor the remembered path credit Direct.
+                val directViaPhoneServer = plan.engine == Engine.ANDROID_AUTO &&
+                    plan.path == WirelessPath.WIFI_DIRECT && a.viaHeadUnitServer
                 if (!a.connectedOnce) {
                     a.connectedOnce = true
                     if (plan.engine == Engine.CARPLAY) environment.carPlayPictureCame()
                     profiles.recordStage(request, plan.path, a.stage, now - a.stageSince)
-                    profiles.recordSuccess(request, plan.path, took)
+                    if (!directViaPhoneServer) profiles.recordSuccess(request, plan.path, took)
                 }
                 everConnected = true
-                note("${plan.engine} connected on ${where(plan.path, plan.selfMode)} in $took ms")
-                if (plan.path != null && request.phoneAddress != null) {
-                    environment.rememberWorkingPath(plan.engine, request.phoneAddress, plan.path)
+                if (directViaPhoneServer) {
+                    note("${plan.engine} connected via phone's head unit server in $took ms (Wi-Fi Direct selected; P2P not verified)")
+                } else {
+                    note("${plan.engine} connected on ${where(plan.path, plan.selfMode)} in $took ms")
+                    if (plan.path != null && request.phoneAddress != null) {
+                        environment.rememberWorkingPath(plan.engine, request.phoneAddress, plan.path)
+                    }
                 }
                 val kind = if (plan.engine == Engine.CARPLAY) PhoneKind.IPHONE else PhoneKind.ANDROID
                 request.phoneAddress?.let { environment.rememberPhone(it, kind, request.phoneName) }

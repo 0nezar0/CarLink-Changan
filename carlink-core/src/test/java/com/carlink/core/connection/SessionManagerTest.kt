@@ -1102,6 +1102,27 @@ class SessionManagerTest {
         assertEquals(LinkProblem.PHONE_DID_NOT_ANSWER, (m.state.value as SessionState.Failed).toLinkState().problem)
     }
 
+    @Test fun directSelectionViaPhoneServerDoesNotRememberDirect() {
+        paths = listOf(WirelessPath.WIFI_DIRECT)
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
+        assertTrue("Direct not credited", remembered.isEmpty())
+        assertEquals("AA:BB" to PhoneKind.ANDROID, rememberedKinds.last())
+        assertTrue(notes.any { "P2P not verified" in it })
+    }
+
+    @Test fun directSelectionWithoutPhoneServerRemembersDirect() {
+        paths = listOf(WirelessPath.WIFI_DIRECT)
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
+        assertTrue(("AA:BB" to WirelessPath.WIFI_DIRECT) in remembered)
+    }
+
     @Test fun theLogNamesSelfMode() {
         assertEquals("SELF_MODE", where(null, selfMode = true))
         assertEquals("USB", where(null, selfMode = false))
