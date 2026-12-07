@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import com.carlink.core.core.PhoneKind
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,14 +71,38 @@ class PhonesRepository(
         }
     }
 
-    private val profileListener = object : BluetoothProfile.ServiceListener {
+    /** The listener of the running start(); a callback from any other one is late and dropped. */
+    private var currentListener: BluetoothProfile.ServiceListener? = null
+
+    /** Every proxy close goes through here; the test swaps it to record what was closed. */
+    @VisibleForTesting
+    internal var closeProxy: (Int, BluetoothProfile) -> Unit =
+        { profile, proxy -> adapter?.closeProfileProxy(profile, proxy) }
+
+    @VisibleForTesting
+    internal val listenerForTest: BluetoothProfile.ServiceListener? get() = currentListener
+
+    @VisibleForTesting
+    internal fun proxiesForTest(): Map<Int, BluetoothProfile> = proxies.toMap()
+
+    private fun newProfileListener() = object : BluetoothProfile.ServiceListener {
         override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
-            proxies[profile] = proxy
+            if (this !== currentListener) { // a callback from an old session or after stop()
+                runCatching { closeProxy(profile, proxy) }
+                return
+            }
+            BluetoothProfileSupport.onProxyConnected(profile)
+            val old = proxies.put(profile, proxy)
+            if (old != null && old !== proxy) { // Android hands back the same object on a rebind: not closed
+                runCatching { closeProxy(profile, old) }
+            }
             queryConnected()
             refresh()
         }
 
         override fun onServiceDisconnected(profile: Int) {
+            if (this !== currentListener) return
+            BluetoothProfileSupport.onProxyDisconnected(profile)
             proxies.remove(profile)
         }
     }
@@ -85,6 +110,9 @@ class PhonesRepository(
     fun start() {
         if (started) return
         started = true
+        BluetoothProfileSupport.onStarted()
+        val listener = newProfileListener()
+        currentListener = listener
         val filter = IntentFilter().apply {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
@@ -94,10 +122,12 @@ class PhonesRepository(
             addAction(BluetoothDevice.ACTION_UUID)
         }
         ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        // Before any proxy request, on this thread: requestProxy reads its verdicts.
+        BluetoothProfileSupport.ensure(app)
         if (hasPermission()) {
             runCatching {
-                adapter?.getProfileProxy(app, profileListener, BluetoothProfile.HEADSET)
-                adapter?.getProfileProxy(app, profileListener, BluetoothProfile.A2DP)
+                requestProxy(BluetoothProfile.HEADSET, listener)
+                requestProxy(BluetoothProfile.A2DP, listener)
             }
         }
         refresh()
@@ -106,14 +136,24 @@ class PhonesRepository(
 
     fun stop() {
         if (!started) return
+        currentListener = null // first: any callback after this is closed or dropped
         started = false
         runCatching { app.unregisterReceiver(receiver) }
         // closeProfileProxy can call onServiceDisconnected straight away, which removes from
         // proxies; closing a copy keeps that from throwing ConcurrentModificationException.
         val open = proxies.toMap()
         proxies.clear()
-        open.forEach { (profile, proxy) -> runCatching { adapter?.closeProfileProxy(profile, proxy) } }
+        open.forEach { (profile, proxy) -> runCatching { closeProxy(profile, proxy) } }
+        BluetoothProfileSupport.onStopped()
         runCatching { BluetoothDiagnostics.onRepositoryStopped() }
+    }
+
+    /** Asks for a profile proxy unless this OS cannot serve the profile (no futile bind). */
+    private fun requestProxy(profile: Int, listener: BluetoothProfile.ServiceListener) {
+        if (!BluetoothProfileSupport.shouldRequestProxy(profile)) return
+        val bt = adapter ?: return
+        val asked = runCatching { bt.getProfileProxy(app, listener, profile) }.getOrNull()
+        BluetoothProfileSupport.afterRequest(profile, asked)
     }
 
     /**
