@@ -76,16 +76,21 @@ object BluetoothProfileSupport {
 
     private val lock = Any()
     private var computed: Map<Int, ProfileVerdict> = emptyMap() // from ensure only (and the proxy timer)
-    private val connected = mutableSetOf<Int>() // from proxy callbacks only
+    /** Default owner so existing tests keep calling onStarted() / onProxyConnected(profile) unchanged. */
+    private val implicitOwner = Any()
+    /** Who has start()ed; its size is the active start count. */
+    private val owners = HashSet<Any>()
+    /** Connected profiles, per owner. A profile is connected while any owner still holds it. */
+    private val connectedBy = HashMap<Any, MutableSet<Int>>()
     private var started = false
     private var evaluated = false
     private var failure: String? = null
     private var generation = 0 // guards a late ensure result only
-    private var session = 0 // bumped by onStarted/onStopped only; the timer reads it
+    private var session = 0 // bumped by the first onStarted and the last onStopped only; the timer reads it
     private var sdkUsed = 0
     private var controlCount = -1
     private var counts: Map<Int, Int> = emptyMap()
-    private val timeouts = HashMap<Int, Runnable>()
+    private val timeouts = HashMap<Pair<Any, Int>, Runnable>() // (owner, profile)
     private val main by lazy { Handler(Looper.getMainLooper()) }
 
     @VisibleForTesting
@@ -105,17 +110,22 @@ object BluetoothProfileSupport {
         else -> ProfileVerdict(ProfileSupport.UNKNOWN, "multiple-services")
     }
 
-    /** From PhonesRepository.start(), before getProfileProxy. */
-    fun onStarted() {
-        synchronized(lock) { started = true; ++session }
+    /** From PhonesRepository.start(), before ensure and getProfileProxy. [owner] is that repository's token. */
+    fun onStarted(owner: Any = implicitOwner) {
+        synchronized(lock) {
+            val first = owners.isEmpty()
+            owners += owner
+            started = true
+            if (first) ++session
+        }
     }
 
     /** Read by the proxy timer when it is scheduled. */
     internal fun currentSession(): Int = synchronized(lock) { session }
 
-    /** The timer stays silent if the session changed, it stopped, or the profile connected. ensure does not affect it. */
-    internal fun timerStale(s: Int, profile: Int): Boolean = synchronized(lock) {
-        s != session || !started || profile in connected
+    /** The timer stays silent if the session changed, its owner stopped, or the profile connected. */
+    internal fun timerStale(s: Int, profile: Int, owner: Any = implicitOwner): Boolean = synchronized(lock) {
+        s != session || !started || owner !in owners || isConnectedLocked(profile)
     }
 
     /**
@@ -123,11 +133,18 @@ object BluetoothProfileSupport {
      * Call it before [shouldRequestProxy], on the same thread. Called after stop() it writes a
      * result (evaluated = true) but does not set started again: intended.
      */
+    // Note: if two ensure() calls overlap, the earlier result is dropped (generation bump).
+    // If the later one then fails while nothing was evaluated yet, ensure-failed is recorded. Rare; accepted.
     fun ensure(context: Context) {
         val gen = synchronized(lock) {
-            computed = emptyMap(); evaluated = false; failure = null
-            sdkUsed = 0; controlCount = -1; counts = emptyMap()
-            ++generation // does not touch session, connected or started
+            // keep: any owner calling ensure while another owner is still running
+            // keeps the existing verdicts (not only the second owner).
+            val keep = owners.size > 1 && evaluated
+            if (!keep) {
+                computed = emptyMap(); evaluated = false; failure = null
+                sdkUsed = 0; controlCount = -1; counts = emptyMap()
+            }
+            ++generation // does not touch session, connected, owners or started
         }
 
         // Outside the lock.
@@ -139,6 +156,7 @@ object BluetoothProfileSupport {
             Result.failure(e) // NoSuchMethodError / NoClassDefFoundError / ExceptionInInitializerError
         }
 
+        var keptFailure: String? = null
         val line = synchronized(lock) {
             if (gen != generation) return // a newer ensure or onStopped came first: write and log nothing
             result.fold(
@@ -146,13 +164,21 @@ object BluetoothProfileSupport {
                     computed = fresh.toMap() // a copy, not a reference
                     if (fresh is Computed) {
                         sdkUsed = fresh.sdk; controlCount = fresh.control; counts = fresh.counts.toMap()
+                    } else {
+                        sdkUsed = 0; controlCount = -1; counts = emptyMap()
                     }
                     evaluated = true
+                    failure = null
                 },
-                onFailure = { failure = name(it) },
+                onFailure = { err ->
+                    if (!evaluated) failure = name(err)
+                },
             )
+            // Verdict kept and the failure not recorded: log a separate line so it shows in the car log.
+            keptFailure = result.exceptionOrNull()?.takeIf { failure == null }?.let { name(it) }
             summaryLocked()
         }
+        keptFailure?.let { log("bt-profile ensure-failed-kept $it") }
         log(line)
     }
 
@@ -167,44 +193,56 @@ object BluetoothProfileSupport {
      * `true` only means "the proxy object exists": a 5 s timer waits for onServiceConnected
      * and, if silent, logs UNKNOWN.
      */
-    fun afterRequest(profile: Int, asked: Boolean?) {
+    fun afterRequest(profile: Int, asked: Boolean?, owner: Any = implicitOwner) {
         val reason = when (asked) {
-            true -> { startTimer(profile); return }
+            true -> { startTimer(profile, owner); return }
             false -> "proxy-refused"
             null -> "proxy-threw"
         }
         synchronized(lock) {
-            if (profile in connected) return
+            if (owner !in owners || isConnectedLocked(profile)) return
             computed = computed + (profile to ProfileVerdict(ProfileSupport.UNKNOWN, reason))
         }
         log("bt-profile ${labelOf(profile)}=unknown reason=$reason")
     }
 
     /** From the ServiceListener: a real proxy proves the profile works. */
-    fun onProxyConnected(profile: Int) {
+    fun onProxyConnected(profile: Int, owner: Any = implicitOwner) {
         synchronized(lock) {
             // Safety net: the listener in PhonesRepository already drops a late callback.
-            if (!started) return
-            connected += profile
+            if (owner !in owners) return // owners non-empty implies started
+            connectedBy.getOrPut(owner) { mutableSetOf() }.add(profile)
         }
-        cancelTimer(profile) // after the check, so a dropped callback touches no timer
+        cancelTimer(profile) // a connection proves the profile works: every owner's timer for it goes
     }
 
     /** From the ServiceListener: the proxy went away. The computed verdict takes over again. */
-    fun onProxyDisconnected(profile: Int) = synchronized(lock) {
-        connected -= profile
+    fun onProxyDisconnected(profile: Int, owner: Any = implicitOwner) {
+        synchronized(lock) {
+            val held = connectedBy[owner] ?: return
+            held.remove(profile)
+            if (held.isEmpty()) connectedBy.remove(owner)
+        }
     }
 
-    fun onStopped() = synchronized(lock) {
-        cancelTimersLocked()
-        ++generation
-        ++session
-        started = false
-        computed = emptyMap()
-        connected.clear()
-        evaluated = false
-        failure = null
-        sdkUsed = 0; controlCount = -1; counts = emptyMap()
+    fun onStopped(owner: Any = implicitOwner) {
+        synchronized(lock) {
+            if (owner !in owners) return // extra stop: never below zero, never wipes
+            owners -= owner
+            connectedBy.remove(owner)
+            cancelTimersLocked(owner) // this owner's timers only, even if another owner is still running
+            // UNKNOWN verdicts this owner wrote (proxy-refused / proxy-threw) stay while another owner runs:
+            // a verdict describes the profile, not the owner. Intended.
+            if (owners.isNotEmpty()) return
+            cancelTimersLocked()
+            ++generation
+            ++session
+            started = false
+            computed = emptyMap()
+            evaluated = false
+            failure = null
+            sdkUsed = 0; controlCount = -1; counts = emptyMap()
+        }
     }
 
     /** One line for the log and the BtDiag dump. */
@@ -216,8 +254,9 @@ object BluetoothProfileSupport {
         ++generation // never reset to 0: a call left pending by an earlier test must fail the gen check
         ++session
         started = false
+        owners.clear()
+        connectedBy.clear()
         computed = emptyMap()
-        connected.clear()
         evaluated = false
         failure = null
         sdkUsed = 0; controlCount = -1; counts = emptyMap()
@@ -227,7 +266,7 @@ object BluetoothProfileSupport {
     // ---- internals (the *Locked ones need the lock held) ----
 
     private fun verdictLocked(profile: Int): ProfileVerdict =
-        if (profile in connected) ProfileVerdict(ProfileSupport.SUPPORTED, REASON_CONNECTED)
+        if (isConnectedLocked(profile)) ProfileVerdict(ProfileSupport.SUPPORTED, REASON_CONNECTED)
         else computed[profile] ?: ProfileVerdict(
             ProfileSupport.UNKNOWN,
             when {
@@ -239,11 +278,11 @@ object BluetoothProfileSupport {
 
     /** The final verdict per profile; a connected one wins. */
     private fun effectiveLocked(): Map<Int, ProfileVerdict> =
-        computed + connected.associateWith { ProfileVerdict(ProfileSupport.SUPPORTED, REASON_CONNECTED) }
+        computed + connectedLocked().associateWith { ProfileVerdict(ProfileSupport.SUPPORTED, REASON_CONNECTED) }
 
     private fun summaryLocked(): String {
         val failed = failure
-        val conn = connected.sorted()
+        val conn = connectedLocked().sorted()
         val connPart = if (conn.isEmpty()) "all=unknown" else "connected=$conn others=unknown"
         return when {
             failed != null -> "bt-profile ensure-failed $failed | $connPart nothing-blocked"
@@ -264,6 +303,14 @@ object BluetoothProfileSupport {
         return "$body | sdk=$sdkUsed control=$controlCount resolved=$resolved"
     }
 
+    private fun isConnectedLocked(profile: Int): Boolean = connectedBy.values.any { profile in it }
+
+    private fun connectedLocked(): Set<Int> {
+        val out = HashSet<Int>()
+        for (held in connectedBy.values) out += held
+        return out
+    }
+
     private fun computeVerdicts(context: Context): Computed {
         val sdk = Build.VERSION.SDK_INT
         val pm = if (sdk <= LAST_PRECHECK_SDK) context.applicationContext.packageManager else null
@@ -278,30 +325,50 @@ object BluetoothProfileSupport {
         return Computed(sdk, control, found, verdicts)
     }
 
-    private fun startTimer(profile: Int) {
-        val s = currentSession()
+    private fun startTimer(profile: Int, owner: Any) {
+        val key = owner to profile
         lateinit var task: Runnable
-        task = Runnable {
-            var reason = "no-callback-5s"
-            synchronized(lock) {
-                timeouts.remove(profile, task)
-                if (timerStale(s, profile)) return@Runnable
-                if (computed[profile]?.reason == "service-found") reason = "service-found-no-callback-5s"
-                computed = computed + (profile to ProfileVerdict(ProfileSupport.UNKNOWN, reason))
-            }
-            log("bt-profile ${labelOf(profile)}=unknown reason=$reason")
-        }
         synchronized(lock) {
-            timeouts.remove(profile)?.let { main.removeCallbacks(it) }
-            timeouts[profile] = task
+            if (owner !in owners) return // stopped before scheduling: nothing to time
+            val s = session
+            task = Runnable {
+                var reason = "no-callback-5s"
+                synchronized(lock) {
+                    timeouts.remove(key, task)
+                    if (timerStale(s, profile, owner)) return@Runnable
+                    if (computed[profile]?.reason == "service-found") reason = "service-found-no-callback-5s"
+                    computed = computed + (profile to ProfileVerdict(ProfileSupport.UNKNOWN, reason))
+                }
+                log("bt-profile ${labelOf(profile)}=unknown reason=$reason")
+            }
+            timeouts.remove(key)?.let { main.removeCallbacks(it) } // same owner's timer only
+            timeouts[key] = task
+            // Posted under the lock: onStopped(owner) takes the same lock, so it always finds and cancels it.
+            main.postDelayed(task, PROXY_TIMEOUT_MS)
         }
-        main.postDelayed(task, PROXY_TIMEOUT_MS)
     }
 
+    /** A connection proves the profile works, so every owner's timer for it goes. */
     private fun cancelTimer(profile: Int) {
-        synchronized(lock) { timeouts.remove(profile)?.let { main.removeCallbacks(it) } }
+        synchronized(lock) {
+            val it = timeouts.entries.iterator()
+            while (it.hasNext()) {
+                val e = it.next()
+                if (e.key.second == profile) { main.removeCallbacks(e.value); it.remove() }
+            }
+        }
     }
 
+    // Must be called with the lock held.
+    private fun cancelTimersLocked(owner: Any) {
+        val it = timeouts.entries.iterator()
+        while (it.hasNext()) {
+            val e = it.next()
+            if (e.key.first === owner) { main.removeCallbacks(e.value); it.remove() }
+        }
+    }
+
+    // Must be called with the lock held. Cancels every owner's timers.
     private fun cancelTimersLocked() {
         if (timeouts.isEmpty()) return
         timeouts.values.forEach { main.removeCallbacks(it) }
