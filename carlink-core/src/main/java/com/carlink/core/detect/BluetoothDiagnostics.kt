@@ -216,6 +216,7 @@ object BluetoothDiagnostics {
             val name = maskName(runCatching { adapter.name }.getOrNull())
             line("adapter enabled=$enabled name=$name")
             line("profiles ${profileLine(adapter)}")
+            line(BluetoothProfileSupport.summary())
             logBonded(adapter, ::line)
         }
         logAudio(ctx, ::line)
