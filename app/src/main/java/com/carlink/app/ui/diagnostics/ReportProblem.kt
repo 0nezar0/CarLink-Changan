@@ -147,7 +147,7 @@ internal suspend fun saveConnectionLog(context: Context, inputs: IssueReporter.I
         runCatching {
             val summary = runCatching { IssueReporter.build(context, inputs).fields.filterKeys { it != "log" }.entries.joinToString("\n\n") { "## ${it.key}\n${it.value}" } }
                 .getOrElse { "Report summary failed: $it" }
-            val file = ConnectionLog.export(context, logHeader(context) + "\n\n" + summary)
+            val file = ConnectionLog.export(context, logHeader(context) + "\n\n" + summary, inputs.secrets)
             val usb = context.getExternalFilesDirs(null).drop(1).firstOrNull { it != null &&
                 android.os.Environment.isExternalStorageRemovable(it) &&
                 android.os.Environment.getExternalStorageState(it) == android.os.Environment.MEDIA_MOUNTED }
@@ -191,8 +191,9 @@ internal suspend fun saveConnectionLog(context: Context, inputs: IssueReporter.I
  * read here, off the main thread), so it is as clean as the GitHub report. Blocking: call on IO.
  */
 internal fun exportCleanLog(context: Context, secrets: () -> List<String>): String {
-    val raw = ConnectionLog.export(context, logHeader(context)).readText()
-    return fullLogStars(GitHubIssueReport.clean(raw, runCatching(secrets).getOrDefault(emptyList())))
+    val privateValues = runCatching(secrets).getOrDefault(emptyList())
+    val text = ConnectionLog.export(context, logHeader(context), privateValues).readText()
+    return fullLogStars(GitHubIssueReport.clean(text, emptyList()))
 }
 
 /**
