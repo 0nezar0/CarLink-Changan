@@ -114,7 +114,7 @@ class ConnectionLogTest {
         val file = ConnectionLog.export(context, "CarLink connection log")
         val text = file.readText()
         assertTrue(text.startsWith("CarLink connection log\n\nExternal Bluetooth probe: classification="))
-        for (part in listOf("diauto.evidence=", "prop sys.fyt.bluetooth_type=", "node /dev/auto_serial=", "port 127.0.0.1:3152=",
+        for (part in listOf("diauto.evidence=", "prop sys.fyt.bluetooth_type=", "node /dev/auto_serial=", "port ip#",
             "packages=", "adapter present=", "bonded=", "knownPhones=")) {
             assertTrue("missing $part", part in text)
         }
@@ -134,6 +134,20 @@ class ConnectionLogTest {
         assertTrue(line, "psk=[hidden]" in line && "password=[hidden]" in line)
         assertTrue(line, "AA:BB:CC:DD:EE:FF" !in line)
         assertTrue(line, "ssid=Car" in line)
+    }
+
+    @Test fun exportPrivacyRemovesPrivateFieldsAndKeepsAliasesWithinOneReport() {
+        val input = """deviceName="Nizar Test Phone" peer=fe80::aee0:91ff%wlan0 password="temporary test phrase" seed=privateSeed"""
+        val privacy = ExportLogPrivacy()
+        val first = privacy.redact(input)
+        for (raw in listOf("Nizar Test Phone", "fe80::aee0:91ff", "temporary test phrase", "privateSeed")) {
+            assertTrue(first, raw !in first)
+        }
+        assertTrue(first, "password=[removed]" in first)
+        assertTrue(first, "seed=[removed]" in first)
+        assertEquals(first, privacy.redact(input))
+        assertTrue(first != ExportLogPrivacy().redact(input))
+        assertEquals("GPS: Last known location: [removed]", privacy.redact("GPS: Last known location: 21.12345, 39.98765"))
     }
 
     @Test fun anExportCarriesTheSystemLogSection() {

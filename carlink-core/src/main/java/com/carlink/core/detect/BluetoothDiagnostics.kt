@@ -73,9 +73,15 @@ object BluetoothDiagnostics {
     private var receiverRegistered = false // guarded by lock
     private var pending: ScheduledFuture<*>? = null // guarded by lock
     private var pendingReason: String? = null // guarded by lock
+    @Volatile private var connecting: () -> Boolean = { false }
+    private var previousServices: Set<String>? = null // worker thread
+    private var previousPackages: Set<String>? = null // worker thread
     private val worker: ScheduledExecutorService =
         Executors.newSingleThreadScheduledExecutor { runnable ->
-            Thread(runnable, "carlink-btdiag").apply { isDaemon = true }
+            Thread(runnable, "carlink-btdiag").apply {
+                isDaemon = true
+                priority = Thread.MIN_PRIORITY
+            }
         }
 
     fun attach(context: Context) {
@@ -125,6 +131,20 @@ object BluetoothDiagnostics {
         }
         if (!lastHomeDumpAt.compareAndSet(last, now)) return
         dump("home")
+    }
+
+    fun setConnectingProvider(provider: () -> Boolean) {
+        connecting = provider
+    }
+
+    fun onSessionStarting() {
+        synchronized(lock) {
+            if (pending?.cancel(false) == true) {
+                log("schedule", "cancelled $pendingReason (new connection)")
+            }
+            pending = null
+            pendingReason = null
+        }
     }
 
     /** Session reached Connected. Replaces any pending delayed dump. */
@@ -190,6 +210,10 @@ object BluetoothDiagnostics {
 
     /** Always runs on [worker]. */
     private fun runDump(reason: String) {
+        if (connecting()) {
+            log(reason, "dump cancelled (connection starting)")
+            return
+        }
         val ctx = app
         if (ctx == null) {
             log(reason, "dump skipped: not attached")
@@ -220,8 +244,8 @@ object BluetoothDiagnostics {
             logBonded(adapter, ::line)
         }
         logAudio(ctx, ::line)
-        logServices(::line)
-        logPackages(ctx, ::line)
+        if (!connecting()) logServices(::line)
+        if (!connecting()) logPackages(ctx, ::line)
         line("dump done reason=$reason")
     }
 
@@ -311,7 +335,9 @@ object BluetoothDiagnostics {
             line("services unreadable ${it.javaClass.simpleName}: ${it.message}")
             return
         }
-        line(if (names.isEmpty()) "services none" else "services ${names.joinToString(",")}")
+        val current = names.toSet()
+        logInventory("services", previousServices, current, line)
+        previousServices = current
     }
 
     private fun logPackages(ctx: Context, line: (String) -> Unit) {
@@ -332,7 +358,20 @@ object BluetoothDiagnostics {
             line("packages unreadable ${it.javaClass.simpleName}: ${it.message}")
             return
         }
-        line(if (listed.isEmpty()) "packages none" else "packages ${listed.joinToString(", ")}")
+        val current = listed.toSet()
+        logInventory("packages", previousPackages, current, line)
+        previousPackages = current
+    }
+
+    private fun logInventory(label: String, previous: Set<String>?, current: Set<String>, line: (String) -> Unit) {
+        if (previous == null) {
+            line("$label ${current.joinToString(", ").ifEmpty { "none" }}")
+            return
+        }
+        val added = current - previous
+        val removed = previous - current
+        if (added.isNotEmpty()) line("$label added=${added.joinToString(", ")}")
+        if (removed.isNotEmpty()) line("$label removed=${removed.joinToString(", ")}")
     }
 
     private fun register(ctx: Context) {

@@ -2817,6 +2817,11 @@ class AapService : Service(), UsbReceiver.Listener {
                         com.andrerinas.openheadunit.HostIntegration.engineEvent(this@AapService,
                             com.andrerinas.openheadunit.HostIntegration.EngineEvent.HEAD_UNIT_SERVER_FOUND, "ip=$ip")
                         serviceScope.launch {
+                            if (commManager.isBusy) {
+                                runCatching { socket?.close() }
+                                return@launch
+                            }
+                            nativeAaHandshakeManager?.stop()
                             if (socket != null && socket.isConnected)
                                 commManager.connect(socket)
                             else

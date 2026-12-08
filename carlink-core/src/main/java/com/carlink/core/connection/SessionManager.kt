@@ -27,6 +27,7 @@ data class SessionRequest(
      * Carried as [Transport.WIRELESS] with no path, so USB unplug rules never end it.
      */
     val selfMode: Boolean = false,
+    val automatic: Boolean = false,
 )
 
 /** Something that must be fixed before a session can start; each has a one-tap fix in the UI. */
@@ -285,6 +286,7 @@ class SessionManager(
         var startedAt = now
         var stage = ProgressStage.WAITING_FOR_PHONE
         var stageSince = now
+        var projectionSince: Long? = null
         var step = 1
         var stepCount = 4
         /** Deadlines passed in the current phase. */
@@ -316,6 +318,39 @@ class SessionManager(
     }
 
     private val watchdog = Runnable { onWatchdog() }
+    private var automaticStartedAt: Long? = null
+    private var automaticPath: WirelessPath? = null
+    private var automaticTransitionFrom: WirelessPath? = null
+    private val automaticTimeout = Runnable { onAutomaticTimeout() }
+
+    private fun clearAutomaticTimeout() {
+        main.removeCallbacks(automaticTimeout)
+        automaticStartedAt = null
+        automaticPath = null
+        automaticTransitionFrom = null
+    }
+
+    private fun onAutomaticTimeout() {
+        val started = automaticStartedAt ?: return
+        val request = when (val state = _state.value) {
+            is SessionState.Active -> state.request
+            is SessionState.Blocked -> state.request
+            else -> return
+        }
+        val current = attempt
+        val previousPath = automaticTransitionFrom
+        val path = previousPath ?: automaticPath
+        val stage = current?.stage ?: ProgressStage.JOINING_WIFI
+        val step = when {
+            previousPath != null -> "switching connection paths"
+            current == null -> "preparing the network"
+            else -> StallPlaybook.phaseName(stage).lowercase()
+        }
+        val detail = "Automatic connection timed out while $step on ${where(path, request.selfMode)}"
+        note("$detail in ${clock() - started} ms")
+        stop()
+        _state.value = SessionState.Failed(request, path, FailureReason.LINK_TOO_WEAK, detail, stage)
+    }
 
     private val usbGoneCheck = Runnable {
         val current = _state.value as? SessionState.Active ?: return@Runnable
@@ -474,7 +509,7 @@ class SessionManager(
                 if (decision is PhoneChoice.Decision.Ask) {
                     note("Bluetooth $engine phone while a phone of the other kind is connected too; asking the driver")
                     _pendingChoice.value = decision.phones
-                } else start(SessionRequest(engine, Transport.WIRELESS, address, phoneName))
+                } else start(SessionRequest(engine, Transport.WIRELESS, address, phoneName, automatic = true))
             }
         }
     }
@@ -524,7 +559,7 @@ class SessionManager(
             else -> {
                 lastHomeAutoStart = now
                 note("Home shown: connecting the last phone ($engine)")
-                start(SessionRequest(engine, Transport.WIRELESS, address, phoneName))
+                start(SessionRequest(engine, Transport.WIRELESS, address, phoneName, automatic = true))
             }
         }
     }
@@ -648,7 +683,7 @@ class SessionManager(
 
     /** The driver cancelled or disconnected: stop, and pause automatic starts until they connect. */
     fun disconnect() {
-        note("driver disconnect")
+        note("driver disconnect reason=USER initiator=driver")
         environment.autoConnectPaused = true
         val wasActive = _state.value.isActive
         markDriverStop(_state.value)
@@ -659,6 +694,7 @@ class SessionManager(
 
     /** Stops whatever runs and goes idle. */
     fun stop() {
+        clearAutomaticTimeout()
         if (_state.value.isActive) lastSessionEndedAt = SystemClock.uptimeMillis()
         // An offer from a Bluetooth phone must not outlive the session (a late tap started a phone that left);
         // a USB phone still plugged in is offered again on its next attach.
@@ -704,6 +740,10 @@ class SessionManager(
                 if (it != policy) note("wireless paths $policy re-ordered by this phone's record: $it")
             }
         } else listOf(null)
+        if (request.automatic && request.transport == Transport.WIRELESS && !request.selfMode) {
+            automaticStartedAt = clock()
+            main.postDelayed(automaticTimeout, AUTOMATIC_TIMEOUT_MS)
+        }
         begin(request, paths, index = 0, token, warm = true)
     }
 
@@ -731,6 +771,7 @@ class SessionManager(
         warm: Boolean = false,
     ) {
         val path = paths[index]
+        if (automaticStartedAt != null) automaticPath = path
         val problems = if (request.selfMode) emptyList() else environment.preflight(request, path)
         if (problems.isNotEmpty()) {
             note("${request.engine} blocked on ${where(path, request.selfMode)}: $problems")
@@ -745,8 +786,12 @@ class SessionManager(
                         if (on) begin(request, paths, index, sessionToken, phase, notice, warm)
                     }
                 }
-                if (trying) note("switching the car hotspot on")
+                if (trying) {
+                    note("switching the car hotspot on")
+                    return
+                }
             }
+            clearAutomaticTimeout()
             return
         }
         // Only past the preflight: paging a blocked iPhone brought its Bluetooth link up, which
@@ -765,7 +810,9 @@ class SessionManager(
                 main.post {
                     if (sessionToken != token) return@post
                     val a = Attempt(request, plan, paths, index, ++nextAttemptId, clock())
+                    automaticTransitionFrom = null
                     attempt = a
+                    automaticStartedAt?.let { note("automatic attempt ${a.id} preparation took ${a.startedAt - it} ms from start") }
                     note("${plan.engine} starting on ${where(path, plan.selfMode)} (attempt ${plan.attempt})")
                     adapters.getValue(plan.engine).start(plan) { event -> main.post { onEvent(a, event) } }
                     armWatchdog()
@@ -798,6 +845,8 @@ class SessionManager(
                 val now = clock()
                 main.removeCallbacks(watchdog)
                 val took = now - a.startedAt
+                automaticStartedAt?.let { note("automatic attempt ${a.id} first frame in ${now - it} ms from start") }
+                clearAutomaticTimeout()
                 // Wi-Fi Direct was selected but the phone's own head unit server answered: the P2P
                 // link was never proven, so neither the profile nor the remembered path credit Direct.
                 val directViaPhoneServer = plan.engine == Engine.ANDROID_AUTO &&
@@ -904,6 +953,10 @@ class SessionManager(
     private fun enterStage(a: Attempt, stage: ProgressStage, now: Long) {
         a.stage = stage
         a.stageSince = now
+        if (stage == ProgressStage.STARTING_PROJECTION && a.projectionSince == null) {
+            a.projectionSince = now
+            note("attempt ${a.id} starting projection ${now - a.startedAt} ms after adapter start")
+        }
         a.expiries = 0
         a.hinted = false
     }
@@ -942,6 +995,9 @@ class SessionManager(
         var due = a.stageSince + deadline * (a.expiries + 1)
         if (!a.hinted) due = minOf(due, a.stageSince + hintAfter(a, deadline))
         if (!a.totalFired) due = minOf(due, a.startedAt + totalDeadline(a))
+        if (automaticStartedAt != null) {
+            a.projectionSince?.let { due = minOf(due, it + AUTOMATIC_PROJECTION_TIMEOUT_MS) }
+        }
         main.postDelayed(watchdog, (due - clock()).coerceAtLeast(0))
     }
 
@@ -950,6 +1006,12 @@ class SessionManager(
         val current = _state.value as? SessionState.Active ?: return
         if (current.phase == SessionState.Phase.Connected) return
         val now = clock()
+        val projectionSince = a.projectionSince
+        if (automaticStartedAt != null && projectionSince != null && now - projectionSince >= AUTOMATIC_PROJECTION_TIMEOUT_MS) {
+            noPicture(a)
+            onEvent(a, AdapterEvent.Failed(FailureReason.LINK_TOO_WEAK, "Timed out waiting for the first displayed frame"))
+            return
+        }
         val deadline = stageDeadline(a)
         val inStage = now - a.stageSince
         if (!a.hinted && inStage >= hintAfter(a, deadline)) {
@@ -1054,6 +1116,7 @@ class SessionManager(
     /** Stops [a]'s engine and starts path [index] (the same one, or the next) once it has stopped. */
     private fun replaceAttempt(a: Attempt, index: Int, phase: SessionState.Phase, notice: Notice?, networkSuspect: Boolean = true) {
         endAttempt()
+        if (automaticStartedAt != null) automaticTransitionFrom = a.plan.path
         val current = _state.value as? SessionState.Active ?: return
         _state.value = current.copy(phase = phase, notice = notice)
         running = null
@@ -1084,6 +1147,7 @@ class SessionManager(
     }
 
     private fun failSession(a: Attempt, reason: FailureReason, detail: String?) {
+        clearAutomaticTimeout()
         note("${a.plan.engine} failed: $reason${detail?.let { " ($it)" } ?: ""}")
         // The engine's stop re-enumerates a USB phone; that attach must not restart the failed
         // session over and over while the failure ("unplug and plug in again") is on screen.

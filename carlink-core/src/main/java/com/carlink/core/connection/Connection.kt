@@ -239,6 +239,10 @@ object Connection {
     private fun watchSessionForDiagnostics(manager: SessionManager) {
         runCatching {
             BluetoothDiagnostics.setSessionPhaseProvider { sessionPhaseLabel(manager.state.value) }
+            BluetoothDiagnostics.setConnectingProvider {
+                val state = manager.state.value
+                state is SessionState.Active && state.phase != SessionState.Phase.Connected
+            }
             diagScope.launch {
                 var previous: SessionState = manager.state.value
                 manager.state.collect { current ->
@@ -254,6 +258,12 @@ object Connection {
             previous.phase == SessionState.Phase.Connected
         val isConnected = current is SessionState.Active &&
             current.phase == SessionState.Phase.Connected
+        if (current is SessionState.Active && current.phase == SessionState.Phase.Starting &&
+            (previous !is SessionState.Active || previous.phase != SessionState.Phase.Starting ||
+                previous.attempt != current.attempt || previous.request != current.request)
+        ) {
+            BluetoothDiagnostics.onSessionStarting()
+        }
         if (isConnected && !wasConnected) {
             BluetoothDiagnostics.onSessionConnected("${current.request.engine}")
         }
