@@ -5521,8 +5521,7 @@ open class CarPlayHostActivity : ComponentActivity() {
             vendorLowLatencyDecoder = AirPlayPersistence.loadLowLatencyDecoder(this),
             mtkDecoderTuningEnabled = AirPlayPersistence.loadMtkDecoderTuning(this),
             navigationPromptAudioFocus = AirPlayPersistence.loadNavigationPromptAudioFocus(this),
-            // Match the official build's music behavior while isolating the track-switch regression.
-            musicTrackRecoveryEnabled = false,
+            musicTrackRecoveryEnabled = AirPlayPersistence.loadMusicTrackRecovery(this),
         )
     }
 
