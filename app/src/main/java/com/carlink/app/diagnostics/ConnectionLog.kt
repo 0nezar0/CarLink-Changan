@@ -197,17 +197,13 @@ object ConnectionLog {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val stereo = runCatching { ExternalBluetoothProbe.await(context).format() }.getOrElse { "External Bluetooth probe: failed (${it.message})" }
         val privacy = ExportLogPrivacy()
+        val combined = format(read(context), withProbe(header, stereo))
+        val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
-            bufferedWriter().use { writer ->
-                fun writeSection(text: String) {
-                    text.lineSequence().forEach { line ->
-                        writer.appendLine(privacy.redact(line))
-                    }
-                }
-                writeSection(format(read(context), withProbe(header, stereo)))
-                writer.appendLine("==== System log (CarLink processes) ====")
-                writer.append(appLogcat(privacy::redact))
-            }
+            // Keep the original write/append path. Never write an unfiltered report to the cache.
+            writeText(sanitized)
+            appendText("\n\n==== System log (CarLink processes) ====\n")
+            appendText(appLogcat(privacy::redact))
         }
     }
 
