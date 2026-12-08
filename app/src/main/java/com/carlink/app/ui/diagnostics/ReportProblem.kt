@@ -43,6 +43,7 @@ import com.carlink.app.R
 import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.diagnostics.CarLinkFileProvider
 import com.carlink.app.diagnostics.ConnectionLog
+import com.carlink.app.diagnostics.fullLogStars
 import com.carlink.app.diagnostics.GitHubIssueReport
 import com.carlink.app.diagnostics.IssueReporter
 import com.carlink.app.ui.CarLinkViewModel
@@ -191,7 +192,7 @@ internal suspend fun saveConnectionLog(context: Context, inputs: IssueReporter.I
  */
 internal fun exportCleanLog(context: Context, secrets: () -> List<String>): String {
     val raw = ConnectionLog.export(context, logHeader(context)).readText()
-    return GitHubIssueReport.clean(raw, runCatching(secrets).getOrDefault(emptyList()))
+    return fullLogStars(GitHubIssueReport.clean(raw, runCatching(secrets).getOrDefault(emptyList())))
 }
 
 /**
