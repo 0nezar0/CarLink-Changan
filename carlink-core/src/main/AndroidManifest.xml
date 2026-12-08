@@ -44,10 +44,20 @@
         <package android:name="com.fyt.screenbutton" />
         <!-- Joying/QZD CarService (IRemote binder): QzdHeadUnit. -->
         <package android:name="com.car.service" />
+        <!-- Changan/Coagent (ChinaTSP) voice assistant, the marker of that firmware: CoagentUnit. -->
+        <package android:name="com.chinatsp.ifly" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- The Bluetooth services BluetoothProfileSupport looks for: a host app without
+             QUERY_ALL_PACKAGES would otherwise see none and the check would stay blind. -->
+        <intent><action android:name="android.bluetooth.IBluetooth" /></intent>
+        <intent><action android:name="android.bluetooth.IBluetoothHeadset" /></intent>
+        <intent><action android:name="android.bluetooth.IBluetoothA2dp" /></intent>
+        <intent><action android:name="android.bluetooth.IBluetoothA2dpSink" /></intent>
+        <intent><action android:name="android.bluetooth.IBluetoothAvrcpController" /></intent>
+        <intent><action android:name="android.bluetooth.IBluetoothHeadsetClient" /></intent>
     </queries>
 
     <application>

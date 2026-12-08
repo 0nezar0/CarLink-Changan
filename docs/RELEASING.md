@@ -4,14 +4,14 @@
 > `ReleaseRepo.OWNER_REPO` (`app/.../update/ReleaseInfo.kt`, today `0nezar0/carlink-releases`)
 > without signing in, are built, signed and published from the maintainer's computer with
 > `scripts/release.sh`. A published release needs the tag `vX.Y` (or `vX.Y.Z`), the assets
-> `CarLink-CS75Plus2023-vX.Y.apk` and `…apk.sha256`, a higher `carlink.versionCode` than the
-> installed app, package `com.carlink.app.hudtest`, and the signing key pinned in `ReleaseKey`
+> `CarLink-CS75Plus2023-vX.Y.Z.apk` and `…apk.sha256`, a `carlink.versionCode` strictly higher
+> than every already published release (including pre-releases), package
+> `com.carlink.app.hudtest`, and the signing key pinned in `ReleaseKey`
 > (`4B:19:4C:…:4A:6B`). There is also a manual GitHub Actions workflow, "Build CarLink"
 > ([`.github/workflows/build.yml`](../.github/workflows/build.yml), started from Actions › Build
 > CarLink › Run workflow), that builds a release or debug APK as a private artifact of this
-> repository; it does not publish to `carlink-releases`. The rest of this document describes the
-> `scripts/release.sh` process (and, where asset names or repository URLs still mention upstream
-> CarLink, that upstream procedure).
+> repository; it does not publish to `carlink-releases`. The workflow runs
+> `scripts/check-version-code.sh` before those APKs are built.
 
 Public releases are built, signed and uploaded **on the maintainer's computer** with
 `scripts/release.sh`. Two things for that path exist only on that computer: the release signing
@@ -20,19 +20,36 @@ locally (`dev.sh test`, and `scripts/release.sh` runs them before every release)
 "Build CarLink" workflow is a separate, on-demand APK build; it does not replace
 `scripts/release.sh`.
 
-Installed copies of CarLink find new versions through GitHub's "latest release" API on
+Installed copies of CarLink find new versions through GitHub's releases API on
 `0nezar0/carlink-releases` and install them only after checking them (see "What the app checks"
-below). A public release is therefore published exactly as `scripts/release.sh` produces it.
+below). A public release is therefore published with the asset names and package
+`scripts/release.sh` produces.
 
 ## Versions
 
-- `versionName` in `app/build.gradle.kts` is `major.minor.patch` (for example `1.2.3`). It is the
-  only number you change.
-- `versionCode` is computed from it: `major * 10000 + minor * 100 + patch` (1.0.0 → 10000,
-  1.2.3 → 10203). Minor and patch must stay below 100; the build fails otherwise.
-- The Git tag and GitHub release are `vX.Y.Z`; the assets are `CarLink-X.Y.Z.apk` and
-  `CarLink-X.Y.Z.apk.sha256`. The app ignores releases with other tags or asset names and drafts,
-  and offers pre-releases only to copies with "Get test versions" on (see "Test versions").
+- Set both numbers in `gradle.properties`. `carlink.versionName` is `CS75 Plus 2023 vX.Y.Z`
+  (for example `CS75 Plus 2023 v2.0.3`). `carlink.versionCode` is an integer you raise by hand
+  for every published APK (`10095` for 2.0.2, `10096` for 2.0.3).
+- Do not compute `versionCode` as `major * 10000 + minor * 100 + patch`. That formula gives
+  `20003` for 2.0.3, which is not this build's series. The in-app updater
+  (`UpdateVerifier`) installs an APK only when its `versionCode` is strictly greater than the
+  one already on the car (`NOT_NEWER` otherwise), so a forgotten bump or a computed number
+  would never install.
+- Before a build that may be shipped, `scripts/check-version-code.sh` compares
+  `carlink.versionCode` with every non-draft release in `0nezar0/carlink-releases`, including
+  pre-releases, by reading `versionCode` from each `CarLink-CS75Plus2023-vX.Y.Z.apk`. It fails
+  when the new number is not strictly greater. On the "Build CarLink" workflow the check is
+  **strict** (the job fails) for `v*` tags, pushes to `main`, and `workflow_dispatch` runs in
+  `release` mode; it only **warns** on other branches and on `validate` builds, so a test
+  build of the same version can still run. `scripts/release.sh` always uses the strict check.
+- If the GitHub releases API or an APK download cannot be reached, the script prints a loud
+  "INCONCLUSIVE" warning and does not fail the job. That is not a pass: do not publish until
+  the check has run successfully against the live releases.
+- The Git tag and GitHub release (in `0nezar0/carlink-releases`) are `vX.Y.Z`; the assets are
+  `CarLink-CS75Plus2023-vX.Y.Z.apk` and `CarLink-CS75Plus2023-vX.Y.Z.apk.sha256`. The app
+  ignores releases with other tags or asset names and drafts, and offers pre-releases only to
+  copies with "Get test versions" on (see "Test versions"). The package inside the APK is
+  `com.carlink.app.hudtest`.
 - `CHANGELOG.md` gets a `## [X.Y.Z] - YYYY-MM-DD` section, written for drivers. Its text becomes
   the release notes that the update popup shows (unless you pass `--notes-file`).
 
@@ -62,7 +79,7 @@ refuses to publish a page that still contains a `{{placeholder}}`.
 | `~/.carlink-private/offline-mfi/` | the CarPlay accessory identity (`identity.pk8`, `certificate.p7b`) |
 
 The certificate's SHA-256 is
-`03:74:68:CA:5B:EB:70:EA:5F:68:54:33:29:B0:33:68:24:7D:FB:39:3D:3F:62:6A:6B:47:2D:10:E5:65:7D:21`.
+`4B:19:4C:0C:5D:3F:25:BB:65:92:77:71:C3:0E:5A:78:BB:57:A4:AC:A1:E8:5B:AB:D7:63:B0:3D:D9:55:4A:6B`.
 It is pinned in `app/src/main/java/com/carlink/app/update/UpdateVerifier.kt` (`ReleaseKey`), and
 `scripts/release.sh` reads it from there.
 
@@ -81,16 +98,18 @@ Never commit any of these files. `.gitignore` blocks `*.jks`, `*.keystore`, `*.p
 
 ## Release steps
 
-1. On `main`, with everything committed and pushed: set `versionName` in
-   `app/build.gradle.kts` and add the `CHANGELOG.md` section. Commit and push.
+1. On `main`, with everything committed and pushed: set `carlink.versionName` and a higher
+   `carlink.versionCode` in `gradle.properties`, and add the `CHANGELOG.md` section. Commit and push.
 2. Build and check, without publishing:
 
    ```sh
-   scripts/release.sh 1.0.0
+   scripts/release.sh 2.0.4
    ```
 
    It stops with `release: ERROR: …` at the first problem. In order it checks that:
-   1. the tree is clean, the branch is `main`, and `versionName` is `1.0.0`;
+   1. the tree is clean, the branch is `main`, `carlink.versionName` is `CS75 Plus 2023 v2.0.4`,
+      and `carlink.versionCode` is strictly greater than every published release (including
+      pre-releases) in `0nezar0/carlink-releases`;
    2. `~/.carlink-private/release/signing.env` exists and sets all four signing variables (it is
       sourced, never printed);
    3. `~/.carlink-private/offline-mfi/identity.pk8` exists (`DIPLAY_AUTH_ASSETS_DIR` is set to
@@ -100,22 +119,25 @@ Never commit any of these files. `.gitignore` blocks `*.jks`, `*.keystore`, `*.p
    6. `apksigner verify --print-certs` shows exactly one signer, the pinned certificate; the APK
       contains `assets/offline-mfi/`; it is not debuggable; and its package, versionCode and
       versionName are right;
-   7. it copies the APK to `dist/CarLink-1.0.0.apk` and writes `dist/CarLink-1.0.0.apk.sha256`.
-3. Install `dist/CarLink-1.0.0.apk` on the test tablet and check CarPlay and Android Auto over
-   USB and wirelessly (the `carlink-device` skill). The release package `com.carlink.app` installs
-   next to the debug build; stop or uninstall one of them for a clean test.
+   7. it copies the APK to `dist/CarLink-CS75Plus2023-v2.0.4.apk` and writes
+      `dist/CarLink-CS75Plus2023-v2.0.4.apk.sha256`.
+3. Install `dist/CarLink-CS75Plus2023-v2.0.4.apk` on the test tablet or in the car and check
+   CarPlay and Android Auto over USB and wirelessly. The release package
+   `com.carlink.app.hudtest` is the package already installed in the car (the "Build CarLink"
+   workflow also builds with `-Pcarlink.applicationId=com.carlink.app.hudtest`).
 4. Publish:
 
    ```sh
-   scripts/release.sh 1.0.0 --publish                 # notes from CHANGELOG.md
-   scripts/release.sh 1.0.0 --notes-file notes.md --publish
+   scripts/release.sh 2.0.4 --publish                 # notes from CHANGELOG.md
+   scripts/release.sh 2.0.4 --notes-file notes.md --publish
    ```
 
    This repeats every check and the build, then also requires that `main` equals `origin/main`
-   (the release's source must be public under the AGPL), that the tag does not exist yet, and
-   that `gh` is logged in. It then creates the annotated tag `v1.0.0`, pushes it, and runs
-   `gh release create v1.0.0 dist/CarLink-1.0.0.apk dist/CarLink-1.0.0.apk.sha256 --title
-   "CarLink 1.0.0" --notes-file … --latest` (a full release, not a pre-release, marked latest),
+   (the release's source must be public under the AGPL), that the tag does not exist yet, that
+   `0nezar0/carlink-releases` does not already have that release, and that `gh` is logged in.
+   It then creates the annotated tag `v2.0.4`, pushes it, and runs
+   `gh release create v2.0.4 dist/CarLink-CS75Plus2023-v2.0.4.apk dist/CarLink-CS75Plus2023-v2.0.4.apk.sha256 -R 0nezar0/carlink-releases --title
+   "CarLink CS75 Plus 2023 v2.0.4" --notes-file … --latest` (a full release, not a pre-release, marked latest),
    with the notes followed by `<!-- more -->` and the footer (see "The release page").
    Installed copies see it within six hours.
 
@@ -123,41 +145,44 @@ Never commit any of these files. `.gitignore` blocks `*.jks`, `*.keystore`, `*.p
 
 A test version is an ordinary release (same `vX.Y.Z` tag, same two assets, same key and checks)
 that GitHub marks as a pre-release. Only copies with Settings › About › **Get test versions** on
-see it: they read `GET /repos/F-e-n-y-x/CarLink/releases?per_page=20` instead of
+see it: they read `GET /repos/0nezar0/carlink-releases/releases?per_page=20` instead of
 `releases/latest` and take the highest usable version, pre-release or not
 (`ReleaseParser.newest`). Every other copy keeps reading `releases/latest`, which GitHub never
 points at a pre-release. The download is verified exactly as for a release.
 
 ```sh
-scripts/release.sh 1.0.16                          # build and check, as for a release
-scripts/release.sh 1.0.16 --prerelease --publish   # tag v1.0.16, "CarLink 1.0.16 (test version)"
+scripts/release.sh 2.0.4                          # build and check, as for a release
+scripts/release.sh 2.0.4 --prerelease --publish   # tag v2.0.4, "CarLink CS75 Plus 2023 v2.0.4 (تجريبي)"
 ```
 
-`--prerelease` changes only the last step: `gh release create … --prerelease --latest=false`.
-All checks (branch `main` equal to `origin/main`, the changelog section, tests, signer) still run.
+`--prerelease` changes only the last step: `gh release create … -R 0nezar0/carlink-releases --prerelease --latest=false`.
+All checks (branch `main` equal to `origin/main`, the changelog section, tests, signer, versionCode) still run.
 
-- The version number is used up: the next build, test or release, needs a higher version.
+- The versionCode is used up: the next build, test or release, needs a higher `carlink.versionCode`.
 - To make a tested pre-release the release for everyone, without rebuilding:
-  `gh release edit v1.0.16 --prerelease=false --latest` (and edit the title).
+  `gh release edit v2.0.4 -R 0nezar0/carlink-releases --prerelease=false --latest` (and edit the title).
+  Do this only when you mean that release to become Latest; v2.0.0 is the current Latest until
+  you choose otherwise.
 - A driver who turns test versions off keeps the installed test version until a higher release
   appears; Android cannot install a lower versionCode over it.
 
-A rehearsal on another branch: `CARLINK_RELEASE_ALLOW_BRANCH=1 scripts/release.sh 1.0.0`. It runs
+A rehearsal on another branch: `CARLINK_RELEASE_ALLOW_BRANCH=1 scripts/release.sh 2.0.4`. It runs
 every check except the branch and refuses `--publish`.
 
-If publishing fails after the tag was pushed, finish the release in GitHub's web page with the two
-files from `dist/`, or delete the tag (`git push origin :refs/tags/v1.0.0` and `git tag -d v1.0.0`)
-and run the script again. Never replace the assets of a published release: copies that already
-downloaded it would see a checksum mismatch. Publish a new patch version instead.
+If publishing fails after the tag was pushed, finish the release in GitHub's web page on
+`0nezar0/carlink-releases` with the two files from `dist/`, or delete the tag
+(`git push origin :refs/tags/v2.0.4` and `git tag -d v2.0.4`) and run the script again. Never
+replace the assets of a published release: copies that already downloaded it would see a
+checksum mismatch. Publish a new patch version instead.
 
 ## What the app checks
 
 The updater lives in `app/src/main/java/com/carlink/app/update/` (logic, no UI) and
 `ui/update/UpdateDialog.kt` (the popup).
 
-- Only the release package `com.carlink.app`, signed with the pinned key, checks for updates.
-  Debug builds (`com.carlink.app.hudtest`) and builds signed with any other key never do.
-- `GET https://api.github.com/repos/F-e-n-y-x/CarLink/releases/latest` (with "Get test versions"
+- Only the release package `com.carlink.app.hudtest`, signed with the pinned key, checks for updates.
+  Debug builds and builds signed with any other key never do.
+- `GET https://api.github.com/repos/0nezar0/carlink-releases/releases/latest` (with "Get test versions"
   on, `releases?per_page=20`, pre-releases included; turning it on makes a check due), at most every 6 hours
   (Home in front, setup finished, "Automatically check for updates" on, and no projection
   session starting, running or asking to switch), or when the driver taps Check for updates.
@@ -166,7 +191,7 @@ The updater lives in `app/src/main/java/com/carlink/app/update/` (logic, no UI) 
   has not chosen "Ignore this version" for that tag.
 - The APK is downloaded into the app's cache. Before installing, all three must pass, or the file
   is deleted and the popup says why: its SHA-256 equals the `.sha256` asset; PackageManager reads
-  it as `com.carlink.app` with a higher versionCode; its only signer is the pinned certificate.
+  it as `com.carlink.app.hudtest` with a higher versionCode; its only signer is the pinned certificate.
 - It is installed with a PackageInstaller session. When Android does not yet allow CarLink to
   install apps, the popup explains it and opens "Install unknown apps" for CarLink; the install
   continues when CarLink comes back to the front.

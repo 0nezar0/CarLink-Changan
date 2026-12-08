@@ -140,6 +140,7 @@ object SwitcherController {
 
     /** The driver changed the setting (Settings › General). */
     fun onSettingChanged() {
+        FceSystemBar.invalidate()
         if (installed) {
             evaluate()
             syncFceBar(force = true)
@@ -154,16 +155,22 @@ object SwitcherController {
      *
      * [force] is used on setting changes and each front-state update: FceSystemUI can re-show
      * the bar on a task-stack change (CarLink is not on its whitelist), so a later hide must
-     * still be sent even if we already think the bar is hidden. A short timer keeps re-sending
-     * hide while the projection stays in front. Turning the setting on also sends hide at once,
-     * so the switch is visible from Settings before a projection starts.
+     * still be sent even if we already think the bar is hidden. While the projection stays in
+     * front, [FceBarAccessibilityService] re-sends hide (burst, bar-window check, safety timer);
+     * only when that service is off does a 500 ms timer here do it instead (2.0.4: before, both
+     * timers ran together). Turning the setting on also sends hide at once, so the switch is
+     * visible from Settings before a projection starts.
      */
     private fun syncFceBar(force: Boolean = false) {
         val projectionInFront = front.projections.isNotEmpty()
         val hide = FceSystemBar.shouldHide(app, projectionInFront)
         if (hide) {
             if (force || fceBarHidden != true) {
-                FceSystemBar.apply(app, hide = true, reason = if (force) "front-or-setting" else "projection-front")
+                // Logged only when the bar goes from shown to hidden; a forced repeat is silent.
+                FceSystemBar.apply(
+                    app, hide = true, reason = if (force) "front-or-setting" else "projection-front",
+                    log = fceBarHidden != true,
+                )
             }
             fceBarHidden = true
             scheduleFceRehide()
@@ -171,7 +178,7 @@ object SwitcherController {
         }
         main.removeCallbacks(fceRehide)
         if (force && FceSystemBar.vehicleAndEnabled(app)) {
-            FceSystemBar.apply(app, hide = true, reason = "setting-on")
+            FceSystemBar.apply(app, hide = true, reason = "setting-on", log = fceBarHidden != true)
             fceBarHidden = true
             return
         }
@@ -183,12 +190,15 @@ object SwitcherController {
 
     private fun scheduleFceRehide() {
         main.removeCallbacks(fceRehide)
+        // The accessibility service owns re-hiding while it runs; this timer is the fallback without it.
+        if (FceBarAccessibilityService.isRunning()) return
         main.postDelayed(fceRehide, FceSystemBar.REHIDE_INTERVAL_MS)
     }
 
     private fun rehideFceBar() {
         if (!FceSystemBar.shouldHide(app, front.projections.isNotEmpty())) return
-        FceSystemBar.apply(app, hide = true, reason = "timer")
+        if (FceBarAccessibilityService.isRunning()) return
+        FceSystemBar.apply(app, hide = true, reason = "timer", log = false)
         scheduleFceRehide()
     }
 

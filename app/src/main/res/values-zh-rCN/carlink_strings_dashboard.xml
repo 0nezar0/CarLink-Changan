@@ -140,8 +140,10 @@
     <string name="carlink_home_error_vpn_body">有线 CarPlay 通过专用链路运行。Android 只需授权一次。</string>
     <string name="carlink_home_error_refused_title">您的手机未能加入 Wi-Fi</string>
     <string name="carlink_home_error_refused_body">请在设置中检查 Wi-Fi 密码，或将连接类型改为 Wi-Fi Direct。</string>
+    <string name="carlink_home_error_refused_body_no_direct">请在设置中检查 Wi-Fi 密码，或尝试车辆热点。</string>
     <string name="carlink_home_error_unreached_title">您的 iPhone 未通过 Wi-Fi 打开 CarPlay</string>
     <string name="carlink_home_error_unreached_body">它已收到 Wi-Fi 信息，但从未连接到此屏幕。请重试。在您自己的 Wi-Fi 上，路由器可能会阻止 CarPlay：请选择 Wi-Fi Direct，或插入线缆。</string>
+    <string name="carlink_home_error_unreached_body_no_direct">它已收到 Wi-Fi 信息，但从未连接到此屏幕。请重试。在您自己的 Wi-Fi 上，路由器可能会阻止 CarPlay：请使用车辆热点，或插入线缆。</string>
     <string name="carlink_home_error_wifi_phone_off_title">请打开 iPhone 的 Wi-Fi</string>
     <string name="carlink_home_error_wifi_phone_off_body">无线 CarPlay 需要它。请在 iPhone 上打开设置 › Wi-Fi 并将其打开，然后重试。或插入线缆。</string>
     <string name="carlink_home_error_weak_title">无线连接太弱</string>

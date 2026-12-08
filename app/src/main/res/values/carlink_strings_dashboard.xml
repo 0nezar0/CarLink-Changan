@@ -155,8 +155,10 @@
     <string name="carlink_home_error_vpn_body">Wired CarPlay runs over a private link. Android asks once to allow it.</string>
     <string name="carlink_home_error_refused_title">Your phone couldn’t join the Wi-Fi</string>
     <string name="carlink_home_error_refused_body">Check the Wi-Fi password in Settings, or switch the connection type to Wi-Fi Direct.</string>
+    <string name="carlink_home_error_refused_body_no_direct">Check the Wi-Fi password in Settings, or try the car hotspot.</string>
     <string name="carlink_home_error_unreached_title">Your iPhone didn’t open CarPlay over Wi-Fi</string>
     <string name="carlink_home_error_unreached_body">It got the Wi-Fi details but never connected to this screen. Try again. On your own Wi-Fi the router may block CarPlay: choose Wi-Fi Direct, or plug in with a cable.</string>
+    <string name="carlink_home_error_unreached_body_no_direct">It got the Wi-Fi details but never connected to this screen. Try again. On your own Wi-Fi the router may block CarPlay: use the car hotspot, or plug in with a cable.</string>
     <string name="carlink_home_error_wifi_phone_off_title">Turn on your iPhone’s Wi-Fi</string>
     <string name="carlink_home_error_wifi_phone_off_body">Wireless CarPlay needs it. Open Settings › Wi-Fi on the iPhone and switch it on, then try again. Or plug in with a cable.</string>
     <string name="carlink_home_error_weak_title">The wireless link was too weak</string>

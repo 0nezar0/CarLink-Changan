@@ -4,6 +4,8 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.carlink.app.R
 import com.carlink.app.ui.ConnectionPrefs
@@ -11,6 +13,7 @@ import com.carlink.app.ui.DisplayPrefs
 import com.carlink.app.ui.Route
 import com.carlink.app.ui.theme.ThemeMode
 import com.carlink.app.ui.theme.UiProfileMode
+import com.carlink.core.connection.WifiDirectSupport
 import com.carlink.core.core.Engine
 import com.carlink.core.settings.AdvancedSetting
 import com.carlink.core.settings.AdvancedSettings
@@ -352,6 +355,15 @@ internal fun percentText(scale: Float): String = "${Math.round(scale * 100)}%"
 internal fun clockText(minute: Int): String {
     val m = ((minute % (24 * 60)) + 24 * 60) % (24 * 60)
     return String.format(Locale.ROOT, "%02d:%02d", m / 60, m % 60)
+}
+
+internal fun shownConnectionMethods(wifiDirect: Boolean, current: ConnectionMethod?): List<ConnectionMethod> =
+    ConnectionMethod.entries.filter { it != ConnectionMethod.WIFI_DIRECT || wifiDirect || it == current }
+
+@Composable
+internal fun rememberWifiDirectHere(): Boolean {
+    val context = LocalContext.current
+    return remember { WifiDirectSupport.hardwareSupported(context) }
 }
 
 /** The detail line of each connection method, shared by every list of methods. */

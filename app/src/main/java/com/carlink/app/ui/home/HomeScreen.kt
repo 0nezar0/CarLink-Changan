@@ -870,8 +870,13 @@ internal fun failureCopyRes(problem: LinkProblem?, nativeAndroidAuto: Boolean = 
 @Composable
 internal fun failureCopy(link: LinkState, nativeAndroidAuto: Boolean = false): Pair<String, String> {
     val (title, copyBody) = failureCopyRes(link.problem, nativeAndroidAuto)
-    // A screen with no Wi-Fi Direct (#11): the hotspot is the only wireless way, so don't offer Wi-Fi Direct.
-    val body = if (link.problem == LinkProblem.CAR_HOTSPOT_OFF && !wifiDirectHere()) R.string.carlink_home_error_hotspot_off_body_no_direct else copyBody
+    // A screen with no Wi-Fi Direct (#11): don't offer Wi-Fi Direct in the advice.
+    val body = if (wifiDirectHere()) copyBody else when (link.problem) {
+        LinkProblem.CAR_HOTSPOT_OFF -> R.string.carlink_home_error_hotspot_off_body_no_direct
+        LinkProblem.PHONE_REFUSED_WIFI -> R.string.carlink_home_error_refused_body_no_direct
+        LinkProblem.PHONE_NEVER_REACHED_CAR -> R.string.carlink_home_error_unreached_body_no_direct
+        else -> copyBody
+    }
     // Only the pairing-lost title takes an argument (the phone); the others ignore it.
     val phone = link.phoneName ?: stringResource(R.string.carlink_home_error_pairing_lost_phone)
     return stringResource(title, phone) to stringResource(body, link.engine?.let { engineName(it) } ?: "")
@@ -909,8 +914,10 @@ private fun FailureActions(link: LinkState, network: NetworkPreview?, actions: H
             val hotspot = problem == LinkProblem.CAR_HOTSPOT_DETAILS_MISSING
             var asking by rememberSaveable { mutableStateOf(false) }
             IonButton(stringResource(R.string.carlink_home_same_wifi_enter), { asking = true }, icon = R.drawable.carlink_ic_lock)
-            GlassButton(stringResource(R.string.carlink_home_fix_use_direct), { actions.setConnectionMethod(ConnectionMethod.WIFI_DIRECT) },
-                icon = R.drawable.carlink_ic_p2p)
+            if (wifiDirectHere()) {
+                GlassButton(stringResource(R.string.carlink_home_fix_use_direct), { actions.setConnectionMethod(ConnectionMethod.WIFI_DIRECT) },
+                    icon = R.drawable.carlink_ic_p2p)
+            }
             if (asking) {
                 val known = (if (hotspot) network?.savedHotspot else network?.joinedSsid ?: network?.savedSameWifi)?.ifBlank { null }
                 WifiPasswordDialog(hotspot, known, onSave = { ssid, password ->
@@ -944,8 +951,9 @@ private fun FailureActions(link: LinkState, network: NetworkPreview?, actions: H
                 icon = R.drawable.carlink_ic_monitor_heart)
             if (cableHelp) CableHelpDialog { cableHelp = false }
         }
-        // Already on Wi-Fi Direct (tablet 2026-10-20): "Use Wi-Fi Direct" would change nothing.
-        LinkProblem.PHONE_REFUSED_WIFI, LinkProblem.PHONE_NEVER_REACHED_CAR -> if (network?.path == WirelessPath.WIFI_DIRECT) {
+        // Already on Wi-Fi Direct (tablet 2026-10-20), or this head unit has no Wi-Fi Direct:
+        // "Use Wi-Fi Direct" would change nothing or cannot work.
+        LinkProblem.PHONE_REFUSED_WIFI, LinkProblem.PHONE_NEVER_REACHED_CAR -> if (network?.path == WirelessPath.WIFI_DIRECT || !wifiDirectHere()) {
             IonButton(stringResource(R.string.carlink_home_try_again), actions::retry, icon = R.drawable.carlink_ic_refresh)
             GlassButton(stringResource(R.string.carlink_home_diagnostics), { actions.navigate(Route.DIAGNOSTICS) },
                 icon = R.drawable.carlink_ic_monitor_heart)

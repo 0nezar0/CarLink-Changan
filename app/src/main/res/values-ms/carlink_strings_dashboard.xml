@@ -140,8 +140,10 @@
     <string name="carlink_home_error_vpn_body">CarPlay berwayar berjalan melalui pautan peribadi. Android meminta kebenaran sekali.</string>
     <string name="carlink_home_error_refused_title">Telefon anda tidak dapat menyertai Wi-Fi</string>
     <string name="carlink_home_error_refused_body">Semak kata laluan Wi-Fi dalam Tetapan, atau tukar jenis sambungan kepada Wi-Fi Direct.</string>
+    <string name="carlink_home_error_refused_body_no_direct">Semak kata laluan Wi-Fi dalam Tetapan, atau cuba hotspot kereta.</string>
     <string name="carlink_home_error_unreached_title">iPhone anda tidak membuka CarPlay melalui Wi-Fi</string>
     <string name="carlink_home_error_unreached_body">Ia menerima butiran Wi-Fi tetapi tidak pernah menyambung ke skrin ini. Cuba lagi. Pada Wi-Fi anda sendiri, penghala mungkin menyekat CarPlay: pilih Wi-Fi Direct, atau palamkan kabel.</string>
+    <string name="carlink_home_error_unreached_body_no_direct">Ia menerima butiran Wi-Fi tetapi tidak pernah menyambung ke skrin ini. Cuba lagi. Pada Wi-Fi anda sendiri, penghala mungkin menyekat CarPlay: guna hotspot kereta, atau palamkan kabel.</string>
     <string name="carlink_home_error_wifi_phone_off_title">Hidupkan Wi-Fi iPhone anda</string>
     <string name="carlink_home_error_wifi_phone_off_body">CarPlay wayarles memerlukannya. Buka Tetapan › Wi-Fi pada iPhone dan hidupkannya, kemudian cuba lagi. Atau palamkan kabel.</string>
     <string name="carlink_home_error_weak_title">Pautan wayarles terlalu lemah</string>

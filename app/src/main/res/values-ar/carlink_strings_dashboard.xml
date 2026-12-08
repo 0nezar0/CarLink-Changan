@@ -144,8 +144,10 @@
     <string name="carlink_home_error_vpn_body">CarPlay السلكي يعمل عبر رابط خاص. يطلب Android السماح به مرة واحدة.</string>
     <string name="carlink_home_error_refused_title">تعذّر على جوالك الانضمام إلى Wi-Fi</string>
     <string name="carlink_home_error_refused_body">راجع كلمة سر Wi-Fi في الإعدادات، أو غيّر نوع الاتصال إلى Wi-Fi Direct.</string>
+    <string name="carlink_home_error_refused_body_no_direct">راجع كلمة سر Wi-Fi في الإعدادات، أو جرّب نقطة اتصال السيارة.</string>
     <string name="carlink_home_error_unreached_title">لم يفتح الـ iPhone خدمة CarPlay عبر Wi-Fi</string>
     <string name="carlink_home_error_unreached_body">حصل على بيانات Wi-Fi لكنه لم يتصل بهذه الشاشة. حاول مرة أخرى. على شبكة Wi-Fi خاصة قد يحجب الموجّه CarPlay: اختر Wi-Fi Direct، أو صِل بكابل.</string>
+    <string name="carlink_home_error_unreached_body_no_direct">حصل على بيانات Wi-Fi لكنه لم يتصل بهذه الشاشة. حاول مرة أخرى. على شبكة Wi-Fi خاصة قد يحجب الموجّه CarPlay: استخدم نقطة اتصال السيارة، أو صِل بكابل.</string>
     <string name="carlink_home_error_wifi_phone_off_title">شغّل Wi-Fi في الـ iPhone</string>
     <string name="carlink_home_error_wifi_phone_off_body">يحتاجها CarPlay اللاسلكي. افتح الإعدادات ثم Wi-Fi في الـ iPhone وشغّله، ثم حاول مرة أخرى. أو صِل بكابل.</string>
     <string name="carlink_home_error_weak_title">الرابط اللاسلكي كان ضعيفاً جداً</string>

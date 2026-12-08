@@ -73,9 +73,12 @@ enum class ManualInstall {
 
 /**
  * The updater: check GitHub, offer a newer release, download it into [downloadDir] (Downloads/CarLink,
- * [UpdateFiles]), verify it ([UpdateVerifier]) and hand it to [installer]. A verified APK stays in
- * that folder after it is installed; a file that fails verification is deleted. UI-free; call it on the main thread. Every
- * dependency is an interface, so a launcher can reuse it and tests can drive it.
+ * [UpdateFiles]), verify it ([UpdateVerifier]) and hand it to [installer]. After a projection
+ * session ends, the same file is verified again, and the installer hashes it as it is copied into
+ * the session, so a change in the public folder between the first check and install cannot slip
+ * through. A verified APK stays in that folder after it is installed; a file that fails
+ * verification is deleted. UI-free; call it on the main thread. Every dependency is an interface,
+ * so a launcher can reuse it and tests can drive it.
  *
  * Automatic checks ([maybeAutoCheck]) run at most every 6 hours, only when [supported] (the
  * official release build), only with "Automatically check for updates" on, and only while no
@@ -129,6 +132,8 @@ class UpdateController(
 
     private var job: Job? = null
     private var verifiedFile: File? = null
+    /** The release `.sha256` of [verifiedFile] / [manualApk]; used to re-check before install. */
+    private var expectedSha256: String? = null
 
     init {
         // Update APKs older than this version (installed long ago); never the reports in the same folder.
@@ -226,10 +231,10 @@ class UpdateController(
     /** Close an answer or a failure. */
     fun dismiss() {
         when (_state.value) {
-            UpdateState.UpToDate, is UpdateState.CheckFailed, is UpdateState.Failed -> { _manualApk.value = null; _state.value = UpdateState.Idle }
+            UpdateState.UpToDate, is UpdateState.CheckFailed, is UpdateState.Failed -> { _manualApk.value = null; expectedSha256 = null; _state.value = UpdateState.Idle }
             // Android's install screen is up (or never came); closing ours leaves the decision there.
             // The verified APK stays in Downloads/CarLink for a later manual install.
-            is UpdateState.Installing -> { _manualApk.value = null; _state.value = UpdateState.Idle }
+            is UpdateState.Installing -> { _manualApk.value = null; expectedSha256 = null; _state.value = UpdateState.Idle }
             is UpdateState.Available -> later()
             else -> Unit
         }
@@ -245,6 +250,7 @@ class UpdateController(
         if (job?.isActive == true) return
         val file = File(downloadDir(), ReleaseRepo.apkName(release.version))
         _manualApk.value = null
+        expectedSha256 = null
         _state.value = UpdateState.Downloading(release, 0L, release.apkSize.takeIf { it > 0 })
         job = scope.launch {
             try {
@@ -275,6 +281,7 @@ class UpdateController(
                     return@launch
                 }
                 verifiedFile = file
+                expectedSha256 = expected
                 _manualApk.value = file
                 installOrAsk(release, file)
             } catch (cancelled: CancellationException) {
@@ -300,6 +307,7 @@ class UpdateController(
         job?.cancel()
         verifiedFile?.delete()
         verifiedFile = null
+        expectedSha256 = null
         _manualApk.value = null
         _state.value = UpdateState.Available(release)
     }
@@ -340,11 +348,26 @@ class UpdateController(
             return
         }
         awaitSessionQuiet()
+        val expected = expectedSha256
+        if (expected == null) {
+            log("install refused: missing checksum for re-verification")
+            fail(release, UpdateError.CHECKSUM_MISSING, file)
+            return
+        }
+        val failure = withContext(io) { verifier.verify(file, expected) }
+        if (failure != null) {
+            log("re-verification failed before install: $failure")
+            fail(release, failure.toError(), file)
+            return
+        }
         _state.value = UpdateState.Installing(release)
         try {
-            withContext(io) { installer.install(file) }
+            withContext(io) { installer.install(file, expected) }
             // The session holds its own copy now; the verified APK stays in Downloads/CarLink.
             verifiedFile = null
+        } catch (e: ApkChecksumChangedException) {
+            log("install aborted: ${e.message}")
+            fail(release, UpdateError.CHECKSUM_MISMATCH, file)
         } catch (e: IOException) {
             log("install failed: ${e.message}")
             // The file passed every check: keep it, so it can be installed by hand.
@@ -358,14 +381,17 @@ class UpdateController(
         val installing = _state.value as? UpdateState.Installing ?: run {
             // The dialog was closed while Android's install screen was up: only tidy up.
             if (status !is InstallStatus.WaitingForUser) verifiedFile = null
-            if (status == InstallStatus.Success) _manualApk.value = null
+            if (status == InstallStatus.Success) {
+                _manualApk.value = null
+                expectedSha256 = null
+            }
             return
         }
         log("install: $status")
         when (status) {
             InstallStatus.WaitingForUser -> Unit
             // Usually not seen: Android stops CarLink to replace it.
-            InstallStatus.Success -> { verifiedFile = null; _manualApk.value = null; _state.value = UpdateState.Idle }
+            InstallStatus.Success -> { verifiedFile = null; expectedSha256 = null; _manualApk.value = null; _state.value = UpdateState.Idle }
             // A verified APK is kept in Downloads/CarLink when Android's install did not finish,
             // and the Failed dialog offers "Install manually" for it.
             InstallStatus.Aborted -> { verifiedFile = null; fail(installing.release, UpdateError.INSTALL_CANCELLED, null, keepApk = _manualApk.value) }
@@ -378,6 +404,7 @@ class UpdateController(
         file?.delete()
         deleteVerified()
         _manualApk.value = keepApk?.takeIf { it.isFile }
+        if (_manualApk.value == null) expectedSha256 = null
         _state.value = UpdateState.Failed(release, error, detail)
     }
 

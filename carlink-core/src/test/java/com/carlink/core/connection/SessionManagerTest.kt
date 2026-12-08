@@ -1071,10 +1071,27 @@ class SessionManagerTest {
     @Test fun wirelessFailureAfterServerDetectionOffersRestartInsteadOfChangingPaths() {
         val m = manager()
         m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
-        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
-        androidAuto.emit(AdapterEvent.Failed(FailureReason.LINK_TOO_WEAK, "silent")); idle()
+        val path = androidAuto.plan!!.path
+        repeat(1 + SessionManager.MAX_SERVER_STUCK_RETRIES) {
+            androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+            androidAuto.emit(AdapterEvent.Failed(FailureReason.LINK_TOO_WEAK, "silent")); idle()
+            assertEquals("the same path every time", path, androidAuto.plan!!.path)
+        }
         assertEquals(LinkProblem.HEAD_UNIT_SERVER_STUCK, (m.state.value as SessionState.Failed).toLinkState().problem)
-        assertEquals(1, starts.size)
+        assertEquals("fresh starts on the same path, never the next one", 1 + SessionManager.MAX_SERVER_STUCK_RETRIES, starts.size)
+    }
+
+    @Test fun aSilentPhoneServerIsStartedAgainBeforeTheFailureShows() {
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+        androidAuto.emit(AdapterEvent.Failed(FailureReason.HEAD_UNIT_SERVER_STUCK, "silent")); idle()
+        assertTrue("started again, not failed", m.state.value is SessionState.Active)
+        assertEquals(2, starts.size)
+        // The fresh start reaches the picture: an ordinary connected session.
+        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        assertTrue((m.state.value as SessionState.Active).phase == SessionState.Phase.Connected)
     }
 
     @Test fun ordinaryWirelessFailureDoesNotBlameAnUndetectedServer() {
@@ -1083,6 +1100,27 @@ class SessionManagerTest {
         m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
         androidAuto.emit(AdapterEvent.Failed(FailureReason.PHONE_DID_NOT_ANSWER, "no server answered")); idle()
         assertEquals(LinkProblem.PHONE_DID_NOT_ANSWER, (m.state.value as SessionState.Failed).toLinkState().problem)
+    }
+
+    @Test fun directSelectionViaPhoneServerDoesNotRememberDirect() {
+        paths = listOf(WirelessPath.WIFI_DIRECT)
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
+        assertTrue("Direct not credited", remembered.isEmpty())
+        assertEquals("AA:BB" to PhoneKind.ANDROID, rememberedKinds.last())
+        assertTrue(notes.any { "P2P not verified" in it })
+    }
+
+    @Test fun directSelectionWithoutPhoneServerRemembersDirect() {
+        paths = listOf(WirelessPath.WIFI_DIRECT)
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
+        assertTrue(("AA:BB" to WirelessPath.WIFI_DIRECT) in remembered)
     }
 
     @Test fun theLogNamesSelfMode() {

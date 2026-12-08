@@ -6,6 +6,39 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+- Android Auto: going back to CarLink's Home during a session no longer leaves the video decoder writing to a closed screen. The decoder is also detached from that screen in the same step, so a late frame cannot rebuild it after it has been stopped.
+
+## [CS75 Plus 2023 v2.0.4] - 2026-12-06 (test)
+
+Test build from `trial/2.0.4` (based on `trial/2.0.2`), versionCode 10097. Everything from v2.0.3 stays.
+
+- Hiding the car's status bar is much quieter. Before, CarLink sent the hide command twice every half second without stopping (about 14,400 times an hour) and wrote a log line each time. Now it sends hide when the app in front changes, again after 0.3, 1 and 2 seconds, and then only every 5 seconds as a safety net. When the car puts the bar back while the same app stays in front, CarLink notices the bar's window and hides it again at once.
+- The log only says when the bar is hidden or shown, when the car puts it back, and, when it is shown again, how many repeats were sent while it was hidden. The hide settings are kept in memory instead of being read again each time.
+- A downloaded update stays in Downloads/CarLink, and is checked again (checksum and signer) right before it is installed, in case the file was changed after the first check. If it no longer matches, the install is cancelled, the file is deleted, and you can check for the update again.
+- GitHub Actions now stops a release build when the internal version number was not raised above the latest published release, so an update cannot go out with the same number as the one already on the screen.
+- To check in the car: the bar should stay hidden in CarPlay and Android Auto. If it comes back and stays for up to 5 seconds, send the log: the lines "FceSystemUI bar window visible/gone" show whether CarLink can see the bar. After a CarPlay or Android Auto session, a waiting update should still install, and the file should stay in Downloads.
+
+## [CS75 Plus 2023 v2.0.3] - 2026-12-05 (test)
+
+Test build from `trial/2.0.2`, versionCode 10096. Everything from v2.0.2 stays.
+
+- Android Auto through the phone's head unit server: when the server takes the connection and then stays silent, CarLink starts again by itself, up to two times, before it shows the "head unit server is stuck" screen. Before, it gave up on the first silence, and the driver had to press Retry two or three times. Self Mode still shows the screen at once. This is a connection change and still needs a test on the CS75 Plus.
+
+## [CS75 Plus 2023 v2.0.2] - 2026-12-05 (test)
+
+Test build from `trial/2.0.2`, versionCode 10095. Everything from v2.0.1 stays.
+
+- A USB reset that fails half-way no longer leaves its USB library resources behind, and two silent start-up failures are now written to the log.
+- Android Auto answers the phone's keep-alive check correctly, and sends one receipt per video or audio message instead of sometimes two.
+- Android Auto closes the link to the phone properly again after you leave it and come back (this fix was lost when the 1.0.18 connection code was restored).
+- On Changan/Oshan units with the ChinaTSP voice assistant (Coagent firmware), the steering-wheel Previous, Next and voice keys work in Android Auto, and CarPlay and Android Auto follow the headlights for day and night. Units with a SETTING_SCREEN_ILL headlight setting follow it too. Other cars are unchanged.
+- CarPlay: a wireless session that is hidden behind another screen but still receives sound or picture is no longer dropped by the handoff timeout.
+- CarPlay music: a music track the car takes no sound from is noticed and rebuilt, and a track the car refused to start plays again when the sound comes back to it.
+- CarPlay by cable: a restart waits up to 20 s for the previous connection to clean up and then offers Retry instead of waiting forever, and the USB link's data runs at audio priority.
+- CarPlay calls played as media are kept out of the music checks, so the other side does not hear an echo.
+
+These are connection changes and still need a test on the CS75 Plus: Android Auto (leave it and come back several times) and CarPlay (music and a call).
+
 ## [CS75 Plus 2023 v2.0.1] - 2026-12-04 (test)
 
 Test build from `trial/2.0.1-r2`, versionCode 10094. Everything from v2.0.0 stays.

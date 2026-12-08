@@ -23,8 +23,12 @@ interface UpdateInstaller {
     /** Opens Android's "Install unknown apps" page for CarLink. */
     fun openInstallPermissionSettings()
 
-    /** Writes [file] into a PackageInstaller session and commits it. Blocking; throws [IOException]. */
-    fun install(file: File)
+    /**
+     * Writes [file] into a PackageInstaller session, hashing the bytes as they are copied, and
+     * commits only when that SHA-256 matches [expectedSha256] (the release `.sha256`). Blocking;
+     * throws [ApkChecksumChangedException] when the file no longer matches, or [IOException].
+     */
+    fun install(file: File, expectedSha256: String)
 
     /**
      * Manual fallback: hands the already verified [file] to Android's installer (or a file manager)
@@ -46,6 +50,13 @@ sealed interface InstallStatus {
 }
 
 private const val APK_MIME = "application/vnd.android.package-archive"
+
+/**
+ * The APK's SHA-256 no longer matches the release checksum while it was being copied into the
+ * install session. The session must be abandoned and the file must not be installed.
+ */
+class ApkChecksumChangedException(actual: String, expected: String) :
+    IOException("SHA-256 changed before install: expected ${expected.trim()}, got $actual")
 
 /** [UpdateInstaller] on [PackageInstaller] sessions. */
 class PackageInstallerUpdater(context: Context) : UpdateInstaller {
@@ -87,7 +98,7 @@ class PackageInstallerUpdater(context: Context) : UpdateInstaller {
         }
     }
 
-    override fun install(file: File) {
+    override fun install(file: File, expectedSha256: String) {
         val installer = app.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(app.packageName)
@@ -101,10 +112,11 @@ class PackageInstallerUpdater(context: Context) : UpdateInstaller {
         val sessionId = installer.createSession(params)
         try {
             installer.openSession(sessionId).use { session ->
-                file.inputStream().use { input ->
-                    session.openWrite("CarLink.apk", 0, file.length()).use { output ->
-                        input.copyTo(output, 64 * 1024)
-                        session.fsync(output)
+                session.openWrite("CarLink.apk", 0, file.length()).use { output ->
+                    val actual = JavaSha256.copyAndSha256Hex(file, output)
+                    session.fsync(output)
+                    if (!actual.equals(expectedSha256.trim(), ignoreCase = true)) {
+                        throw ApkChecksumChangedException(actual, expectedSha256)
                     }
                 }
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or

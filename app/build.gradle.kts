@@ -39,13 +39,6 @@ abstract class CarLinkLicenseAssets : DefaultTask() {
     }
 }
 
-/** `major.minor.patch` → major * 10000 + minor * 100 + patch (see defaultConfig). */
-fun carLinkVersionCode(name: String): Int {
-    val parts = Regex("""(\d{1,4})\.(\d{1,2})\.(\d{1,2})""").matchEntire(name)?.destructured?.toList()
-        ?: error("versionName must be major.minor.patch with minor and patch below 100: $name")
-    return parts[0].toInt() * 10_000 + parts[1].toInt() * 100 + parts[2].toInt()
-}
-
 androidComponents {
     onVariants { variant ->
         val licenses = tasks.register<CarLinkLicenseAssets>("${variant.name}CarLinkLicenseAssets") {
@@ -66,11 +59,12 @@ android {
         applicationId = providers.gradleProperty("carlink.applicationId").get()
         minSdk = 25
         targetSdk = 37
-        // Releases: change versionName only. versionCode = major * 10000 + minor * 100 + patch
-        // (1.0.0 → 10000, 1.2.3 → 10203), so minor and patch stay below 100. The in-app updater
-        // (update/AppVersion.kt) and scripts/release.sh rely on it; docs/RELEASING.md.
-        // Private build: its own version name, so it is never mistaken for upstream CarLink 1.0.x.
-        // This tree includes upstream 1.0.18 (b7a0973d). Overrides stay available for local APKs.
+        // Releases: set carlink.versionName and carlink.versionCode in gradle.properties.
+        // versionCode is incremented by hand (10095 for 2.0.2, 10096 for 2.0.3). Do not compute
+        // it as major * 10000 + minor * 100 + patch: that would be 20003 for 2.0.3, and the
+        // in-app updater (UpdateVerifier) would not treat it as part of the installed series.
+        // scripts/check-version-code.sh and scripts/release.sh read the same properties;
+        // docs/RELEASING.md. Overrides stay available for local APKs.
         versionName = providers.gradleProperty("carlink.versionName").getOrElse("CS75 Plus 2023 v1.6")
         versionCode = providers.gradleProperty("carlink.versionCode")
             .map { it.toInt() }

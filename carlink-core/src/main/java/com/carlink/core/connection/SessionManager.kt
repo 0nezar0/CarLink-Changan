@@ -264,6 +264,8 @@ class SessionManager(
     private var everConnected = false
     /** [AdapterEvent.Stalled] restarts used by the current request ([MAX_QUICK_RETRIES]). */
     private var quickRetries = 0
+    /** Fresh starts used in this request after the phone's head unit server went silent ([MAX_SERVER_STUCK_RETRIES]). */
+    private var serverStuckRetries = 0
 
     /** When the driver last stopped a session (uptime); see [onUsbPhone]. */
     private var driverStoppedAt = -REENUMERATION_WINDOW_MILLIS
@@ -685,6 +687,7 @@ class SessionManager(
         recoveries.clear()
         everConnected = false
         quickRetries = 0
+        serverStuckRetries = 0
         // Before any engine, warm-up or path: a wireless start cannot work on this stereo.
         if (request.transport == Transport.WIRELESS && !request.selfMode && environment.wirelessUnavailable(request.engine)) {
             note("${request.engine} blocked: wireless is not available on this stereo (external Bluetooth module)")
@@ -795,16 +798,24 @@ class SessionManager(
                 val now = clock()
                 main.removeCallbacks(watchdog)
                 val took = now - a.startedAt
+                // Wi-Fi Direct was selected but the phone's own head unit server answered: the P2P
+                // link was never proven, so neither the profile nor the remembered path credit Direct.
+                val directViaPhoneServer = plan.engine == Engine.ANDROID_AUTO &&
+                    plan.path == WirelessPath.WIFI_DIRECT && a.viaHeadUnitServer
                 if (!a.connectedOnce) {
                     a.connectedOnce = true
                     if (plan.engine == Engine.CARPLAY) environment.carPlayPictureCame()
                     profiles.recordStage(request, plan.path, a.stage, now - a.stageSince)
-                    profiles.recordSuccess(request, plan.path, took)
+                    if (!directViaPhoneServer) profiles.recordSuccess(request, plan.path, took)
                 }
                 everConnected = true
-                note("${plan.engine} connected on ${where(plan.path, plan.selfMode)} in $took ms")
-                if (plan.path != null && request.phoneAddress != null) {
-                    environment.rememberWorkingPath(plan.engine, request.phoneAddress, plan.path)
+                if (directViaPhoneServer) {
+                    note("${plan.engine} connected via phone's head unit server in $took ms (Wi-Fi Direct selected; P2P not verified)")
+                } else {
+                    note("${plan.engine} connected on ${where(plan.path, plan.selfMode)} in $took ms")
+                    if (plan.path != null && request.phoneAddress != null) {
+                        environment.rememberWorkingPath(plan.engine, request.phoneAddress, plan.path)
+                    }
                 }
                 val kind = if (plan.engine == Engine.CARPLAY) PhoneKind.IPHONE else PhoneKind.ANDROID
                 request.phoneAddress?.let { environment.rememberPhone(it, kind, request.phoneName) }
@@ -856,6 +867,7 @@ class SessionManager(
                 val reason = a.failureWithServerGuidance(event.reason)
                 profiles.recordFailure(request, plan.path, reason.name, a.stage, event.detail)
                 val next = a.index + 1
+                if (retryStuckServer(a, reason, event.detail)) return
                 if (reason.pathRelated && next < a.paths.size) {
                     note("${plan.engine} on ${plan.path} failed (${event.reason}${event.detail?.let { ": $it" } ?: ""}); trying ${a.paths[next]}")
                     // Same session for the driver: keep showing progress, not a failure.
@@ -1025,7 +1037,9 @@ class SessionManager(
             RecoveryAction.GIVE_UP -> {
                 profiles.recordFailure(request, plan.path, kind, stage, message)
                 val (reason, detail) = StallPlaybook.failure(plan.engine, plan.transport, stage, waited)
-                failSession(a, a.failureWithServerGuidance(reason), detail)
+                val guided = a.failureWithServerGuidance(reason)
+                if (retryStuckServer(a, guided, detail)) return
+                failSession(a, guided, detail)
             }
         }
     }
@@ -1048,6 +1062,25 @@ class SessionManager(
         stopEngine(a.plan.engine, keepWirelessNetwork = index == a.index && !networkSuspect &&
             a.plan.path == WirelessPath.WIFI_DIRECT)
         begin(a.request, a.paths, index, token, phase, notice)
+    }
+
+    /**
+     * CarLink CS75: the phone's head unit server that took the connection and went silent usually
+     * answers a fresh start a few seconds later (a CS75 log, 2026-12-05: the driver's third manual
+     * try connected without touching the phone). Start again on the same path before showing the
+     * failure, [MAX_SERVER_STUCK_RETRIES] times per request. Self Mode keeps failing at once: its
+     * server is on this unit and needs the restart the failure screen explains.
+     */
+    private fun retryStuckServer(a: Attempt, reason: FailureReason, detail: String?): Boolean {
+        if (reason != FailureReason.HEAD_UNIT_SERVER_STUCK || a.plan.selfMode) return false
+        if (serverStuckRetries >= MAX_SERVER_STUCK_RETRIES) return false
+        serverStuckRetries++
+        note("${a.plan.engine}: the head unit server did not answer; starting again " +
+            "($serverStuckRetries of $MAX_SERVER_STUCK_RETRIES)")
+        // The server was found, so the network works: keep it for the fresh start.
+        replaceAttempt(a, a.index, SessionState.Phase.Retrying(a.index + 1, reason, a.stage,
+            detail ?: reason.retryText(a.plan.engine)), notice = null, networkSuspect = false)
+        return true
     }
 
     private fun failSession(a: Attempt, reason: FailureReason, detail: String?) {
@@ -1123,6 +1156,9 @@ class SessionManager(
          * stuck twice (no StartSession, then no TCP) and the third try connected in 4.0 s.
          */
         const val MAX_QUICK_RETRIES = 2
+
+        /** Fresh starts after a silent head unit server before the failure shows ([retryStuckServer]). */
+        const val MAX_SERVER_STUCK_RETRIES = 2
 
         private fun order(stage: ProgressStage) = when (stage) {
             ProgressStage.WAITING_FOR_PHONE, ProgressStage.PHONE_NOT_ANSWERING -> 0

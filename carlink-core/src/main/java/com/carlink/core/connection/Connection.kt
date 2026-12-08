@@ -17,7 +17,12 @@ import com.carlink.core.settings.WifiEnvironment
 import com.carlink.core.settings.WirelessPath
 import com.carlink.core.settings.isValid
 import com.carlink.core.connection.aa.AaSessionSettings
+import com.carlink.core.detect.BluetoothDiagnostics
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * CarLink's single [SessionManager] with the real engines (main process). Everything that starts,
@@ -32,6 +37,7 @@ object Connection {
         instance ?: create(context.applicationContext).also {
             instance = it
             watchRadios(context.applicationContext, it)
+            watchSessionForDiagnostics(it)
         }
     }
 
@@ -85,6 +91,7 @@ object Connection {
                 }
                 val started = android.os.SystemClock.uptimeMillis()
                 runCatching { com.carlink.core.engine.AndroidAutoSettings.read(app, listOf("wifi-connection-mode")) }
+                    .onFailure { com.carlink.core.diagnostics.EventLog.add("CarLink", "Android Auto engine warm-up failed: ${it.javaClass.simpleName}: ${it.message}") }
                 val took = android.os.SystemClock.uptimeMillis() - started
                 if (took > 300) com.carlink.core.diagnostics.EventLog.add("CarLink", "Android Auto engine process warmed in $took ms")
             } finally {
@@ -152,6 +159,7 @@ object Connection {
         if (com.carlink.core.detect.ExternalBluetoothProbe.settled()) return then()
         Thread({
             runCatching { com.carlink.core.detect.ExternalBluetoothProbe.await(app) }
+                .onFailure { com.carlink.core.diagnostics.EventLog.add("CarLink", "stereo Bluetooth probe failed (${it.javaClass.simpleName}: ${it.message}); deciding without it") }
             android.os.Handler(android.os.Looper.getMainLooper()).post(then)
         }, "carlink-home-probe").start()
     }
@@ -223,6 +231,54 @@ object Connection {
             main = Handler(Looper.getMainLooper()),
             profiles = ConnectionProfiles.sharedPreferences(app),
         )
+    }
+
+    // Process-lifetime scope, like the Connection singleton itself. Diagnostics only.
+    private val diagScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private fun watchSessionForDiagnostics(manager: SessionManager) {
+        runCatching {
+            BluetoothDiagnostics.setSessionPhaseProvider { sessionPhaseLabel(manager.state.value) }
+            diagScope.launch {
+                var previous: SessionState = manager.state.value
+                manager.state.collect { current ->
+                    runCatching { onSessionTransition(previous, current) }
+                    previous = current
+                }
+            }
+        }
+    }
+
+    private fun onSessionTransition(previous: SessionState, current: SessionState) {
+        val wasConnected = previous is SessionState.Active &&
+            previous.phase == SessionState.Phase.Connected
+        val isConnected = current is SessionState.Active &&
+            current.phase == SessionState.Phase.Connected
+        if (isConnected && !wasConnected) {
+            BluetoothDiagnostics.onSessionConnected("${current.request.engine}")
+        }
+        // Left Connected but still Active (for example Retrying): drop the pending after30s dump.
+        if (wasConnected && !isConnected && current is SessionState.Active) {
+            BluetoothDiagnostics.onSessionLeftConnected(sessionPhaseLabel(current))
+        }
+        if (previous is SessionState.Active && current !is SessionState.Active) {
+            BluetoothDiagnostics.onSessionEnded(sessionPhaseLabel(previous))
+        }
+    }
+
+    private fun sessionPhaseLabel(state: SessionState): String = when (state) {
+        SessionState.Idle -> "idle"
+        is SessionState.Blocked -> "blocked"
+        is SessionState.Failed -> "failed/${state.reason}"
+        is SessionState.Active -> {
+            val phase = when (val p = state.phase) {
+                SessionState.Phase.Starting -> "starting"
+                SessionState.Phase.Connected -> "connected"
+                is SessionState.Phase.Progress -> "progress/${p.stage}"
+                is SessionState.Phase.Retrying -> "retrying/${p.stage}"
+            }
+            "${state.request.engine}/$phase"
+        }
     }
 
     /** Settings with the car's own hotspot filled in where the firmware lets CarLink read it. */
