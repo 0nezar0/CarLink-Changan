@@ -26,9 +26,13 @@ internal class ExportLogPrivacy(knownPrivateValues: List<String> = emptyList()) 
                 normalized.substring(0, it.range.last + 1) + FULL_LOG_MASK
             } ?: normalized
             val marker = location.find(withoutPayload)
-            val withoutLocation = if (marker == null) withoutPayload else
-                withoutPayload.substring(0, marker.range.first) + "Last known location: " + FULL_LOG_MASK
-            val withoutNmea = nmea.replace(withoutLocation, FULL_LOG_MASK)
+            // Do not feed this fixed diagnostic label back through the generic gps= field rule.
+            // The prefix can still contain private fields and must be filtered on its own.
+            if (marker != null) {
+                return redact(withoutPayload.substring(0, marker.range.first)) +
+                    "Last known location: " + FULL_LOG_MASK
+            }
+            val withoutNmea = nmea.replace(withoutPayload, FULL_LOG_MASK)
             val withoutUrls = url.replace(withoutNmea) { it.groupValues[1] + FULL_LOG_MASK }
             val withoutContacts = email.replace(internationalPhone.replace(withoutUrls, FULL_LOG_MASK), FULL_LOG_MASK)
             val withoutNumbers = phoneNumber.replace(withoutContacts) { it.groupValues[1] + FULL_LOG_MASK }
