@@ -271,47 +271,18 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
             false
         }
         setTouchable(false)
-        val first = plan.segments.first()
-        val firstStroke = GestureDescription.StrokeDescription(
-            toPath(first.points), 0, first.durationMillis.coerceAtLeast(1L), first.willContinue,
-        )
-        val last = plan.segments.getOrNull(1)
         val restore = object : AccessibilityService.GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) = setTouchable(true)
             override fun onCancelled(gestureDescription: GestureDescription?) = setTouchable(true)
         }
-        if (last == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            if (!dispatch(GestureDescription.Builder().addStroke(firstStroke).build(), restore)) setTouchable(true)
+        if (NavigationBarReplay.usesContinuingStrokes(Build.VERSION.SDK_INT)) {
+            Api26NavigationBarReplay.dispatch(plan, ::toPath, ::dispatch, restore, ::setTouchable)
             return
         }
-        // The finger is down after the first part: if the move cannot go, a short stroke at the same
-        // point lifts it, so no finger stays stuck on the app below.
-        fun endTouchAtStart() {
-            val end = try {
-                firstStroke.continueStroke(toPath(listOf(first.points.first())), 0, FALLBACK_END_MILLIS, false)
-            } catch (error: IllegalArgumentException) {
-                Log.w(TAG, "touch replay could not end the held touch", error)
-                setTouchable(true)
-                return
-            }
-            if (!dispatch(GestureDescription.Builder().addStroke(end).build(), restore)) setTouchable(true)
-        }
-        val afterHold = object : AccessibilityService.GestureResultCallback() {
-            override fun onCompleted(gestureDescription: GestureDescription?) {
-                val move = try {
-                    GestureDescription.Builder()
-                        .addStroke(firstStroke.continueStroke(toPath(last.points), 0, last.durationMillis.coerceAtLeast(1L), false))
-                        .build()
-                } catch (error: IllegalArgumentException) {
-                    Log.w(TAG, "touch replay move rejected", error)
-                    return endTouchAtStart()
-                }
-                if (!dispatch(move, restore)) endTouchAtStart()
-            }
-
-            override fun onCancelled(gestureDescription: GestureDescription?) = setTouchable(true)
-        }
-        if (!dispatch(GestureDescription.Builder().addStroke(firstStroke).build(), afterHold)) setTouchable(true)
+        // API 25 has only the 3-argument StrokeDescription. The plan is a single segment there (supportsContinue = false).
+        val first = plan.segments.first()
+        val stroke = GestureDescription.StrokeDescription(toPath(first.points), 0, first.durationMillis.coerceAtLeast(1L))
+        if (!dispatch(GestureDescription.Builder().addStroke(stroke).build(), restore)) setTouchable(true)
     }
 
     private fun toPath(points: List<TouchPoint>): Path = Path().apply {
@@ -454,7 +425,7 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
                             touchSlop = slop.toFloat(),
                             longPressMillis = ViewConfiguration.getLongPressTimeout().toLong(),
                             maxDurationMillis = minOf(MAX_REPLAY_MILLIS, GestureDescription.getMaxGestureDuration()),
-                            supportsContinue = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O,
+                            supportsContinue = NavigationBarReplay.usesContinuingStrokes(Build.VERSION.SDK_INT),
                         )
                         if (plan != null) post { onReplay(plan) }
                     }
@@ -474,8 +445,6 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
         const val MAX_REPLAY_MILLIS = 10_000L
         /** A closed strip during projection covers this share of the screen height, in the middle of the edge. */
         const val PROJECTION_EDGE_HEIGHT_FRACTION = 0.70f
-        /** Length of the stroke that lifts a held finger when the move part cannot be sent. */
-        const val FALLBACK_END_MILLIS = 10L
     }
 }
 
@@ -533,4 +502,61 @@ internal object NavigationBarButtons {
         }
         addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
     }
+}
+
+/**
+ * The replay on API 26 and up, where a stroke can continue another ([GestureDescription.StrokeDescription.continueStroke]).
+ * Kept in its own class so that API 25 never loads a reference to these API-26-only calls while verifying
+ * [Cs75NavigationOverlay]; the caller reaches it only after checking the SDK level.
+ */
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
+internal object Api26NavigationBarReplay {
+    fun dispatch(
+        plan: ReplayPlan,
+        toPath: (List<TouchPoint>) -> Path,
+        dispatch: (GestureDescription, AccessibilityService.GestureResultCallback) -> Boolean,
+        restore: AccessibilityService.GestureResultCallback,
+        setTouchable: (Boolean) -> Unit,
+    ) {
+        val first = plan.segments.first()
+        val firstStroke = GestureDescription.StrokeDescription(
+            toPath(first.points), 0, first.durationMillis.coerceAtLeast(1L), first.willContinue,
+        )
+        val last = plan.segments.getOrNull(1)
+        if (last == null) {
+            if (!dispatch(GestureDescription.Builder().addStroke(firstStroke).build(), restore)) setTouchable(true)
+            return
+        }
+        // The finger is down after the first part: if the move cannot go, a short stroke at the same
+        // point lifts it, so no finger stays stuck on the app below.
+        fun endTouchAtStart() {
+            val end = try {
+                firstStroke.continueStroke(toPath(listOf(first.points.first())), 0, FALLBACK_END_MILLIS, false)
+            } catch (error: IllegalArgumentException) {
+                Log.w(TAG, "touch replay could not end the held touch", error)
+                setTouchable(true)
+                return
+            }
+            if (!dispatch(GestureDescription.Builder().addStroke(end).build(), restore)) setTouchable(true)
+        }
+        val afterHold = object : AccessibilityService.GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) {
+                val move = try {
+                    GestureDescription.Builder()
+                        .addStroke(firstStroke.continueStroke(toPath(last.points), 0, last.durationMillis.coerceAtLeast(1L), false))
+                        .build()
+                } catch (error: IllegalArgumentException) {
+                    Log.w(TAG, "touch replay move rejected", error)
+                    return endTouchAtStart()
+                }
+                if (!dispatch(move, restore)) endTouchAtStart()
+            }
+
+            override fun onCancelled(gestureDescription: GestureDescription?) = setTouchable(true)
+        }
+        if (!dispatch(GestureDescription.Builder().addStroke(firstStroke).build(), afterHold)) setTouchable(true)
+    }
+
+    private const val TAG = "Cs75NavigationOverlay"
+    private const val FALLBACK_END_MILLIS = 10L
 }

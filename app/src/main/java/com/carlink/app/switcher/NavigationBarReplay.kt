@@ -121,6 +121,13 @@ internal object NavigationBarReplay {
         )
     }
 
+    /**
+     * Whether a replay may split a hold and the move into continuing strokes. The calls for that
+     * ([android.accessibilityservice.GestureDescription.StrokeDescription] with willContinue,
+     * continueStroke) exist from API 26; below it the replay is one stroke over the whole path.
+     */
+    fun usesContinuingStrokes(sdkInt: Int): Boolean = sdkInt >= 26
+
     /** A closed strip is full height outside projection; during projection it covers the middle of the edge only. */
     const val MATCH_PARENT = -1
 

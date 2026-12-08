@@ -207,3 +207,19 @@ class NavigationBarReplayTest {
         assertEquals(match, NavigationBarReplay.stripHeight(true, false, 720, 0.70f))
     }
 }
+
+class NavigationBarContinuingStrokeSupportTest {
+    @Test
+    fun api25ReplaysOneStrokeAndApi26MayContinue() {
+        assertFalse(NavigationBarReplay.usesContinuingStrokes(25))
+        assertTrue(NavigationBarReplay.usesContinuingStrokes(26))
+        assertTrue(NavigationBarReplay.usesContinuingStrokes(35))
+        val holdThenDrag = listOf(TouchPoint(0f, 0f, 0), TouchPoint(30f, 0f, 700), TouchPoint(80f, 0f, 760))
+        val api25 = NavigationBarReplay.plan(holdThenDrag, 8f, 500L, 10_000L, NavigationBarReplay.usesContinuingStrokes(25))!!
+        val api26 = NavigationBarReplay.plan(holdThenDrag, 8f, 500L, 10_000L, NavigationBarReplay.usesContinuingStrokes(26))!!
+        assertEquals(1, api25.segments.size)
+        assertFalse(api25.segments.single().willContinue)
+        assertEquals(holdThenDrag, api25.segments.single().points)
+        assertEquals(2, api26.segments.size)
+    }
+}
