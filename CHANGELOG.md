@@ -6,7 +6,16 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [CS75 Plus 2023 v2.0.5] - 2026-12-08 (test)
+
+Test build from `main` (merge of `trial/2.0.4-bt-direct`), versionCode 10098. Everything from v2.0.4 stays; v2.0.4 itself was only a local test build and was never published, so its changes (quieter status-bar hiding, the update re-check before install, the version-code guard in GitHub Actions) arrive with this release. All of the changes below were tried in the car on the CS75 Plus.
+
+- Settings › Sound plays: the default is Through CarLink again, as before v1.6.5. Under that option the text now says that if the steering-wheel buttons do not work, you press the Bluetooth button on the steering wheel. A choice already saved in Settings, and the value an earlier version stored for you, are kept: only installs that never stored a value start on Through CarLink. The one-shot migration that switched everybody to Bluetooth no longer changes anything. The CS75 Plus notice in Settings › Car brand no longer says that sound defaults to Bluetooth.
 - Android Auto: going back to CarLink's Home during a session no longer leaves the video decoder writing to a closed screen. The decoder is also detached from that screen in the same step, so a late frame cannot rebuild it after it has been stopped.
+- Navigation bar: a touch on the closed edge strip that is not an open swipe is replayed along the path your finger took (with its intermediate points, and a rest before a drag), instead of a straight line, so a drag inside CarPlay or Android Auto behaves like a drag. During projection the closed strip is shorter (70% of the screen height, centred). On Android 7.1 the replay sends a plain swipe instead of the two-part stroke that needs Android 8.
+- Bluetooth: CarLink now checks which Bluetooth profiles (A2DP, HFP, AVRCP) this screen supports before asking for them, and no longer requests a profile the screen does not have. Late answers are ignored, and a replaced connection to the Bluetooth service is closed. The log has new lines with the state of each profile and whether the session has them (BtDiag), for finding Bluetooth problems.
+- Wi-Fi Direct: when the screen does not support it, the option is hidden from the connection choices, and choosing it elsewhere explains that this screen has no Wi-Fi Direct. A Wi-Fi Direct connection is no longer counted as working when the answer came from the phone's head unit server instead.
+- Other changes since v2.0.3 that are already in v2.0.4: hiding the car's status bar sends far fewer commands; a downloaded update is checked again before it is installed.
 
 ## [CS75 Plus 2023 v2.0.4] - 2026-12-06 (test)
 
