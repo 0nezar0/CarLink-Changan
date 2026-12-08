@@ -48,7 +48,8 @@ internal class ExportLogPrivacy {
             """(?i)(\b(?:ssl[\s_-]*session[\s_-]*id|passphrase|password|passwd|psk|pwd|seed|session[\s_-]*key|private[\s_-]*key|secret|token|mfi[\s_-]*(?:data|certificate|signature)|location|latitude|longitude|lat|lon|lng|altitude|speed|bearing|heading|coordinates|gps|phone[\s_-]*number|msisdn|telephone|mobile[\s_-]*number|contact[\s_-]*name|message[\s_-]*body|track[\s_-]*title|song[\s_-]*name|artwork|ssid|bssid|networkName|device[\s_-]*name|phone[\s_-]*name|car[\s_-]*name|adapter[\s_-]*name|name|imei|imsi|meid|iccid|android[\s_-]*id|device[\s_-]*id|serial(?:[\s_-]*(?:no|number))?|session[\s_-]*id|rtsp[\s_-]*session|airplay[\s_-]*session|session)["']?\s*[=:]\s*)""" + VALUE,
         )
         val uuid = Regex("""(?i)\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b""")
-        val mac = Regex("""(?i)(?<![0-9a-f:])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![0-9a-f:])""")
+        // Android ICU treats "[:", inside a character class, as POSIX syntax. Keep "-" first.
+        val mac = Regex("""(?i)(?<![0-9a-f:])(?:[0-9a-f]{2}[-:]){5}[0-9a-f]{2}(?![0-9a-f:])""")
         val ipv6 = Regex("""(?i)(?<![0-9a-f:.])(?=[0-9a-f:]*:[0-9a-f:]*:)(?:[0-9a-f]{0,4}:){2,7}(?:[0-9a-f]{0,4}(?:\.[0-9]{1,3}){3}|[0-9a-f]{0,4})(?:%[\w.-]+)?(?![0-9a-f:])""")
         val ipv4 = Regex("""(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.])""")
     }
