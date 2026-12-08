@@ -114,7 +114,7 @@ class ConnectionLogTest {
         val file = ConnectionLog.export(context, "CarLink connection log")
         val text = file.readText()
         assertTrue(text.startsWith("CarLink connection log\n\nExternal Bluetooth probe: classification="))
-        for (part in listOf("diauto.evidence=", "prop sys.fyt.bluetooth_type=", "node /dev/auto_serial=", "port [address]",
+        for (part in listOf("diauto.evidence=", "prop sys.fyt.bluetooth_type=", "node /dev/auto_serial=", "port ****",
             "packages=", "adapter present=", "bonded=", "knownPhones=")) {
             assertTrue("missing $part", part in text)
         }
@@ -143,11 +143,11 @@ class ConnectionLogTest {
         for (raw in listOf("Nizar Test Phone", "fe80::aee0:91ff", "temporary test phrase", "privateSeed")) {
             assertTrue(first, raw !in first)
         }
-        assertTrue(first, "password=[removed]" in first)
-        assertTrue(first, "seed=[removed]" in first)
+        assertTrue(first, "password=****" in first)
+        assertTrue(first, "seed=****" in first)
         assertEquals(first, privacy.redact(input))
         assertEquals(first, ExportLogPrivacy().redact(input))
-        assertEquals("GPS: Last known location: [removed]", privacy.redact("GPS: Last known location: 21.12345, 39.98765"))
+        assertEquals("GPS: Last known location: ****", privacy.redact("GPS: Last known location: 21.12345, 39.98765"))
     }
 
     @Test fun exportPrivacyMasksJsonValuesAndStillKeepsTheConnectionResult() {
@@ -169,6 +169,14 @@ class ConnectionLogTest {
         for (sensitive in listOf("private Wi-Fi", "192.0.2.99", "some private key")) {
             assertTrue(sensitive !in text)
         }
+    }
+
+    @Test fun fullExportUsesStarsWithoutChangingTheDiagnosticFields() {
+        val privacy = ExportLogPrivacy()
+        val line = "location=24.1234, 46.1234 phoneNumber=+966 555 012 345 serial=example screen=1920x720 android=9 and [address]"
+        val output = privacy.redact(line)
+        assertEquals("location=**** phoneNumber=**** serial=**** screen=1920x720 android=9 and ****", output)
+        assertEquals("password=****", fullLogStars("password=[hidden]"))
     }
 
     @Test fun anExportCarriesTheSystemLogSection() {
