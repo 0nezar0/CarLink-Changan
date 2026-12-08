@@ -158,7 +158,7 @@
     <string name="carlink_settings_sound_detail">音乐、导航和通话的播放位置</string>
     <string name="carlink_settings_sound_carlink">通过 CarLink</string>
     <string name="carlink_settings_sound_bluetooth">通过车辆蓝牙</string>
-    <string name="carlink_settings_sound_carlink_detail">主机播放所有声音。推荐。</string>
+    <string name="carlink_settings_sound_carlink_detail">主机播放所有声音。推荐。如果方向盘按键无效，请按方向盘上的蓝牙键。</string>
     <string name="carlink_settings_sound_bluetooth_detail">音乐改由车辆自身的蓝牙音频播放。</string>
     <string name="carlink_settings_lite_mode">精简模式</string>
     <string name="carlink_settings_lite_mode_detail">在较慢屏幕上更流畅，清晰度不变</string>
@@ -266,7 +266,7 @@
     <string name="carlink_settings_floating_switcher_permission_detail">Android 需要此权限后，CarLink 才能显示该按钮</string>
     <string name="carlink_settings_car_brand">车辆品牌</string>
     <string name="carlink_settings_car_brand_detail">比亚迪：添加其 DiLink 附加功能。其他品牌仅用于标识本车，长安除外。</string>
-    <string name="carlink_settings_car_brand_changan_note">长安：在 CarPlay 的返回车辆按钮上显示其标志（其他车辆使用默认图标）。CS75 Plus 条目默认隐藏通知栏——可在除主屏幕外的所有应用中隐藏，或在设置中从完整列表选择应用。声音默认通过车辆蓝牙播放。CarPlay 仍默认 400 mm 和 HEVC，Android Auto 仍默认 200 DPI。均可在设置中更改。</string>
+    <string name="carlink_settings_car_brand_changan_note">长安：在 CarPlay 的返回车辆按钮上显示其标志（其他车辆使用默认图标）。CS75 Plus 条目默认隐藏通知栏——可在除主屏幕外的所有应用中隐藏，或在设置中从完整列表选择应用。CarPlay 仍默认 400 mm 和 HEVC，Android Auto 仍默认 200 DPI。均可在设置中更改。</string>
     <string name="carlink_settings_car_brand_sheet_body">选择本车品牌。CarPlay 和 Android Auto 在所有车辆上的工作方式相同。</string>
     <string name="carlink_settings_cat_cs75_summary">隐藏状态栏、无障碍权限和导航栏</string>
     <string name="carlink_cs75_first_launch_title">您的车是长安 / CS75 Plus 2022-2023 吗？</string>
@@ -288,7 +288,7 @@
     <string name="carlink_settings_car_byd_not_dilink">此屏幕不是比亚迪 DiLink 主机，因此比亚迪附加功能无法在此使用。请选择您的车辆品牌，或选择“其他”。</string>
     <string name="carlink_settings_car_explain_byd">比亚迪会添加 DiLink 附加功能：在抬头显示和仪表盘上显示导航，以及比亚迪方向盘按键。</string>
     <string name="carlink_settings_car_explain_other">CarPlay 和 Android Auto 的工作方式与任何车辆相同。品牌仅用于在 CarLink 中标识本车。</string>
-    <string name="carlink_settings_car_explain_changan">CarPlay 和 Android Auto 的工作方式与任何车辆相同。长安还会在 CarPlay 的返回车辆按钮上显示其标志。选择此条目时默认隐藏通知栏；若只在所选应用中隐藏，可在设置中使用完整应用列表。声音默认通过车辆蓝牙播放。CarPlay 使用 400 mm 和 HEVC，Android Auto 使用 200 DPI。</string>
+    <string name="carlink_settings_car_explain_changan">CarPlay 和 Android Auto 的工作方式与任何车辆相同。长安还会在 CarPlay 的返回车辆按钮上显示其标志。选择此条目时默认隐藏通知栏；若只在所选应用中隐藏，可在设置中使用完整应用列表。CarPlay 使用 400 mm 和 HEVC，Android Auto 使用 200 DPI。</string>
     <string name="carlink_wheel_keys">方向盘按键</string>
     <string name="carlink_wheel_keys_detail">让 CarLink 学习方向盘上用于语音、通话和音乐的按键，以便在 CarPlay 和 Android Auto 中使用</string>
     <plurals name="carlink_wheel_keys_value">

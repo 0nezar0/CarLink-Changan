@@ -158,7 +158,7 @@
     <string name="carlink_settings_sound_detail">Di mana muzik, arah dan panggilan dimainkan</string>
     <string name="carlink_settings_sound_carlink">Melalui CarLink</string>
     <string name="carlink_settings_sound_bluetooth">Melalui Bluetooth kereta</string>
-    <string name="carlink_settings_sound_carlink_detail">Unit kepala memainkan semua bunyi. Disyorkan.</string>
+    <string name="carlink_settings_sound_carlink_detail">Unit kepala memainkan semua bunyi. Disyorkan. Jika butang pada stereng tidak berfungsi, tekan butang Bluetooth pada stereng.</string>
     <string name="carlink_settings_sound_bluetooth_detail">Muzik melalui audio Bluetooth kereta sendiri.</string>
     <string name="carlink_settings_lite_mode">Mod Lite</string>
     <string name="carlink_settings_lite_mode_detail">Gambar lebih lancar pada skrin perlahan, dengan ketajaman yang sama</string>
@@ -266,7 +266,7 @@
     <string name="carlink_settings_floating_switcher_permission_detail">Android memerlukannya sebelum CarLink dapat menunjukkan butang</string>
     <string name="carlink_settings_car_brand">Jenama kereta</string>
     <string name="carlink_settings_car_brand_detail">BYD: menambah tambahan DiLinknya. Jenama lain hanya melabel kereta ini, kecuali Changan.</string>
-    <string name="carlink_settings_car_brand_changan_note">Changan: logonya pada butang kembali ke kereta CarPlay (kereta lain mendapat ikon lalai). Entri CS75 Plus menyembunyikan bar pemberitahuan secara lalai — dalam semua apl kecuali skrin utama, atau dalam apl yang anda pilih daripada senarai penuh dalam Tetapan. Bunyi dimainkan melalui Bluetooth kereta secara lalai. CarPlay kekal pada 400 mm dan HEVC, dan Android Auto pada 200 DPI. Anda boleh mengubah semua ini dalam Tetapan.</string>
+    <string name="carlink_settings_car_brand_changan_note">Changan: logonya pada butang kembali ke kereta CarPlay (kereta lain mendapat ikon lalai). Entri CS75 Plus menyembunyikan bar pemberitahuan secara lalai — dalam semua apl kecuali skrin utama, atau dalam apl yang anda pilih daripada senarai penuh dalam Tetapan. CarPlay kekal pada 400 mm dan HEVC, dan Android Auto pada 200 DPI. Anda boleh mengubah semua ini dalam Tetapan.</string>
     <string name="carlink_settings_car_brand_sheet_body">Pilih jenama kereta ini. CarPlay dan Android Auto berfungsi sama dalam setiap kereta.</string>
     <string name="carlink_settings_cat_cs75_summary">Sembunyi bar status, kebolehcapaian dan bar navigasi</string>
     <string name="carlink_cs75_first_launch_title">Adakah kereta anda Changan / CS75 Plus 2022-2023?</string>
@@ -288,7 +288,7 @@
     <string name="carlink_settings_car_byd_not_dilink">Skrin ini bukan unit BYD DiLink, jadi tambahan BYD tidak dapat berfungsi di sini. Pilih jenama kereta anda, atau Lain.</string>
     <string name="carlink_settings_car_explain_byd">BYD menambah tambahan DiLink: arah pada HUD dan kluster instrumen, serta kekunci stereng BYD.</string>
     <string name="carlink_settings_car_explain_other">CarPlay dan Android Auto berfungsi sama seperti dalam mana-mana kereta. Jenama hanya melabel kereta ini dalam CarLink.</string>
-    <string name="carlink_settings_car_explain_changan">CarPlay dan Android Auto berfungsi seperti dalam mana-mana kereta. Changan juga menunjukkan logonya pada butang kembali ke kereta CarPlay. Memilih entri ini menyembunyikan bar pemberitahuan secara lalai, dengan senarai apl penuh dalam Tetapan jika anda menyembunyikannya hanya dalam apl yang dipilih. Bunyi melalui Bluetooth kereta secara lalai. CarPlay menggunakan 400 mm dan HEVC, Android Auto 200 DPI.</string>
+    <string name="carlink_settings_car_explain_changan">CarPlay dan Android Auto berfungsi seperti dalam mana-mana kereta. Changan juga menunjukkan logonya pada butang kembali ke kereta CarPlay. Memilih entri ini menyembunyikan bar pemberitahuan secara lalai, dengan senarai apl penuh dalam Tetapan jika anda menyembunyikannya hanya dalam apl yang dipilih. CarPlay menggunakan 400 mm dan HEVC, Android Auto 200 DPI.</string>
     <string name="carlink_wheel_keys">Butang stereng</string>
     <string name="carlink_wheel_keys_detail">Ajar CarLink butang stereng anda untuk suara, panggilan dan muzik dalam CarPlay dan Android Auto</string>
     <plurals name="carlink_wheel_keys_value">

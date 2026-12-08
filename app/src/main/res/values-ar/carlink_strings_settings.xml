@@ -172,7 +172,7 @@
     <string name="carlink_settings_sound_detail">أين يُشغَّل الموسيقى والاتجاهات والمكالمات</string>
     <string name="carlink_settings_sound_carlink">عبر CarLink</string>
     <string name="carlink_settings_sound_bluetooth">عبر Bluetooth في السيارة</string>
-    <string name="carlink_settings_sound_carlink_detail">تشغّل شاشة السيارة كل الصوت. مُستحسن.</string>
+    <string name="carlink_settings_sound_carlink_detail">تشغّل شاشة السيارة كل الصوت. مُستحسن. إذا لم تعمل أزرار المقود، اضغط زر Bluetooth في المقود.</string>
     <string name="carlink_settings_sound_bluetooth_detail">تمر الموسيقى عبر صوت Bluetooth الخاص بالسيارة بدلاً من ذلك.</string>
     <string name="carlink_settings_lite_mode">الوضع الخفيف</string>
     <string name="carlink_settings_lite_mode_detail">صورة أنعم على الشاشة البطيئة بنفس الوضوح</string>
@@ -284,7 +284,7 @@
     <string name="carlink_settings_floating_switcher_permission_detail">يحتاج Android إلى ذلك قبل أن يظهر CarLink الزر</string>
     <string name="carlink_settings_car_brand">ماركة السيارة</string>
     <string name="carlink_settings_car_brand_detail">BYD: تضيف إضافات DiLink. والماركات الثانية تسمّي السيارة بس، ما عدا شانجان.</string>
-    <string name="carlink_settings_car_brand_changan_note">شانجان: يطلع شعارها على زر الرجوع للسيارة في \u2068CarPlay\u2069 (باقي السيارات لها الأيقونة الافتراضية). إدخال \u2068CS75 Plus 2023-2022\u2069 يخفي شريط الإشعارات افتراضياً، وتقدر تخفيه في كل التطبيقات أو في تطبيقات تختارها من قائمة كاملة في الإعدادات. تشغيل الصوت عبر \u2068Bluetooth\u2069 في السيارة افتراضي. ويتعيّن \u2068CarPlay\u2069 على 400 مم و\u2068HEVC\u2069، و\u2068Android Auto\u2069 على \u2068200 DPI\u2069. تقدر تغيّر كل هذا من الإعدادات.</string>
+    <string name="carlink_settings_car_brand_changan_note">شانجان: يطلع شعارها على زر الرجوع للسيارة في \u2068CarPlay\u2069 (باقي السيارات لها الأيقونة الافتراضية). إدخال \u2068CS75 Plus 2023-2022\u2069 يخفي شريط الإشعارات افتراضياً، وتقدر تخفيه في كل التطبيقات أو في تطبيقات تختارها من قائمة كاملة في الإعدادات. ويتعيّن \u2068CarPlay\u2069 على 400 مم و\u2068HEVC\u2069، و\u2068Android Auto\u2069 على \u2068200 DPI\u2069. تقدر تغيّر كل هذا من الإعدادات.</string>
     <string name="carlink_settings_car_brand_sheet_body">اختر ماركة هذه السيارة. يعمل CarPlay وAndroid Auto بالطريقة نفسها في كل سيارة.</string>
     <string name="carlink_settings_car_generic">عام</string>
     <string name="carlink_settings_car_byd">BYD (DiLink)</string>
@@ -298,7 +298,7 @@
     <string name="carlink_settings_car_byd_not_dilink">هذه الشاشة ليست وحدة BYD DiLink، لذلك لا يمكن لإضافات BYD أن تعمل هنا. اختر ماركة سيارتك، أو «أخرى».</string>
     <string name="carlink_settings_car_explain_byd">تضيف BYD إضافات DiLink: الاتجاهات على الشاشة الأمامية ولوحة العدادات، وأزرار مقود BYD.</string>
     <string name="carlink_settings_car_explain_other">يعمل CarPlay وAndroid Auto كما في أي سيارة. الماركة تسمّي هذه السيارة في CarLink فقط.</string>
-    <string name="carlink_settings_car_explain_changan">يشتغل \u2068CarPlay\u2069 و\u2068Android Auto\u2069 مثل أي سيارة. وشانجان يطلع شعارها على زر الرجوع في \u2068CarPlay\u2069. عند الاختيار يتخفى شريط الإشعارات افتراضياً، وفي الإعدادات قائمة بكل التطبيقات إذا حاب تخفيه في تطبيقات معيّنة. الصوت عبر \u2068Bluetooth\u2069 في السيارة افتراضي. ويتعيّن \u2068CarPlay\u2069 على 400 مم و\u2068HEVC\u2069، و\u2068Android Auto\u2069 على \u2068200 DPI\u2069.</string>
+    <string name="carlink_settings_car_explain_changan">يشتغل \u2068CarPlay\u2069 و\u2068Android Auto\u2069 مثل أي سيارة. وشانجان يطلع شعارها على زر الرجوع في \u2068CarPlay\u2069. عند الاختيار يتخفى شريط الإشعارات افتراضياً، وفي الإعدادات قائمة بكل التطبيقات إذا حاب تخفيه في تطبيقات معيّنة. ويتعيّن \u2068CarPlay\u2069 على 400 مم و\u2068HEVC\u2069، و\u2068Android Auto\u2069 على \u2068200 DPI\u2069.</string>
     <string name="carlink_wheel_keys">أزرار المقود</string>
     <string name="carlink_wheel_keys_detail">علّم CarLink أزرار مقودك للصوت والمكالمات والموسيقى في CarPlay وAndroid Auto</string>
     <plurals name="carlink_wheel_keys_value">
