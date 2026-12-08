@@ -9,6 +9,7 @@ import com.shilapi.xcertplay.media.MediaTrackRebuildTest.CarTrack
 import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -50,8 +51,13 @@ class MediaTrackRestartTest {
     }
 
     /** The default leaves focus to the media-key session, which passes each change on to the sink. */
-    private fun openSink(audioFocusEnabled: Boolean) {
-        sink = AndroidMediaSink(context = context, audioFocusEnabled = audioFocusEnabled, onAudioDiagnostic = reports::add)
+    private fun openSink(audioFocusEnabled: Boolean, musicTrackRecoveryEnabled: Boolean = true) {
+        sink = AndroidMediaSink(
+            context = context,
+            audioFocusEnabled = audioFocusEnabled,
+            onAudioDiagnostic = reports::add,
+            musicTrackRecoveryEnabled = musicTrackRecoveryEnabled,
+        )
         renderer = renderer("media")
     }
 
@@ -95,6 +101,17 @@ class MediaTrackRestartTest {
     private fun focusChanges() = (get("focusRestart") as MediaFocusRestart).focusChanges
     private fun stallLines() = reports.filter { it.startsWith("Audio: car is not consuming") }
     private fun track(index: Int) = CarTrack.tracks[index]
+
+    @Test fun legacyMusicPolicyDoesNotCreateTheTrackRecoveryWatchdogs() {
+        call("release")
+        sink.close()
+        openSink(audioFocusEnabled = false, musicTrackRecoveryEnabled = false)
+        open()
+        assertNull(get("focusRestart"))
+        assertNull(get("trackStall"))
+        play(1_000)
+        assertTrue(track(0).head > 0)
+    }
 
     @Test fun aTrackStartedWhileFocusWasElsewhereIsStartedAgainOnFocusGain() {
         focusElsewhere = true
