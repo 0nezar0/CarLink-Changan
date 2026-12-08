@@ -1026,5 +1026,4 @@ adb shell appops set %1$s ACTIVATE_VPN allow</string>
     <string name="settings_safe_area_fitted_summary">Zone de sécurité : ajustée à l’encoche et aux coins, %1$d x %2$d à (%3$d, %4$d) dans %5$d x %6$d</string>
     <string name="settings_wifi_direct_unavailable">Non disponible</string>
     <string name="settings_wifi_direct_unsupported_help">Choisissez Point d’accès intégré à la voiture ou Wi-Fi existant / même réseau local dans Configuration de la connexion, puis réessayez.</string>
-    <string name="wired_teardown_pending">Le nettoyage USB est toujours en cours. Débranchez l’iPhone, attendez, puis touchez « %1$s ».</string>
 </resources>

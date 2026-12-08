@@ -1098,5 +1098,4 @@
     <string name="cp_scan_empty">Found: none</string>
     <string name="cp_scan_result">Found: 0x%1$02X; device version: 0x%2$02X; protocol major (raw): %3$s</string>
     <string name="cp_i2c_unavailable">I2C native library is unavailable</string>
-    <string name="wired_teardown_pending">USB cleanup is still running. Unplug the iPhone, wait, then tap %1$s.</string>
 </resources>

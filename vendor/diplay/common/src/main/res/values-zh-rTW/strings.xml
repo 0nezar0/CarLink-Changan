@@ -1055,5 +1055,4 @@
     <string name="cp_scan_empty">找不到裝置</string>
     <string name="cp_scan_result">位址：0x%1$02X，裝置版本：0x%2$02X，通訊協定主版本（原始值）：%3$s</string>
     <string name="cp_i2c_unavailable">無法使用 I2C 原生程式庫</string>
-    <string name="wired_teardown_pending">USB 清理仍在進行中。請拔除 iPhone，稍候，然後點按「%1$s」。</string>
 </resources>

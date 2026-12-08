@@ -1,9 +1,7 @@
 package com.shilapi.xcertplay.network
 
 import android.os.ParcelFileDescriptor
-import android.os.Process
 import android.util.Log
-import com.shilapi.xcertplay.orchestration.ConnectionDiagnosticLines
 import com.shilapi.xcertplay.transport.EthernetIpv6Codec
 import com.shilapi.xcertplay.transport.NcmUsbBridge
 import com.shilapi.xcertplay.transport.UsbNeighborDiscovery
@@ -11,8 +9,6 @@ import java.io.Closeable
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
 import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.LockSupport
@@ -22,58 +18,15 @@ import java.util.concurrent.locks.LockSupport
  *
  * NCM carries Ethernet frames while the tun is a layer-3 device, so this bridge strips and
  * restores the Ethernet II header. Solicitations for our USB address are answered on the
- * Ethernet side. On one MT6580/Android 8.1 unit, multicast routing through Wi-Fi coincided
- * with failed USB neighbor discovery.
+ * Ethernet side, avoiding Android kernel multicast routing through the physical Wi-Fi network.
  */
-internal interface Ipv6NcmTransport : Closeable {
-    fun recv(timeoutMillis: Long): ByteArray?
-    fun send(frame: ByteArray, timeoutMillis: Int): Boolean
-    fun trySendAdvertisement(frame: ByteArray, timeoutMillis: Int): Boolean
-}
-
-private class UsbIpv6NcmTransport(private val bridge: NcmUsbBridge) : Ipv6NcmTransport {
-    override fun recv(timeoutMillis: Long) = bridge.recv(timeoutMillis)
-    override fun send(frame: ByteArray, timeoutMillis: Int) = bridge.send(frame, timeoutMillis)
-    override fun trySendAdvertisement(frame: ByteArray, timeoutMillis: Int) =
-        bridge.trySendAdvertisement(frame, timeoutMillis)
-    override fun close() = bridge.close()
-}
-
-internal interface Ipv6Tun : Closeable {
-    fun input(): InputStream
-    fun output(): OutputStream
-}
-
-private class DescriptorIpv6Tun(private val descriptor: ParcelFileDescriptor) : Ipv6Tun {
-    override fun input(): InputStream = FileInputStream(descriptor.fileDescriptor)
-    override fun output(): OutputStream = FileOutputStream(descriptor.fileDescriptor)
-    override fun close() = descriptor.close()
-}
-
-internal class Ipv6NcmBridge(
-    private val ncm: Ipv6NcmTransport,
-    private val tun: Ipv6Tun,
+class Ipv6NcmBridge(
+    private val ncm: NcmUsbBridge,
+    private val tun: ParcelFileDescriptor,
     private val hostMac: ByteArray,
-    private val hostAddress: ByteArray,
-    /** Runs first on each pump thread; a failure leaves that thread at its default priority. */
-    private val raisePumpPriority: () -> Unit = ::raiseToAudioPriority,
-    /** The scheduling priority the calling thread really has, read after the raise for the report. */
-    private val pumpPriority: () -> Int = ::currentThreadPriority,
-    /** Takes one report line per pump thread when it starts; it must not block. */
-    private val onDiagnostic: (String) -> Unit = {},
+    private val hostAddress: ByteArray, // CarLink: upstream PR #1212
     private val onError: (Throwable) -> Unit,
 ) : Closeable {
-    constructor(
-        ncm: NcmUsbBridge,
-        tun: ParcelFileDescriptor,
-        hostMac: ByteArray,
-        hostAddress: ByteArray,
-        onError: (Throwable) -> Unit,
-    ) : this(
-        UsbIpv6NcmTransport(ncm), DescriptorIpv6Tun(tun), hostMac, hostAddress,
-        onDiagnostic = ncm::diagnostic, onError = onError,
-    )
-
     init {
         require(hostMac.size == EthernetIpv6Codec.MAC_BYTES) { "hostMac must be 6 bytes" }
         require(hostAddress.size == 16) { "hostAddress must be IPv6" }
@@ -104,8 +57,12 @@ internal class Ipv6NcmBridge(
 
     override fun close() {
         if (!running.compareAndSet(true, false)) return
-        // Stop TUN writes before closing NCM. One MT6580 unit panicked during USB teardown;
-        // the capture suggests a race but does not establish its complete cause.
+        // CarLink: upstream PR #1212
+        // Stop the TUN side before the USB side. Closing the NCM connection first left
+        // runTunToNcm() free to sit inside NcmUsbBridge.send() while Android tore that same
+        // connection down, and unlinking the in-flight bulk URB panics the MT6580 musb driver
+        // (musb_advance_schedule, NULL qh). Closing the tun stops new frames and the join lets
+        // the writer leave send() before the USB connection is closed.
         try {
             tun.close()
         } finally {
@@ -119,8 +76,8 @@ internal class Ipv6NcmBridge(
     }
 
     private fun runNcmToTun() {
-        raiseAndReportPriority("in")
-        val output = tun.output()
+        runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY) } // CarLink: see NcmUsbBridge.runWriter
+        val output = FileOutputStream(tun.fileDescriptor)
         try {
             while (running.get()) {
                 val frame = ncm.recv(READ_TIMEOUT_MILLIS) ?: continue
@@ -138,6 +95,7 @@ internal class Ipv6NcmBridge(
                     inboundLogBudget--
                     Log.i(TAG, "ncm inbound ${frame.summary(ipv6.payloadOffset)}")
                 }
+                // CarLink: upstream PR #1212: answer neighbor solicitations for our USB address here.
                 // Avoid allocating an extra packet copy for video/audio/TCP traffic.
                 val advertisement = if (ipv6.payloadLength >= 64 &&
                     frame[ipv6.payloadOffset + 6].toInt() == 58 &&
@@ -149,8 +107,8 @@ internal class Ipv6NcmBridge(
                         hostMac,
                     )
                 } else null
-                if (advertisement != null && ncm.trySendAdvertisement(
-                        EthernetIpv6Codec.build(hostMac, ipv6.sourceMac, advertisement), ADVERTISEMENT_WRITE_TIMEOUT_MILLIS,
+                if (advertisement != null && ncm.send(
+                        EthernetIpv6Codec.build(hostMac, ipv6.sourceMac, advertisement), WRITE_TIMEOUT_MILLIS,
                     )
                 ) {
                     Log.i(TAG, "ncm answered USB neighbor solicitation directly")
@@ -166,8 +124,8 @@ internal class Ipv6NcmBridge(
     }
 
     private fun runTunToNcm() {
-        raiseAndReportPriority("out")
-        val input = tun.input()
+        runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY) } // CarLink: see NcmUsbBridge.runWriter
+        val input = FileInputStream(tun.fileDescriptor)
         val buffer = ByteArray(TUN_READ_BYTES)
         try {
             while (running.get()) {
@@ -217,19 +175,6 @@ internal class Ipv6NcmBridge(
         }
     }
 
-    /**
-     * A refused raise leaves no other trace, and a report then reads "priority did not help" for a change that
-     * never applied (#1177). Nothing here may throw into the pump.
-     */
-    private fun raiseAndReportPriority(pump: String) {
-        val refused = runCatching(raisePumpPriority).exceptionOrNull()
-        runCatching {
-            val nice = runCatching(pumpPriority).getOrNull()
-            val refusedBy = refused?.javaClass?.simpleName?.ifEmpty { "Throwable" }
-            onDiagnostic(ConnectionDiagnosticLines.ncmPumpPriority(pump, nice, refusedBy))
-        }
-    }
-
     private fun join(thread: Thread) {
         if (thread === Thread.currentThread()) return
         try {
@@ -265,20 +210,8 @@ internal class Ipv6NcmBridge(
         const val TAG = "xcertplay-usb"
         const val READ_TIMEOUT_MILLIS = 1_000L
         const val WRITE_TIMEOUT_MILLIS = 2_000
-        const val ADVERTISEMENT_WRITE_TIMEOUT_MILLIS = 50
         const val TUN_READ_BYTES = 4_096
         const val ZERO_READ_BACKOFF_NANOS = 1_000_000L
         const val JOIN_TIMEOUT_MILLIS = 2_000L
     }
 }
-
-/**
- * Every wired packet passes through the two pump threads: the audio that the receive thread waits for at audio
- * priority (#737), and the TCP acknowledgements without which the iPhone stops sending video. At the default
- * priority they ran below the audio threads they feed. Whether that is what holds the picture back behind a
- * 360° camera is not established (#1177). On a working link both threads block on USB or on the tunnel between
- * packets, so neither holds a core at this priority.
- */
-private fun raiseToAudioPriority() = Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
-
-private fun currentThreadPriority(): Int = Process.getThreadPriority(Process.myTid())

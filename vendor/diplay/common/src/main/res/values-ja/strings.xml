@@ -1097,5 +1097,4 @@
     <string name="cp_scan_empty">デバイスが見つかりません</string>
     <string name="cp_scan_result">アドレス：0x%1$02X、デバイスバージョン：0x%2$02X、プロトコルのメジャーバージョン（生値）：%3$s</string>
     <string name="cp_i2c_unavailable">I2C ネイティブライブラリが利用できません</string>
-    <string name="wired_teardown_pending">USBの終了処理が続いています。iPhoneを外して待ち、「%1$s」をタップしてください。</string>
 </resources>
