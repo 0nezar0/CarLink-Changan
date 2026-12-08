@@ -26,6 +26,8 @@ class AppVersionTest {
         assertEquals(AppVersion(1, 1), AppVersion.parseVersionName("CS75 Plus 2023 v1.1"))
         assertEquals(AppVersion(1, 2, 3), AppVersion.parseVersionName("CS75 Plus 2023 v1.2.3"))
         assertEquals(AppVersion(1, 1), AppVersion.parseVersionName("CS75 Plus 2023 v1.1-hud-test2"))
+        assertEquals(AppVersion(2, 0, 5), AppVersion.parseVersionName("CS75 Plus 2023 v2.0.5 Wireless Trial"))
+        assertEquals(AppVersion(2, 0, 5), AppVersion.parseVersionName("CS75 Plus 2023 v2.0.5-wireless-trial"))
         assertEquals(AppVersion(1, 0, 17), AppVersion.parseVersionName("1.0.17"))
         assertNull(AppVersion.parseVersionName("CS75 Plus 2023"))
         assertNull(AppVersion.parseVersionName("Another car v1.1"))

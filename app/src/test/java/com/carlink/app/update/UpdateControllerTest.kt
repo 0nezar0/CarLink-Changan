@@ -137,6 +137,31 @@ class UpdateControllerTest {
         assertNull(c.manualApk.value)
     }
 
+    @Test fun optingOutClearsAnAlreadyOfferedPrerelease() {
+        prefs.testVersions = true
+        val beta = release.copy(isPrerelease = true)
+        outcome = CheckOutcome.Newer(beta)
+        val c = controller()
+        c.checkNow()
+        assertEquals(UpdateState.Available(beta), c.state.value)
+        c.setTestVersions(false)
+        assertEquals(UpdateState.Idle, c.state.value)
+        assertNull(c.newer.value)
+        c.offerNewer()
+        assertEquals(UpdateState.Idle, c.state.value)
+        outcome = CheckOutcome.Newer(release)
+        c.checkNow()
+        assertEquals(UpdateState.Available(release), c.state.value)
+    }
+
+    @Test fun aPrereleaseResultCannotOpenAnOfferWhenTestVersionsAreOff() {
+        outcome = CheckOutcome.Newer(release.copy(isPrerelease = true))
+        val c = controller()
+        c.checkNow()
+        assertEquals(UpdateState.UpToDate, c.state.value)
+        assertNull(c.newer.value)
+    }
+
     @Test fun noAutomaticCheckDuringASession() {
         val c = controller()
         assertFalse(c.maybeAutoCheck(sessionQuiet = false))

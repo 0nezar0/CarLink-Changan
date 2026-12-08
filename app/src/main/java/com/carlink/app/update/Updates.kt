@@ -30,6 +30,7 @@ object Updates {
      */
     fun isSupported(context: Context): Boolean =
         !BuildConfig.DEBUG && context.packageName == RELEASE_PACKAGE &&
+            AppVersion.parseVersionName(BuildConfig.VERSION_NAME) != null &&
             AndroidApkInspector.ownSigners(context) == setOf(ReleaseKey.normalized)
 
     private fun create(app: Context): UpdateController {

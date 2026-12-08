@@ -151,9 +151,29 @@ class UpdateController(
 
     /** Turning it on makes the next automatic check due at once, so the driver sees a test version soon. */
     fun setTestVersions(enabled: Boolean) {
+        if (_testVersions.value == enabled) return
         prefs.testVersions = enabled
         _testVersions.value = enabled
-        if (enabled) prefs.lastUpdateCheckMillis = 0L
+        prefs.lastUpdateCheckMillis = 0L
+        _lastCheck.value = 0L
+        if (enabled) return
+
+        _newer.update { it?.takeIf(::allowedChannel) }
+        val release = when (val shown = _state.value) {
+            is UpdateState.Available -> shown.release
+            is UpdateState.Downloading -> shown.release
+            is UpdateState.Verifying -> shown.release
+            is UpdateState.NeedsPermission -> shown.release
+            is UpdateState.Failed -> shown.release
+            else -> null
+        }
+        if (release != null && !allowedChannel(release)) {
+            job?.cancel()
+            deleteVerified()
+            expectedSha256 = null
+            _manualApk.value = null
+            _state.value = UpdateState.Idle
+        }
     }
 
     /**
@@ -175,13 +195,18 @@ class UpdateController(
         check(manual = true)
     }
 
+    private fun allowedChannel(release: ReleaseInfo): Boolean = !release.isPrerelease || prefs.testVersions
+
     private fun check(manual: Boolean) {
         val now = clock()
         prefs.lastUpdateCheckMillis = now
         _lastCheck.value = now
         if (manual) _state.value = UpdateState.Checking
         job = scope.launch {
-            val outcome = withContext(io) { source.latest() }
+            val fetched = withContext(io) { source.latest() }
+            val outcome = if (fetched is CheckOutcome.Newer && !allowedChannel(fetched.release)) {
+                CheckOutcome.UpToDate
+            } else fetched
             log("check (${if (manual) "manual" else "automatic"}): $outcome")
             if (outcome is CheckOutcome.Newer) _newer.value = outcome.release
             _state.value = when (outcome) {
@@ -205,13 +230,13 @@ class UpdateController(
         job = scope.launch {
             val outcome = withContext(io) { source.latest() }
             log("check (report): $outcome")
-            if (outcome is CheckOutcome.Newer) _newer.value = outcome.release
+            if (outcome is CheckOutcome.Newer && allowedChannel(outcome.release)) _newer.value = outcome.release
         }
     }
 
     /** "Update first" on the report sheet: offer [newer] in the update dialog, even when its tag was ignored. */
     fun offerNewer() {
-        val release = _newer.value ?: return
+        val release = _newer.value?.takeIf(::allowedChannel) ?: return
         if (job?.isActive == true || _state.value.showsDialog) return
         _state.value = UpdateState.Available(release)
     }
@@ -247,7 +272,7 @@ class UpdateController(
             is UpdateState.Failed -> s.release.takeIf { s.error.canRetry }
             else -> null
         } ?: return
-        if (job?.isActive == true) return
+        if (job?.isActive == true || !allowedChannel(release)) return
         val file = File(downloadDir(), ReleaseRepo.apkName(release.version))
         _manualApk.value = null
         expectedSha256 = null

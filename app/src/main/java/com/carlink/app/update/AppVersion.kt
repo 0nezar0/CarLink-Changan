@@ -27,7 +27,7 @@ data class AppVersion(val major: Int, val minor: Int, val patch: Int = 0) : Comp
         const val BUILD_NAME = "CS75 Plus 2023"
 
         private val TAG = Regex("""[vV]?(\d{1,4})\.(\d{1,2})(?:\.(\d{1,2}))?""")
-        private val NAME = Regex("""(?:${Regex.escape(BUILD_NAME)}\s+)?[vV]?(\d{1,4})\.(\d{1,2})(?:\.(\d{1,2}))?(?:-.*)?""")
+        private val NAME = Regex("""(?:${Regex.escape(BUILD_NAME)}\s+)?[vV]?(\d{1,4})\.(\d{1,2})(?:\.(\d{1,2}))?(?:-.*|\s+Wireless Trial)?""")
 
         /**
          * A release tag (`v1.1`, `v1.1.2` or `1.1`), or null when it is anything else: pre-release

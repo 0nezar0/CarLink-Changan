@@ -43,6 +43,7 @@ data class ReleaseInfo(
     /** The APK's size in bytes, or 0 when GitHub did not say. */
     val apkSize: Long,
     val checksumUrl: String,
+    val isPrerelease: Boolean = false,
 )
 
 /** The result of reading GitHub's "latest release" answer. */
@@ -83,7 +84,8 @@ object ReleaseParser {
 
     private fun parse(release: JSONObject, allowPrerelease: Boolean): ParsedRelease {
         if (release.optBoolean("draft")) return ParsedRelease.Unusable(ParsedRelease.Reason.DRAFT)
-        if (!allowPrerelease && release.optBoolean("prerelease")) return ParsedRelease.Unusable(ParsedRelease.Reason.PRERELEASE)
+        val isPrerelease = release.optBoolean("prerelease")
+        if (!allowPrerelease && isPrerelease) return ParsedRelease.Unusable(ParsedRelease.Reason.PRERELEASE)
         val tag = release.optString("tag_name")
         val version = AppVersion.parseTag(tag) ?: return ParsedRelease.Unusable(ParsedRelease.Reason.MALFORMED_TAG)
         val assets = release.optJSONArray("assets")
@@ -108,6 +110,7 @@ object ReleaseParser {
             apkUrl = apk.first,
             apkSize = apk.second.coerceAtLeast(0L),
             checksumUrl = checksum,
+            isPrerelease = isPrerelease,
         ))
     }
 
