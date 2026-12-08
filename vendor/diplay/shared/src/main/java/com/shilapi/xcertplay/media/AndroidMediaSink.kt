@@ -263,6 +263,8 @@ class AndroidMediaSink(
     private val mtkDecoderTuningEnabled: Boolean = false,
     /** Opt-in (#946): navigation prompts request duckable focus while the iPhone ducks audio. Needs [audioFocusEnabled]. */
     navigationPromptAudioFocus: Boolean = false,
+    /** Allow the experimental retry/rebuild of the local CarPlay music track. */
+    private val musicTrackRecoveryEnabled: Boolean = true,
 ) : MediaSink {
     // Each downlink publishes its own reference; a mic must match that stream and sample rate.
     private val callEchoReferences = ConcurrentHashMap<AudioStreamId, EchoReference>()
@@ -845,6 +847,7 @@ class AndroidMediaSink(
                 appContext != null && BydBluetoothSuspend.isSuspendedByUs(appContext),
             echoReference = echoReference,
             voiceFilter = callVoiceFilter && format.audioType == TELEPHONY_AUDIO_TYPE,
+            musicTrackRecoveryEnabled = musicTrackRecoveryEnabled,
         ).also {
             if (format.audioType == TELEPHONY_AUDIO_TYPE) it.callBufferMillis = callBufferMillis
             it.readMusicVolume = ::readMusicVolume
@@ -1965,6 +1968,7 @@ private class AudioRenderer(
     /** Receives the played call audio so the call microphone can cancel its echo. */
     private val echoReference: EchoReference? = null,
     voiceFilter: Boolean = false,
+    private val musicTrackRecoveryEnabled: Boolean = true,
 ) : Closeable {
     private data class AudioPacket(val rtp: ByteArray, val sample: Int, val arrivedNs: Long) {
         /** Packets Wi-Fi lost right before this one, by sequence number. */
@@ -2076,7 +2080,8 @@ private class AudioRenderer(
      */
     private val focusRestart =
         // CarLink: a call played as media (speakerphone or HostAudio.callsAsMedia) is no music stream.
-        if (format.audioType != "telephony" && mappedSelection().channel == AudioChannel.MEDIA) MediaFocusRestart() else null
+        if (musicTrackRecoveryEnabled && format.audioType != "telephony" &&
+            mappedSelection().channel == AudioChannel.MEDIA) MediaFocusRestart() else null
     /** Reads Android's music volume for the report; a property like [callBufferMillis]. */
     var readMusicVolume: () -> MusicVolume? = { null }
     private var musicVolume: MusicVolume? = null
@@ -2355,7 +2360,8 @@ private class AudioRenderer(
         val capacityBytes = built.bufferSizeInFrames * frameBytes
         startThresholdBytes = MediaAudioBuffer.startBytesFor(plan.startBytes, capacityBytes, PREBUFFER_WRITE_CHUNK_BYTES)
         // CarLink: upstream's streamChannel() excludes speakerphone calls; callsAsMedia also maps calls to MEDIA.
-        if (mappedChannel == AudioChannel.MEDIA && format.audioType != "telephony" && trackStall == null) trackStall = MediaTrackStall()
+        if (musicTrackRecoveryEnabled && mappedChannel == AudioChannel.MEDIA &&
+            format.audioType != "telephony" && trackStall == null) trackStall = MediaTrackStall()
         // Only music plays long enough for the clocks to drift apart; calls keep their echo reference exact.
         // CarLink: like trackStall above, a call played as media keeps its echo reference exact.
         clockTrim = if (mappedChannel == AudioChannel.MEDIA && format.audioType != "telephony") MediaClockTrim(format.sampleRate, (startThresholdBytes / frameBytes).toLong(),
