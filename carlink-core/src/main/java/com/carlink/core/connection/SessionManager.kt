@@ -1208,6 +1208,8 @@ class SessionManager(
 
         /** A failed or cancelled automatic start is not retried every time Home reappears. */
         const val HOME_AUTO_START_COOLDOWN_MILLIS = 60_000L
+        private const val AUTOMATIC_TIMEOUT_MS = 60_000L
+        private const val AUTOMATIC_PROJECTION_TIMEOUT_MS = 20_000L
 
         /** After the picture is up: long enough for a cable wiggle, short enough to feel instant. */
         const val USB_GONE_CONNECTED_GRACE_MILLIS = 1_200L
