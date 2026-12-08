@@ -16,10 +16,10 @@ import org.robolectric.annotation.Config
 class AudioReorderStatsTest {
     private val reports = mutableListOf<String>()
     private val type = Class.forName("com.shilapi.xcertplay.media.AudioRenderer")
-    private val renderer = type.declaredConstructors.single { it.parameterCount == 13 }.apply { isAccessible = true }
+    private val renderer = type.declaredConstructors.single { it.parameterCount == 14 }.apply { isAccessible = true }
         .newInstance(AudioFormat(AudioCodecKind.AAC_LC, 48_000, 2, 102, "media"),
             false, false, 0, 0, AudioFocusCoordinator(null, false, false),
-            0, 1000, { message: String -> reports.add(message) }, 0L, false, null, false)
+            0, 1000, { message: String -> reports.add(message) }, 0L, false, null, false, true)
 
     private fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
 
