@@ -6466,12 +6466,6 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             AirPlayPersistence.saveNavigationPromptAudioFocus(this, it)
             markReconnectNeeded()
         }
-        toggle(parent, getString(R.string.settings_music_track_recovery),
-            getString(R.string.settings_music_track_recovery_description),
-            AirPlayPersistence.loadMusicTrackRecovery(this)) {
-            AirPlayPersistence.saveMusicTrackRecovery(this, it)
-            markReconnectNeeded()
-        }
         parent.addView(dependent)
     }
 
