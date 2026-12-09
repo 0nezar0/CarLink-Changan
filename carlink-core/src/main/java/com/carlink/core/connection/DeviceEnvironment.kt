@@ -93,12 +93,13 @@ class DeviceEnvironment(
     override fun wirelessPaths(request: SessionRequest): List<WirelessPath> {
         val settings = unified.load()
         val wifi = WifiEnvironmentReader.read(app, settings)
+        val lastWorking = request.phoneAddress?.let { paths.lastWorking(request.engine, it) }
         val candidates = WirelessPolicy.candidates(WirelessPolicy.Inputs(
             engine = request.engine,
             settings = settings,
             wifi = wifi,
             headUnit = HeadUnitDetector.looksLikeCarDisplay(app),
-            lastWorking = request.phoneAddress?.let { paths.lastWorking(request.engine, it) },
+            lastWorking = lastWorking,
             wifiDirect = WifiDirectSupport.supported(app),
         ))
         if (request.engine != Engine.ANDROID_AUTO || !WirelessPolicy.canProbeHeadUnitServer(settings, wifi)) {
@@ -109,7 +110,13 @@ class DeviceEnvironment(
         val nativeBlocked = wirelessBlocked(effectiveStereo(app), preferences.wirelessOnExternalBluetooth, request.engine) ||
             preflight(request, candidates.first()).isNotEmpty()
         val server = WirelessPath.HEADUNIT_SERVER
-        return if (nativeBlocked && preflight(request, server).isEmpty()) listOf(server) else candidates
+        if (preflight(request, server).isNotEmpty()) return candidates
+        if (nativeBlocked) return listOf(server)
+        // CarLink CS75: the stereo's Bluetooth cannot start native wireless Android Auto, so the
+        // phone always answered on its head unit server (over its hotspot) while Wi-Fi Direct ran
+        // for nothing, flapping P2P on and off (a CS75 log, 2026-12-09). The server goes first,
+        // alone; SessionManager moves on to the usual paths when it does not answer.
+        return if (lastWorking == server) listOf(server) + candidates else candidates
     }
 
     override fun carPlayPictureNeverCame() {
@@ -125,6 +132,13 @@ class DeviceEnvironment(
         if (path == WirelessPath.WIFI_DIRECT) WifiDirectSupport.connected(app)
         // It connected wirelessly, so its pairing works again.
         com.carlink.core.detect.PairingLoss.clear(app, phoneAddress)
+    }
+
+    override fun headUnitServerMissed(engine: Engine, phoneAddress: String) {
+        if (paths.headUnitServerMissed(engine, phoneAddress)) {
+            EventLog.add("CarLink", "$engine: the head unit server missed ${PathMemory.MISSES_TO_FORGET} starts in a row; " +
+                "starting with Automatic again")
+        }
     }
 
     override fun rememberPhone(phoneAddress: String, kind: PhoneKind?, name: String?) {

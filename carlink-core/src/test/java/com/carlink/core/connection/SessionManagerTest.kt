@@ -96,6 +96,8 @@ class SessionManagerTest {
         var noPictures = 0
         override fun carPlayPictureNeverCame() { noPictures++ }
         override fun rememberWorkingPath(engine: Engine, phoneAddress: String, path: WirelessPath) { remembered += phoneAddress to path }
+        val serverMisses = mutableListOf<String>()
+        override fun headUnitServerMissed(engine: Engine, phoneAddress: String) { serverMisses += phoneAddress }
         override fun rememberPhone(phoneAddress: String, kind: PhoneKind?, name: String?) { rememberedKinds += phoneAddress to kind }
         var connected: List<PhoneOption> = emptyList()
         var moduleWait: Long? = null
@@ -1121,9 +1123,48 @@ class SessionManagerTest {
         androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
         androidAuto.emit(AdapterEvent.Connected); idle()
         assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
-        assertTrue("Direct not credited", remembered.isEmpty())
+        assertTrue("Direct not credited", remembered.none { it.second == WirelessPath.WIFI_DIRECT })
+        assertEquals("the server is what works for this phone", listOf("AA:BB" to WirelessPath.HEADUNIT_SERVER), remembered)
         assertEquals("AA:BB" to PhoneKind.ANDROID, rememberedKinds.last())
         assertTrue(notes.any { "P2P not verified" in it })
+    }
+
+    @Test fun aRememberedServerThatDoesNotAnswerGivesWayToTheUsualPaths() {
+        paths = listOf(WirelessPath.HEADUNIT_SERVER, WirelessPath.WIFI_DIRECT)
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        assertEquals(WirelessPath.HEADUNIT_SERVER, androidAuto.plan!!.path)
+        advance(SessionManager.SERVER_FIRST_MILLIS - 1_000)
+        assertEquals("still waiting for the server", 1, starts.size)
+        advance(1_001)
+        assertEquals(WirelessPath.WIFI_DIRECT, androidAuto.plan!!.path)
+        assertEquals(listOf("AA:BB"), env.serverMisses)
+        assertTrue(m.state.value is SessionState.Active)
+        assertTrue(notes.any { "head unit server did not answer" in it })
+    }
+
+    @Test fun aRememberedServerThatAnswersIsNotInterrupted() {
+        paths = listOf(WirelessPath.HEADUNIT_SERVER, WirelessPath.WIFI_DIRECT)
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+        advance(SessionManager.SERVER_FIRST_MILLIS + 1)
+        assertEquals(1, starts.size)
+        assertEquals(WirelessPath.HEADUNIT_SERVER, androidAuto.plan!!.path)
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
+        assertTrue(env.serverMisses.isEmpty())
+        assertEquals(listOf("AA:BB" to WirelessPath.HEADUNIT_SERVER), remembered)
+    }
+
+    @Test fun theServerAloneHasNoFallbackTimer() {
+        paths = listOf(WirelessPath.HEADUNIT_SERVER)
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        advance(SessionManager.SERVER_FIRST_MILLIS + 1)
+        assertEquals(1, starts.size)
+        assertTrue(env.serverMisses.isEmpty())
+        assertTrue(m.state.value is SessionState.Active)
     }
 
     @Test fun directSelectionWithoutPhoneServerRemembersDirect() {

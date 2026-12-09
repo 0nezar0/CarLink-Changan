@@ -190,6 +190,8 @@ class SessionManager(
         fun carPlayPictureCame() {}
         /** Remembers that [path] connected for [phoneAddress]. */
         fun rememberWorkingPath(engine: Engine, phoneAddress: String, path: WirelessPath)
+        /** A start that began with the remembered head unit server found no server ([PathMemory.headUnitServerMissed]). */
+        fun headUnitServerMissed(engine: Engine, phoneAddress: String) {}
         /**
          * Remembers [phoneAddress] as the last phone, with its [name] and, when known for certain,
          * its [kind]. A null [kind] keeps whatever type is stored (a tap is not proof of the type).
@@ -816,6 +818,10 @@ class SessionManager(
                     note("${plan.engine} starting on ${where(path, plan.selfMode)} (attempt ${plan.attempt})")
                     adapters.getValue(plan.engine).start(plan) { event -> main.post { onEvent(a, event) } }
                     armWatchdog()
+                    // The remembered head unit server goes first with the usual paths behind it.
+                    if (path == WirelessPath.HEADUNIT_SERVER && index + 1 < paths.size) {
+                        main.postDelayed({ onServerFirstTimeout(a) }, SERVER_FIRST_MILLIS)
+                    }
                 }
             }
         }
@@ -860,6 +866,8 @@ class SessionManager(
                 everConnected = true
                 if (directViaPhoneServer) {
                     note("${plan.engine} connected via phone's head unit server in $took ms (Wi-Fi Direct selected; P2P not verified)")
+                    // The server is what works for this phone: the next start begins with it alone.
+                    request.phoneAddress?.let { environment.rememberWorkingPath(plan.engine, it, WirelessPath.HEADUNIT_SERVER) }
                 } else {
                     note("${plan.engine} connected on ${where(plan.path, plan.selfMode)} in $took ms")
                     if (plan.path != null && request.phoneAddress != null) {
@@ -1123,6 +1131,21 @@ class SessionManager(
     }
 
     /** Stops [a]'s engine and starts path [index] (the same one, or the next) once it has stopped. */
+    /**
+     * The remembered head unit server did not answer: no socket reached it, so nothing on the phone
+     * is left half-open (unlike a server that took the connection, which [recover] never tears
+     * down). Go on with the usual paths, which still look for the server beside Wi-Fi Direct.
+     */
+    private fun onServerFirstTimeout(a: Attempt) {
+        if (attempt !== a || a.headUnitServerDetected || a.connectedOnce) return
+        if (_state.value !is SessionState.Active) return
+        val next = a.paths[a.index + 1]
+        note("${a.plan.engine}: the head unit server did not answer in ${SERVER_FIRST_MILLIS / 1000} s; trying $next")
+        a.request.phoneAddress?.let { environment.headUnitServerMissed(a.plan.engine, it) }
+        replaceAttempt(a, a.index + 1, SessionState.Phase.Retrying(a.index + 2, FailureReason.HEAD_UNIT_SERVER_OFF, a.stage,
+            "the head unit server did not answer"), notice = null)
+    }
+
     private fun replaceAttempt(a: Attempt, index: Int, phase: SessionState.Phase, notice: Notice?, networkSuspect: Boolean = true) {
         endAttempt("replaced by a new attempt")
         if (automaticStartedAt != null) automaticTransitionFrom = a.plan.path
@@ -1216,6 +1239,8 @@ class SessionManager(
 
         /** The handshake's least deadline over a stereo's Bluetooth module: DiAuto's 15 s wait for the phone's request, plus a margin. */
         const val MODULE_HANDSHAKE_MILLIS = 16_000L
+        /** How long a start that began with the remembered head unit server waits for it. */
+        const val SERVER_FIRST_MILLIS = 15_000L
 
         /** A failed or cancelled automatic start is not retried every time Home reappears. */
         const val HOME_AUTO_START_COOLDOWN_MILLIS = 60_000L
