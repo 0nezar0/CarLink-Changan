@@ -54,4 +54,32 @@ class ExportLogPrivacyTest {
         assertEquals("sessionId=**** rtsp-session: **** AirPlay session=****",
             filter.redact("sessionId=7F3A rtsp-session: 991 AirPlay session=42"))
     }
+
+    @Test fun aSavedPasswordIsMaskedInAnyLetterCase() {
+        assertEquals("joining **** and ****", filter.redact("joining OFFLINE WI-FI KEY and offline wi-fi key"))
+        assertEquals("psk=****", ExportLogPrivacy(listOf("s3cretPass")).redact("psk=S3CRETPASS"))
+        assertEquals("seen ****1", ExportLogPrivacy(listOf("s3cretPass")).redact("seen S3cretPass1"))
+    }
+
+    @Test fun aSavedNetworkNameIsMaskedOnlyAsAWholeWord() {
+        val names = ExportLogPrivacy(knownPrivateNames = listOf("Home"))
+        assertEquals("joined **** at 07:20, HomeScreen shown", names.redact("joined HOME at 07:20, HomeScreen shown"))
+        assertEquals("ssid=****", names.redact("ssid=home"))
+    }
+
+    @Test fun aSettingStateIsNotHiddenButAValueIs() {
+        assertEquals("location=true speed=disabled gps=off", filter.redact("location=true speed=disabled gps=off"))
+        assertEquals("location=**** speed=****", filter.redact("location=Riyadh speed=87"))
+        assertEquals("audioDevice type=A2DP name=?", filter.redact("audioDevice type=A2DP name=?"))
+        assertEquals("audioDevice type=A2DP name=****", filter.redact("audioDevice type=A2DP name=M…e(8)"))
+    }
+
+    @Test fun aBracketedHostIsMaskedWhole() {
+        assertEquals("host=**** port=7000", filter.redact("host=[fe80::1c2:3%wlan0] port=7000"))
+    }
+
+    @Test fun dottedAndDashedSessionKeysAreMasked() {
+        assertEquals("rtsp.session=**** ssl-session=**** ssl.session.id=****",
+            filter.redact("rtsp.session=991 ssl-session=AB12CD ssl.session.id=EF34"))
+    }
 }

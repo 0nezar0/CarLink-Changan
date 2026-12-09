@@ -199,14 +199,15 @@ object ConnectionLog {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val stereo = runCatching { ExternalBluetoothProbe.await(context).format() }.getOrElse { "External Bluetooth probe: failed (${it.message})" }
         val savedSettings = runCatching { UnifiedSettingsStore(context).load() }.getOrNull()
-        val savedPrivateValues = savedSettings?.let { settings ->
-            val wifi = runCatching { WifiEnvironmentReader.read(context, settings) }.getOrNull()
-            listOfNotNull(
-                settings.carHotspot.password, settings.homeWifi.password, wifi?.systemHotspot?.password,
-                settings.carHotspot.ssid, settings.homeWifi.ssid, wifi?.systemHotspot?.ssid, wifi?.joinedSsid,
-            )
-        }.orEmpty()
-        val privacy = ExportLogPrivacy(additionalPrivateValues + savedPrivateValues)
+        val wifi = savedSettings?.let { runCatching { WifiEnvironmentReader.read(context, it) }.getOrNull() }
+        // Passwords are hidden wherever they appear; network names only as whole words.
+        val savedPasswords = listOfNotNull(
+            savedSettings?.carHotspot?.password, savedSettings?.homeWifi?.password, wifi?.systemHotspot?.password,
+        )
+        val savedNames = listOfNotNull(
+            savedSettings?.carHotspot?.ssid, savedSettings?.homeWifi?.ssid, wifi?.systemHotspot?.ssid, wifi?.joinedSsid,
+        )
+        val privacy = ExportLogPrivacy(additionalPrivateValues + savedPasswords, savedNames)
         val combined = format(read(context), withProbe(header, stereo))
         val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
