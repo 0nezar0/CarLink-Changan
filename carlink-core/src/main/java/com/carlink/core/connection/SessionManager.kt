@@ -871,7 +871,11 @@ class SessionManager(
                 } else {
                     note("${plan.engine} connected on ${where(plan.path, plan.selfMode)} in $took ms")
                     if (plan.path != null && request.phoneAddress != null) {
-                        environment.rememberWorkingPath(plan.engine, request.phoneAddress, plan.path)
+                        // Android Auto that went through the phone's head unit server on a shared
+                        // network or hotspot: the server, not the path, is what worked.
+                        val worked = if (plan.engine == Engine.ANDROID_AUTO && a.headUnitServerDetected)
+                            WirelessPath.HEADUNIT_SERVER else plan.path
+                        environment.rememberWorkingPath(plan.engine, request.phoneAddress, worked)
                     }
                 }
                 val kind = if (plan.engine == Engine.CARPLAY) PhoneKind.IPHONE else PhoneKind.ANDROID

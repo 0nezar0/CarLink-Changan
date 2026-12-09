@@ -8,6 +8,7 @@ import android.hardware.usb.UsbManager
 import android.util.Log
 import com.andrerinas.openheadunit.connection.ExternalBtTransportPolicy
 import com.carlink.core.core.Engine
+import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.core.PhoneKind
 import com.carlink.core.detect.ExternalBluetoothProbe
 import com.carlink.core.detect.HeadUnitDetector
@@ -102,6 +103,13 @@ class DeviceEnvironment(
             lastWorking = lastWorking,
             wifiDirect = WifiDirectSupport.supported(app),
         ))
+        // CarLink CS75: Automatic never picks Same Wi-Fi on its own (WirelessPolicy), but an iPhone
+        // that connected on it before, and whose saved network this screen is on now, starts there
+        // instead of on Wi-Fi Direct, which CarPlay cannot use on this car. The usual paths follow.
+        if (request.engine == Engine.CARPLAY && settings.connectionMethod == ConnectionMethod.AUTOMATIC &&
+            lastWorking == WirelessPath.SAME_WIFI && WirelessPath.SAME_WIFI !in candidates &&
+            preflight(request, WirelessPath.SAME_WIFI).isEmpty()
+        ) return listOf(WirelessPath.SAME_WIFI) + candidates
         if (request.engine != Engine.ANDROID_AUTO || !WirelessPolicy.canProbeHeadUnitServer(settings, wifi)) {
             return candidates
         }

@@ -1157,6 +1157,25 @@ class SessionManagerTest {
         assertEquals(listOf("AA:BB" to WirelessPath.HEADUNIT_SERVER), remembered)
     }
 
+    @Test fun theServerIsLearnedWhateverPathWasChosen() {
+        paths = listOf(WirelessPath.SAME_WIFI)
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
+        assertEquals(listOf("AA:BB" to WirelessPath.HEADUNIT_SERVER), remembered)
+    }
+
+    @Test fun carPlayStillRemembersItsOwnPath() {
+        paths = listOf(WirelessPath.SAME_WIFI)
+        val m = manager()
+        m.connect("11:22", PhoneKind.IPHONE, "iPhone"); idle()
+        carPlay.emit(AdapterEvent.Connected); idle()
+        assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
+        assertEquals(listOf("11:22" to WirelessPath.SAME_WIFI), remembered)
+    }
+
     @Test fun theServerAloneHasNoFallbackTimer() {
         paths = listOf(WirelessPath.HEADUNIT_SERVER)
         val m = manager()
