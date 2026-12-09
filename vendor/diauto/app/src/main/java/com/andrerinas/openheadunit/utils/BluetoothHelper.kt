@@ -51,6 +51,8 @@ object BluetoothHelper {
     }
 
     /** Instantiate the BluetoothAdapter backed by a specific system bluetooth service (reflection). */
+    private val loggedAdapterFailures = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+
     private fun adapterForService(context: Context, serviceName: String): BluetoothAdapter? {
         if (serviceName.isEmpty() || serviceName == "bluetooth_manager") return getDefaultAdapter(context)
         return try {
@@ -65,7 +67,9 @@ object BluetoothHelper {
             ctor.isAccessible = true
             ctor.newInstance(managerService) as? BluetoothAdapter
         } catch (e: Exception) {
-            AppLog.e("BluetoothHelper: adapterForService($serviceName) failed: ${e.message}", e)
+            if (loggedAdapterFailures.add(serviceName)) {
+                AppLog.d("BluetoothHelper: adapterForService($serviceName) failed: ${e.javaClass.simpleName}")
+            }
             null
         }
     }

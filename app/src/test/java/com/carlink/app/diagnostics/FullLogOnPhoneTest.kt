@@ -78,6 +78,25 @@ class FullLogOnPhoneTest {
     }
 
     @Test
+    fun qrReportEndpointStillServesTheWholeLogWithSystemPayloadsMasked() {
+        val raw = log + "==== System log (CarLink processes) ====\n" +
+            "12-09 00:30:12.317  4284 12121 I xcertplay-usb:   [0] NMEA: \\" + "\$" +
+            "GPGGA,123456.00,2440.0000,N,04642.0000,E\\n\n" +
+            "12-09 00:30:12.317  4284 12121 I xcertplay-usb:   raw-body=24 47 50 47\n" +
+            "CarLink connected on SAME_WIFI in 4870 ms\n"
+        val filtered = raw.lineSequence().joinToString("\n", transform = ExportLogPrivacy()::redact)
+        val started = FullLogOnPhone.start(filtered, texts, listOf("127.0.0.1")) as FullLogOnPhone.Start.Started
+        session = started.session
+        assertEquals(200, request(started.session.endpoint.url).status)
+        val response = request(started.session.endpoint.url + "report")
+        assertEquals(200, response.status)
+        assertEquals(filtered, response.body)
+        assertTrue(response.body.contains("NMEA: ****") && response.body.contains("raw-body=****"))
+        assertTrue(response.body.contains("connected on SAME_WIFI"))
+        assertFalse(response.body.contains("2440.0000") || response.body.contains("24 47 50 47"))
+    }
+
+    @Test
     fun aWrongTokenGetsNothing() {
         val e = start().endpoint
         val wrong = e.url.replace(Regex("/b/[0-9a-f]{16}/"), "/b/0000000000000000/") + "report"

@@ -5814,10 +5814,6 @@ open class CarPlayHostActivity : ComponentActivity() {
     private fun startCarPlay(size: DisplaySize) {
         if (CarPlayBackgroundSession.hasSession() && !CarPlayBackgroundSession.isOwner(this)) return
         if (shuttingDown.get() || menuOpen || handshakeResetInProgress || controller != null) return
-        if (!wirelessEnabled && showPendingWiredTeardown("start")) return
-        // This is a new attempt: a stop left by a blocked start must not hide its failure or its end.
-        startupRetryStopped = false
-        startupRetryButton?.visibility = View.GONE
         val controllerGeneration = restartGeneration
         // Settings → Connection can change the target while this screen stays open (#696).
         mfiTarget = AirPlayPersistence.loadMfiTarget(this)
@@ -6462,18 +6458,8 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     /** The waiting screen's Retry after startup recovery stopped. CarLink: a function for retryNow. */
     private fun manualRetry(): Boolean {
-        if (shuttingDown.get() || menuOpen || handshakeResetInProgress) return false
-        // A wired start blocked after a disconnect has no session and no owner yet (upstream PR #1212).
-        if (controller == null && !CarPlayBackgroundSession.hasSession()) {
-            startupRetryBudget.manualRetry()
-            startupRetryStopped = false
-            reconnectAttempts = 0
-            startupRetryButton?.visibility = View.GONE
-            setConnectionStage(R.string.connecting_to_your_iphone)
-            maybeStartCarPlay()
-            return true
-        }
-        if (!CarPlayBackgroundSession.isOwner(this@CarPlayHostActivity)) return false
+        if (!CarPlayBackgroundSession.isOwner(this@CarPlayHostActivity) ||
+            shuttingDown.get() || menuOpen || handshakeResetInProgress) return false
         startupRetryBudget.manualRetry()
         startupRetryStopped = false
         reconnectAttempts = 0
@@ -6509,7 +6495,6 @@ open class CarPlayHostActivity : ComponentActivity() {
         updateCallPopupGuard()
         val oldController = controller
         val oldSink = sink
-        if (oldController?.isWiredTransport == true) WiredTeardownGuard.hold(oldController)
         CarPlayMediaKeys.detach(oldController)
         CarPlayBackgroundSession.clear(oldController, keepOwner = true)
         controller = null
@@ -6522,55 +6507,32 @@ open class CarPlayHostActivity : ComponentActivity() {
         val diagnosticLog = sessionLog
         teardownExecutor.execute {
             val started = System.nanoTime()
-            closeRetiringController(oldController)
-            val completed = oldController?.awaitClosed(
-                if (oldController.isWiredTransport) WIRED_RESTART_CLOSE_TIMEOUT_MILLIS else CONTROLLER_CLOSE_TIMEOUT_MILLIS,
-            ) ?: true
+            oldController?.close()
+            var completed = oldController?.awaitClosed(CONTROLLER_CLOSE_TIMEOUT_MILLIS) ?: true // CarLink: upstream PR #1212
             AsyncDiagnosticLog.append(
                 diagnosticLog,
                 "${CarPlayController.CONNECTION_DIAGNOSTIC_PREFIX} generation=$generation " +
                     "restart teardownWaitCompleted=$completed " +
                     "elapsedMs=${((System.nanoTime() - started) / 1_000_000L).coerceAtLeast(0)}",
             )
+            // CarLink: upstream PR #1212
+            // A new wired controller can force-claim the iPhone's NCM interface. Do not start it
+            // while an older controller may still own a USB transfer on that interface.
+            while (!completed && oldController?.isWiredTransport == true &&
+                !shuttingDown.get() && !Thread.currentThread().isInterrupted
+            ) {
+                completed = oldController.awaitClosed(CONTROLLER_CLOSE_TIMEOUT_MILLIS)
+            }
             oldSink?.let(::closeRetiringSink)
+            if (!completed && oldController?.isWiredTransport == true) return@execute // CarLink: upstream PR #1212
             runOnUiThread {
                 if (!shuttingDown.get() && generation == restartGeneration) {
                     handshakeResetInProgress = false
                     // The display can rotate again while the old stack is closing. Use the
                     // latest accepted size, and wait for any pending resize to settle first.
-                    if (wirelessEnabled || !showPendingWiredTeardown("restart")) maybeStartCarPlay()
+                    maybeStartCarPlay()
                 }
             }
-        }
-    }
-
-    private fun showPendingWiredTeardown(operation: String): Boolean {
-        val attempts = WiredTeardownGuard.pendingControllerAttempts()
-        if (attempts.isEmpty()) return false
-        AsyncDiagnosticLog.append(
-            sessionLog,
-            "${CarPlayController.CONNECTION_DIAGNOSTIC_PREFIX} generation=$restartGeneration " +
-                "$operation blocked wiredTeardown=PENDING controllerAttempts=${attempts.joinToString(",")}",
-        )
-        startupRetryStopped = true
-        startupRetryButton?.visibility = View.VISIBLE
-        setConnectionStage(wiredTeardownPendingMessage())
-        return true
-    }
-
-    private fun wiredTeardownPendingMessage() =
-        getString(R.string.wired_teardown_pending, getString(R.string.retry_carplay_connection))
-
-    /** A wired close can block before its teardown thread starts. Keep that work inside the wait bound. */
-    private fun closeRetiringController(owner: CarPlayController?) {
-        if (owner == null) return
-        if (owner.isWiredTransport) {
-            Thread(owner::close, "diplay-retiring-controller").apply {
-                isDaemon = true
-                start()
-            }
-        } else {
-            owner.close()
         }
     }
 
@@ -6754,7 +6716,6 @@ open class CarPlayHostActivity : ComponentActivity() {
         mainHandler.removeCallbacks(applyDisplaySize)
         val oldController = controller
         val oldSink = sink
-        if (oldController?.isWiredTransport == true) WiredTeardownGuard.hold(oldController)
         CarPlayMediaKeys.detach(oldController)
         CarPlayBackgroundSession.clear(oldController)
         controller = null
@@ -6766,7 +6727,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         Log.i(TAG, "shutdown reason=$reason terminateProcess=$terminateProcess")
         teardownExecutor.execute {
             val teardownStarted = System.nanoTime() // CarLink: teardown duration
-            closeRetiringController(oldController)
+            oldController?.close()
             val clean = oldController?.awaitClosed(CONTROLLER_CLOSE_TIMEOUT_MILLIS) ?: true
             Log.i(TAG, "shutdown controller closed clean=$clean elapsedMs=${(System.nanoTime() - teardownStarted) / 1_000_000L}") // CarLink
             oldSink?.let(::closeRetiringSink)
@@ -7204,7 +7165,6 @@ open class CarPlayHostActivity : ComponentActivity() {
         message == getString(R.string.could_not_start_carplay_return_to_diplay_and_check_app_per) -> message
         message == getString(R.string.waiting_for_mfi_coprocessor) ||
             message == getString(R.string.requesting_mfi_usb_permission) -> message
-        message == wiredTeardownPendingMessage() -> message
         // A startup failure that names its cause, and a line saying the retries stopped, are shown as they are.
         // "Getting CarPlay ready…" or "Retrying…" in their place said DiPlay was still connecting (#809).
         message == getString(R.string.hotspot_network_not_ready) || message == getString(R.string.first_tcp_timeout) ||
@@ -7409,7 +7369,6 @@ open class CarPlayHostActivity : ComponentActivity() {
         const val BLUETOOTH_QUICK_RETRIES = 8
         const val IAP_TUNNEL_RECONNECT_DELAY_MILLIS = 15_000L
         const val CONTROLLER_CLOSE_TIMEOUT_MILLIS = 4_000L
-        const val WIRED_RESTART_CLOSE_TIMEOUT_MILLIS = 20_000L
         const val AUDIO_CAPTURE_MARKER = "audio-capture.enabled"
         const val AUDIO_CAPTURE_DIRECTORY = "audio-captures"
         const val PROTOCOL_TRACE_PREFIX = "TRACE "

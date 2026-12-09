@@ -4,6 +4,8 @@ import android.content.Context
 import com.carlink.core.detect.ExternalBluetoothProbe
 import com.carlink.core.diagnostics.EventLog
 import com.carlink.core.diagnostics.LogMasking
+import com.carlink.core.settings.UnifiedSettingsStore
+import com.carlink.core.settings.WifiEnvironmentReader
 import java.io.File
 import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
@@ -191,22 +193,32 @@ object ConnectionLog {
      * The car stereo's Bluetooth probe follows the header as one block: it says which external
      * module route a stereo needs (design/EXTERNAL_BLUETOOTH.md).
      */
-    fun export(context: Context, header: String): File {
+    fun export(context: Context, header: String, additionalPrivateValues: List<String> = emptyList()): File {
         val dir = File(context.cacheDir, CarLinkFileProvider.SHARED_DIR).apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val stereo = runCatching { ExternalBluetoothProbe.await(context).format() }.getOrElse { "External Bluetooth probe: failed (${it.message})" }
+        val savedSettings = runCatching { UnifiedSettingsStore(context).load() }.getOrNull()
+        val savedPrivateValues = savedSettings?.let { settings ->
+            val wifi = runCatching { WifiEnvironmentReader.read(context, settings) }.getOrNull()
+            listOfNotNull(
+                settings.carHotspot.password, settings.homeWifi.password, wifi?.systemHotspot?.password,
+                settings.carHotspot.ssid, settings.homeWifi.ssid, wifi?.systemHotspot?.ssid, wifi?.joinedSsid,
+            )
+        }.orEmpty()
+        val privacy = ExportLogPrivacy(additionalPrivateValues + savedPrivateValues)
+        val combined = format(read(context), withProbe(header, stereo))
+        val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
-            writeText(format(read(context), withProbe(header, stereo)))
-            // The system log of CarLink's own processes (main, ":aa", CarPlay): Android shows an
-            // app only its own lines, so this needs no permission and no network.
+            // Keep the original write/append path. Never write an unfiltered report to the cache.
+            writeText(sanitized)
             appendText("\n\n==== System log (CarLink processes) ====\n")
-            appendText(appLogcat())
+            appendText(appLogcat(privacy::redact))
         }
     }
 
     /** The newest [LOGCAT_LINES] lines of this app's own system log, masked like the engine logs; never throws. */
-    fun appLogcat(): String = runCatching {
+    fun appLogcat(redact: (String) -> String = ::maskLogcat): String = runCatching {
         val process = ProcessBuilder("logcat", "-d", "-v", "threadtime", "-t", LOGCAT_LINES.toString())
             .redirectErrorStream(true).start()
         val reader = process.inputStream.bufferedReader()
@@ -214,7 +226,7 @@ object ConnectionLog {
         val started = System.currentTimeMillis()
         reader.useLines { lines ->
             for (line in lines) {
-                out.append(maskLogcat(line)).append('\n')
+                out.append(redact(line)).append('\n')
                 if (System.currentTimeMillis() - started > LOGCAT_TIMEOUT_MILLIS) { out.append("[cut: logcat took too long]\n"); break }
             }
         }

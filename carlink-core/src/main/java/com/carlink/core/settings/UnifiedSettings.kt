@@ -21,8 +21,8 @@ data class UnifiedSettings(
     val nightStartMinute: Int = 19 * 60,
     val nightEndMinute: Int = 7 * 60,
     val rightHandDrive: Boolean = false,
-    /** Where playback goes: through the car's Bluetooth (default) or through CarLink / USB. */
-    val soundThroughCarBluetooth: Boolean = true,
+    /** Where playback goes: through CarLink / USB (default) or through the car's Bluetooth. */
+    val soundThroughCarBluetooth: Boolean = false,
     /** How far CarPlay music and video sound is buffered behind the picture ([AudioDelay]). */
     val audioDelay: AudioDelay = AudioDelay.NORMAL,
     val sendCarLocation: Boolean = true,
@@ -130,7 +130,7 @@ class UnifiedSettingsStore(context: Context) {
         nightEndMinute = prefs.getInt("night_end", 7 * 60),
         rightHandDrive = driveSide(prefs.getBoolean(KEY_DRIVE_SIDE_CHOSEN, false), prefs.getBoolean("right_hand_drive", false),
             if (prefs.contains(KEY_STEREO_RIGHT)) prefs.getBoolean(KEY_STEREO_RIGHT, false) else null),
-        soundThroughCarBluetooth = prefs.getBoolean(KEY_SOUND_CAR_BLUETOOTH, true),
+        soundThroughCarBluetooth = prefs.getBoolean(KEY_SOUND_CAR_BLUETOOTH, false),
         // Until saved once, follow the Music buffer an earlier version set in DiPlay (500 ms or 1 s was High).
         audioDelay = enumOr(prefs.getString("audio_delay", null),
             if (AirPlayPersistence.loadMediaBufferMillis(appContext, wireless = true) >= 500) AudioDelay.HIGH else AudioDelay.NORMAL),

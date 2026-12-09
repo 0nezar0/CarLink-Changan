@@ -1,0 +1,57 @@
+package com.carlink.app.diagnostics
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ExportLogPrivacyTest {
+    private val filter = ExportLogPrivacy(listOf("Offline Wi-Fi Key"))
+
+    @Test fun masksBothGpsRepresentationsInSystemTraceWithoutDroppingFrameMetadata() {
+        val prefix = "12-09 00:30:12.317  4284 12121 I xcertplay-usb: "
+        val sentence = "\$GPGGA,123456.00,2440.0000,N,04642.0000,E,1,08,0.5,10.0,M"
+        assertEquals(prefix + "  [0] NMEA: ****", filter.redact(prefix + """  [0] NMEA: "$sentence\r\n""""))
+        assertEquals(prefix + "  raw-body=****", filter.redact(prefix + "  raw-body=00 90 00 00 24 47 ... (+120B)"))
+        assertEquals(prefix + "  [7] param: ****", filter.redact(prefix + "  [7] param: \"unlabelled private data\""))
+        assertEquals(prefix + "GNSS payload ****", filter.redact(prefix + "GNSS payload $sentence"))
+        val summary = prefix + "IAP2 TX [wireless-tunnel] 0xfffb LocationInformation frame=150B body=1 params"
+        assertEquals(summary, filter.redact(summary))
+    }
+
+    @Test fun hidesContactDetailsDeviceIdentifiersAndLinkTokensButKeepsDiagnosticStatus() {
+        val input = "name=My Private Device addr=…ABCD email=person@example.org vin=TESTVIN1234567890 token=abcd peer=2001:db8::9876"
+        val masked = filter.redact(input)
+        assertEquals("name=**** addr=**** email=**** vin=**** token=**** peer=****", masked)
+        val timing = "AIRPLAY_TIMING SETUP rtsp://[ip]/390379762414864987 conn+120ms status=200"
+        assertEquals("AIRPLAY_TIMING SETUP rtsp://**** conn+120ms status=200", filter.redact(timing))
+        assertEquals("Dialed **** then connected", filter.redact("Dialed +966 555 012345 then connected"))
+        assertEquals("CarLink connected on SAME_WIFI in 4870 ms #s11", filter.redact("CarLink connected on SAME_WIFI in 4870 ms #s11"))
+    }
+
+    @Test fun literalSecretsAreRemovedEvenWhenNoFieldNameIsPresent() {
+        assertEquals("joining **** in 120 ms", filter.redact("joining Offline Wi-Fi Key in 120 ms"))
+    }
+
+    @Test fun redactingTwiceIsSafeAndPlainVersionsStayReadable() {
+        val source = "lat=24.12345 lon=46.54321 password=\"long example\" build=v2.0.10"
+        val masked = filter.redact(source)
+        assertFalse(masked.contains("24.12345"))
+        assertTrue(masked.endsWith("build=v2.0.10"))
+        assertEquals(masked, filter.redact(masked))
+    }
+
+    @Test fun theWordSessionInATagOrASentenceIsNotAField() {
+        val tag = "12-09 07:26:42.018  4286  4286 I CarLink-Session: start ANDROID_AUTO WIRELESS known=true #s1"
+        assertEquals(tag, filter.redact(tag))
+        val guidance = "Route guidance this session: 0x5201=0 0x5202=0 source=none navigation_enabled=false"
+        assertEquals(guidance, filter.redact(guidance))
+    }
+
+    @Test fun aSessionValueIsStillMasked() {
+        assertEquals("event ACL_CONNECTED session=****", filter.redact("event ACL_CONNECTED session=abc123"))
+        assertEquals("""{"session":****,"state":"up"}""", filter.redact("""{"session":"abc123","state":"up"}"""))
+        assertEquals("sessionId=**** rtsp-session: **** AirPlay session=****",
+            filter.redact("sessionId=7F3A rtsp-session: 991 AirPlay session=42"))
+    }
+}

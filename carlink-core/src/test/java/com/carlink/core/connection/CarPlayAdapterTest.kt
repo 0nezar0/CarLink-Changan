@@ -165,6 +165,34 @@ class CarPlayAdapterTest {
         assertEquals(1, hooks.opened.size)
     }
 
+    @Test fun aStartThatResumesAfterAStopSaysSoInTheLog() {
+        com.carlink.core.diagnostics.EventLog.clear()
+        hooks.session = true // a previous session is still closing
+        adapter.start(wirelessPlan) { events += it }
+        adapter.stop {}
+        hooks.finishTeardown()
+        idle()
+        val lines = com.carlink.core.diagnostics.EventLog.entries.value.map { it.message }
+        assertTrue(lines.toString(), lines.any { "waits for the previous CarPlay session to stop" in it })
+        assertTrue(lines.toString(), lines.any { "resumes although CarLink stopped CarPlay while it waited" in it })
+    }
+
+    @Test fun aCarPlayStateAfterTheStopIsLoggedOnce() {
+        com.carlink.core.diagnostics.EventLog.clear()
+        adapter.start(wirelessPlan) { events += it }
+        adapter.stop {}
+        val before = events.size
+        hooks.host(HostState.Retrying(attempt = 1, maxAttempts = null, delayMillis = 1500,
+            failure = null, reason = "read failed"))
+        hooks.host(HostState.Retrying(attempt = 2, maxAttempts = null, delayMillis = 1500,
+            failure = null, reason = "read failed"))
+        idle()
+        assertEquals("no event reaches CarLink after the stop", before, events.size)
+        val late = com.carlink.core.diagnostics.EventLog.entries.value.map { it.message }
+            .filter { "after CarLink stopped it" in it }
+        assertEquals(late.toString(), 1, late.size)
+    }
+
     @Test fun aHostThatCannotOpenFails() {
         hooks.openError = IllegalStateException("background start blocked")
         adapter.start(wirelessPlan) { events += it }

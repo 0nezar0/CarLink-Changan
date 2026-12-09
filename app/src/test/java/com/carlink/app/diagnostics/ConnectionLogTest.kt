@@ -114,7 +114,7 @@ class ConnectionLogTest {
         val file = ConnectionLog.export(context, "CarLink connection log")
         val text = file.readText()
         assertTrue(text.startsWith("CarLink connection log\n\nExternal Bluetooth probe: classification="))
-        for (part in listOf("diauto.evidence=", "prop sys.fyt.bluetooth_type=", "node /dev/auto_serial=", "port 127.0.0.1:3152=",
+        for (part in listOf("diauto.evidence=", "prop sys.fyt.bluetooth_type=", "node /dev/auto_serial=", "port ****",
             "packages=", "adapter present=", "bonded=", "knownPhones=")) {
             assertTrue("missing $part", part in text)
         }
@@ -134,6 +134,57 @@ class ConnectionLogTest {
         assertTrue(line, "psk=[hidden]" in line && "password=[hidden]" in line)
         assertTrue(line, "AA:BB:CC:DD:EE:FF" !in line)
         assertTrue(line, "ssid=Car" in line)
+    }
+
+    @Test fun exportPrivacyRemovesPrivateFieldsWithoutChangingUsefulDiagnostics() {
+        val input = """deviceName="Nizar Test Phone" peer=fe80::aee0:91ff%wlan0 password="temporary test phrase" seed=privateSeed"""
+        val privacy = ExportLogPrivacy()
+        val first = privacy.redact(input)
+        for (raw in listOf("Nizar Test Phone", "fe80::aee0:91ff", "temporary test phrase", "privateSeed")) {
+            assertTrue(first, raw !in first)
+        }
+        assertTrue(first, "password=****" in first)
+        assertTrue(first, "seed=****" in first)
+        assertEquals(first, privacy.redact(input))
+        assertEquals(first, ExportLogPrivacy().redact(input))
+        assertEquals("GPS: Last known location: ****", privacy.redact("GPS: Last known location: 21.12345, 39.98765"))
+    }
+
+    @Test fun theLocationLabelStillMasksPrivateFieldsBeforeIt() {
+        val output = ExportLogPrivacy().redact("ssid=HomeNet peer=192.0.2.5 Last known location: 24.1234, 46.5678")
+        for (sensitive in listOf("HomeNet", "192.0.2.5", "24.1234", "46.5678")) {
+            assertTrue(output, sensitive !in output)
+        }
+        assertEquals("ssid=**** peer=**** Last known location: ****", output)
+    }
+
+    @Test fun exportPrivacyMasksJsonValuesAndStillKeepsTheConnectionResult() {
+        val privacy = ExportLogPrivacy()
+        val output = privacy.redact("""{"phoneName":"private \"display\" name","password":"test password"} peer=192.0.2.11 bt=02:12:34:56:78:9a Connected on CAR_HOTSPOT""")
+        for (sensitive in listOf("private", "display", "test password", "192.0.2.11", "02:12:34:56:78:9a")) {
+            assertTrue(output, sensitive !in output)
+        }
+        assertTrue(output, "Connected on CAR_HOTSPOT" in output)
+    }
+
+    @Test fun exportStillWritesACompleteFileWithPrivateFieldsMasked() {
+        val app = RuntimeEnvironment.getApplication()
+        val header = """CarLink regression check: ssid="private Wi-Fi" peer=192.0.2.99 password="some private key""""
+        val text = ConnectionLog.export(app, header).readText()
+        assertTrue(text, text.startsWith("CarLink regression check:"))
+        assertTrue("External Bluetooth probe:" in text)
+        assertTrue("==== System log (CarLink processes) ====" in text)
+        for (sensitive in listOf("private Wi-Fi", "192.0.2.99", "some private key")) {
+            assertTrue(sensitive !in text)
+        }
+    }
+
+    @Test fun fullExportUsesStarsWithoutChangingTheDiagnosticFields() {
+        val privacy = ExportLogPrivacy()
+        val line = "location=24.1234, 46.1234 phoneNumber=+966 555 012 345 serial=example screen=1920x720 android=9 and [address]"
+        val output = privacy.redact(line)
+        assertEquals("location=**** phoneNumber=**** serial=**** screen=1920x720 android=9 and ****", output)
+        assertEquals("password=****", fullLogStars("password=[hidden]"))
     }
 
     @Test fun anExportCarriesTheSystemLogSection() {

@@ -166,7 +166,7 @@ class GitHubIssueReportTest {
             assertFalse(url.contains(GitHubIssueReport.encode(secret)))
         }
         val decoded = URLDecoder.decode(report.url, "UTF-8")
-        assertTrue(decoded.contains("[address]") && decoded.contains("[hidden]"))
+        assertTrue(decoded.contains("****"))
         // Without the saved list, `password=`-style values are still masked by LogMasking.
         val unlisted = URLDecoder.decode(GitHubIssueReport.build(facts(log = log.take(2))).url, "UTF-8")
         assertFalse(unlisted.contains(secret))
@@ -426,7 +426,7 @@ class GitHubIssueReportTest {
     }
 
     @Test fun removesSerialsAndOwnerNames() {
-        assertEquals("Bluetooth: S25 Ultra connected, serial=[hidden]",
+        assertEquals("Bluetooth: S25 Ultra connected, serial=****",
             GitHubIssueReport.clean("Bluetooth: Ayush's S25 Ultra connected, serial=R5CT12345", emptyList()))
         assertEquals("CarLink's own log", GitHubIssueReport.clean("CarLink's own log", emptyList()))
     }

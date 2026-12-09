@@ -3,16 +3,14 @@ package com.carlink.core.settings
 import android.content.Context
 
 /**
- * v1.6.5 (versionCode 10041): Settings › Sound plays defaults to the car's Bluetooth
- * for every user and every car entry.
+ * v1.6.5 (versionCode 10041) made Settings › Sound plays default to the car's Bluetooth by
+ * writing `sound_car_bluetooth = true` once for every install that had never saved the key.
  *
- * Fresh installs have no `sound_car_bluetooth` key, so they get Bluetooth. Existing
- * installs are switched once only when that key is still missing — the untouched old
- * default was "through CarLink". An explicit Through-CarLink or Bluetooth choice is
- * left alone. The flag is written last so a crash can retry the migration.
- *
- * Apply this before any [UnifiedSettingsStore.save] of a full snapshot, so a
- * neighboring migration cannot persist the old default as if the driver chose it.
+ * The default is Through CarLink again, so this no longer writes anything: a missing key now
+ * simply means Through CarLink, on fresh installs and on installs that never ran the old
+ * migration. Whatever is already stored (the value an earlier build wrote, or a choice made in
+ * Settings) is left exactly as it is. Only the "applied" flag is still set, so builds that
+ * check it see the same state as before.
  */
 object BluetoothAudioDefaultMigration {
     const val VERSION_CODE = 10041
@@ -22,9 +20,6 @@ object BluetoothAudioDefaultMigration {
         val app = context.applicationContext
         val prefs = app.getSharedPreferences(UnifiedSettingsStore.PREFS, Context.MODE_PRIVATE)
         if (prefs.getBoolean(KEY_APPLIED, false)) return
-        if (!prefs.contains(UnifiedSettingsStore.KEY_SOUND_CAR_BLUETOOTH)) {
-            prefs.edit().putBoolean(UnifiedSettingsStore.KEY_SOUND_CAR_BLUETOOTH, true).apply()
-        }
         prefs.edit().putBoolean(KEY_APPLIED, true).apply()
     }
 }

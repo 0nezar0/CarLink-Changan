@@ -22,16 +22,17 @@ class BluetoothAudioDefaultMigrationTest {
         prefs.edit().clear().commit()
     }
 
-    @Test fun missingKeyIsTheOldDefaultAndBecomesBluetoothOnce() {
+    @Test fun missingKeyStaysThroughCarLink() {
         assertFalse(prefs.contains(UnifiedSettingsStore.KEY_SOUND_CAR_BLUETOOTH))
         BluetoothAudioDefaultMigration.apply(ctx)
-        assertTrue(UnifiedSettingsStore(ctx).load().soundThroughCarBluetooth)
-        assertTrue(prefs.getBoolean(UnifiedSettingsStore.KEY_SOUND_CAR_BLUETOOTH, false))
-        assertTrue(prefs.getBoolean(BluetoothAudioDefaultMigration.KEY_APPLIED, false))
-        // A later explicit Through-CarLink choice is not taken back.
-        UnifiedSettingsStore(ctx).save(UnifiedSettingsStore(ctx).load().copy(soundThroughCarBluetooth = false))
-        BluetoothAudioDefaultMigration.apply(ctx)
         assertFalse(UnifiedSettingsStore(ctx).load().soundThroughCarBluetooth)
+        // The migration no longer writes the key, so an untouched install is not pinned to anything.
+        assertFalse(prefs.contains(UnifiedSettingsStore.KEY_SOUND_CAR_BLUETOOTH))
+        assertTrue(prefs.getBoolean(BluetoothAudioDefaultMigration.KEY_APPLIED, false))
+        // A later explicit Bluetooth choice is kept.
+        UnifiedSettingsStore(ctx).save(UnifiedSettingsStore(ctx).load().copy(soundThroughCarBluetooth = true))
+        BluetoothAudioDefaultMigration.apply(ctx)
+        assertTrue(UnifiedSettingsStore(ctx).load().soundThroughCarBluetooth)
     }
 
     @Test fun explicitThroughCarLinkIsKept() {
@@ -41,14 +42,14 @@ class BluetoothAudioDefaultMigrationTest {
         assertTrue(prefs.getBoolean(BluetoothAudioDefaultMigration.KEY_APPLIED, false))
     }
 
-    @Test fun explicitBluetoothIsKept() {
+    @Test fun storedBluetoothValueIsKept() {
         prefs.edit().putBoolean(UnifiedSettingsStore.KEY_SOUND_CAR_BLUETOOTH, true).commit()
         BluetoothAudioDefaultMigration.apply(ctx)
         assertTrue(UnifiedSettingsStore(ctx).load().soundThroughCarBluetooth)
     }
 
-    @Test fun freshLoadWithoutTheKeyDefaultsToBluetooth() {
-        assertTrue(UnifiedSettings().soundThroughCarBluetooth)
-        assertTrue(UnifiedSettingsStore(ctx).load().soundThroughCarBluetooth)
+    @Test fun freshLoadWithoutTheKeyDefaultsToThroughCarLink() {
+        assertFalse(UnifiedSettings().soundThroughCarBluetooth)
+        assertFalse(UnifiedSettingsStore(ctx).load().soundThroughCarBluetooth)
     }
 }

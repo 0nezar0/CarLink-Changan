@@ -187,7 +187,7 @@
     <string name="carlink_settings_sound_detail">Where music, directions and calls play</string>
     <string name="carlink_settings_sound_carlink">Through CarLink</string>
     <string name="carlink_settings_sound_bluetooth">Through the car’s Bluetooth</string>
-    <string name="carlink_settings_sound_carlink_detail">The head unit plays all sound. Recommended.</string>
+    <string name="carlink_settings_sound_carlink_detail">The head unit plays all sound. Recommended. If the steering wheel buttons don’t work, press the Bluetooth button on the steering wheel.</string>
     <string name="carlink_settings_sound_bluetooth_detail">Music goes through the car’s own Bluetooth audio instead.</string>
     <string name="carlink_settings_lite_mode">Lite mode</string>
     <string name="carlink_settings_lite_mode_detail">Smoother picture on a slow screen, with the same sharpness</string>
@@ -306,7 +306,7 @@
     <!-- Settings › Car › Car brand (core settings/CarBrand), also the setup's car step. Brand names come from CarBrand.displayName. -->
     <string name="carlink_settings_car_brand">Car brand</string>
     <string name="carlink_settings_car_brand_detail">BYD: adds its DiLink extras. Other brands only label this car, except Changan.</string>
-    <string name="carlink_settings_car_brand_changan_note">Changan: its logo on CarPlay’s back-to-car button (other cars get the default icon). The CS75 Plus entry hides the notification bar by default — in every app except the home screen, or in apps you choose from a full list in Settings. Sound plays through the car’s Bluetooth by default. CarPlay still defaults to a 400 mm width and HEVC, and Android Auto to 200 DPI. You can change all of this in Settings.</string>
+    <string name="carlink_settings_car_brand_changan_note">Changan: its logo on CarPlay’s back-to-car button (other cars get the default icon). The CS75 Plus entry hides the notification bar by default — in every app except the home screen, or in apps you choose from a full list in Settings. CarPlay still defaults to a 400 mm width and HEVC, and Android Auto to 200 DPI. You can change all of this in Settings.</string>
     <string name="carlink_settings_car_brand_sheet_body">Pick the make of this car. CarPlay and Android Auto work the same in every car.</string>
     <!-- What the detection found: a generic screen, or a BYD DiLink unit. -->
     <string name="carlink_settings_car_generic">Generic</string>
@@ -322,7 +322,7 @@
     <string name="carlink_settings_car_byd_not_dilink">This screen is not a BYD DiLink unit, so the BYD extras cannot work here. Choose your car\'s make, or Other.</string>
     <string name="carlink_settings_car_explain_byd">BYD adds the DiLink extras: directions on the HUD and the instrument cluster, and BYD steering-wheel keys.</string>
     <string name="carlink_settings_car_explain_other">CarPlay and Android Auto work the same as in any car. The brand only labels this car in CarLink.</string>
-    <string name="carlink_settings_car_explain_changan">CarPlay and Android Auto work as in any car. Changan also shows its logo on CarPlay\'s back-to-car button. Choosing this entry hides the notification bar by default, with a full app list in Settings if you hide it only in apps you pick. Sound plays through the car’s Bluetooth by default. CarPlay defaults to 400 mm and HEVC, and Android Auto to 200 DPI.</string>
+    <string name="carlink_settings_car_explain_changan">CarPlay and Android Auto work as in any car. Changan also shows its logo on CarPlay\'s back-to-car button. Choosing this entry hides the notification bar by default, with a full app list in Settings if you hide it only in apps you pick. CarPlay defaults to 400 mm and HEVC, and Android Auto to 200 DPI.</string>
     <!-- Settings › Car › Steering-wheel buttons (core settings/WheelKeys). -->
     <string name="carlink_wheel_keys">Steering-wheel buttons</string>
     <string name="carlink_wheel_keys_detail">Teach CarLink your wheel\'s buttons for voice, calls and music in CarPlay and Android Auto</string>
