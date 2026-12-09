@@ -20,9 +20,24 @@ class WirelessPolicyTest {
                       last: com.carlink.core.settings.WirelessPath? = null) =
         WirelessPolicy.candidates(WirelessPolicy.Inputs(engine, settings, wifi, headUnit, last))
 
-    @Test fun automaticNeverPicksTheSharedRouter() {
+    @Test fun automaticNeverPicksTheSharedRouterForAndroidAuto() {
         // Even with the router saved and joined: Same Wi-Fi is the driver's explicit choice only.
-        Engine.entries.forEach { assertEquals(listOf(WIFI_DIRECT), paths(it, UnifiedSettings(homeWifi = home))) }
+        assertEquals(listOf(WIFI_DIRECT), paths(Engine.ANDROID_AUTO, UnifiedSettings(homeWifi = home)))
+    }
+
+    @Test fun carPlayTakesTheSavedNetworkThisScreenIsOnBeforeWifiDirect() {
+        assertEquals(listOf(SAME_WIFI, WIFI_DIRECT), paths(Engine.CARPLAY, UnifiedSettings(homeWifi = home)))
+        assertEquals("after the car's hotspot", listOf(CAR_HOTSPOT, SAME_WIFI, WIFI_DIRECT),
+            paths(Engine.CARPLAY, UnifiedSettings(homeWifi = home, carHotspot = hotspot), headUnit = true))
+        assertEquals("what worked last goes first", listOf(SAME_WIFI, CAR_HOTSPOT, WIFI_DIRECT),
+            paths(Engine.CARPLAY, UnifiedSettings(homeWifi = home, carHotspot = hotspot), headUnit = true, last = SAME_WIFI))
+    }
+
+    @Test fun carPlaySkipsASavedNetworkItCannotUse() {
+        val s = UnifiedSettings(homeWifi = home)
+        assertEquals("not on it", listOf(WIFI_DIRECT), paths(Engine.CARPLAY, s, onHome.copy(joinedSsid = "Other")))
+        assertEquals("an iPhone failed on it", listOf(WIFI_DIRECT), paths(Engine.CARPLAY, s, onHome.copy(carPlayRefusedJoined = true)))
+        assertEquals("nothing saved", listOf(WIFI_DIRECT), paths(Engine.CARPLAY, UnifiedSettings()))
     }
 
     @Test fun headUnitHotspotComesFirstForCarPlayOnly() {

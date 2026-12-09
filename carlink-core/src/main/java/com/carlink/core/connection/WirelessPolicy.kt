@@ -15,9 +15,12 @@ import com.carlink.core.settings.isValid
  * hotspot required", and it is the path proven for both engines on the user's tablet (DA§3,
  * DP§11.1). A head unit's own hotspot is preferred for CarPlay when its details are known (DiPlay's
  * maintainer recommends it on 5 GHz). The shared router ("Same Wi-Fi") is never chosen
- * automatically: Android Auto then takes the phone off its Wi-Fi internet and needs a typed
- * password and the exact BSSID, and CarPlay needs a router that passes multicast DNS
- * (DA§10.2, DP§3.4). The driver can still pick it.
+ * automatically for Android Auto: it takes the phone off its Wi-Fi internet and needs a typed
+ * password and the exact BSSID (DA§10.2). For CarPlay it is, after the car's hotspot and before
+ * Wi-Fi Direct, only when this screen is on the saved network and no iPhone has failed on it
+ * ([sameWifiReady]): on the CS75 an iPhone connects only on the car's hotspot or a shared network,
+ * and the driver should not have to switch the method at every phone change. CarPlay still needs a
+ * router that passes multicast DNS (DP§3.4), so a failure there moves on to the next path.
  */
 object WirelessPolicy {
     /** What the policy needs to know about this device and the phone. */
@@ -44,6 +47,13 @@ object WirelessPolicy {
         }
     }
 
+    /** CarPlay on the shared network in Automatic: this screen is on the saved network and no iPhone failed on it. */
+    fun sameWifiReady(settings: UnifiedSettings, wifi: WifiEnvironment): Boolean {
+        val saved = settings.homeWifi
+        return saved.isValid() && (saved.password.isNotEmpty() || wifi.joinedOpen == true) &&
+            wifi.joinedSsid == saved.ssid && !wifi.carPlayRefusedJoined
+    }
+
     /** A TCP-only fallback needs an existing local link, not Bluetooth or a new Direct group. */
     fun canProbeHeadUnitServer(settings: UnifiedSettings, wifi: WifiEnvironment): Boolean = when (settings.connectionMethod) {
         ConnectionMethod.CAR_HOTSPOT -> wifi.carHotspotOn == true
@@ -57,6 +67,7 @@ object WirelessPolicy {
         val hotspot = hotspotUsable(inputs.settings, inputs.wifi)
         val order = buildList {
             if (hotspot && inputs.headUnit && inputs.engine == Engine.CARPLAY) add(WirelessPath.CAR_HOTSPOT)
+            if (inputs.engine == Engine.CARPLAY && sameWifiReady(inputs.settings, inputs.wifi)) add(WirelessPath.SAME_WIFI)
             if (inputs.wifiDirect) add(WirelessPath.WIFI_DIRECT)
             // No Wi-Fi Direct and no hotspot details: the car hotspot is the way left, so its
             // pre-flight asks for it instead of Wi-Fi Direct failing again (#11).
