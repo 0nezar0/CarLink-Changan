@@ -40,4 +40,18 @@ class ExportLogPrivacyTest {
         assertTrue(masked.endsWith("build=v2.0.10"))
         assertEquals(masked, filter.redact(masked))
     }
+
+    @Test fun theWordSessionInATagOrASentenceIsNotAField() {
+        val tag = "12-09 07:26:42.018  4286  4286 I CarLink-Session: start ANDROID_AUTO WIRELESS known=true #s1"
+        assertEquals(tag, filter.redact(tag))
+        val guidance = "Route guidance this session: 0x5201=0 0x5202=0 source=none navigation_enabled=false"
+        assertEquals(guidance, filter.redact(guidance))
+    }
+
+    @Test fun aSessionValueIsStillMasked() {
+        assertEquals("event ACL_CONNECTED session=****", filter.redact("event ACL_CONNECTED session=abc123"))
+        assertEquals("""{"session":****,"state":"up"}""", filter.redact("""{"session":"abc123","state":"up"}"""))
+        assertEquals("sessionId=**** rtsp-session: **** AirPlay session=****",
+            filter.redact("sessionId=7F3A rtsp-session: 991 AirPlay session=42"))
+    }
 }

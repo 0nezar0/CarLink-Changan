@@ -38,7 +38,9 @@ internal class ExportLogPrivacy(knownPrivateValues: List<String> = emptyList()) 
             val withoutNumbers = phoneNumber.replace(withoutContacts) { it.groupValues[1] + FULL_LOG_MASK }
             val withoutCoordinates = coordinatePair.replace(withoutNumbers) { it.groupValues[1] + FULL_LOG_MASK }
             val withoutTextFields = freeTextField.replace(withoutCoordinates) { it.groupValues[1] + FULL_LOG_MASK }
-            val withoutFields = fields.replace(withoutTextFields) { it.groupValues[1] + FULL_LOG_MASK }
+            val withoutFields = session.replace(fields.replace(withoutTextFields) { it.groupValues[1] + FULL_LOG_MASK }) {
+                it.groupValues[1] + FULL_LOG_MASK
+            }
             val withoutUuids = uuid.replace(withoutFields, FULL_LOG_MASK)
             val withoutMacs = partialMac.replace(mac.replace(withoutUuids, FULL_LOG_MASK), FULL_LOG_MASK)
             val withoutIpv6 = ipv6.replace(withoutMacs) {
@@ -76,8 +78,11 @@ internal class ExportLogPrivacy(knownPrivateValues: List<String> = emptyList()) 
             """(?i)(\b(?:name|ssid|(?:device|phone|car|adapter|contact|network|owner|account|user|song)[\s_-]*name|(?:track|album)[\s_-]*title|artist[\s_-]*name|message[\s_-]*(?:body|text))\s*=\s*)(?!["'{\[\s*])[^,;}\]\r\n]*?(?=\s+[A-Za-z][\w.-]*\s*=|[,;}\]\r\n]|$)""",
         )
         val fields = Regex(
-            """(?i)(\b(?:ssl[\s_-]*session[\s_-]*id|passphrase|password|passwd|psk|pwd|seed|session[\s_-]*key|private[\s_-]*key|secret|token|mfi[\s_-]*(?:data|certificate|signature)|authorization|api[\s_-]*key|access[\s_-]*token|refresh[\s_-]*token|cookie|location|latitude|longitude|lat|lon|lng|altitude|speed|bearing|heading|coordinates|gps|phone[\s_-]*number|msisdn|telephone|mobile[\s_-]*number|(?:contact|subscriber|owner|account|user)[\s_-]*(?:name|id)|e[\s_-]*mail|message[\s_-]*(?:body|text)|track[\s_-]*title|song[\s_-]*name|album[\s_-]*title|artist[\s_-]*name|artwork|ssid|bssid|network[\s_-]*name|wifi[\s_-]*mac|mac[\s_-]*address|bt[\s_-]*address|addr(?:ess)?|hostname|host|device[\s_-]*name|phone[\s_-]*name|car[\s_-]*name|adapter[\s_-]*name|name|imei|imsi|meid|iccid|eid|vin|udid|bluetooth[\s_-]*id|client[\s_-]*uuid|(?:stream[\s_-]*)?connection[\s_-]*id|advertising[\s_-]*id|android[\s_-]*id|device[\s_-]*id|serial(?:[\s_-]*(?:no|number))?|session[\s_-]*id|rtsp[\s_-]*session|airplay[\s_-]*session|session)["']?\s*[=:]\s*)""" + VALUE,
+            """(?i)(\b(?:ssl[\s_-]*session[\s_-]*id|passphrase|password|passwd|psk|pwd|seed|session[\s_-]*key|private[\s_-]*key|secret|token|mfi[\s_-]*(?:data|certificate|signature)|authorization|api[\s_-]*key|access[\s_-]*token|refresh[\s_-]*token|cookie|location|latitude|longitude|lat|lon|lng|altitude|speed|bearing|heading|coordinates|gps|phone[\s_-]*number|msisdn|telephone|mobile[\s_-]*number|(?:contact|subscriber|owner|account|user)[\s_-]*(?:name|id)|e[\s_-]*mail|message[\s_-]*(?:body|text)|track[\s_-]*title|song[\s_-]*name|album[\s_-]*title|artist[\s_-]*name|artwork|ssid|bssid|network[\s_-]*name|wifi[\s_-]*mac|mac[\s_-]*address|bt[\s_-]*address|addr(?:ess)?|hostname|host|device[\s_-]*name|phone[\s_-]*name|car[\s_-]*name|adapter[\s_-]*name|name|imei|imsi|meid|iccid|eid|vin|udid|bluetooth[\s_-]*id|client[\s_-]*uuid|(?:stream[\s_-]*)?connection[\s_-]*id|advertising[\s_-]*id|android[\s_-]*id|device[\s_-]*id|serial(?:[\s_-]*(?:no|number))?|session[\s_-]*id|rtsp[\s_-]*session|airplay[\s_-]*session)["']?\s*[=:]\s*)""" + VALUE,
         )
+        // A bare "session" is a field only as session=… or a quoted key. "CarLink-Session: start" (a
+        // logcat tag) and "Route guidance this session: 0x5201=0" are prose; masking them hid the first word.
+        val session = Regex("""(?i)((?:(?<![-\w.])session\s*=|["']session["']\s*[=:])\s*)""" + VALUE)
         val uuid = Regex("""(?i)\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b""")
         // Android ICU treats "[:", inside a character class, as POSIX syntax. Keep "-" first.
         val mac = Regex("""(?i)(?<![0-9a-f:])(?:[0-9a-f]{2}[-:]){5}[0-9a-f]{2}(?![0-9a-f:])""")
