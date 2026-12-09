@@ -701,7 +701,7 @@ class SessionManager(
         if (_pendingSwitch.value?.transport != Transport.USB) _pendingSwitch.value = null
         offeredThisSession.clear()
         token++
-        endAttempt()
+        endAttempt("stopped")
         main.removeCallbacks(usbGoneCheck)
         val engine = running
         _state.value = SessionState.Idle
@@ -822,8 +822,8 @@ class SessionManager(
     }
 
     private fun onEvent(a: Attempt, event: AdapterEvent) {
-        if (attempt !== a) return
-        val current = _state.value as? SessionState.Active ?: return
+        if (attempt !== a) return ignored(a, event, "attempt ${attempt?.id ?: "none"} is current")
+        val current = _state.value as? SessionState.Active ?: return ignored(a, event, "the session is ${_state.value.javaClass.simpleName}")
         val request = a.request
         val plan = a.plan
         when (event) {
@@ -927,6 +927,15 @@ class SessionManager(
                 }
             }
         }
+    }
+
+    /**
+     * Diagnostics only: an engine event for an attempt that is no longer current. A CS75 log
+     * (2026-12-09) showed CarPlay lines for a session after it had failed; this says which.
+     */
+    private fun ignored(a: Attempt, event: AdapterEvent, why: String) {
+        if (event is AdapterEvent.Progress) return
+        note("${a.plan.engine} ignored ${event.javaClass.simpleName} from attempt ${a.id}: $why")
     }
 
     private fun onProgress(a: Attempt, current: SessionState.Active, event: AdapterEvent.Progress) {
@@ -1115,7 +1124,7 @@ class SessionManager(
 
     /** Stops [a]'s engine and starts path [index] (the same one, or the next) once it has stopped. */
     private fun replaceAttempt(a: Attempt, index: Int, phase: SessionState.Phase, notice: Notice?, networkSuspect: Boolean = true) {
-        endAttempt()
+        endAttempt("replaced by a new attempt")
         if (automaticStartedAt != null) automaticTransitionFrom = a.plan.path
         val current = _state.value as? SessionState.Active ?: return
         _state.value = current.copy(phase = phase, notice = notice)
@@ -1153,14 +1162,16 @@ class SessionManager(
         // session over and over while the failure ("unplug and plug in again") is on screen.
         markDriverStop(_state.value)
         token++
-        endAttempt()
+        endAttempt("failed")
         running = null
         environment.onEngaged(null)
         stopEngine(a.plan.engine)
         _state.value = SessionState.Failed(a.request, a.plan.path, reason, detail, a.stage)
     }
 
-    private fun endAttempt() {
+    private fun endAttempt(why: String) {
+        // Diagnostics: the attempt's id, so a later line about it shows it was already closed.
+        attempt?.let { note("${it.plan.engine} attempt ${it.id} closed: $why") }
         attempt = null
         main.removeCallbacks(watchdog)
     }

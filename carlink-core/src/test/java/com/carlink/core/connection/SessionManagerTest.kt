@@ -535,6 +535,18 @@ class SessionManagerTest {
         assertEquals(com.carlink.core.core.LinkProblem.EXTERNAL_MODULE, failed.toLinkState().problem)
     }
 
+    @Test fun anEventAfterTheSessionFailedIsIgnoredAndNamedInTheLog() {
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        androidAuto.emit(AdapterEvent.Failed(FailureReason.EXTERNAL_MODULE, "the module did not answer")); idle()
+        val failed = m.state.value
+        androidAuto.emit(AdapterEvent.Retrying(1, FailureReason.BLUETOOTH, "late")); idle()
+        assertEquals("a late event changes nothing", failed, m.state.value)
+        assertTrue(notes.toString(), notes.any { it.startsWith("ANDROID_AUTO attempt ") && it.endsWith(" closed: failed") })
+        assertTrue(notes.toString(), notes.any { "ANDROID_AUTO ignored Retrying from attempt " in it && "attempt none is current" in it })
+        assertTrue(notes.toString(), notes.none { "retrying at" in it })
+    }
+
     @Test fun usbSessionEndsWhenThePhoneStaysUnplugged() {
         val m = manager()
         m.onUsbPhone(PhoneKind.ANDROID, "Pixel", null); idle()

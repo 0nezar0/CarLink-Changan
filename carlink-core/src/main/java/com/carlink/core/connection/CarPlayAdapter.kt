@@ -16,6 +16,7 @@ import android.net.wifi.WifiManager
 import android.net.wifi.p2p.WifiP2pGroup
 import android.net.wifi.p2p.WifiP2pManager
 import androidx.core.content.ContextCompat
+import com.carlink.core.diagnostics.EventLog
 import com.carlink.core.settings.WirelessPath
 import android.util.Log
 import com.carlink.core.core.Engine
@@ -61,6 +62,9 @@ class CarPlayAdapter internal constructor(
 
     private val main = Handler(Looper.getMainLooper())
     private var listener: ((AdapterEvent) -> Unit)? = null
+    /** Diagnostics: stops requested so far, and whether a DiPlay state after the last one was logged. */
+    private var stops = 0
+    private var lateStateLogged = false
     private var tracker: CarPlaySessionTracker? = null
     private var plan: SessionPlan? = null
 
@@ -97,10 +101,19 @@ class CarPlayAdapter internal constructor(
             // Contract: start only after the previous stop completed. Never open over a closing
             // session: its late stopService would end the new one's foreground service (F14).
             Log.w(TAG, "start while a CarPlay session still runs; stopping it first")
-            hooks.stopSession { start(plan, listener) }
+            // Diagnostics: a CS75 log (2026-12-09) showed a CarPlay window working on after CarLink
+            // had stopped CarPlay. Say when a start waits, and whether a stop came while it waited.
+            val stopsBefore = stops
+            EventLog.add("CarLink", "CarPlay start (attempt ${plan.attempt}) waits for the previous CarPlay session to stop")
+            hooks.stopSession {
+                EventLog.add("CarLink", "CarPlay start (attempt ${plan.attempt}) resumes" +
+                    if (stops != stopsBefore) " although CarLink stopped CarPlay while it waited" else " after the previous session stopped")
+                start(plan, listener)
+            }
             return
         }
         detach()
+        lateStateLogged = false
         val tracker = CarPlaySessionTracker(plan.transport,
             externalBluetooth = plan.transport == Transport.WIRELESS && runCatching(externalBluetooth).getOrDefault(false))
         this.tracker = tracker
@@ -137,7 +150,10 @@ class CarPlayAdapter internal constructor(
     override fun stop(onStopped: () -> Unit) {
         // The caller asked: no more events for this session, only the completion.
         listener = null
+        stops++
+        lateStateLogged = false
         Log.i(TAG, "stop requested hasSession=${hooks.hasSession()}")
+        EventLog.add("CarLink", "CarPlay stop requested (stop ${stops}, session running=${hooks.hasSession()})")
         // A DiPlay teardown that never calls back held the next start behind it with Home on
         // "Starting…" for good; like Android Auto's, the stop ends after STOP_TIMEOUT_MILLIS.
         val finished = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -190,7 +206,14 @@ class CarPlayAdapter internal constructor(
 
     private fun onHostState(state: HostState) {
         val tracker = tracker ?: return
-        if (listener == null) return
+        if (listener == null) {
+            // Diagnostics only: DiPlay still working after CarLink stopped it (once per stop).
+            if (stops > 0 && !lateStateLogged && state !is HostState.Closed) {
+                lateStateLogged = true
+                EventLog.add("CarLink", "CarPlay reported ${state.javaClass.simpleName} after CarLink stopped it (stop $stops)")
+            }
+            return
+        }
         Log.i(TAG, "host state $state")
         when (state) {
             is HostState.Retrying -> linkWatch.reset() // DiPlay brings the link up again
