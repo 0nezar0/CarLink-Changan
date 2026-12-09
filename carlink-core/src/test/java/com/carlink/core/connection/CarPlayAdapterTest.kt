@@ -228,9 +228,12 @@ class CarPlayAdapterTest {
         adapter.start(wirelessPlan) { events += it }
         val fresh = hooks.listening
         adapter.stop {}
+        adapter.stop {} // a second stop before the teardown ends registers nothing more
+        hooks.finishTeardown()
         idle()
         adapter.start(wirelessPlan) { events += it }
         adapter.stop {}
+        hooks.finishTeardown()
         idle()
         adapter.start(wirelessPlan) { events += it }
         idle()

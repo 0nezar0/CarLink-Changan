@@ -161,6 +161,8 @@ class CarPlayAdapter internal constructor(
         stops++
         stopRequested = true
         lateStateLogged = false
+        // Once, however many stops come before the next start.
+        hooks.removeHostStateListener(afterStopListener)
         hooks.addHostStateListener(afterStopListener)
         Log.i(TAG, "stop requested hasSession=${hooks.hasSession()}")
         EventLog.add("CarLink", "CarPlay stop requested (stop ${stops}, session running=${hooks.hasSession()})")
