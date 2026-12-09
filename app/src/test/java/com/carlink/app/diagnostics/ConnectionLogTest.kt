@@ -150,6 +150,14 @@ class ConnectionLogTest {
         assertEquals("GPS: Last known location: ****", privacy.redact("GPS: Last known location: 21.12345, 39.98765"))
     }
 
+    @Test fun theLocationLabelStillMasksPrivateFieldsBeforeIt() {
+        val output = ExportLogPrivacy().redact("ssid=HomeNet peer=192.0.2.5 Last known location: 24.1234, 46.5678")
+        for (sensitive in listOf("HomeNet", "192.0.2.5", "24.1234", "46.5678")) {
+            assertTrue(output, sensitive !in output)
+        }
+        assertEquals("ssid=**** peer=**** Last known location: ****", output)
+    }
+
     @Test fun exportPrivacyMasksJsonValuesAndStillKeepsTheConnectionResult() {
         val privacy = ExportLogPrivacy()
         val output = privacy.redact("""{"phoneName":"private \"display\" name","password":"test password"} peer=192.0.2.11 bt=02:12:34:56:78:9a Connected on CAR_HOTSPOT""")
