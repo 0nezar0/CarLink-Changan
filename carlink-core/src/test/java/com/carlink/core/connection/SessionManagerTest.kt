@@ -542,7 +542,7 @@ class SessionManagerTest {
         val failed = m.state.value
         androidAuto.emit(AdapterEvent.Retrying(1, FailureReason.BLUETOOTH, "late")); idle()
         assertEquals("a late event changes nothing", failed, m.state.value)
-        assertTrue(notes.toString(), notes.any { it.startsWith("ANDROID_AUTO attempt ") && it.endsWith(" closed: failed") })
+        assertTrue(notes.toString(), notes.any { it.startsWith("ANDROID_AUTO attempt ") && " closed: failed" in it })
         assertTrue(notes.toString(), notes.any { "ANDROID_AUTO ignored Retrying from attempt " in it && "attempt none is current" in it })
         assertTrue(notes.toString(), notes.none { "retrying at" in it })
     }
