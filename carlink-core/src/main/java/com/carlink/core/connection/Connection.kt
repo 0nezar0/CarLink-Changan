@@ -37,9 +37,13 @@ object Connection {
         instance ?: create(context.applicationContext).also {
             instance = it
             watchRadios(context.applicationContext, it)
+            appContext = context.applicationContext
             watchSessionForDiagnostics(it)
         }
     }
+
+    /** For diagnostics that need a context when a session connects ([com.carlink.core.diagnostics.AudioWatch]). */
+    @Volatile private var appContext: Context? = null
 
     /**
      * Location, Bluetooth or Wi-Fi switched on from anywhere (quick settings included): a start
@@ -268,10 +272,12 @@ object Connection {
             BluetoothDiagnostics.onSessionConnected("${current.request.engine}")
             ProjectionQuiet.active = true
             com.carlink.core.diagnostics.DeviceVitals.start("${current.request.engine}")
+            appContext?.let { com.carlink.core.diagnostics.AudioWatch.start(it, "${current.request.engine}") }
         }
         if (wasConnected && !isConnected) {
             ProjectionQuiet.active = false
             com.carlink.core.diagnostics.DeviceVitals.stop()
+            com.carlink.core.diagnostics.AudioWatch.stop()
         }
         // Left Connected but still Active (for example Retrying): drop the pending after30s dump.
         if (wasConnected && !isConnected && current is SessionState.Active) {
