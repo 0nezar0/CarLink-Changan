@@ -26,8 +26,10 @@ object EventLog {
     val entries: StateFlow<List<Entry>> = _entries.asStateFlow()
 
     @Volatile private var file: java.io.File? = null
-    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "carlink-eventlog").apply { isDaemon = true } }
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "carlink-eventlog").apply { isDaemon = true; priority = WRITER_PRIORITY } }
     private const val FILE_LIMIT_BYTES = 1_000_000L
+    // Java 4 is Android's background nice level: log writes never compete with a projection's decoder.
+    private const val WRITER_PRIORITY = 4
 
     /** Mirrors every entry to [dir]/carlink.log ("epochMillis [tag] message"), keeping one previous file. */
     fun attachFile(dir: java.io.File) {

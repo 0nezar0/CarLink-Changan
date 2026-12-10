@@ -123,6 +123,11 @@ object BluetoothDiagnostics {
 
     /** Home / phone-list open: at most once per [HOME_THROTTLE_MS]. */
     fun dumpHome() {
+        // A projection still streams behind Home: its decoder keeps the CPU, the dump waits for the next Home.
+        if (com.carlink.core.connection.ProjectionQuiet.active) {
+            log("home", "skipped (a projection is connected) session=${phaseLabel()}")
+            return
+        }
         val now = SystemClock.elapsedRealtime()
         val last = lastHomeDumpAt.get()
         if (now - last < HOME_THROTTLE_MS && last != 0L) {

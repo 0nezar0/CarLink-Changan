@@ -266,6 +266,12 @@ object Connection {
         }
         if (isConnected && !wasConnected) {
             BluetoothDiagnostics.onSessionConnected("${current.request.engine}")
+            ProjectionQuiet.active = true
+            com.carlink.core.diagnostics.DeviceVitals.start("${current.request.engine}")
+        }
+        if (wasConnected && !isConnected) {
+            ProjectionQuiet.active = false
+            com.carlink.core.diagnostics.DeviceVitals.stop()
         }
         // Left Connected but still Active (for example Retrying): drop the pending after30s dump.
         if (wasConnected && !isConnected && current is SessionState.Active) {
