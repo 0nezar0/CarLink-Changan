@@ -174,6 +174,7 @@ class ConnectionLogTest {
         assertTrue(text, text.startsWith("CarLink regression check:"))
         assertTrue("External Bluetooth probe:" in text)
         assertTrue("==== System log (CarLink processes) ====" in text)
+        assertTrue(text, "==== Wheel and media keys (system log, as far back as it goes) ====" in text)
         for (sensitive in listOf("private Wi-Fi", "192.0.2.99", "some private key")) {
             assertTrue(sensitive !in text)
         }
@@ -192,5 +193,22 @@ class ConnectionLogTest {
         val text = ConnectionLog.export(app, "header").readText()
         assertTrue(text.startsWith("header"))
         assertTrue("==== System log (CarLink processes) ====" in text)
+    }
+
+    @Test fun theKeySectionAsksTheSystemLogForDiPlaysKeyTagsOnly() {
+        val command = ConnectionLog.keyLogcatCommand()
+        assertEquals(listOf("logcat", "-d", "-v", "threadtime", "-t", "400", "-s", "DiPlay-MediaKeys:V", "DiPlay-WheelKeys:V"), command)
+    }
+
+    @Test fun keyLinesSurviveTheExportPrivacyFilter() {
+        val privacy = ExportLogPrivacy()
+        // Synthetic lines in the form DiPlay writes them.
+        for (line in listOf(
+            "12-10 16:20:01.123  3610  3610 I DiPlay-MediaKeys: media key KEYCODE_MEDIA_NEXT -> CarPlay 4 sent=true",
+            "12-10 16:20:01.140  3610  3610 I DiPlay-MediaKeys: media key KEYCODE_MEDIA_PLAY -> CarPlay 3 sent=true",
+            "12-10 16:20:05.002  3610  3610 I DiPlay-MediaKeys: media key KEYCODE_MEDIA_STOP not used by CarPlay",
+        )) {
+            assertEquals(line, privacy.redact(line))
+        }
     }
 }
