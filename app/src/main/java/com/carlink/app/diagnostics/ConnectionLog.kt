@@ -258,8 +258,11 @@ object ConnectionLog {
     private const val LOGCAT_LINES = 5000
     private const val KEY_LINES = 400
 
-    /** DiPlay's media session ("media key KEYCODE_MEDIA_NEXT -> CarPlay 4 sent=true") and its wheel key service. */
-    val KEY_TAGS = listOf("DiPlay-MediaKeys", "DiPlay-WheelKeys")
+    /**
+     * DiPlay's media session ("media key KEYCODE_MEDIA_NEXT -> CarPlay 4 sent=true"), its wheel key service, and
+     * every hardware key CarLink's accessibility service saw before any app ([com.carlink.app.switcher.WheelKeyTrace]).
+     */
+    val KEY_TAGS = listOf("DiPlay-MediaKeys", "DiPlay-WheelKeys", com.carlink.app.switcher.WheelKeyTrace.TAG)
     private const val LOGCAT_TIMEOUT_MILLIS = 8_000L
     private val SECRET = Regex("(?i)\\b(password|passwd|passphrase|psk|pwd|secret|token)\\b\\s*[=:]\\s*\\S+")
 
