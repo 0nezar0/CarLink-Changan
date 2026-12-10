@@ -29,6 +29,20 @@ class ExportLogPrivacyTest {
         assertEquals("CarLink connected on SAME_WIFI in 4870 ms #s11", filter.redact("CarLink connected on SAME_WIFI in 4870 ms #s11"))
     }
 
+    @Test fun hidesTheIphoneUsbSerialButKeepsUsbStates() {
+        val prefix = "12-11 00:51:08.509  4290 10020 I xcertplay-usb: "
+        // Synthetic serial in the iPhone's format, not a real device.
+        val line = "iap2 rx=0x4e0e device-transport-identifier bluetooth=**** usb=00001234000ABCDEF0123456; resending 0x5703"
+        assertEquals(
+            prefix + "iap2 rx=0x4e0e device-transport-identifier bluetooth=**** usb=****; resending 0x5703",
+            filter.redact(prefix + line),
+        )
+        assertEquals("usbTransportIdentifier=****", filter.redact("usbTransportIdentifier=00001234000ABCDEF0123456"))
+        assertEquals("device **** attached", filter.redact("device 00001234-000ABCDEF0123456 attached"))
+        assertEquals("usb=false wired=true", filter.redact("usb=false wired=true"))
+        assertEquals("usb=[identifier]; resending", filter.redact("usb=[identifier]; resending"))
+    }
+
     @Test fun literalSecretsAreRemovedEvenWhenNoFieldNameIsPresent() {
         assertEquals("joining **** in 120 ms", filter.redact("joining Offline Wi-Fi Key in 120 ms"))
     }

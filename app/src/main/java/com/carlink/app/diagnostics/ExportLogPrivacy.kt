@@ -46,7 +46,10 @@ internal class ExportLogPrivacy(
             val withoutCoordinates = coordinatePair.replace(withoutNumbers) { it.groupValues[1] + FULL_LOG_MASK }
             val withoutTextFields = freeTextField.replace(withoutCoordinates, ::maskField)
             val withoutFields = session.replace(fields.replace(withoutTextFields, ::maskField), ::maskField)
-            val withoutUuids = uuid.replace(withoutFields, FULL_LOG_MASK)
+            val withoutTransport = usbTransport.replace(appleDeviceId.replace(withoutFields, FULL_LOG_MASK)) {
+                it.groupValues[1] + FULL_LOG_MASK
+            }
+            val withoutUuids = uuid.replace(withoutTransport, FULL_LOG_MASK)
             val withoutMacs = partialMac.replace(mac.replace(withoutUuids, FULL_LOG_MASK), FULL_LOG_MASK)
             val withoutIpv6 = ipv6.replace(withoutMacs) {
                 val address = it.value.substringBefore('%')
@@ -107,6 +110,11 @@ internal class ExportLogPrivacy(
         // A bare "session" is a field only as session=… or a quoted key. "CarLink-Session: start" (a
         // logcat tag) and "Route guidance this session: 0x5201=0" are prose; masking them hid the first word.
         val session = Regex("""(?i)((?:(?<![-\w.])session\s*=|["']session["']\s*[=:])\s*)""" + VALUE)
+        // An iPhone reports its USB serial (its device ID) as "usb=" in the transport-identifier
+        // message. Mask a serial-shaped value; keep states such as "usb=false" and "usb=[identifier]".
+        val usbTransport = Regex("""(?i)(\busb(?:[\s_-]*transport)?(?:[\s_-]*id(?:entifier)?)?["']?\s*[=:]\s*)(?=[0-9a-f-]{12,})[0-9a-f-]+(?![\w-])""")
+        // An Apple device ID anywhere, with or without its dash: 00008140-001E24C43EC2801C.
+        val appleDeviceId = Regex("""(?i)(?<![0-9a-f])0000[0-9a-f]{4}-?[0-9a-f]{16}(?![0-9a-f])""")
         val uuid = Regex("""(?i)\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b""")
         // Android ICU treats "[:", inside a character class, as POSIX syntax. Keep "-" first.
         val mac = Regex("""(?i)(?<![0-9a-f:])(?:[0-9a-f]{2}[-:]){5}[0-9a-f]{2}(?![0-9a-f:])""")
