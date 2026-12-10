@@ -195,10 +195,9 @@ class ConnectionLogTest {
         assertTrue("==== System log (CarLink processes) ====" in text)
     }
 
-    @Test fun theKeySectionAsksTheSystemLogForTheKeyTagsOnly() {
+    @Test fun theKeySectionAsksTheSystemLogForDiPlaysKeyTagsOnly() {
         val command = ConnectionLog.keyLogcatCommand()
-        assertEquals(listOf("logcat", "-d", "-v", "threadtime", "-t", "400", "-s", "DiPlay-MediaKeys:V", "DiPlay-WheelKeys:V",
-            "CarLink-WheelKeys:V"), command)
+        assertEquals(listOf("logcat", "-d", "-v", "threadtime", "-t", "400", "-s", "DiPlay-MediaKeys:V", "DiPlay-WheelKeys:V"), command)
     }
 
     @Test fun keyLinesSurviveTheExportPrivacyFilter() {
@@ -208,8 +207,6 @@ class ConnectionLogTest {
             "12-10 16:20:01.123  3610  3610 I DiPlay-MediaKeys: media key KEYCODE_MEDIA_NEXT -> CarPlay 4 sent=true",
             "12-10 16:20:01.140  3610  3610 I DiPlay-MediaKeys: media key KEYCODE_MEDIA_PLAY -> CarPlay 3 sent=true",
             "12-10 16:20:05.002  3610  3610 I DiPlay-MediaKeys: media key KEYCODE_MEDIA_STOP not used by CarPlay",
-            "12-10 16:20:06.010  4798  4798 I CarLink-WheelKeys: key KEYCODE_MEDIA_NEXT down repeat=0 scan=163 device=3 (fce-keys) " +
-                "source=0x101 front=com.carlink.app music=true",
         )) {
             assertEquals(line, privacy.redact(line))
         }

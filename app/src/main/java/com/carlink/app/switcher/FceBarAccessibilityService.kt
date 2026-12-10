@@ -9,7 +9,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.util.Log
-import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityWindowInfo
@@ -60,8 +59,7 @@ class FceBarAccessibilityService : AccessibilityService() {
         instance = this
         serviceInfo = serviceInfo?.apply {
             eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or AccessibilityEvent.TYPE_WINDOWS_CHANGED
-            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
-                AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         }
         Log.i(FceSystemBar.TAG, "accessibility service connected")
     }
@@ -82,30 +80,6 @@ class FceBarAccessibilityService : AccessibilityService() {
         }
         lastTrackedPkg = pkg
         applyForPackage(pkg, reason = "window:$pkg")
-    }
-
-    /**
-     * Writes every hardware key to the system log ([WheelKeyTrace]) and lets it through: false keeps
-     * the key going to the app in front exactly as before.
-     */
-    override fun onKeyEvent(event: KeyEvent?): Boolean {
-        if (event == null || !WheelKeyTrace.traced(event.action)) return false
-        runCatching {
-            val device = event.device
-            val audio = getSystemService(android.media.AudioManager::class.java)
-            Log.i(WheelKeyTrace.TAG, WheelKeyTrace.describe(
-                keyName = KeyEvent.keyCodeToString(event.keyCode),
-                down = event.action == KeyEvent.ACTION_DOWN,
-                repeat = event.repeatCount,
-                scanCode = event.scanCode,
-                deviceId = event.deviceId,
-                deviceName = device?.name,
-                source = event.source,
-                front = lastTrackedPkg,
-                musicActive = audio?.isMusicActive,
-            ))
-        }
-        return false
     }
 
     override fun onInterrupt() = Unit
