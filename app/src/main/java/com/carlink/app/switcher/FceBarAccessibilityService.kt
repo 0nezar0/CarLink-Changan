@@ -85,7 +85,7 @@ class FceBarAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Writes every hardware key to the system log and CarLink's log ([WheelKeyTrace]) and lets it through: false keeps
+     * Writes every hardware key to the system log ([WheelKeyTrace]) and lets it through: false keeps
      * the key going to the app in front exactly as before.
      */
     override fun onKeyEvent(event: KeyEvent?): Boolean {
@@ -93,7 +93,7 @@ class FceBarAccessibilityService : AccessibilityService() {
         runCatching {
             val device = event.device
             val audio = getSystemService(android.media.AudioManager::class.java)
-            val line = WheelKeyTrace.describe(
+            Log.i(WheelKeyTrace.TAG, WheelKeyTrace.describe(
                 keyName = KeyEvent.keyCodeToString(event.keyCode),
                 down = event.action == KeyEvent.ACTION_DOWN,
                 repeat = event.repeatCount,
@@ -103,10 +103,7 @@ class FceBarAccessibilityService : AccessibilityService() {
                 source = event.source,
                 front = lastTrackedPkg,
                 musicActive = audio?.isMusicActive,
-            )
-            Log.i(WheelKeyTrace.TAG, line)
-            // CarLink's own log keeps hours; the system log on a CS75 keeps about two minutes. A held key's repeats stay out.
-            if (WheelKeyTrace.kept(event.repeatCount)) com.carlink.core.diagnostics.EventLog.add(WheelKeyTrace.EVENT_TAG, line)
+            ))
         }
         return false
     }

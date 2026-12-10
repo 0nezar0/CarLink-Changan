@@ -29,10 +29,4 @@ class WheelKeyTraceTest {
         @Suppress("DEPRECATION")
         assertFalse(WheelKeyTrace.traced(KeyEvent.ACTION_MULTIPLE))
     }
-
-    @Test fun carLinksLogKeepsPressesNotRepeats() {
-        assertTrue(WheelKeyTrace.kept(0))
-        assertFalse(WheelKeyTrace.kept(1))
-        assertFalse(WheelKeyTrace.kept(12))
-    }
 }
