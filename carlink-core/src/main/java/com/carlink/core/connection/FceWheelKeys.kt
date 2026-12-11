@@ -77,6 +77,7 @@ internal object FceWheelKeys {
 
     const val BT_AUDIO = "btaudio"
     private const val SETTLE_MS = 500L
+    private const val WATCH_MS = 1000L
 
     /**
      * The source CarLink asks the car for when a projection connects, or null for none. The car plays
@@ -141,6 +142,27 @@ internal object FceWheelKeys {
         FceKeys.onKey = { event -> executor.execute { runCatching { onKey(s, event) } } }
         FceKeys.start("$engine")
         executor.execute { runCatching { begin(s) } }
+        watchSource(s)
+    }
+
+    /**
+     * Logs each change of the car's active source while [s] runs (checked every second), so a log shows
+     * what the car did when the sound stopped (its Bluetooth key, the phone's voice assistant, a call).
+     */
+    private fun watchSource(s: Session) {
+        if (service(SOURCE_MSG) == null) return
+        Thread({
+            var last = currentSource()
+            while (session === s) {
+                runCatching { Thread.sleep(WATCH_MS) }
+                if (session !== s) break
+                val now = currentSource()
+                if (now != last) {
+                    EventLog.add(TAG, "car source $last -> $now")
+                    last = now
+                }
+            }
+        }, "carlink-fce-source").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
     }
 
     /** The projection left Connected: stop listening and give the source back. */
