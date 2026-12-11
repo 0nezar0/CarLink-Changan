@@ -106,12 +106,12 @@ object AaEngineHooks {
     /** An explicit play key (not play/pause) to the phone, only while Android Auto runs. */
     private val voiceHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
 
-    /** A phone call (cellular or VoIP) holds the car's audio: music is not started then. */
+    /** A phone call (cellular or VoIP, or the car's own Bluetooth call source) holds the car's audio: music is not started then. */
     private fun inCall(app: Context): Boolean = runCatching {
         val mode = (app.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).mode
         mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION ||
             mode == android.media.AudioManager.MODE_RINGTONE
-    }.getOrDefault(true)
+    }.getOrDefault(true) || com.carlink.core.connection.FceWheelKeys.inCarCall()
 
     private fun pressPlay(app: Context): Boolean {
         val comm = App.provide(app).commManager

@@ -147,6 +147,9 @@ internal object FceWheelKeys {
     /** Whether this head unit has the FCE firmware's source service (Changan CS75 Plus 2023). */
     fun present(): Boolean = service(SOURCE_MSG) != null
 
+    /** Whether the car's source is a Bluetooth call (`btphone`) right now. */
+    fun inCarCall(): Boolean = currentSource()?.trim()?.lowercase() == CallResume.CALL_SOURCE
+
     /** A projection connected. Does nothing where the car has no FCE key service. */
     fun start(context: Context, engine: Engine) {
         val app = context.applicationContext
