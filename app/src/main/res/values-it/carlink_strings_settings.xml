@@ -266,7 +266,7 @@
     <string name="carlink_settings_floating_switcher_permission_detail">Android lo richiede prima che CarLink possa mostrare il pulsante</string>
     <string name="carlink_settings_car_brand">Marca dell’auto</string>
     <string name="carlink_settings_car_brand_detail">BYD: aggiunge i suoi extra DiLink. Le altre marche etichettano soltanto questa auto, tranne Changan.</string>
-    <string name="carlink_settings_car_brand_changan_note">Changan: il suo logo sul pulsante di ritorno all’auto di CarPlay (le altre auto ricevono l’icona predefinita). La voce CS75 Plus nasconde la barra delle notifiche per impostazione predefinita — in tutte le app tranne la schermata Home, o in quelle che scegli da un elenco completo in Impostazioni. CarPlay resta a 400 mm e HEVC, Android Auto a 200 DPI. Puoi cambiare tutto in Impostazioni.</string>
+    <string name="carlink_settings_car_brand_changan_note">Changan: il suo logo sul pulsante di ritorno all’auto di CarPlay (le altre auto ricevono l’icona predefinita). La voce CS75 Plus nasconde la barra delle notifiche per impostazione predefinita — in tutte le app tranne la schermata Home, o in quelle che scegli da un elenco completo in Impostazioni. L’audio passa tramite il Bluetooth dell’auto per impostazione predefinita. CarPlay resta a 400 mm e HEVC, Android Auto a 200 DPI. Puoi cambiare tutto in Impostazioni.</string>
     <string name="carlink_settings_car_brand_sheet_body">Scegli la marca di quest’auto. CarPlay e Android Auto funzionano allo stesso modo in ogni auto.</string>
     <string name="carlink_settings_cat_cs75_summary">Nascondi barra di stato, accessibilità e barra di navigazione</string>
     <string name="carlink_cs75_first_launch_title">La tua auto è una Changan / CS75 Plus 2022-2023?</string>
@@ -288,7 +288,7 @@
     <string name="carlink_settings_car_byd_not_dilink">Questo schermo non è un’unità BYD DiLink, quindi gli extra BYD non possono funzionare qui. Scegli la marca della tua auto, oppure Altro.</string>
     <string name="carlink_settings_car_explain_byd">BYD aggiunge gli extra DiLink: indicazioni su HUD e quadro strumenti, e i tasti del volante BYD.</string>
     <string name="carlink_settings_car_explain_other">CarPlay e Android Auto funzionano come in qualsiasi auto. La marca etichetta soltanto questa auto in CarLink.</string>
-    <string name="carlink_settings_car_explain_changan">CarPlay e Android Auto funzionano come in qualsiasi auto. Changan mostra anche il suo logo sul pulsante di ritorno all’auto di CarPlay. Scegliendo questa voce la barra delle notifiche viene nascosta per impostazione predefinita, con un elenco completo di app in Impostazioni se la nascondi solo in quelle che scegli. CarPlay usa 400 mm e HEVC, Android Auto 200 DPI.</string>
+    <string name="carlink_settings_car_explain_changan">CarPlay e Android Auto funzionano come in qualsiasi auto. Changan mostra anche il suo logo sul pulsante di ritorno all’auto di CarPlay. Scegliendo questa voce la barra delle notifiche viene nascosta per impostazione predefinita, con un elenco completo di app in Impostazioni se la nascondi solo in quelle che scegli. L’audio passa tramite il Bluetooth dell’auto per impostazione predefinita. CarPlay usa 400 mm e HEVC, Android Auto 200 DPI.</string>
     <string name="carlink_wheel_keys">Pulsanti del volante</string>
     <string name="carlink_wheel_keys_detail">Insegna a CarLink i pulsanti del volante per voce, chiamate e musica in CarPlay e Android Auto</string>
     <plurals name="carlink_wheel_keys_value">
