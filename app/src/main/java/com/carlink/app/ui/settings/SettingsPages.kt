@@ -396,7 +396,9 @@ internal fun NavigationBarToggleRow(brandKey: Any? = null) {
             title = stringResource(R.string.carlink_cs75_nav_side_title),
             body = stringResource(R.string.carlink_cs75_nav_side_detail),
             nextConnection = false,
-            options = NavigationBarPreference.Side.entries.map { side ->
+            // Right, both, left: the edges in the order they sit, with both between them.
+            options = listOf(NavigationBarPreference.Side.RIGHT, NavigationBarPreference.Side.BOTH,
+                NavigationBarPreference.Side.LEFT).map { side ->
                 Preset(side, stringResource(when (side) {
                     NavigationBarPreference.Side.LEFT -> R.string.carlink_cs75_nav_side_left
                     NavigationBarPreference.Side.RIGHT -> R.string.carlink_cs75_nav_side_right
