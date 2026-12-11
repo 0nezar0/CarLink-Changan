@@ -25,9 +25,26 @@ object FceKeys {
     const val UNREGISTER = IBinder.FIRST_CALL_TRANSACTION + 1 // 2
     const val ON_KEY_EVENT = IBinder.FIRST_CALL_TRANSACTION + 1 // 2
 
+    /** The wheel's keys by name, so a line reads the same wherever Android's own name table is missing. */
+    private val KNOWN = mapOf(
+        KeyEvent.KEYCODE_MEDIA_NEXT to "KEYCODE_MEDIA_NEXT",
+        KeyEvent.KEYCODE_MEDIA_PREVIOUS to "KEYCODE_MEDIA_PREVIOUS",
+        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE to "KEYCODE_MEDIA_PLAY_PAUSE",
+        KeyEvent.KEYCODE_MEDIA_PLAY to "KEYCODE_MEDIA_PLAY",
+        KeyEvent.KEYCODE_MEDIA_PAUSE to "KEYCODE_MEDIA_PAUSE",
+        KeyEvent.KEYCODE_MEDIA_STOP to "KEYCODE_MEDIA_STOP",
+        KeyEvent.KEYCODE_VOLUME_UP to "KEYCODE_VOLUME_UP",
+        KeyEvent.KEYCODE_VOLUME_DOWN to "KEYCODE_VOLUME_DOWN",
+        KeyEvent.KEYCODE_VOLUME_MUTE to "KEYCODE_VOLUME_MUTE",
+        KeyEvent.KEYCODE_VOICE_ASSIST to "KEYCODE_VOICE_ASSIST",
+        KeyEvent.KEYCODE_CALL to "KEYCODE_CALL",
+        KeyEvent.KEYCODE_ENDCALL to "KEYCODE_ENDCALL",
+        KeyEvent.KEYCODE_HEADSETHOOK to "KEYCODE_HEADSETHOOK",
+    )
+
     /** "fce key KEYCODE_MEDIA_NEXT down repeat=0 arg=1" */
     fun describe(keyCode: Int, action: Int, repeat: Int, arg: Int): String {
-        val name = runCatching { KeyEvent.keyCodeToString(keyCode) }.getOrNull() ?: "key$keyCode"
+        val name = KNOWN[keyCode] ?: runCatching { KeyEvent.keyCodeToString(keyCode) }.getOrNull() ?: "key$keyCode"
         val what = when (action) {
             KeyEvent.ACTION_DOWN -> "down"
             KeyEvent.ACTION_UP -> "up"
