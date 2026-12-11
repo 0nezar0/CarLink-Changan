@@ -56,4 +56,13 @@ class CallResumeTest {
         assertNull(calls.onSource("btaudio"))
         assertNull(calls.onSource("app"))
     }
+
+    @Test fun aFailedReadDuringTheCallIsNotItsEnd() {
+        calls.onMusic(true)
+        calls.onSource("btphone")
+        assertNull(calls.onSource(null))
+        assertNull(calls.onSource("btphone"))
+        val token = calls.onSource("app")!!
+        assertTrue(calls.check(token, musicActive = false))
+    }
 }

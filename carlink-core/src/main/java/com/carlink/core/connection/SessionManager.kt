@@ -1134,7 +1134,6 @@ class SessionManager(
         }
     }
 
-    /** Stops [a]'s engine and starts path [index] (the same one, or the next) once it has stopped. */
     /**
      * The remembered head unit server did not answer: no socket reached it, so nothing on the phone
      * is left half-open (unlike a server that took the connection, which [recover] never tears
@@ -1150,6 +1149,7 @@ class SessionManager(
             "the head unit server did not answer"), notice = null)
     }
 
+    /** Stops [a]'s engine and starts path [index] (the same one, or the next) once it has stopped. */
     private fun replaceAttempt(a: Attempt, index: Int, phase: SessionState.Phase, notice: Notice?, networkSuspect: Boolean = true) {
         endAttempt("replaced by a new attempt")
         if (automaticStartedAt != null) automaticTransitionFrom = a.plan.path
