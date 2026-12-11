@@ -43,6 +43,16 @@ class ExportLogPrivacyTest {
         assertEquals("usb=[identifier]; resending", filter.redact("usb=[identifier]; resending"))
     }
 
+    @Test fun hidesAVehicleIdentificationNumberWhateverFieldCarriesIt() {
+        // Synthetic VIN, not a real car.
+        assertEquals("FCE: setting system fce_vin_info=****", filter.redact("FCE: setting system fce_vin_info=TESTA2DKR4KA00001"))
+        assertEquals("car **** ready", filter.redact("car TESTA2DKR4KA00001 ready"))
+        // Letters only, digits only, or another length are not a VIN.
+        assertEquals("ABCDEFGHJKLMNPRST", filter.redact("ABCDEFGHJKLMNPRST"))
+        assertEquals("count=12345678901234567", filter.redact("count=12345678901234567"))
+        assertEquals("A2DKR4KA0000", filter.redact("A2DKR4KA0000"))
+    }
+
     @Test fun literalSecretsAreRemovedEvenWhenNoFieldNameIsPresent() {
         assertEquals("joining **** in 120 ms", filter.redact("joining Offline Wi-Fi Key in 120 ms"))
     }

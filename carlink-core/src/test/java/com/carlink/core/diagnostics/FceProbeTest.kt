@@ -33,4 +33,25 @@ class FceProbeTest {
         assertTrue(FceProbe.SETTING_INTEREST.containsMatchIn("current_audio_source"))
         assertFalse(FceProbe.SETTING_INTEREST.containsMatchIn("screen_brightness"))
     }
+
+    @Test fun aPrivateSettingNeverShowsItsValue() {
+        // Synthetic VIN, not a real car.
+        assertEquals("****", FceProbe.settingValue("fce_vin_info", "TESTA2DKR4KA00001"))
+        assertEquals("****", FceProbe.settingValue("device_sn", "ABC123"))
+        assertEquals("****", FceProbe.settingValue("bt_name", "My Car"))
+        assertEquals("btaudio", FceProbe.settingValue("car_front_source_stack", "btaudio"))
+        assertEquals("1", FceProbe.settingValue("fce_misc_uri_source_activatesource", "1"))
+        // "android" or "video" contain "id" but are not an ID field.
+        assertEquals("1", FceProbe.settingValue("media_update_hdd_videolist", "1"))
+    }
+
+    @Test fun aCommandReadsLikeItsAidl() {
+        assertEquals("activateSource(int, String): boolean",
+            FceInterfaces.signature("activateSource", listOf(Int::class.javaPrimitiveType!!, String::class.java), Boolean::class.javaPrimitiveType!!))
+    }
+
+    @Test fun transactionCodesAreListedInWireOrder() {
+        assertEquals(listOf("requestSource=1", "releaseSource=2"),
+            FceInterfaces.transactions(mapOf("TRANSACTION_releaseSource" to 2, "TRANSACTION_requestSource" to 1, "DESCRIPTOR_LENGTH" to 9)))
+    }
 }

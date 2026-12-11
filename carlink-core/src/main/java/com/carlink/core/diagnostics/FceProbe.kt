@@ -29,6 +29,12 @@ object FceProbe {
     val SERVICE_INTEREST = Regex("(?i)fce|source|input|swc|mcu|media|audio|key")
     val PACKAGE_INTEREST = Regex("(?i)fce|music|media|radio|bluetooth|\\.bt|source|carplay|carlife|usb|launcher|swc|mcu")
     val SETTING_INTEREST = Regex("(?i)source|fce|swc|media|music|audio_src|mcu")
+    /** A setting whose name says it identifies the car, the phone or a person: its value is never shown. */
+    val SETTING_PRIVATE = Regex("(?i)vin|serial|imei|imsi|meid|iccid|uuid|mac|addr|phone|name|account|user|token|pass|ssid|plate|(^|[_.-])(sn|id)([_.-]|$)")
+
+    /** A setting's value as the log shows it: hidden for a private name, else as [CarKeyWatch.value]. */
+    fun settingValue(key: String, value: String?): String =
+        if (SETTING_PRIVATE.containsMatchIn(key)) "****" else CarKeyWatch.value(value)
 
     /** "pkg.Service" becomes "Service"; a class outside the package keeps its full name. */
     fun shortName(packageName: String, className: String): String =
@@ -59,6 +65,7 @@ object FceProbe {
     private fun report(app: Context) {
         EventLog.add(TAG, "describing the head unit's firmware (read only)")
         services()
+        FceInterfaces.report(app)
         packages(app)
         settings(app, "system")
         settings(app, "global")
@@ -114,7 +121,7 @@ object FceProbe {
             }.orEmpty()
         }.getOrElse { EventLog.add(TAG, "settings $table unreadable ${it.javaClass.simpleName}"); return }
         found.sortedBy { it.first }.take(MAX_SETTINGS).forEach { (key, value) ->
-            EventLog.add(TAG, "setting $table $key=${CarKeyWatch.value(value)}")
+            EventLog.add(TAG, "setting $table $key=${settingValue(key, value)}")
         }
         if (found.size > MAX_SETTINGS) EventLog.add(TAG, "settings $table +${found.size - MAX_SETTINGS} more")
     }

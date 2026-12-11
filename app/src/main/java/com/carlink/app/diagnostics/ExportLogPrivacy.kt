@@ -46,7 +46,7 @@ internal class ExportLogPrivacy(
             val withoutCoordinates = coordinatePair.replace(withoutNumbers) { it.groupValues[1] + FULL_LOG_MASK }
             val withoutTextFields = freeTextField.replace(withoutCoordinates, ::maskField)
             val withoutFields = session.replace(fields.replace(withoutTextFields, ::maskField), ::maskField)
-            val withoutTransport = usbTransport.replace(appleDeviceId.replace(withoutFields, FULL_LOG_MASK)) {
+            val withoutTransport = usbTransport.replace(vehicleId.replace(appleDeviceId.replace(withoutFields, FULL_LOG_MASK), FULL_LOG_MASK)) {
                 it.groupValues[1] + FULL_LOG_MASK
             }
             val withoutUuids = uuid.replace(withoutTransport, FULL_LOG_MASK)
@@ -114,6 +114,9 @@ internal class ExportLogPrivacy(
         // message. Mask a serial-shaped value; keep states such as "usb=false" and "usb=[identifier]".
         val usbTransport = Regex("""(?i)(\busb(?:[\s_-]*transport)?(?:[\s_-]*id(?:entifier)?)?["']?\s*[=:]\s*)(?=[0-9a-f-]{12,})[0-9a-f-]+(?![\w-])""")
         // An Apple device ID anywhere, with or without its dash: 00008140-001E24C43EC2801C.
+        // A vehicle identification number anywhere, whatever field carries it (a head unit stores it
+        // as fce_vin_info=…): 17 capitals and digits without I, O or Q, with at least one of each.
+        val vehicleId = Regex("""(?<![A-Za-z0-9])(?=[A-HJ-NPR-Z0-9]*[0-9])(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17}(?![A-Za-z0-9])""")
         val appleDeviceId = Regex("""(?i)(?<![0-9a-f])0000[0-9a-f]{4}-?[0-9a-f]{16}(?![0-9a-f])""")
         val uuid = Regex("""(?i)\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b""")
         // Android ICU treats "[:", inside a character class, as POSIX syntax. Keep "-" first.
