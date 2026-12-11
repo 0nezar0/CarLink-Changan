@@ -7,8 +7,8 @@ import android.view.KeyEvent
 
 /**
  * Listens to the FCE firmware's key service while a projection is connected and logs each key it
- * hands out, as [EventLog] lines tagged "Keys". Listen only: no key is sent anywhere, no source is
- * requested, nothing else changes.
+ * hands out, as [EventLog] lines tagged "Keys". The listener itself only reads: each key is passed
+ * to [onKey], where [com.carlink.core.connection.FceWheelKeys] decides whether CarLink sends it on.
  *
  * Why: on a CS75 Plus 2023 the wheel keys never reach Android as KeyEvents or broadcasts. The car's
  * own apps get them by registering an `IMiscInputListener` with `fce_misc_service_input`
@@ -53,10 +53,19 @@ object FceKeys {
         return "fce key $name $what repeat=$repeat arg=$arg"
     }
 
+    /** Each key the car hands out, after it is logged; called on a binder thread. */
+    @Volatile var onKey: ((KeyEvent) -> Unit)? = null
+
     /** onKeyEvent's arguments after the interface token: an AIDL "in KeyEvent" (a presence flag, then the event) and an int. */
-    fun readKey(data: Parcel): String {
+    fun readEvent(data: Parcel): Pair<KeyEvent?, Int> {
         val event = if (data.readInt() != 0) KeyEvent.CREATOR.createFromParcel(data) else null
-        val arg = data.readInt()
+        return event to data.readInt()
+    }
+
+    fun readKey(data: Parcel): String = line(readEvent(data))
+
+    private fun line(read: Pair<KeyEvent?, Int>): String {
+        val (event, arg) = read
         return if (event == null) "fce key none arg=$arg" else describe(event.keyCode, event.action, event.repeatCount, arg)
     }
 
@@ -65,12 +74,15 @@ object FceKeys {
 
         override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
             if (code == INTERFACE_TRANSACTION) return super.onTransact(code, data, reply, flags)
-            val line = runCatching {
+            var event: KeyEvent? = null
+            val text = runCatching {
                 data.enforceInterface(LISTENER)
-                if (code == ON_KEY_EVENT) readKey(data) else "fce key call code=$code bytes=${data.dataSize()}"
+                if (code == ON_KEY_EVENT) readEvent(data).also { event = it.first }.let { line(it) }
+                else "fce key call code=$code bytes=${data.dataSize()}"
             }.getOrElse { "fce key unreadable code=$code ${it.javaClass.simpleName}" }
-            EventLog.add(TAG, line)
+            EventLog.add(TAG, text)
             if (flags and FLAG_ONEWAY == 0) reply?.writeNoException()
+            event?.let { e -> runCatching { onKey?.invoke(e) } }
             return true
         }
     }
@@ -90,7 +102,7 @@ object FceKeys {
                 val result = call(binder, REGISTER, l)
                 service = binder
                 listener = l
-                EventLog.add(TAG, "$what: listening to the car's key service (listen only) $result")
+                EventLog.add(TAG, "$what: listening to the car's key service $result")
             }
         }.onFailure { EventLog.add(TAG, "$what: car key service not reachable ${it.javaClass.simpleName}") }
     }
