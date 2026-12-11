@@ -69,7 +69,21 @@ object AaEngineHooks {
             if (db > 0) AudioLevels.scalePcm16(data, 0, length, AudioLevels.linear(db))
         }
         val resume = ResumeMusic(app.getSharedPreferences("carlink_resume_music_aa", Context.MODE_PRIVATE), "aa_playing")
-        HostIntegration.onPhonePlaying = resume::onPhonePlaying
+        val voice = VoiceResume { android.os.SystemClock.elapsedRealtime() }
+        HostIntegration.onPhonePlaying = { playing ->
+            resume.onPhonePlaying(playing)
+            voice.onPhonePlaying(playing)
+        }
+        // CS75 Plus (FCE firmware) only: the phone left the music paused after its voice assistant.
+        if (com.carlink.core.connection.FceWheelKeys.present()) HostIntegration.onVoiceSession = { started ->
+            voice.onVoice(started)?.let { token ->
+                voiceHandler.postDelayed({
+                    if (voice.check(token) && !inCall(app)) {
+                        com.andrerinas.openheadunit.utils.AppLog.i("CarLink: the music was playing before the voice assistant; play sent=${pressPlay(app)}")
+                    }
+                }, VoiceResume.RESUME_DELAY_MS)
+            }
+        }
         HostIntegration.onEngineEvent = { _, kind, detail ->
             if (kind == HostIntegration.EngineEvent.FIRST_VIDEO_FRAME) {
                 resume.scheduleAfterFirstPicture(prefs.getBoolean(AaSessionSettings.RESUME_MUSIC_KEY, false), { pressPlay(app) }, TAG)
@@ -81,7 +95,7 @@ object AaEngineHooks {
         }
         scope.launch {
             App.provide(app).commManager.connectionState.collectLatest {
-                if (it is ConnectionState.Disconnected) resume.onSessionEnded()
+                if (it is ConnectionState.Disconnected) { resume.onSessionEnded(); voice.onSessionEnded() }
                 report(app, it)
             }
         }
@@ -90,6 +104,15 @@ object AaEngineHooks {
     @Volatile private var sessionPercent = 100
 
     /** An explicit play key (not play/pause) to the phone, only while Android Auto runs. */
+    private val voiceHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    /** A phone call (cellular or VoIP) holds the car's audio: music is not started then. */
+    private fun inCall(app: Context): Boolean = runCatching {
+        val mode = (app.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).mode
+        mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION ||
+            mode == android.media.AudioManager.MODE_RINGTONE
+    }.getOrDefault(true)
+
     private fun pressPlay(app: Context): Boolean {
         val comm = App.provide(app).commManager
         if (comm.connectionState.value !is ConnectionState.TransportStarted) return false

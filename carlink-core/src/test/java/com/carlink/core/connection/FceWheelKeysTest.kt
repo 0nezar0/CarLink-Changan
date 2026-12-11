@@ -46,9 +46,8 @@ class FceWheelKeysTest {
     }
 
     @Test fun aProjectionSourceIsPickedAndTheCarsPlayersNever() {
-        val list = listOf("btaudio", "usb", "radio", "carlife", "carplay", "avoff").map { mapOf("name" to it) }
+        val list = listOf("btaudio", "usb", "radio", "carplay", "avoff").map { mapOf("name" to it) }
         assertEquals("carplay", FceWheelKeys.pickSource(list))
-        assertEquals("carlife", FceWheelKeys.pickSource(list.filter { it["name"] != "carplay" }))
         assertNull(FceWheelKeys.pickSource(listOf("btaudio", "btphone", "usb", "hdd", "rear", "avoff", "radio", "navi").map { mapOf("name" to it) }))
         assertNull(FceWheelKeys.pickSource(emptyList()))
     }
@@ -58,7 +57,7 @@ class FceWheelKeysTest {
             <source>
               <channel name="media"/>
               <source_id name="radio" type="normal" channel="media" has_ui="true" priority="3"/>
-              <source_id name="carplay" type="normal" channel="media" has_ui="false"/>
+              <source_id name="carplay" type="normal" channel="music" has_ui="false"/>
             </source>
         """.trimIndent()
         val entries = FceWheelKeys.parseSources(xml.byteInputStream())
@@ -67,9 +66,9 @@ class FceWheelKeysTest {
         assertEquals("carplay", FceWheelKeys.pickSource(entries))
     }
 
-    @Test fun androidAutoAsksForTheCarsBluetoothSoTheSoundIsHeard() {
+    @Test fun androidAutoAsksForTheCarsBluetoothWithoutAnAppSource() {
         assertEquals("btaudio", FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "null", null))
-        assertEquals("btaudio", FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, null, "carplay"))
+        assertEquals("btaudio", FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, null, null))
         // Already active, or a call running: nothing asked.
         assertNull(FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "btaudio", null))
         assertNull(FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "btphone", null))
@@ -84,5 +83,33 @@ class FceWheelKeysTest {
     @Test fun soundThroughTheCarsBluetoothAsksForNothing() {
         assertNull(FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, false, "null", null))
         assertNull(FceWheelKeys.sourceToRequest(Engine.CARPLAY, false, "null", "carplay"))
+    }
+
+    // The CS75 Plus 2023's own list (res/raw/source_config.xml of its source app), in part.
+    private val cs75 = listOf(
+        mapOf("name" to "tuner", "type" to "normal", "channel" to "fm_tuner", "has_ui" to "true"),
+        mapOf("name" to "usb", "type" to "normal", "channel" to "music", "has_ui" to "true"),
+        mapOf("name" to "carlife", "type" to "normal", "channel" to "music", "has_ui" to "true"),
+        mapOf("name" to "app", "type" to "normal", "channel" to "music"),
+        mapOf("name" to "mirror_link", "type" to "normal", "channel" to "music"),
+        mapOf("name" to "mirror_btaudio", "type" to "normal", "channel" to "bt_music"),
+        mapOf("name" to "btaudio", "type" to "normal", "channel" to "bt_music", "has_ui" to "true"),
+        mapOf("name" to "navi", "type" to "mix", "channel" to "navigation"),
+    )
+
+    @Test fun theCs75PlusAppSourceIsPickedNeverOneWithAScreen() {
+        assertEquals("app", FceWheelKeys.pickSource(cs75))
+        assertEquals("mirror_link", FceWheelKeys.pickSource(cs75.filter { it["name"] != "app" }))
+        // carlife opens the car's own screen; mirror_btaudio is on the Bluetooth channel; navi is a mix source.
+        assertNull(FceWheelKeys.pickSource(cs75.filter { it["name"] != "app" && it["name"] != "mirror_link" }))
+    }
+
+    @Test fun bothEnginesAskForTheAppSourceEvenOverTheCarsBluetooth() {
+        assertEquals("app", FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "btaudio", "app"))
+        assertEquals("app", FceWheelKeys.sourceToRequest(Engine.CARPLAY, true, "null", "app"))
+        assertNull(FceWheelKeys.sourceToRequest(Engine.CARPLAY, true, "app", "app"))
+        assertNull(FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "btphone", "app"))
+        // With the app source active CarLink sends the keys itself.
+        assertTrue(FceWheelKeys.sendsKey(true, "app"))
     }
 }
