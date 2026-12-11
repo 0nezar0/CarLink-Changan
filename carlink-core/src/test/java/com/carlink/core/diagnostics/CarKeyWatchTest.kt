@@ -18,7 +18,7 @@ class CarKeyWatchTest {
     @Test fun freeTextAndObjectsAreHidden() {
         assertEquals("<text>", CarKeyWatch.value("Now playing: Some Song"))
         assertEquals("<text>", CarKeyWatch.value("x".repeat(25)))
-        assertEquals("<IntArray>", CarKeyWatch.value(intArrayOf(1)))
+        assertEquals("<int[]>", CarKeyWatch.value(intArrayOf(1)))
         assertEquals("null", CarKeyWatch.value(null))
     }
 
