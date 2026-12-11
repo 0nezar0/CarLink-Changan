@@ -149,37 +149,39 @@ class Cs75ProjectionDefaultsTest {
 
     private val soundBluetooth get() = UnifiedSettingsStore(ctx).load().soundThroughCarBluetooth
 
-    @Test fun firstCs75SelectionPlaysSoundThroughTheCarsBluetooth() {
-        assertFalse(soundBluetooth)
+    @Test fun firstCs75SelectionPlaysSoundThroughCarLink() {
         CarBrandStore(ctx).set(CarBrand.CHANGAN_CS75_PLUS)
-        assertTrue(soundBluetooth)
-        assertTrue(vehicle.getBoolean(Cs75ProjectionDefaults.KEY_SOUND_BLUETOOTH_DEFAULT_APPLIED, false))
+        assertFalse(soundBluetooth)
+        assertTrue(vehicle.getBoolean(Cs75ProjectionDefaults.KEY_SOUND_CARLINK_DEFAULT_APPLIED, false))
     }
 
-    @Test fun anExistingCs75WithThroughCarLinkStoredSwitchesToBluetoothOnce() {
+    @Test fun anExistingCs75WithTheOldBluetoothDefaultSwitchesToCarLinkOnce() {
         val store = UnifiedSettingsStore(ctx)
-        store.save(store.load().copy(soundThroughCarBluetooth = false))
+        store.save(store.load().copy(soundThroughCarBluetooth = true))
         vehicle.edit().putString(CarBrandStore.KEY_BRAND, CarBrand.CHANGAN_CS75_PLUS.name)
             .putBoolean(CarBrandStore.KEY_CS75_MIGRATED, true)
             .putBoolean(Cs75ProjectionDefaults.KEY_APPLIED, true)
-            .putBoolean(Cs75ProjectionDefaults.KEY_HIDE_BAR_DEFAULT_APPLIED, true).commit()
+            .putBoolean(Cs75ProjectionDefaults.KEY_HIDE_BAR_DEFAULT_APPLIED, true)
+            .putBoolean("cs75_sound_bluetooth_default_applied", true).commit()
         CarBrandStore(ctx).chosen()
+        assertFalse(soundBluetooth)
+    }
+
+    @Test fun aLaterBluetoothChoiceIsKept() {
+        CarBrandStore(ctx).set(CarBrand.CHANGAN_CS75_PLUS)
+        val store = UnifiedSettingsStore(ctx)
+        store.save(store.load().copy(soundThroughCarBluetooth = true))
+        CarBrandStore(ctx).chosen()
+        Cs75ProjectionDefaults.applyIfUnset(ctx)
         assertTrue(soundBluetooth)
     }
 
-    @Test fun aLaterThroughCarLinkChoiceIsKept() {
-        CarBrandStore(ctx).set(CarBrand.CHANGAN_CS75_PLUS)
+    @Test fun otherBrandsKeepTheirSoundChoice() {
         val store = UnifiedSettingsStore(ctx)
-        store.save(store.load().copy(soundThroughCarBluetooth = false))
-        CarBrandStore(ctx).chosen()
-        Cs75ProjectionDefaults.applyIfUnset(ctx)
-        assertFalse(soundBluetooth)
-    }
-
-    @Test fun otherBrandsKeepThroughCarLink() {
+        store.save(store.load().copy(soundThroughCarBluetooth = true))
         CarBrandStore(ctx).set(CarBrand.OTHER)
         CarBrandStore(ctx).set(CarBrand.CHANGAN)
-        assertFalse(soundBluetooth)
-        assertFalse(vehicle.getBoolean(Cs75ProjectionDefaults.KEY_SOUND_BLUETOOTH_DEFAULT_APPLIED, false))
+        assertTrue(soundBluetooth)
+        assertFalse(vehicle.getBoolean(Cs75ProjectionDefaults.KEY_SOUND_CARLINK_DEFAULT_APPLIED, false))
     }
 }

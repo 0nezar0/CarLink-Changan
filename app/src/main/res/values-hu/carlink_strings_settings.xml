@@ -266,7 +266,6 @@
     <string name="carlink_settings_floating_switcher_permission_detail">Az Androidnak erre van szüksége, mielőtt a CarLink megjeleníthetné a gombot</string>
     <string name="carlink_settings_car_brand">Autómárka</string>
     <string name="carlink_settings_car_brand_detail">BYD: hozzáadja a DiLink-extrákat. A többi márka csak ezt az autót jelöli, a Changan kivételével.</string>
-    <string name="carlink_settings_car_brand_changan_note">Changan: a logója a CarPlay autóba-vissza gombján (más autók az alapértelmezett ikont kapják). A CS75 Plus bejegyzés alapból elrejti az értesítési sávot — minden alkalmazásban a kezdőképernyő kivételével, vagy a Beállításokban a teljes listából kiválasztott alkalmazásokban. A hang alapból az autó Bluetoothján szól. A CarPlay továbbra is 400 mm-t és HEVC-t, az Android Auto 200 DPI-t használ. Mindez a Beállításokban módosítható.</string>
     <string name="carlink_settings_car_brand_sheet_body">Válassza ki ennek az autónak a márkáját. A CarPlay és az Android Auto minden autóban ugyanúgy működik.</string>
     <string name="carlink_settings_cat_cs75_summary">Állapotsor elrejtése, kisegítő lehetőségek és a navigációs sáv</string>
     <string name="carlink_cs75_first_launch_title">Az Ön autója Changan / CS75 Plus 2022-2023?</string>
@@ -288,7 +287,6 @@
     <string name="carlink_settings_car_byd_not_dilink">Ez a képernyő nem BYD DiLink egység, ezért a BYD-extrák itt nem működhetnek. Válassza az autója márkáját, vagy az Egyebet.</string>
     <string name="carlink_settings_car_explain_byd">A BYD hozzáadja a DiLink-extrákat: útvonal a HUD-on és a műszeregységen, valamint BYD kormánygombok.</string>
     <string name="carlink_settings_car_explain_other">A CarPlay és az Android Auto ugyanúgy működik, mint bármely autóban. A márka csak ezt az autót jelöli a CarLinkben.</string>
-    <string name="carlink_settings_car_explain_changan">A CarPlay és az Android Auto úgy működik, mint bármely autóban. A Changan a logóját is megjeleníti a CarPlay autóba-vissza gombján. A választáskor az értesítési sáv alapból el van rejtve, a Beállításokban teljes alkalmazáslista van, ha csak kiválasztott appokban rejti el. A hang alapból az autó Bluetoothján szól. A CarPlay 400 mm-t és HEVC-t, az Android Auto 200 DPI-t használ.</string>
     <string name="carlink_wheel_keys">Kormánygombok</string>
     <string name="carlink_wheel_keys_detail">Tanítsa meg a CarLinknek a kormánya gombjait hanghoz, hívásokhoz és zenéhez a CarPlayben és az Android Autóban</string>
     <plurals name="carlink_wheel_keys_value">
