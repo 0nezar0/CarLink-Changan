@@ -373,4 +373,4 @@ gets them; the app manifest adds only `HomeActivity` and CarLink's UI entries.
 
 | Where | What | Why |
 |---|---|---|
-| DiAuto `utils/BluetoothHelper.kt` (`adapterForService`, `loggedAdapterFailures`, `// CarLink`) | A failed reflection lookup of a named Bluetooth service is logged once per service, at DEBUG with the exception type, instead of an ERROR with a stack trace on every call. The result is unchanged: `null`. | On the CS75 the service is missing and the lookup runs on every Bluetooth poll, so the same stack trace filled the log and hid the lines that mattered. |
+| DiAuto `utils/BluetoothHelper.kt` (`adapterForService`, `loggedAdapterFailures`, `// CarLink`) | A failed reflection lookup of a named Bluetooth service is logged once per service, at DEBUG with the exception type, instead of an ERROR with a stack trace on every call. The result is unchanged: `null`. | Added with the Changan wireless diagnostics trial: where a head unit has no such service the failure is expected, and one line per service keeps the diagnostic log readable. |
