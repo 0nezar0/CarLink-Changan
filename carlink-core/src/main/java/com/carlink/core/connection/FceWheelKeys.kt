@@ -27,14 +27,15 @@ import java.util.concurrent.Executors
  * Bluetooth and takes the sound away from CarLink. CarLink hears the same keys through
  * [FceKeys] (2.0.22: Next, Previous, play/pause all arrive there). While a projection is connected:
  *
- * 1. CarLink asks the car's source manager (`fce_misc_service_source_ctrl`) to make a projection
- *    source active, so the car stops giving the keys and the sound to its Bluetooth music. The source
- *    name is read from the car's own source list; a name that is not clearly a projection or app
- *    source is never requested, and without one nothing is requested.
+ * 1. CarLink asks the car's source manager (`fce_misc_service_source_ctrl`) for a source, because the
+ *    car plays no sound without one ([sourceToRequest]). Android Auto: the car's Bluetooth music, as
+ *    the wheel's Bluetooth key does. CarPlay: only a projection source from the car's own list (a
+ *    name that is not clearly a projection or app source is never requested); without one, nothing.
  * 2. At each press it reads the car's active source (`fce_misc_service_source_msg`). The car's own
  *    Bluetooth (music or a call) keeps the key, so one press never skips twice; otherwise CarLink
  *    presses the key in CarPlay or Android Auto.
- * 3. When the projection ends, the source it asked for is released.
+ * 3. When the projection ends, a projection source it asked for is released (the car's Bluetooth stays,
+ *    as after the wheel's key).
  *
  * With the sound through the car's Bluetooth nothing here sends a key or asks for a source.
  */
@@ -74,6 +75,26 @@ internal object FceWheelKeys {
     fun sendsKey(soundThroughCarLink: Boolean, activeSource: String?): Boolean =
         soundThroughCarLink && !activeSource.isNullOrBlank() && activeSource.trim().lowercase() !in CAR_KEEPS
 
+    const val BT_AUDIO = "btaudio"
+    private const val SETTLE_MS = 500L
+
+    /**
+     * The source CarLink asks the car for when a projection connects, or null for none. The car plays
+     * no sound without an active source (2.0.23: with none, Next reached Android Auto but nothing was
+     * heard until the wheel's Bluetooth key). Android Auto: the car's Bluetooth music, as that key does
+     * (sound and the keys, which then stay with the car). CarPlay: only a projection source from the
+     * car's list ([projection]), because the car's Bluetooth music stopped the iPhone's song at Next.
+     */
+    fun sourceToRequest(engine: Engine, soundThroughCarLink: Boolean, active: String?, projection: String?): String? {
+        if (!soundThroughCarLink) return null
+        val now = active?.trim()?.lowercase()
+        val wanted = when (engine) {
+            Engine.ANDROID_AUTO -> BT_AUDIO
+            Engine.CARPLAY -> projection ?: return null
+        }
+        return if (now == wanted.lowercase() || now == "btphone") null else wanted
+    }
+
     /** The source CarLink asks for from the car's source list (each entry's attributes), or null. */
     fun pickSource(entries: List<Map<String, String>>): String? {
         val names = entries.mapNotNull { it["name"]?.trim() }.filter { it.isNotEmpty() && it.lowercase() !in CAR_PLAYERS }
@@ -85,6 +106,11 @@ internal object FceWheelKeys {
     fun parseSources(input: InputStream): List<Map<String, String>> {
         val parser = Xml.newPullParser()
         parser.setInput(input, null)
+        return parseSources(parser)
+    }
+
+    /** As above, from any parser (also a compiled XML resource of the car's source app). */
+    fun parseSources(parser: XmlPullParser): List<Map<String, String>> {
         val found = mutableListOf<Map<String, String>>()
         while (parser.next() != XmlPullParser.END_DOCUMENT) {
             if (parser.eventType != XmlPullParser.START_TAG || parser.name != "source_id") continue
@@ -132,15 +158,18 @@ internal object FceWheelKeys {
             EventLog.add(TAG, "${s.engine}: sound through the car's Bluetooth; the car keeps the wheel keys (source ${currentSource()})")
             return
         }
-        val entries = sourceList(s.app)
-        val name = pickSource(entries)
         val before = currentSource()
+        // The list is looked up for CarPlay's source and logged for both engines.
+        val projection = pickSource(sourceList(s.app))
+        val name = sourceToRequest(s.engine, true, before, projection)
         if (name == null) {
-            EventLog.add(TAG, "${s.engine}: no projection source in the car's list; nothing requested (source $before)")
+            EventLog.add(TAG, "${s.engine}: nothing requested (source $before, projection source ${projection ?: "none"})")
             return
         }
         val result = sourceCall(REQUEST_SOURCE, name)
-        if (result == "ok") s.requested = name
+        // The car's Bluetooth source stays after the session, as after a press of the wheel's Bluetooth key.
+        if (result == "ok" && name != BT_AUDIO) s.requested = name
+        Thread.sleep(SETTLE_MS)
         EventLog.add(TAG, "${s.engine}: asked the car for source $name: $result (source $before -> ${currentSource()})")
     }
 
@@ -216,39 +245,68 @@ internal object FceWheelKeys {
         }
     }
 
-    /** The car's source list: the first source XML found in its system folders or its source service's app. */
+    /** The car's source list: the first XML with `source_id` entries in its system folders or its FCE apps. */
     private fun sourceList(app: Context): List<Map<String, String>> {
-        for ((where, open) in sourceFiles(app)) {
-            val entries = runCatching { open().use { parseSources(it) } }.getOrDefault(emptyList())
+        var looked = 0
+        for ((where, read) in sourceCandidates(app)) {
+            looked++
+            val entries = runCatching { read() }.getOrDefault(emptyList())
             if (entries.isEmpty()) continue
             EventLog.add(TAG, "car source list $where: " + entries.take(MAX_LOGGED).joinToString(" ") { describeSource(it) } +
                 if (entries.size > MAX_LOGGED) " +${entries.size - MAX_LOGGED} more" else "")
             return entries
         }
-        EventLog.add(TAG, "car source list not found")
+        EventLog.add(TAG, "car source list not found ($looked files looked at)")
         return emptyList()
     }
 
     private const val MAX_LOGGED = 40
-    private const val SOURCE_SERVICE_PACKAGE = "com.fce.misc.service"
-    private val CONFIG_DIRS = listOf("/system/etc", "/vendor/etc", "/product/etc", "/odm/etc", "/oem/etc")
+    private const val MAX_FILE_BYTES = 256 * 1024L
+    private const val MAX_FILES = 600
+    private const val MARKER = "source_id"
+    private val FCE_PACKAGE = Regex("(?i)^com\\.fce\\.|coagent|chinatsp")
+    private val CONFIG_DIRS = listOf("/system/etc", "/vendor/etc", "/product/etc", "/odm/etc", "/oem/etc", "/system/usr", "/vendor/usr")
 
-    private fun isSourceXml(name: String) = name.endsWith(".xml", ignoreCase = true) && name.contains("source", ignoreCase = true)
-
-    private fun sourceFiles(app: Context): List<Pair<String, () -> InputStream>> {
-        val found = mutableListOf<Pair<String, () -> InputStream>>()
+    /** Plain XML files that mention `source_id`, then the FCE apps' XML (plain assets and raw files, and compiled res/xml). */
+    private fun sourceCandidates(app: Context): Sequence<Pair<String, () -> List<Map<String, String>>>> = sequence {
+        var files = 0
         for (dir in CONFIG_DIRS) {
-            val root = File(dir)
-            val files = runCatching { root.walkTopDown().maxDepth(2).filter { it.isFile && isSourceXml(it.name) }.toList() }.getOrDefault(emptyList())
-            files.forEach { f -> found += f.path to { f.inputStream() } }
+            val list = runCatching {
+                File(dir).walkTopDown().maxDepth(5)
+                    .filter { it.isFile && it.name.endsWith(".xml", true) && it.length() in 1..MAX_FILE_BYTES }.toList()
+            }.getOrDefault(emptyList())
+            for (f in list) {
+                if (++files > MAX_FILES) break
+                val text = runCatching { f.readText() }.getOrNull() ?: continue
+                if (text.contains(MARKER)) yield(f.path to { parseSources(text.byteInputStream()) })
+            }
         }
-        runCatching {
-            val assets = app.createPackageContext(SOURCE_SERVICE_PACKAGE, 0).assets
-            val top = assets.list("").orEmpty().toList()
-            val paths = top.filter { isSourceXml(it) } +
-                top.filter { !it.contains('.') }.flatMap { d -> runCatching { assets.list(d).orEmpty().filter { isSourceXml(it) }.map { "$d/$it" } }.getOrDefault(emptyList()) }
-            paths.forEach { p -> found += "$SOURCE_SERVICE_PACKAGE:$p" to { assets.open(p) } }
+        val packages = runCatching { app.packageManager.getInstalledApplications(0) }.getOrDefault(emptyList())
+            .filter { FCE_PACKAGE.containsMatchIn(it.packageName) }
+        for (info in packages) {
+            val apk = info.sourceDir ?: continue
+            val names = runCatching {
+                java.util.zip.ZipFile(apk).use { zip ->
+                    zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".xml") && it.size in 1..MAX_FILE_BYTES }
+                        .map { it.name }.toList()
+                }
+            }.getOrDefault(emptyList())
+            val pkg = info.packageName
+            for (name in names) {
+                when {
+                    name.startsWith("assets/") || name.startsWith("res/raw") -> {
+                        val text = runCatching {
+                            java.util.zip.ZipFile(apk).use { z -> z.getInputStream(z.getEntry(name)).bufferedReader().readText() }
+                        }.getOrNull() ?: continue
+                        if (text.contains(MARKER)) yield("$pkg:$name" to { parseSources(text.byteInputStream()) })
+                    }
+                    name.startsWith("res/xml") -> yield("$pkg:$name" to {
+                        val res = app.createPackageContext(pkg, 0).resources
+                        val id = res.getIdentifier(name.substringAfterLast('/').removeSuffix(".xml"), "xml", pkg)
+                        if (id == 0) emptyList() else res.getXml(id).let { x -> try { parseSources(x) } finally { x.close() } }
+                    })
+                }
+            }
         }
-        return found
     }
 }

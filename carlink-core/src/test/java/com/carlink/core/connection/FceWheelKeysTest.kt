@@ -2,6 +2,7 @@ package com.carlink.core.connection
 
 import android.app.Application
 import android.view.KeyEvent
+import com.carlink.core.core.Engine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -64,5 +65,24 @@ class FceWheelKeysTest {
         assertEquals(listOf("radio", "carplay"), entries.map { it["name"] })
         assertEquals("radio(normal,media,ui=true,p=3)", FceWheelKeys.describeSource(entries[0]))
         assertEquals("carplay", FceWheelKeys.pickSource(entries))
+    }
+
+    @Test fun androidAutoAsksForTheCarsBluetoothSoTheSoundIsHeard() {
+        assertEquals("btaudio", FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "null", null))
+        assertEquals("btaudio", FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, null, "carplay"))
+        // Already active, or a call running: nothing asked.
+        assertNull(FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "btaudio", null))
+        assertNull(FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "btphone", null))
+    }
+
+    @Test fun carPlayAsksOnlyForAProjectionSourceNeverTheCarsBluetooth() {
+        assertNull(FceWheelKeys.sourceToRequest(Engine.CARPLAY, true, "null", null))
+        assertEquals("carplay", FceWheelKeys.sourceToRequest(Engine.CARPLAY, true, "null", "carplay"))
+        assertNull(FceWheelKeys.sourceToRequest(Engine.CARPLAY, true, "carplay", "carplay"))
+    }
+
+    @Test fun soundThroughTheCarsBluetoothAsksForNothing() {
+        assertNull(FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, false, "null", null))
+        assertNull(FceWheelKeys.sourceToRequest(Engine.CARPLAY, false, "null", "carplay"))
     }
 }
