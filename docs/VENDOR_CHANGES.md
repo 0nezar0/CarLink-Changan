@@ -368,3 +368,9 @@ gets them; the app manifest adds only `HomeActivity` and CarLink's UI entries.
 | Where | What | Why |
 |---|---|---|
 | DiAuto `aap/AapProjectionActivity.kt` (`ownSurface`: set in `onSurfaceChanged`, handed back in `onDestroy` before the view callback is removed, `// CarLink`); DiAuto `decoder/VideoDecoder.kt` (`stopAndDetachIfCurrentSurface`, `// CarLink`) | Leaving the projection for CarLink's Home destroyed the activity first and the TextureView's surface after it, with the callback already gone: the decoder was never stopped and wrote into an abandoned BufferQueue. Now `onDestroy` stops the decoder and detaches that surface in one critical section, then releases video focus, so a late frame cannot rebuild the codec on a surface about to be released. A relaunched instance that already owns the decoder is skipped by the compare-and-stop. | CS75 Plus 2023 head unit, v2.0.4 logs 2026-12-06. Verified in the car with the 2026-12-07 logs: every exit from the projection shows `Decoder stopped: surfaceDestroyed` and no abandoned-BufferQueue error. |
+
+## CarLink v2.0.6: quiet Bluetooth adapter lookups (`trial/2.0.6`)
+
+| Where | What | Why |
+|---|---|---|
+| DiAuto `utils/BluetoothHelper.kt` (`adapterForService`, `loggedAdapterFailures`, `// CarLink`) | A failed reflection lookup of a named Bluetooth service is logged once per service, at DEBUG with the exception type, instead of an ERROR with a stack trace on every call. The result is unchanged: `null`. | On the CS75 the service is missing and the lookup runs on every Bluetooth poll, so the same stack trace filled the log and hid the lines that mattered. |
