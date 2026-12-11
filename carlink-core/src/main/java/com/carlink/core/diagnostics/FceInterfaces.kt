@@ -5,29 +5,45 @@ import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
 /**
- * The command lists of the FCE firmware's source, key and audio services, read from the car's own
- * apps, as [EventLog] lines tagged "FCE". Read only: classes are loaded without running them, no
- * object is created and no service is called.
+ * The command lists of the FCE firmware's source and key services, read from the car's own apps, as
+ * [EventLog] lines tagged "FCE". Read only: classes are loaded without running their code, no object
+ * is created, no method is called and no service is reached. Static and enum constants are read,
+ * which runs only the classes' own constant setup.
  *
- * Why: the CS75 Plus 2023 keeps a stack of audio sources (`car_front_source_stack=btaudio`) in
- * `com.fce.misc.proxy.source.ISourceCtrl`. The wheel keys and the sound go to the source in front.
- * CarLink can only ask to be that source once it knows the service's commands and their arguments,
- * and the constants (source names) the car's apps pass. These lines are that list.
+ * Why: the CS75 Plus 2023 keeps a stack of audio sources (`car_front_source_stack=btaudio`) and sends
+ * the wheel keys to the source in front; Android Auto's Next works only after the wheel's Bluetooth
+ * button makes Bluetooth that source (2026-12-11). CarLink can ask to be the source, and listen for
+ * the keys, only once it knows the commands of `ISourceCtrl`, `IMiscInput` and the helpers the car's
+ * apps use (`SourceManager`, `MiscInputManager`, `MiscKeyListener`), and the source names they pass.
  */
 object FceInterfaces {
     private const val TAG = FceProbe.TAG
-    private const val MAX_CLASSES = 60
+    private const val MAX_CLASSES = 40
     private const val MAX_MEMBERS = 40
 
-    /** The services' interfaces, and the packages under which their helper classes live. */
+    /** The services' interfaces, the source and key ones first. */
     val INTERFACES = listOf(
         "com.fce.misc.proxy.source.ISourceCtrl",
         "com.fce.misc.proxy.source.ISourceMsg",
         "com.fce.misc.proxy.input.IMiscInput",
-        "com.fce.misc.proxy.audio.IMiscAudio",
-        "com.fce.proxy.bluetooth.aidl.IBtMediaCtrl",
+        "com.fce.misc.proxy.input.IMiscInputListener",
     )
-    val CLASS_PREFIXES = listOf("com.fce.misc.proxy.source", "com.fce.misc.proxy.input", "com.fce.misc.proxy.audio")
+
+    /** The helpers the car's apps call, and their callbacks. */
+    val HELPERS = listOf(
+        "com.fce.misc.proxy.source.SourceManager",
+        "com.fce.misc.proxy.source.SourceCtrlManager",
+        "com.fce.misc.proxy.source.SourceMsgManager",
+        "com.fce.misc.proxy.source.SourceCallbackManager",
+        "com.fce.misc.proxy.source.SourceCallbacks\$IActivateSourceListener",
+        "com.fce.misc.proxy.source.SourceCallbacks\$IDeactivateSourceListener",
+        "com.fce.misc.proxy.input.MiscInputManager",
+        "com.fce.misc.proxy.input.MiscInputCallbackManager",
+        "com.fce.misc.proxy.input.MiscInputCallbacks\$MiscKeyListener",
+    )
+
+    /** Classes whose constants may name sources, keys or sound contexts. */
+    val CONSTANT_CLASS = Regex("""^com\.fce\.(?:misc\.proxy|proxy|misc|music|radio)\..*(?:Source|Input|Key|Const|Def|Type|Context|Channel|Mode)""")
 
     /** Apps of the car that may carry those classes, the most likely first. */
     val PACKAGES = listOf(
@@ -45,66 +61,94 @@ object FceInterfaces {
             .sortedBy { (it.value as? Int) ?: Int.MAX_VALUE }
             .map { "${it.key.removePrefix("TRANSACTION_")}=${it.value}" }
 
+    /** "MEDIA(value=1, name=media)": an enum constant with its own plain fields. */
+    fun enumConstant(name: String, fields: List<Pair<String, Any?>>): String =
+        if (fields.isEmpty()) name else "$name(${fields.joinToString(", ") { "${it.first}=${CarKeyWatch.value(it.second)}" }})"
+
     fun report(app: Context) {
         val loaders = PACKAGES.mapNotNull { pkg ->
             runCatching {
                 pkg to app.createPackageContext(pkg, Context.CONTEXT_INCLUDE_CODE or Context.CONTEXT_IGNORE_SECURITY).classLoader
             }.getOrNull()
         }
-        if (loaders.isEmpty()) { EventLog.add(TAG, "interfaces: no car app could be opened"); return }
-        val seenTypes = HashSet<String>()
-        INTERFACES.forEach { name -> describeInterface(name, loaders, seenTypes) }
+        if (loaders.isEmpty()) { EventLog.add(TAG, "no car app could be opened"); return }
+        INTERFACES.forEach { describeInterface(it, loaders) }
+        HELPERS.forEach { describeHelper(it, loaders) }
         constants(app, loaders)
     }
 
     private fun find(name: String, loaders: List<Pair<String, ClassLoader>>): Pair<String, Class<*>>? =
         loaders.firstNotNullOfOrNull { (pkg, loader) -> runCatching { pkg to Class.forName(name, false, loader) }.getOrNull() }
 
-    private fun describeInterface(name: String, loaders: List<Pair<String, ClassLoader>>, seen: MutableSet<String>, depth: Int = 0) {
-        if (!seen.add(name)) return
+    private fun describeInterface(name: String, loaders: List<Pair<String, ClassLoader>>) {
         val (pkg, type) = find(name, loaders) ?: run { EventLog.add(TAG, "interface $name: not found"); return }
         EventLog.add(TAG, "interface $name (from $pkg)")
-        val methods = type.declaredMethods.filter { Modifier.isAbstract(it.modifiers) }.sortedBy { it.name }
-        methods.take(MAX_MEMBERS).forEach { m: Method ->
-            EventLog.add(TAG, "  " + signature(m.name, m.parameterTypes.toList(), m.returnType))
-        }
-        if (methods.size > MAX_MEMBERS) EventLog.add(TAG, "  +${methods.size - MAX_MEMBERS} more")
-        // The Stub's numbers say which call is which on the wire; reading them initializes only the Stub.
+        methods(type.declaredMethods.filter { Modifier.isAbstract(it.modifiers) })
+        // The Stub's numbers say which call is which on the wire.
         runCatching {
             val stub = Class.forName("$name\$Stub", false, type.classLoader)
             val numbers = stub.declaredFields.filter { Modifier.isStatic(it.modifiers) && it.type == Int::class.javaPrimitiveType }
                 .associate { f -> f.isAccessible = true; f.name to f.getInt(null) }
             transactions(numbers).takeIf { it.isNotEmpty() }?.let { EventLog.add(TAG, "  codes: " + it.joinToString(", ")) }
         }
-        // Callback and data types the commands take, one level down: their own command lists.
-        if (depth == 0) {
-            methods.flatMap { it.parameterTypes.toList() }.filter { it.isInterface && it.name.startsWith("com.fce") }
-                .map { it.name }.distinct().forEach { describeInterface(it, loaders, seen, depth + 1) }
+    }
+
+    private fun describeHelper(name: String, loaders: List<Pair<String, ClassLoader>>) {
+        val (_, type) = find(name, loaders) ?: run { EventLog.add(TAG, "helper $name: not found"); return }
+        EventLog.add(TAG, "helper $name")
+        methods(type.declaredMethods.filter { Modifier.isPublic(it.modifiers) })
+        staticValues(type)?.let { EventLog.add(TAG, "  constants: $it") }
+    }
+
+    private fun methods(list: List<Method>) {
+        val lines = list.map { m ->
+            (if (Modifier.isStatic(m.modifiers)) "static " else "") + signature(m.name, m.parameterTypes.toList(), m.returnType)
+        }.distinct().sorted()
+        lines.take(MAX_MEMBERS).forEach { EventLog.add(TAG, "  $it") }
+        if (lines.size > MAX_MEMBERS) EventLog.add(TAG, "  +${lines.size - MAX_MEMBERS} more")
+    }
+
+    /** Static final numbers and strings of [type], or null when it has none. */
+    private fun staticValues(type: Class<*>): String? {
+        val fields = type.declaredFields.filter {
+            Modifier.isStatic(it.modifiers) && Modifier.isFinal(it.modifiers) && !it.isSynthetic &&
+                (it.type.isPrimitive || it.type == String::class.java)
+        }
+        if (fields.isEmpty()) return null
+        return runCatching {
+            fields.take(MAX_MEMBERS).joinToString(", ") { f -> f.isAccessible = true; "${f.name}=${CarKeyWatch.value(f.get(null))}" }
+        }.getOrElse { "<unreadable>" }
+    }
+
+    /** Enum values with their plain fields; enum constants hold no code of their own to run. */
+    private fun enumValues(type: Class<*>): String? {
+        val constants = runCatching { type.enumConstants?.toList() }.getOrNull() ?: return null
+        val own = type.declaredFields.filter { !Modifier.isStatic(it.modifiers) && (it.type.isPrimitive || it.type == String::class.java) }
+        return constants.take(MAX_MEMBERS).joinToString(", ") { constant ->
+            val values = own.map { f -> f.name to runCatching { f.isAccessible = true; f.get(constant) }.getOrNull() }
+            enumConstant((constant as Enum<*>).name, values)
         }
     }
 
-    /** Constants of the source, input and audio classes, such as the source names the car's apps pass. */
+    /** Constants of the classes that may name sources, keys or sound contexts. */
     @Suppress("DEPRECATION")
     private fun constants(app: Context, loaders: List<Pair<String, ClassLoader>>) {
         val names = loaders.flatMap { (pkg, _) ->
             runCatching {
-                val apk = app.packageManager.getApplicationInfo(pkg, 0).sourceDir
-                dalvik.system.DexFile(apk).entries().toList()
+                dalvik.system.DexFile(app.packageManager.getApplicationInfo(pkg, 0).sourceDir).entries().toList()
             }.getOrDefault(emptyList())
-        }.filter { n -> CLASS_PREFIXES.any { n.startsWith("$it.") } && !n.contains("\$Stub") }.distinct().sorted()
+        }.filter { CONSTANT_CLASS.containsMatchIn(it) && !it.contains("\$Stub") && !it.matches(Regex(".*\\$\\d+$")) }
+            .distinct().sorted()
         if (names.isEmpty()) { EventLog.add(TAG, "constants: no class list readable"); return }
-        names.take(MAX_CLASSES).forEach { name ->
-            val type = find(name, loaders)?.second ?: return@forEach
-            val fields = type.declaredFields.filter {
-                Modifier.isStatic(it.modifiers) && Modifier.isFinal(it.modifiers) &&
-                    (it.type.isPrimitive || it.type == String::class.java)
-            }
-            if (type.isInterface || fields.isEmpty()) { EventLog.add(TAG, "class $name"); return@forEach }
-            val values = runCatching {
-                fields.take(MAX_MEMBERS).map { f -> f.isAccessible = true; "${f.name}=${CarKeyWatch.value(f.get(null))}" }
-            }.getOrElse { listOf("<unreadable>") }
-            EventLog.add(TAG, "class $name: " + values.joinToString(", "))
+        var shown = 0
+        for (name in names) {
+            if (shown >= MAX_CLASSES) break
+            val type = find(name, loaders)?.second ?: continue
+            if (type.isInterface) continue
+            val values = (if (type.isEnum) enumValues(type) else staticValues(type)) ?: continue
+            EventLog.add(TAG, "constants ${name.removePrefix("com.fce.")}: $values")
+            shown++
         }
-        if (names.size > MAX_CLASSES) EventLog.add(TAG, "classes +${names.size - MAX_CLASSES} more")
+        EventLog.add(TAG, "constants: $shown of ${names.size} classes")
     }
 }

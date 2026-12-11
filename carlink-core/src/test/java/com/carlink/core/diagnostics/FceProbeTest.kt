@@ -54,4 +54,21 @@ class FceProbeTest {
         assertEquals(listOf("requestSource=1", "releaseSource=2"),
             FceInterfaces.transactions(mapOf("TRANSACTION_releaseSource" to 2, "TRANSACTION_requestSource" to 1, "DESCRIPTOR_LENGTH" to 9)))
     }
+
+    @Test fun anEnumConstantShowsItsPlainFields() {
+        assertEquals("MEDIA(value=1, name=media)", FceInterfaces.enumConstant("MEDIA", listOf("value" to 1, "name" to "media")))
+        assertEquals("NAVI", FceInterfaces.enumConstant("NAVI", emptyList()))
+    }
+
+    @Test fun constantClassesAreTheSourceKeyAndContextOnes() {
+        assertTrue(FceInterfaces.CONSTANT_CLASS.containsMatchIn("com.fce.misc.proxy.audio.MiscAudioConstants\$ContextNumber"))
+        assertTrue(FceInterfaces.CONSTANT_CLASS.containsMatchIn("com.fce.misc.proxy.source.SourceManager"))
+        assertFalse(FceInterfaces.CONSTANT_CLASS.containsMatchIn("com.fce.misc.proxy.update.IUpdateInterface"))
+        assertFalse(FceInterfaces.CONSTANT_CLASS.containsMatchIn("com.example.SourceKey"))
+    }
+
+    @Test fun onlySourceSettingsArePrinted() {
+        assertTrue(FceProbe.SETTING_SOURCE.containsMatchIn("car_front_source_stack"))
+        assertFalse(FceProbe.SETTING_SOURCE.containsMatchIn("media_scan_state"))
+    }
 }

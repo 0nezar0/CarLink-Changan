@@ -1,10 +1,7 @@
 package com.carlink.core.diagnostics
 
 import android.content.Context
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.IBinder
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -21,14 +18,14 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 object FceProbe {
     const val TAG = "FCE"
-    private const val MAX_SERVICES = 40
-    private const val MAX_PACKAGES = 30
     private const val MAX_COMPONENTS = 30
     private const val MAX_SETTINGS = 30
 
     val SERVICE_INTEREST = Regex("(?i)fce|source|input|swc|mcu|media|audio|key")
     val PACKAGE_INTEREST = Regex("(?i)fce|music|media|radio|bluetooth|\\.bt|source|carplay|carlife|usb|launcher|swc|mcu")
     val SETTING_INTEREST = Regex("(?i)source|fce|swc|media|music|audio_src|mcu")
+    /** The settings the probe still prints: the source stack and its activate/deactivate markers. */
+    val SETTING_SOURCE = Regex("(?i)source")
     /** A setting whose name says it identifies the car, the phone or a person: its value is never shown. */
     val SETTING_PRIVATE = Regex("(?i)vin|serial|imei|imsi|meid|iccid|uuid|mac|addr|phone|name|account|user|token|pass|ssid|plate|(^|[_.-])(sn|id)([_.-]|$)")
 
@@ -63,50 +60,13 @@ object FceProbe {
     }
 
     private fun report(app: Context) {
-        EventLog.add(TAG, "describing the head unit's firmware (read only)")
-        services()
+        // Interfaces first and nothing already known (service and app lists): the full log keeps only
+        // CarLink's last 400 lines, and in 2.0.20 the app lists pushed the source commands out of it.
+        EventLog.add(TAG, "describing the head unit's source and key commands (read only)")
         FceInterfaces.report(app)
-        packages(app)
         settings(app, "system")
         settings(app, "global")
         EventLog.add(TAG, "done")
-    }
-
-    private fun services() {
-        val manager = Class.forName("android.os.ServiceManager")
-        val names = runCatching {
-            (manager.getMethod("listServices").invoke(null) as? Array<*>)?.mapNotNull { it as? String }.orEmpty()
-        }.getOrElse { EventLog.add(TAG, "services unreadable ${it.javaClass.simpleName}"); return }
-        val get = manager.getMethod("getService", String::class.java)
-        val picked = names.filter { SERVICE_INTEREST.containsMatchIn(it) }.sorted()
-        picked.take(MAX_SERVICES).forEach { name ->
-            val descriptor = runCatching { (get.invoke(null, name) as? IBinder)?.interfaceDescriptor }
-                .fold({ it?.ifEmpty { "<none>" } ?: "<no binder>" }, { "<${it.javaClass.simpleName}>" })
-            EventLog.add(TAG, "service $name -> $descriptor")
-        }
-        if (picked.size > MAX_SERVICES) EventLog.add(TAG, "services +${picked.size - MAX_SERVICES} more")
-    }
-
-    @Suppress("DEPRECATION")
-    private fun packages(app: Context) {
-        val pm = app.packageManager
-        val all = runCatching { pm.getInstalledPackages(0) }.getOrElse { EventLog.add(TAG, "packages unreadable"); return }
-        val picked = all.filter { info ->
-            val system = (info.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_SYSTEM != 0
-            system && PACKAGE_INTEREST.containsMatchIn(info.packageName)
-        }.sortedBy { it.packageName }
-        picked.take(MAX_PACKAGES).forEach { brief ->
-            val name = brief.packageName
-            val info = runCatching {
-                pm.getPackageInfo(name, PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS or PackageManager.GET_PROVIDERS)
-            }.getOrNull()
-            EventLog.add(TAG, "package $name ${brief.versionName ?: ""}".trimEnd())
-            if (info == null) return@forEach
-            components("services", name, info.services.orEmpty().map { it.name })?.let { EventLog.add(TAG, "  $it") }
-            components("receivers", name, info.receivers.orEmpty().map { it.name })?.let { EventLog.add(TAG, "  $it") }
-            components("providers", name, info.providers.orEmpty().mapNotNull { it.authority })?.let { EventLog.add(TAG, "  $it") }
-        }
-        if (picked.size > MAX_PACKAGES) EventLog.add(TAG, "packages +${picked.size - MAX_PACKAGES} more")
     }
 
     private fun settings(app: Context, table: String) {
@@ -115,7 +75,7 @@ object FceProbe {
                 buildList {
                     while (c.moveToNext()) {
                         val key = c.getString(0) ?: continue
-                        if (SETTING_INTEREST.containsMatchIn(key)) add(key to c.getString(1))
+                        if (SETTING_SOURCE.containsMatchIn(key)) add(key to c.getString(1))
                     }
                 }
             }.orEmpty()
