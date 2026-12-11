@@ -84,18 +84,19 @@ class NavigationBarPreferenceTest {
         assertTrue(NavigationBarPreference.defaultFor(listOf(false, true)))
     }
 
-    @Test fun projectionHideDefaultsOnAndCanBeTurnedOffPerCar() {
-        assertTrue(NavigationBarPreference.hideDuringProjection(app))
-        choose(CarBrand.TOYOTA)
-        NavigationBarPreference.setHideDuringProjection(app, false)
+    @Test fun projectionHideDefaultsOffAndCanBeTurnedOnPerCar() {
         assertFalse(NavigationBarPreference.hideDuringProjection(app))
-        choose(CarBrand.BYD)
+        choose(CarBrand.TOYOTA)
+        NavigationBarPreference.setHideDuringProjection(app, true)
         assertTrue(NavigationBarPreference.hideDuringProjection(app))
+        choose(CarBrand.BYD)
+        assertFalse(NavigationBarPreference.hideDuringProjection(app))
     }
 
-    @Test fun stripsAreHiddenDuringProjectionByDefaultAndCanBeShownForTesting() {
-        assertFalse(NavigationBarStrips.shouldAttach(true, true,
+    @Test fun stripsAreShownDuringProjectionByDefaultAndCanBeHidden() {
+        assertTrue(NavigationBarStrips.shouldAttach(true, true,
             NavigationBarPreference.DEFAULT_HIDE_DURING_PROJECTION))
+        assertFalse(NavigationBarStrips.shouldAttach(true, true, hideDuringProjection = true))
         assertTrue(NavigationBarStrips.shouldAttach(true, true, hideDuringProjection = false))
         assertTrue(NavigationBarStrips.shouldAttach(true, false, hideDuringProjection = true))
         assertFalse(NavigationBarStrips.shouldAttach(false, false, hideDuringProjection = false))

@@ -379,7 +379,6 @@ internal fun NavigationBarToggleRow(brandKey: Any? = null) {
                 hideDuringProjection = hide
             },
             description = stringResource(R.string.carlink_cs75_nav_hide_projection_detail),
-            titleBadge = { ExperimentalTag() },
         )
     }
     ChoiceRow(
