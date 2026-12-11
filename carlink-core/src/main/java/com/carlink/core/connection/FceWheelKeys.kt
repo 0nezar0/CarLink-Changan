@@ -139,6 +139,9 @@ internal object FceWheelKeys {
 
     private class Session(val app: Context, val engine: Engine, val soundThroughCarLink: Boolean) {
         var requested: String? = null
+        /** The app source from the car's list, asked for again after a call if the car does not go back to it. */
+        @Volatile var projection: String? = null
+        val calls = CallResume { android.os.SystemClock.elapsedRealtime() }
     }
 
     /** Whether this head unit has the FCE firmware's source service (Changan CS75 Plus 2023). */
@@ -168,12 +171,48 @@ internal object FceWheelKeys {
                 runCatching { Thread.sleep(WATCH_MS) }
                 if (session !== s) break
                 val now = currentSource()
+                if (s.soundThroughCarLink) s.calls.onMusic(musicActive(s.app))
                 if (now != last) {
                     EventLog.add(TAG, "car source $last -> $now")
                     last = now
+                    if (s.soundThroughCarLink) s.calls.onSource(now)?.let { token -> afterCall(s, token) }
                 }
             }
         }, "carlink-fce-source").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
+    }
+
+    private fun musicActive(app: Context): Boolean = runCatching {
+        (app.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).isMusicActive
+    }.getOrDefault(false)
+
+    /**
+     * A call ended ([CallResume]): [CallResume.RESUME_DELAY_MS] later, CarLink's source is asked for again
+     * if the car did not go back to it, and play is pressed once if the music was playing before the call
+     * and has not come back by itself.
+     */
+    private fun afterCall(s: Session, token: Int) {
+        executor.execute {
+            runCatching {
+                Thread.sleep(CallResume.RESUME_DELAY_MS)
+                if (session !== s) return@runCatching
+                val source = currentSource()
+                val again = sourceToRequest(s.engine, true, source, s.projection)
+                if (again != null && again != BT_AUDIO && source?.trim()?.lowercase() != CallResume.CALL_SOURCE) {
+                    EventLog.add(TAG, "after the call: asked the car for source $again again: ${sourceCall(REQUEST_SOURCE, again)} (source $source)")
+                }
+                if (!s.calls.check(token, musicActive(s.app))) return@runCatching
+                val sent = when (s.engine) {
+                    Engine.CARPLAY -> CarPlayHostIntegration.pressPlay()
+                    Engine.ANDROID_AUTO -> {
+                        s.app.sendBroadcast(Intent(AaProtocol.ACTION_COMMAND).setClass(s.app, AaCommandReceiver::class.java)
+                            .putExtra(AaProtocol.EXTRA_COMMAND, AaProtocol.COMMAND_KEY)
+                            .putExtra(AaProtocol.EXTRA_KEY_CODE, KeyEvent.KEYCODE_MEDIA_PLAY))
+                        true
+                    }
+                }
+                EventLog.add(TAG, "the music was playing before the call; play sent to ${s.engine}: ${if (sent) "ok" else "no session"}")
+            }
+        }
     }
 
     /** The projection left Connected: stop listening and give the source back. */
@@ -194,6 +233,7 @@ internal object FceWheelKeys {
         val before = currentSource()
         // The list is looked up for CarPlay's source and logged for both engines.
         val projection = pickSource(sourceList(s.app))
+        s.projection = projection
         val name = sourceToRequest(s.engine, true, before, projection)
         if (name == null) {
             EventLog.add(TAG, "${s.engine}: nothing requested (source $before, projection source ${projection ?: "none"})")
