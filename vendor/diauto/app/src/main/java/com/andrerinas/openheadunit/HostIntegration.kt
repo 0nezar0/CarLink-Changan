@@ -304,6 +304,11 @@ object HostIntegration {
     @JvmStatic
     var onPhonePlaying: ((Boolean) -> Unit)? = null
 
+    /** CarLink: the phone's voice assistant started (true) or stopped (false), from its VoiceSessionNotification. */
+    @Volatile
+    @JvmStatic
+    var onVoiceSession: ((Boolean) -> Unit)? = null
+
     /**
      * CarLink: the GitHub issues URL on the support screen (the clickable link and the QR code).
      * Null keeps the upstream DiAuto resource string.

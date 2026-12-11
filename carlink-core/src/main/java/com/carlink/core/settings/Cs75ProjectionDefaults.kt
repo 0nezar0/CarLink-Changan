@@ -20,6 +20,11 @@ import com.shilapi.xcertplay.airplay.AirPlayDisplaySettings
  *   Written once ([KEY_HIDE_BAR_DEFAULT_APPLIED]) and only when the driver never stored a hide
  *   mode, so an explicit Off, or a saved mode, is kept. It also reaches a CS75 Plus choice that
  *   was made before this default existed.
+ * - Settings › Sound plays **through CarLink**: CarLink takes the car's app source (`connection/FceWheelKeys`),
+ *   so the sound comes out without the wheel's Bluetooth key and the wheel's Next, Previous and
+ *   play/pause reach CarPlay and Android Auto (2.0.25). Written once ([KEY_SOUND_CARLINK_DEFAULT_APPLIED]),
+ *   also on a CS75 Plus chosen earlier: the car's Bluetooth stored by the 2.0.18–2.0.25 default cannot be
+ *   told apart from a choice and is switched too; a later choice in Settings is kept.
  *
  * The former default values (400 mm and 200 dpi) are migrated once for the Custom preset.
  * Other advanced values are left alone. Other brands, including generic
@@ -36,6 +41,7 @@ object Cs75ProjectionDefaults {
     private const val KEY_AUTO_SIZE_MIGRATED = "cs75_auto_size_migrated"
     const val KEY_APPLIED = "cs75_projection_defaults_applied"
     const val KEY_HIDE_BAR_DEFAULT_APPLIED = "cs75_hide_bar_default_applied"
+    const val KEY_SOUND_CARLINK_DEFAULT_APPLIED = "cs75_sound_carlink_default_applied"
 
     private const val AIRPLAY_PREFS = "xcertplay_airplay"
     private const val KEY_WIDTH_PHYSICAL_MM = "display_width_physical_mm"
@@ -46,6 +52,7 @@ object Cs75ProjectionDefaults {
         val app = context.applicationContext
         val flagPrefs = app.getSharedPreferences(CarBrandStore.PREFS, Context.MODE_PRIVATE)
         applyHideBarDefaultOnce(app, flagPrefs)
+        applySoundCarLinkDefaultOnce(app, flagPrefs)
         repairStoredHevcOff(app)
         if (flagPrefs.getBoolean(KEY_APPLIED, false)) {
             migrateLegacySizeDefaults(app, flagPrefs)
@@ -99,6 +106,14 @@ object Cs75ProjectionDefaults {
             store.save(store.load().copy(hideCarStatusBarMode = HideCarStatusBarMode.ALL_EXCEPT_LAUNCHER))
         }
         flagPrefs.edit().putBoolean(KEY_HIDE_BAR_DEFAULT_APPLIED, true).apply()
+    }
+
+    private fun applySoundCarLinkDefaultOnce(app: Context, flagPrefs: SharedPreferences) {
+        if (flagPrefs.getBoolean(KEY_SOUND_CARLINK_DEFAULT_APPLIED, false)) return
+        val store = UnifiedSettingsStore(app)
+        val settings = store.load()
+        if (settings.soundThroughCarBluetooth) store.save(settings.copy(soundThroughCarBluetooth = false))
+        flagPrefs.edit().putBoolean(KEY_SOUND_CARLINK_DEFAULT_APPLIED, true).apply()
     }
 
     /**

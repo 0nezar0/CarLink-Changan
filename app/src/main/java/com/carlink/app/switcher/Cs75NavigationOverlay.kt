@@ -92,7 +92,8 @@ internal object NavigationBarPreference {
 
     private const val SIDE_PREFIX = "edge_side_"
     private const val HIDE_PROJECTION_PREFIX = "hide_during_projection_"
-    const val DEFAULT_HIDE_DURING_PROJECTION = true
+    /** Shown over CarPlay and Android Auto unless the driver hides it there (every car). */
+    const val DEFAULT_HIDE_DURING_PROJECTION = false
 }
 
 /** Pure edge-selection rule, shared with the unit tests. */

@@ -29,6 +29,30 @@ class ExportLogPrivacyTest {
         assertEquals("CarLink connected on SAME_WIFI in 4870 ms #s11", filter.redact("CarLink connected on SAME_WIFI in 4870 ms #s11"))
     }
 
+    @Test fun hidesTheIphoneUsbSerialButKeepsUsbStates() {
+        val prefix = "12-11 00:51:08.509  4290 10020 I xcertplay-usb: "
+        // Synthetic serial in the iPhone's format, not a real device.
+        val line = "iap2 rx=0x4e0e device-transport-identifier bluetooth=**** usb=00001234000ABCDEF0123456; resending 0x5703"
+        assertEquals(
+            prefix + "iap2 rx=0x4e0e device-transport-identifier bluetooth=**** usb=****; resending 0x5703",
+            filter.redact(prefix + line),
+        )
+        assertEquals("usbTransportIdentifier=****", filter.redact("usbTransportIdentifier=00001234000ABCDEF0123456"))
+        assertEquals("device **** attached", filter.redact("device 00001234-000ABCDEF0123456 attached"))
+        assertEquals("usb=false wired=true", filter.redact("usb=false wired=true"))
+        assertEquals("usb=[identifier]; resending", filter.redact("usb=[identifier]; resending"))
+    }
+
+    @Test fun hidesAVehicleIdentificationNumberWhateverFieldCarriesIt() {
+        // Synthetic VIN, not a real car.
+        assertEquals("FCE: setting system fce_vin_info=****", filter.redact("FCE: setting system fce_vin_info=TESTA2DKR4KA00001"))
+        assertEquals("car **** ready", filter.redact("car TESTA2DKR4KA00001 ready"))
+        // Letters only, digits only, or another length are not a VIN.
+        assertEquals("ABCDEFGHJKLMNPRST", filter.redact("ABCDEFGHJKLMNPRST"))
+        assertEquals("count=12345678901234567", filter.redact("count=12345678901234567"))
+        assertEquals("A2DKR4KA0000", filter.redact("A2DKR4KA0000"))
+    }
+
     @Test fun literalSecretsAreRemovedEvenWhenNoFieldNameIsPresent() {
         assertEquals("joining **** in 120 ms", filter.redact("joining Offline Wi-Fi Key in 120 ms"))
     }
@@ -53,5 +77,33 @@ class ExportLogPrivacyTest {
         assertEquals("""{"session":****,"state":"up"}""", filter.redact("""{"session":"abc123","state":"up"}"""))
         assertEquals("sessionId=**** rtsp-session: **** AirPlay session=****",
             filter.redact("sessionId=7F3A rtsp-session: 991 AirPlay session=42"))
+    }
+
+    @Test fun aSavedPasswordIsMaskedInAnyLetterCase() {
+        assertEquals("joining **** and ****", filter.redact("joining OFFLINE WI-FI KEY and offline wi-fi key"))
+        assertEquals("psk=****", ExportLogPrivacy(listOf("s3cretPass")).redact("psk=S3CRETPASS"))
+        assertEquals("seen ****1", ExportLogPrivacy(listOf("s3cretPass")).redact("seen S3cretPass1"))
+    }
+
+    @Test fun aSavedNetworkNameIsMaskedOnlyAsAWholeWord() {
+        val names = ExportLogPrivacy(knownPrivateNames = listOf("Home"))
+        assertEquals("joined **** at 07:20, HomeScreen shown", names.redact("joined HOME at 07:20, HomeScreen shown"))
+        assertEquals("ssid=****", names.redact("ssid=home"))
+    }
+
+    @Test fun aSettingStateIsNotHiddenButAValueIs() {
+        assertEquals("location=true speed=disabled gps=off", filter.redact("location=true speed=disabled gps=off"))
+        assertEquals("location=**** speed=****", filter.redact("location=Riyadh speed=87"))
+        assertEquals("audioDevice type=A2DP name=?", filter.redact("audioDevice type=A2DP name=?"))
+        assertEquals("audioDevice type=A2DP name=****", filter.redact("audioDevice type=A2DP name=M…e(8)"))
+    }
+
+    @Test fun aBracketedHostIsMaskedWhole() {
+        assertEquals("host=**** port=7000", filter.redact("host=[fe80::1c2:3%wlan0] port=7000"))
+    }
+
+    @Test fun dottedAndDashedSessionKeysAreMasked() {
+        assertEquals("rtsp.session=**** ssl-session=**** ssl.session.id=****",
+            filter.redact("rtsp.session=991 ssl-session=AB12CD ssl.session.id=EF34"))
     }
 }

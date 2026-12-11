@@ -165,6 +165,12 @@ object SwitcherController {
         val projectionInFront = front.projections.isNotEmpty()
         val hide = FceSystemBar.shouldHide(app, projectionInFront)
         if (hide) {
+            if (fceBarHidden != true) {
+                // Which way the bar stays hidden: the 500 ms timer sends a broadcast twice a second for the
+                // whole drive, the accessibility service only after a change. Vitals lines read against it.
+                com.carlink.core.diagnostics.EventLog.add("Switcher", "car status bar hidden over the projection; kept hidden by " +
+                    if (FceBarAccessibilityService.isRunning()) "the accessibility service" else "a ${FceSystemBar.REHIDE_INTERVAL_MS} ms timer (accessibility service off)")
+            }
             if (force || fceBarHidden != true) {
                 // Logged only when the bar goes from shown to hidden; a forced repeat is silent.
                 FceSystemBar.apply(
@@ -366,7 +372,6 @@ object SwitcherController {
                 com.carlink.core.connection.CarPlaySettingsPolicy.percentForWidth(com.shilapi.xcertplay.AirPlayPersistence.loadWidthPhysicalMm(app))
                 else UnifiedSettingsStore(app).load().customSizePercent,
             dayNight = UnifiedSettingsStore(app).load().dayNight, dimmer = ScreenDimmer.level,
-            hevc = com.shilapi.xcertplay.AirPlayPersistence.loadHevcEnabled(app),
             edge = bubble?.let { if (it.params.x + geometry.bubble / 2 < geometry.screenWidth / 2) Edge.LEFT else Edge.RIGHT }
                 ?: Edge.RIGHT,
         )
@@ -529,17 +534,6 @@ object SwitcherController {
         override fun cycleDimmer() {
             ScreenDimmer.set(app, com.carlink.app.ui.switcher.nextDimLevel(ScreenDimmer.level, ScreenDimmer.ALPHAS.size))
             panelUi = panelUi?.copy(dimmer = ScreenDimmer.level)
-        }
-
-        override fun toggleHevc() {
-            val next = !com.shilapi.xcertplay.AirPlayPersistence.loadHevcEnabled(app)
-            com.carlink.core.settings.HevcChoice.setByUser(app, next)
-            panelUi = panelUi?.copy(hevc = next)
-            android.widget.Toast.makeText(
-                app,
-                if (next) R.string.carlink_switcher_hevc_toast_on else R.string.carlink_switcher_hevc_toast_off,
-                android.widget.Toast.LENGTH_SHORT,
-            ).show()
         }
 
         override fun openStereoLauncher() {

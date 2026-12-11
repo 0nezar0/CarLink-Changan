@@ -85,10 +85,13 @@ class DevicePreflightTest {
         val none = UnifiedSettings()
         val saved = UnifiedSettings(homeWifi = WifiDetails("Home", "homepassword"))
         for (engine in Engine.entries) {
-            // Automatic never picks Same Wi-Fi, saved or not.
+            // Wi-Fi Direct is offered whether a network is saved or not. Automatic adds Same Wi-Fi
+            // only for CarPlay on the saved network this screen is on (WirelessPolicy.sameWifiReady).
             for (s in listOf(none, saved)) {
                 val paths = WirelessPolicy.candidates(WirelessPolicy.Inputs(engine, s, onHome, headUnit = false))
-                assertEquals(listOf(WirelessPath.WIFI_DIRECT), paths)
+                val expected = if (engine == Engine.CARPLAY && s === saved) listOf(WirelessPath.SAME_WIFI, WirelessPath.WIFI_DIRECT)
+                    else listOf(WirelessPath.WIFI_DIRECT)
+                assertEquals(expected, paths)
             }
             assertEquals(emptyList<Problem>(), DevicePreflight.check(wireless.copy(engine = engine), WirelessPath.WIFI_DIRECT, ready, none, onHome))
         }

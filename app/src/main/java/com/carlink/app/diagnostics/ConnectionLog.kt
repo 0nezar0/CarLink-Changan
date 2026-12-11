@@ -199,14 +199,15 @@ object ConnectionLog {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val stereo = runCatching { ExternalBluetoothProbe.await(context).format() }.getOrElse { "External Bluetooth probe: failed (${it.message})" }
         val savedSettings = runCatching { UnifiedSettingsStore(context).load() }.getOrNull()
-        val savedPrivateValues = savedSettings?.let { settings ->
-            val wifi = runCatching { WifiEnvironmentReader.read(context, settings) }.getOrNull()
-            listOfNotNull(
-                settings.carHotspot.password, settings.homeWifi.password, wifi?.systemHotspot?.password,
-                settings.carHotspot.ssid, settings.homeWifi.ssid, wifi?.systemHotspot?.ssid, wifi?.joinedSsid,
-            )
-        }.orEmpty()
-        val privacy = ExportLogPrivacy(additionalPrivateValues + savedPrivateValues)
+        val wifi = savedSettings?.let { runCatching { WifiEnvironmentReader.read(context, it) }.getOrNull() }
+        // Passwords are hidden wherever they appear; network names only as whole words.
+        val savedPasswords = listOfNotNull(
+            savedSettings?.carHotspot?.password, savedSettings?.homeWifi?.password, wifi?.systemHotspot?.password,
+        )
+        val savedNames = listOfNotNull(
+            savedSettings?.carHotspot?.ssid, savedSettings?.homeWifi?.ssid, wifi?.systemHotspot?.ssid, wifi?.joinedSsid,
+        )
+        val privacy = ExportLogPrivacy(additionalPrivateValues + savedPasswords, savedNames)
         val combined = format(read(context), withProbe(header, stereo))
         val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
@@ -214,12 +215,29 @@ object ConnectionLog {
             writeText(sanitized)
             appendText("\n\n==== System log (CarLink processes) ====\n")
             appendText(appLogcat(privacy::redact))
+            appendText("\n\n==== Wheel and media keys (system log, as far back as it goes) ====\n")
+            appendText(keyLogcat(privacy::redact))
         }
     }
 
     /** The newest [LOGCAT_LINES] lines of this app's own system log, masked like the engine logs; never throws. */
-    fun appLogcat(redact: (String) -> String = ::maskLogcat): String = runCatching {
-        val process = ProcessBuilder("logcat", "-d", "-v", "threadtime", "-t", LOGCAT_LINES.toString())
+    fun appLogcat(redact: (String) -> String = ::maskLogcat): String =
+        logcat(listOf("logcat", "-d", "-v", "threadtime", "-t", LOGCAT_LINES.toString()), redact)
+
+    /**
+     * The wheel and media keys DiPlay saw ([KEY_TAGS]), read only at export: the system log keeps these few
+     * lines far longer than the last [LOGCAT_LINES] of everything, so a key pressed minutes before the export
+     * still shows what the head unit sent (a CS75, 2026-12-10: Next stopped the song with sound through CarLink).
+     * Nothing is logged or kept while driving; never throws.
+     */
+    fun keyLogcat(redact: (String) -> String = ::maskLogcat): String = logcat(keyLogcatCommand(), redact)
+
+    /** `logcat -s` with only [KEY_TAGS], newest [KEY_LINES]. */
+    fun keyLogcatCommand(): List<String> =
+        listOf("logcat", "-d", "-v", "threadtime", "-t", KEY_LINES.toString(), "-s") + KEY_TAGS.map { "$it:V" }
+
+    private fun logcat(command: List<String>, redact: (String) -> String): String = runCatching {
+        val process = ProcessBuilder(command)
             .redirectErrorStream(true).start()
         val reader = process.inputStream.bufferedReader()
         val out = StringBuilder()
@@ -238,6 +256,10 @@ object ConnectionLog {
     fun maskLogcat(line: String): String = LogMasking.mask(line).replace(SECRET) { "${it.groupValues[1]}=[hidden]" }
 
     private const val LOGCAT_LINES = 5000
+    private const val KEY_LINES = 400
+
+    /** DiPlay's media session ("media key KEYCODE_MEDIA_NEXT -> CarPlay 4 sent=true") and its wheel key service. */
+    val KEY_TAGS = listOf("DiPlay-MediaKeys", "DiPlay-WheelKeys")
     private const val LOGCAT_TIMEOUT_MILLIS = 8_000L
     private val SECRET = Regex("(?i)\\b(password|passwd|passphrase|psk|pwd|secret|token)\\b\\s*[=:]\\s*\\S+")
 

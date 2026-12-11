@@ -50,9 +50,10 @@ object BluetoothHelper {
         }
     }
 
-    /** Instantiate the BluetoothAdapter backed by a specific system bluetooth service (reflection). */
+    // CarLink: each service's adapter failure is logged once, not on every poll.
     private val loggedAdapterFailures = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
 
+    /** Instantiate the BluetoothAdapter backed by a specific system bluetooth service (reflection). */
     private fun adapterForService(context: Context, serviceName: String): BluetoothAdapter? {
         if (serviceName.isEmpty() || serviceName == "bluetooth_manager") return getDefaultAdapter(context)
         return try {
@@ -67,7 +68,7 @@ object BluetoothHelper {
             ctor.isAccessible = true
             ctor.newInstance(managerService) as? BluetoothAdapter
         } catch (e: Exception) {
-            if (loggedAdapterFailures.add(serviceName)) {
+            if (loggedAdapterFailures.add(serviceName)) { // CarLink
                 AppLog.d("BluetoothHelper: adapterForService($serviceName) failed: ${e.javaClass.simpleName}")
             }
             null

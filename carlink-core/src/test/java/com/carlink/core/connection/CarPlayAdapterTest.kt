@@ -193,6 +193,53 @@ class CarPlayAdapterTest {
         assertEquals(late.toString(), 1, late.size)
     }
 
+    @Test fun aCarPlayStateAfterTheStopCompletedIsStillLogged() {
+        com.carlink.core.diagnostics.EventLog.clear()
+        adapter.start(wirelessPlan) { events += it }
+        hooks.session = true
+        var stopped = false
+        adapter.stop { stopped = true }
+        hooks.finishTeardown()
+        idle()
+        assertTrue(stopped)
+        hooks.host(HostState.Retrying(attempt = 1, maxAttempts = null, delayMillis = 1500,
+            failure = null, reason = "read failed"))
+        idle()
+        val late = com.carlink.core.diagnostics.EventLog.entries.value.map { it.message }
+            .filter { "after CarLink stopped it" in it }
+        assertEquals(late.toString(), 1, late.size)
+    }
+
+    @Test fun aTerminalFailureWithoutAStopLogsNoLateState() {
+        com.carlink.core.diagnostics.EventLog.clear()
+        adapter.start(wirelessPlan) { events += it }
+        val failed = CarPlayStatus.Failed("No AirPlay TCP after CarPlay StartSession", startupFailure = WirelessStartupFailure.FIRST_TCP_TIMEOUT)
+        hooks.status(CarPlayStatus.RunningWireless)
+        hooks.host(HostState.RetriesStopped(failed, WirelessStartupFailure.FIRST_TCP_TIMEOUT, 5, exhausted = true))
+        idle()
+        hooks.host(HostState.Retrying(attempt = 1, maxAttempts = null, delayMillis = 1500,
+            failure = null, reason = "read failed"))
+        idle()
+        assertEquals(0, hooks.listening)
+        assertTrue(com.carlink.core.diagnostics.EventLog.entries.value.none { "after CarLink stopped it" in it.message })
+    }
+
+    @Test fun aNewStartStopsListeningForLateStates() {
+        adapter.start(wirelessPlan) { events += it }
+        val fresh = hooks.listening
+        adapter.stop {}
+        adapter.stop {} // a second stop before the teardown ends registers nothing more
+        hooks.finishTeardown()
+        idle()
+        adapter.start(wirelessPlan) { events += it }
+        adapter.stop {}
+        hooks.finishTeardown()
+        idle()
+        adapter.start(wirelessPlan) { events += it }
+        idle()
+        assertEquals("the after-stop listener is gone once CarPlay starts again", fresh, hooks.listening)
+    }
+
     @Test fun aHostThatCannotOpenFails() {
         hooks.openError = IllegalStateException("background start blocked")
         adapter.start(wirelessPlan) { events += it }

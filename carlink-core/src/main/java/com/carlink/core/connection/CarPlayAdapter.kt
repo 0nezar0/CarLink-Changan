@@ -62,9 +62,16 @@ class CarPlayAdapter internal constructor(
 
     private val main = Handler(Looper.getMainLooper())
     private var listener: ((AdapterEvent) -> Unit)? = null
-    /** Diagnostics: stops requested so far, and whether a DiPlay state after the last one was logged. */
+    /**
+     * Diagnostics only: stops requested so far; whether the last stop has had no start since; and
+     * whether a DiPlay state after it was logged. [afterStopListener] stays registered from a stop
+     * to the next start, past the stop's completion, because a CS75 log (2026-12-09) showed a
+     * CarPlay window working on after CarLink logged "CARPLAY stopped".
+     */
     private var stops = 0
+    private var stopRequested = false
     private var lateStateLogged = false
+    private val afterStopListener: (HostState) -> Unit = { state -> main.post { onStateAfterStop(state) } }
     private var tracker: CarPlaySessionTracker? = null
     private var plan: SessionPlan? = null
 
@@ -113,7 +120,8 @@ class CarPlayAdapter internal constructor(
             return
         }
         detach()
-        lateStateLogged = false
+        stopRequested = false
+        hooks.removeHostStateListener(afterStopListener)
         val tracker = CarPlaySessionTracker(plan.transport,
             externalBluetooth = plan.transport == Transport.WIRELESS && runCatching(externalBluetooth).getOrDefault(false))
         this.tracker = tracker
@@ -151,7 +159,11 @@ class CarPlayAdapter internal constructor(
         // The caller asked: no more events for this session, only the completion.
         listener = null
         stops++
+        stopRequested = true
         lateStateLogged = false
+        // Once, however many stops come before the next start.
+        hooks.removeHostStateListener(afterStopListener)
+        hooks.addHostStateListener(afterStopListener)
         Log.i(TAG, "stop requested hasSession=${hooks.hasSession()}")
         EventLog.add("CarLink", "CarPlay stop requested (stop ${stops}, session running=${hooks.hasSession()})")
         // A DiPlay teardown that never calls back held the next start behind it with Home on
@@ -206,14 +218,7 @@ class CarPlayAdapter internal constructor(
 
     private fun onHostState(state: HostState) {
         val tracker = tracker ?: return
-        if (listener == null) {
-            // Diagnostics only: DiPlay still working after CarLink stopped it (once per stop).
-            if (stops > 0 && !lateStateLogged && state !is HostState.Closed) {
-                lateStateLogged = true
-                EventLog.add("CarLink", "CarPlay reported ${state.javaClass.simpleName} after CarLink stopped it (stop $stops)")
-            }
-            return
-        }
+        if (listener == null) return
         Log.i(TAG, "host state $state")
         when (state) {
             is HostState.Retrying -> linkWatch.reset() // DiPlay brings the link up again
@@ -221,6 +226,13 @@ class CarPlayAdapter internal constructor(
             else -> Unit
         }
         deliver(tracker.onHostState(state))
+    }
+
+    /** Diagnostics only: the first DiPlay state published after a stop, until the next start. */
+    private fun onStateAfterStop(state: HostState) {
+        if (!stopRequested || lateStateLogged || state is HostState.Closed) return
+        lateStateLogged = true
+        EventLog.add("CarLink", "CarPlay reported ${state.javaClass.simpleName} after CarLink stopped it (stop $stops)")
     }
 
     private fun onLinkVerdict(verdict: CarPlayLinkWatch.Verdict) {
