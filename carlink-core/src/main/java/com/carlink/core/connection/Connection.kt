@@ -273,11 +273,13 @@ object Connection {
             ProjectionQuiet.active = true
             com.carlink.core.diagnostics.DeviceVitals.start("${current.request.engine}")
             appContext?.let { com.carlink.core.diagnostics.AudioWatch.start(it, "${current.request.engine}") }
+            appContext?.let { com.carlink.core.diagnostics.CarKeyWatch.start(it, "${current.request.engine}") }
         }
         if (wasConnected && !isConnected) {
             ProjectionQuiet.active = false
             com.carlink.core.diagnostics.DeviceVitals.stop()
             com.carlink.core.diagnostics.AudioWatch.stop()
+            com.carlink.core.diagnostics.CarKeyWatch.stop()
         }
         // Left Connected but still Active (for example Retrying): drop the pending after30s dump.
         if (wasConnected && !isConnected && current is SessionState.Active) {
