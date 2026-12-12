@@ -148,7 +148,9 @@ object DeviceVitals {
                 EventLog.add("Vitals", "$label +${"%.1f".format(java.util.Locale.ROOT, minutes)} min: ${describe(now, previous)}")
                 previous = now
             }
-            synchronized(lock) { handler?.postDelayed(this, INTERVAL_MILLIS) }
+            // Only on the thread it ran on: after a quick stop and start, a run that was under way on the
+            // old thread must not add a second loop to the new one (two lines each time, wrong busy %).
+            synchronized(lock) { handler?.takeIf { it.looper == android.os.Looper.myLooper() }?.postDelayed(this, INTERVAL_MILLIS) }
         }
     }
 

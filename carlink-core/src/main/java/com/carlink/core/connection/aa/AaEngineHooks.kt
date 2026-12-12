@@ -74,11 +74,12 @@ object AaEngineHooks {
             resume.onPhonePlaying(playing)
             voice.onPhonePlaying(playing)
         }
-        // CS75 Plus (FCE firmware) only: the phone left the music paused after its voice assistant.
-        if (com.carlink.core.connection.FceWheelKeys.present()) HostIntegration.onVoiceSession = { started ->
+        // CS75 Plus (FCE firmware) only: the phone left the music paused after its voice assistant. The car's
+        // service is looked for at the check, not here: :aa can start before it is up after a boot.
+        HostIntegration.onVoiceSession = { started ->
             voice.onVoice(started)?.let { token ->
                 voiceHandler.postDelayed({
-                    if (voice.check(token) && !inCall(app)) {
+                    if (voice.check(token) && com.carlink.core.connection.FceWheelKeys.present() && !inCall(app)) {
                         com.andrerinas.openheadunit.utils.AppLog.i("CarLink: the music was playing before the voice assistant; play sent=${pressPlay(app)}")
                     }
                 }, VoiceResume.RESUME_DELAY_MS)
@@ -103,7 +104,7 @@ object AaEngineHooks {
 
     @Volatile private var sessionPercent = 100
 
-    /** An explicit play key (not play/pause) to the phone, only while Android Auto runs. */
+    /** The main thread, for the check after the voice assistant ([VoiceResume.RESUME_DELAY_MS]). */
     private val voiceHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
 
     /** A phone call (cellular or VoIP, or the car's own Bluetooth call source) holds the car's audio: music is not started then. */
@@ -113,6 +114,7 @@ object AaEngineHooks {
             mode == android.media.AudioManager.MODE_RINGTONE
     }.getOrDefault(true) || com.carlink.core.connection.FceWheelKeys.inCarCall()
 
+    /** An explicit play key (not play/pause) to the phone, only while Android Auto runs. */
     private fun pressPlay(app: Context): Boolean {
         val comm = App.provide(app).commManager
         if (comm.connectionState.value !is ConnectionState.TransportStarted) return false

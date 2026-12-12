@@ -112,4 +112,22 @@ class FceWheelKeysTest {
         // With the app source active CarLink sends the keys itself.
         assertTrue(FceWheelKeys.sendsKey(true, "app"))
     }
+
+    @Test fun theCarsOwnPlayersKeepTheKeySoAPressNeverActsTwice() {
+        val own = FceWheelKeys.carOwnSources(cs75)
+        // Sources with a screen of their own: the car's player already gets the key.
+        assertFalse(FceWheelKeys.sendsKey(true, "usb", own))
+        assertFalse(FceWheelKeys.sendsKey(true, "TUNER", own))
+        assertFalse(FceWheelKeys.sendsKey(true, "carlife", own))
+        assertFalse(FceWheelKeys.sendsKey(true, "btaudio", own))
+        assertFalse(FceWheelKeys.sendsKey(true, "btphone", own))
+        // CarLink's own source and the car's "null" source still send the key (2.0.23 to 2.0.26).
+        assertTrue(FceWheelKeys.sendsKey(true, "app", own))
+        assertTrue(FceWheelKeys.sendsKey(true, "null", own))
+        assertTrue(FceWheelKeys.sendsKey(true, "mirror_link", own))
+        // Before the list is read: the car's Bluetooth and players.
+        val known = FceWheelKeys.CAR_KEEPS + FceWheelKeys.CAR_PLAYERS
+        assertFalse(FceWheelKeys.sendsKey(true, "usb", known))
+        assertTrue(FceWheelKeys.sendsKey(true, "app", known))
+    }
 }

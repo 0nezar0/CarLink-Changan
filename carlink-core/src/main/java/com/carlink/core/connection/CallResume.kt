@@ -23,9 +23,10 @@ class CallResume(private val clock: () -> Long) {
         if (active) lastMusicAt = clock()
     }
 
-    /** The car's source now; at a call's end worth a check, the token [check] needs. */
+    /** The car's source now; at a call's end worth a check, the token [check] needs. A failed read (null) changes nothing. */
     @Synchronized
     fun onSource(source: String?): Int? {
+        if (source == null) return null
         val call = source?.trim()?.lowercase() == CALL_SOURCE
         if (call) {
             if (!inCall) {
