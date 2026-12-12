@@ -30,3 +30,15 @@ standalone DiPlay app. In CarLink they are reference only. Where they differ, Ca
   are verified on a real device; the emulator cannot test them. Say plainly when that was not done.
 - The CarPlay authentication files are never committed (`~/.carlink-private/`).
 - File modes are noise on this drive: `git config core.fileMode false` hides the 644→755 changes.
+
+## Changes need evidence
+
+Agreed with the project owner on 2026-12-12, after a 2.0.28 condition added for a case that might
+happen broke CarPlay's source release:
+
+1. Fix only with evidence: a car log that shows the problem, or a defect the code shows will
+   happen (not one that might). Check a reviewer's claim against the code before acting on it.
+2. "Might happen" findings go on a list and are fixed only once a car log shows them.
+3. Keep each change small and on its own, so a regression points at one change.
+4. Behaviour proven in the car wins over a new idea; prefer going back to it over adding a condition.
+5. The car decides, not unit tests or reviews. Say plainly when a change was not tried in the car.
