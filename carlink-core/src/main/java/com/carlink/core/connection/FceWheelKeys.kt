@@ -115,13 +115,6 @@ internal object FceWheelKeys {
         return if (now == wanted.lowercase() || now == "btphone") null else wanted
     }
 
-    /**
-     * Whether the source CarLink asked for is given back at the session's end, by the car's source now: not
-     * when the car is on its Bluetooth audio (Android Auto's fallback, or the driver chose it), which would
-     * cut that sound. An unknown source (failed read), a call or the camera keep the 2.0.27 behaviour.
-     */
-    fun releasesAtEnd(current: String?): Boolean = current?.trim()?.lowercase() != BT_AUDIO
-
     /** The source CarLink asks for from the car's source list (each entry's attributes), or null. */
     fun pickSource(entries: List<Map<String, String>>): String? {
         val names = entries.filter { e ->
@@ -163,12 +156,32 @@ internal object FceWheelKeys {
     private val work = Executors.newSingleThreadScheduledExecutor { Thread(it, "carlink-fce-source-work").apply { isDaemon = true } }
     @Volatile private var session: Session? = null
 
+    /** The car's source manager: its services on the car ([BinderCarSources]), a fake in tests. */
+    internal interface CarSources {
+        fun present(): Boolean
+        fun current(): String?
+        /** requestSource: "ok" or what the car answered. */
+        fun request(name: String): String
+        /** releaseSource: "ok" or what the car answered. */
+        fun release(name: String): String
+        /** The car's source list (each entry's attributes), empty when not found. */
+        fun list(app: Context): List<Map<String, String>>
+    }
+
+    @Volatile internal var carSources: CarSources = BinderCarSources
+
     /** The car's source list once found, kept for the process (its files do not change while the unit runs); touched on [work] only. */
     private var sources: List<Map<String, String>>? = null
     /** When the last search found no list (elapsed time), so each connection does not search again; on [work] only. */
     private var notFoundAt: Long? = null
 
-    private class Session(val app: Context, val engine: Engine, val soundThroughCarLink: Boolean) {
+    /** Forgets the source list found earlier (tests). */
+    internal fun forgetSourceList() {
+        sources = null
+        notFoundAt = null
+    }
+
+    internal class Session(val app: Context, val engine: Engine, val soundThroughCarLink: Boolean) {
         /** The source CarLink asked for and gives back at the end; touched on [work] only. */
         var requested: String? = null
         /** The app source from the car's list, asked for again after a call if the car does not go back to it. */
@@ -179,7 +192,7 @@ internal object FceWheelKeys {
     }
 
     /** Whether this head unit has the FCE firmware's source service (Changan CS75 Plus 2023). */
-    fun present(): Boolean = service(SOURCE_MSG) != null
+    fun present(): Boolean = carSources.present()
 
     /** Whether the car's source is a Bluetooth call (`btphone`) right now. */
     fun inCarCall(): Boolean = currentSource()?.trim()?.lowercase() == CallResume.CALL_SOURCE
@@ -201,7 +214,7 @@ internal object FceWheelKeys {
      * what the car did when the sound stopped (its Bluetooth key, the phone's voice assistant, a call).
      */
     private fun watchSource(s: Session) {
-        if (service(SOURCE_MSG) == null) return
+        if (!carSources.present()) return
         Thread({
             var last = currentSource()
             while (session === s) {
@@ -264,8 +277,9 @@ internal object FceWheelKeys {
         if (s != null) work.execute { runCatching { end(s) } }
     }
 
-    private fun begin(s: Session) {
-        if (service(SOURCE_MSG) == null) return
+    /** Runs on [work]; internal for the tests. */
+    internal fun begin(s: Session) {
+        if (!carSources.present()) return
         if (!s.soundThroughCarLink) {
             EventLog.add(TAG, "${s.engine}: sound through the car's Bluetooth; the car keeps the wheel keys (source ${currentSource()})")
             return
@@ -275,7 +289,7 @@ internal object FceWheelKeys {
         val list = sources?.also { EventLog.add(TAG, "car source list: ${it.size} entries (read at an earlier connection)") }
             ?: notFoundAt?.takeIf { android.os.SystemClock.elapsedRealtime() - it < NOT_FOUND_MS }
                 ?.let { EventLog.add(TAG, "car source list: not found at an earlier connection"); emptyList() }
-            ?: sourceList(s.app).also {
+            ?: carSources.list(s.app).also {
                 if (it.isNotEmpty()) sources = it else notFoundAt = android.os.SystemClock.elapsedRealtime()
             }
         if (list.isNotEmpty()) s.carOwn = carOwnSources(list)
@@ -295,7 +309,7 @@ internal object FceWheelKeys {
         val took = after?.trim()?.lowercase() == name.lowercase()
         // The app source did not take: Android Auto falls back to the car's Bluetooth (2.0.24's way), which
         // stays after the session. The app request stays recorded: the car may take it later than
-        // [SETTLE_MS], and [end] gives it back unless the car is on its Bluetooth then ([releasesAtEnd]).
+        // [SETTLE_MS], and [end] gives it back like every accepted request.
         if (name != BT_AUDIO && !took && s.engine == Engine.ANDROID_AUTO) {
             val fallback = sourceToRequest(s.engine, true, after, null) ?: return
             val r = sourceCall(REQUEST_SOURCE, fallback)
@@ -304,15 +318,16 @@ internal object FceWheelKeys {
         }
     }
 
-    private fun end(s: Session) {
+    /**
+     * Gives back the source CarLink asked for, whatever the car's source is now (as 2.0.27): one left
+     * behind could bring the car back to a source nobody plays. The source read just before is logged.
+     * Runs on [work]; internal for the tests.
+     */
+    internal fun end(s: Session) {
         val name = s.requested ?: return
         s.requested = null
         val now = currentSource()
-        if (!releasesAtEnd(now)) {
-            EventLog.add(TAG, "${s.engine}: kept the car on source $now; $name not released")
-            return
-        }
-        EventLog.add(TAG, "${s.engine}: released source $name: ${sourceCall(RELEASE_SOURCE, name)}")
+        EventLog.add(TAG, "${s.engine}: released source $name: ${sourceCall(RELEASE_SOURCE, name)} (source $now)")
     }
 
     private fun onKey(s: Session, event: KeyEvent) {
@@ -344,7 +359,22 @@ internal object FceWheelKeys {
     }.getOrNull()
 
     /** The car's active source name, or null when it cannot be read. */
-    private fun currentSource(): String? {
+    private fun currentSource(): String? = carSources.current()
+
+    /** requestSource / releaseSource with the flag false; "ok" or what the car answered. */
+    private fun sourceCall(code: Int, name: String): String =
+        if (code == RELEASE_SOURCE) carSources.release(name) else carSources.request(name)
+
+    /** The car's services through Android's ServiceManager. */
+    private object BinderCarSources : CarSources {
+        override fun present(): Boolean = service(SOURCE_MSG) != null
+        override fun current(): String? = binderCurrentSource()
+        override fun request(name: String): String = binderSourceCall(REQUEST_SOURCE, name)
+        override fun release(name: String): String = binderSourceCall(RELEASE_SOURCE, name)
+        override fun list(app: Context): List<Map<String, String>> = sourceList(app)
+    }
+
+    private fun binderCurrentSource(): String? {
         val binder = service(SOURCE_MSG) ?: return null
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
@@ -361,8 +391,7 @@ internal object FceWheelKeys {
         }
     }
 
-    /** requestSource / releaseSource with the flag false; "ok" or what the car answered. */
-    private fun sourceCall(code: Int, name: String): String {
+    private fun binderSourceCall(code: Int, name: String): String {
         val binder = service(SOURCE_CTRL) ?: return "no service"
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
