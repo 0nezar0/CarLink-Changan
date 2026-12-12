@@ -140,12 +140,14 @@ class FceWheelKeysTest {
         private val takes: Set<String>,
         private val list: List<Map<String, String>>,
         private val answer: String = "ok",
+        private val onRequest: (String) -> Unit = {},
     ) : FceWheelKeys.CarSources {
         val calls = mutableListOf<String>()
         override fun present() = true
         override fun current() = now
         override fun request(name: String): String {
             calls += "request $name"
+            onRequest(name)
             if (answer == "ok" && name in takes) now = name
             return answer
         }
@@ -160,13 +162,25 @@ class FceWheelKeysTest {
 
     @After fun restore() {
         FceWheelKeys.carSources = real
+        FceWheelKeys.setSession(null)
         FceWheelKeys.forgetSourceList()
     }
 
     private fun session(car: FakeCar, engine: Engine): FceWheelKeys.Session {
         FceWheelKeys.forgetSourceList()
         FceWheelKeys.carSources = car
-        return FceWheelKeys.Session(RuntimeEnvironment.getApplication(), engine, true)
+        return FceWheelKeys.Session(RuntimeEnvironment.getApplication(), engine, true).also { FceWheelKeys.setSession(it) }
+    }
+
+    @Test fun aSessionThatEndedDuringTheWaitAsksForNoBluetoothFallback() {
+        // The phone is unplugged while the car is asked for "app", which it does not take.
+        val car = FakeCar("avoff", takes = setOf("btaudio"), list = cs75, onRequest = { FceWheelKeys.setSession(null) })
+        val s = session(car, Engine.ANDROID_AUTO)
+        FceWheelKeys.begin(s)
+        FceWheelKeys.end(s)
+        // No Bluetooth request; the recorded "app" is still given back.
+        assertEquals(listOf("request app", "release app"), car.calls)
+        assertEquals("avoff", car.now)
     }
 
     @Test fun androidAutosFallbackStillGivesTheAppSourceBackOnTheCarsBluetooth() {

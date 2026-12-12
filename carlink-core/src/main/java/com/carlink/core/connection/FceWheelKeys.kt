@@ -175,6 +175,11 @@ internal object FceWheelKeys {
     /** When the last search found no list (elapsed time), so each connection does not search again; on [work] only. */
     private var notFoundAt: Long? = null
 
+    /** Sets the running session without starting anything (tests). */
+    internal fun setSession(s: Session?) {
+        session = s
+    }
+
     /** Forgets the source list found earlier (tests). */
     internal fun forgetSourceList() {
         sources = null
@@ -311,6 +316,12 @@ internal object FceWheelKeys {
         // stays after the session. The app request stays recorded: the car may take it later than
         // [SETTLE_MS], and [end] gives it back like every accepted request.
         if (name != BT_AUDIO && !took && s.engine == Engine.ANDROID_AUTO) {
+            // The projection ended during the wait: no Bluetooth request for a session that is gone
+            // ([end] runs after this on [work] and still gives back what was recorded).
+            if (session !== s) {
+                EventLog.add(TAG, "${s.engine}: the session ended before the fallback; nothing more asked for")
+                return
+            }
             val fallback = sourceToRequest(s.engine, true, after, null) ?: return
             val r = sourceCall(REQUEST_SOURCE, fallback)
             Thread.sleep(SETTLE_MS)
