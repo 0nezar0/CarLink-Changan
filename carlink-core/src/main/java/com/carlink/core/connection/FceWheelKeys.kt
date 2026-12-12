@@ -92,6 +92,8 @@ internal object FceWheelKeys {
 
     const val BT_AUDIO = "btaudio"
     private const val SETTLE_MS = 500L
+    /** How long a search that found no source list is trusted before the next connection looks again. */
+    private const val NOT_FOUND_MS = 10 * 60 * 1000L
     private const val WATCH_MS = 1000L
 
     /**
@@ -112,6 +114,13 @@ internal object FceWheelKeys {
         }
         return if (now == wanted.lowercase() || now == "btphone") null else wanted
     }
+
+    /**
+     * Whether the source CarLink asked for is given back at the session's end, by the car's source now: not
+     * when the car is on its Bluetooth audio (Android Auto's fallback, or the driver chose it), which would
+     * cut that sound. An unknown source (failed read), a call or the camera keep the 2.0.27 behaviour.
+     */
+    fun releasesAtEnd(current: String?): Boolean = current?.trim()?.lowercase() != BT_AUDIO
 
     /** The source CarLink asks for from the car's source list (each entry's attributes), or null. */
     fun pickSource(entries: List<Map<String, String>>): String? {
@@ -156,6 +165,8 @@ internal object FceWheelKeys {
 
     /** The car's source list once found, kept for the process (its files do not change while the unit runs); touched on [work] only. */
     private var sources: List<Map<String, String>>? = null
+    /** When the last search found no list (elapsed time), so each connection does not search again; on [work] only. */
+    private var notFoundAt: Long? = null
 
     private class Session(val app: Context, val engine: Engine, val soundThroughCarLink: Boolean) {
         /** The source CarLink asked for and gives back at the end; touched on [work] only. */
@@ -262,7 +273,11 @@ internal object FceWheelKeys {
         val before = currentSource()
         // The list is looked up for CarPlay's source and logged for both engines.
         val list = sources?.also { EventLog.add(TAG, "car source list: ${it.size} entries (read at an earlier connection)") }
-            ?: sourceList(s.app).also { if (it.isNotEmpty()) sources = it }
+            ?: notFoundAt?.takeIf { android.os.SystemClock.elapsedRealtime() - it < NOT_FOUND_MS }
+                ?.let { EventLog.add(TAG, "car source list: not found at an earlier connection"); emptyList() }
+            ?: sourceList(s.app).also {
+                if (it.isNotEmpty()) sources = it else notFoundAt = android.os.SystemClock.elapsedRealtime()
+            }
         if (list.isNotEmpty()) s.carOwn = carOwnSources(list)
         val projection = pickSource(list)
         s.projection = projection
@@ -279,10 +294,9 @@ internal object FceWheelKeys {
         EventLog.add(TAG, "${s.engine}: asked the car for source $name: $result (source $before -> $after)")
         val took = after?.trim()?.lowercase() == name.lowercase()
         // The app source did not take: Android Auto falls back to the car's Bluetooth (2.0.24's way), which
-        // stays after the session. Otherwise an accepted request is given back at the end even when the car
-        // takes it later than [SETTLE_MS], so the car's own sound comes back.
+        // stays after the session. The app request stays recorded: the car may take it later than
+        // [SETTLE_MS], and [end] gives it back unless the car is on its Bluetooth then ([releasesAtEnd]).
         if (name != BT_AUDIO && !took && s.engine == Engine.ANDROID_AUTO) {
-            s.requested = null
             val fallback = sourceToRequest(s.engine, true, after, null) ?: return
             val r = sourceCall(REQUEST_SOURCE, fallback)
             Thread.sleep(SETTLE_MS)
@@ -293,6 +307,11 @@ internal object FceWheelKeys {
     private fun end(s: Session) {
         val name = s.requested ?: return
         s.requested = null
+        val now = currentSource()
+        if (!releasesAtEnd(now)) {
+            EventLog.add(TAG, "${s.engine}: kept the car on source $now; $name not released")
+            return
+        }
         EventLog.add(TAG, "${s.engine}: released source $name: ${sourceCall(RELEASE_SOURCE, name)}")
     }
 
@@ -402,28 +421,30 @@ internal object FceWheelKeys {
             .filter { FCE_PACKAGE.containsMatchIn(it.packageName) }
         for (info in packages) {
             val apk = info.sourceDir ?: continue
-            val names = runCatching {
-                java.util.zip.ZipFile(apk).use { zip ->
-                    zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".xml") && it.size in 1..MAX_FILE_BYTES }
-                        .map { it.name }.toList()
-                }
-            }.getOrDefault(emptyList())
             val pkg = info.packageName
-            for (name in names) {
-                when {
-                    name.startsWith("assets/") || name.startsWith("res/raw") -> {
-                        val text = runCatching {
-                            java.util.zip.ZipFile(apk).use { z -> z.getInputStream(z.getEntry(name)).bufferedReader().readText() }
-                        }.getOrNull() ?: continue
-                        if (text.contains(MARKER)) yield("$pkg:$name" to { parseSources(text.byteInputStream()) })
+            // One open of the APK: the plain XML that mentions the marker, and the names of its compiled XML.
+            val plain = mutableListOf<Pair<String, String>>()
+            val compiled = mutableListOf<String>()
+            runCatching {
+                java.util.zip.ZipFile(apk).use { zip ->
+                    for (entry in zip.entries().asSequence()) {
+                        if (entry.isDirectory || !entry.name.endsWith(".xml") || entry.size !in 1..MAX_FILE_BYTES) continue
+                        when {
+                            entry.name.startsWith("assets/") || entry.name.startsWith("res/raw") -> {
+                                val text = runCatching { zip.getInputStream(entry).bufferedReader().use { it.readText() } }.getOrNull()
+                                if (text != null && text.contains(MARKER)) plain += entry.name to text
+                            }
+                            entry.name.startsWith("res/xml") -> compiled += entry.name
+                        }
                     }
-                    name.startsWith("res/xml") -> yield("$pkg:$name" to {
-                        val res = app.createPackageContext(pkg, 0).resources
-                        val id = res.getIdentifier(name.substringAfterLast('/').removeSuffix(".xml"), "xml", pkg)
-                        if (id == 0) emptyList() else res.getXml(id).let { x -> try { parseSources(x) } finally { x.close() } }
-                    })
                 }
             }
+            for ((name, text) in plain) yield("$pkg:$name" to { parseSources(text.byteInputStream()) })
+            for (name in compiled) yield("$pkg:$name" to {
+                val res = app.createPackageContext(pkg, 0).resources
+                val id = res.getIdentifier(name.substringAfterLast('/').removeSuffix(".xml"), "xml", pkg)
+                if (id == 0) emptyList() else res.getXml(id).let { x -> try { parseSources(x) } finally { x.close() } }
+            })
         }
     }
 }
