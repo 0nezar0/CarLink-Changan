@@ -130,4 +130,19 @@ class FceWheelKeysTest {
         assertFalse(FceWheelKeys.sendsKey(true, "usb", known))
         assertTrue(FceWheelKeys.sendsKey(true, "app", known))
     }
+
+    @Test fun theAppSourceIsGivenBackUnlessTheCarIsOnItsBluetooth() {
+        // CarLink's source still on, or the car moved on to its own: given back (2.0.27).
+        assertTrue(FceWheelKeys.releasesAtEnd("app"))
+        assertTrue(FceWheelKeys.releasesAtEnd(" APP "))
+        assertTrue(FceWheelKeys.releasesAtEnd("btphone"))
+        assertTrue(FceWheelKeys.releasesAtEnd("rear"))
+        assertTrue(FceWheelKeys.releasesAtEnd("usb"))
+        // A failed read keeps the earlier behaviour.
+        assertTrue(FceWheelKeys.releasesAtEnd(null))
+        assertTrue(FceWheelKeys.releasesAtEnd("null"))
+        // Android Auto's fallback (or the driver's choice): the car's Bluetooth audio is left alone.
+        assertFalse(FceWheelKeys.releasesAtEnd("btaudio"))
+        assertFalse(FceWheelKeys.releasesAtEnd(" BtAudio "))
+    }
 }
