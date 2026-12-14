@@ -74,8 +74,6 @@
     <string name="carlink_home_bt_chip_off">إيقاف</string>
     <string name="carlink_home_bt_no_permission">يحتاج إذناً</string>
     <string name="carlink_home_bt_chip_unsupported">غير متاح</string>
-    <string name="carlink_home_net_same_wifi">نفس شبكة Wi-Fi · الأسرع</string>
-    <string name="carlink_home_net_same_wifi_named">%1$s · الأسرع</string>
     <string name="carlink_home_net_hotspot">نقطة اتصال السيارة</string>
     <string name="carlink_home_net_direct">Wi-Fi Direct</string>
     <string name="carlink_home_net_headunit_server">خادم الوحدة الرئيسية</string>
@@ -100,7 +98,6 @@
     <string name="carlink_home_switch_title">التبديل إلى %1$s؟</string>
     <string name="carlink_home_switch_body">سيتوقف %1$s.</string>
     <string name="carlink_home_switch_action">تبديل</string>
-    <string name="carlink_home_path_same_wifi">شبكة Wi-Fi لديك</string>
     <string name="carlink_home_path_hotspot">نقطة اتصال السيارة</string>
     <string name="carlink_home_path_direct">Wi-Fi Direct</string>
     <string name="carlink_home_path_headunit_server">خادم الوحدة الرئيسية في الجوال</string>

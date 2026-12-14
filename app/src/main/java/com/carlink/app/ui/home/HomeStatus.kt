@@ -121,8 +121,10 @@ internal fun networkCellShowsPath(method: ConnectionMethod?): Boolean = method =
 private fun networkValue(method: ConnectionMethod?, path: WirelessPath?, ssid: String?): String {
     if (path == null) return stringResource(R.string.carlink_transport_usb_cable)
     val pathName = when (path) {
-        WirelessPath.SAME_WIFI -> ssid?.let { stringResource(R.string.carlink_home_net_same_wifi_named, isolate(it)) }
-            ?: stringResource(R.string.carlink_home_net_same_wifi)
+        // The picker's own name for it, with the joined network's name when that is known.
+        WirelessPath.SAME_WIFI -> connectionMethodLabel(ConnectionMethod.SAME_WIFI).let { name ->
+            ssid?.let { stringResource(R.string.carlink_transport_with_path, name, isolate(it)) } ?: name
+        }
         WirelessPath.CAR_HOTSPOT -> stringResource(R.string.carlink_home_net_hotspot)
         WirelessPath.WIFI_DIRECT -> stringResource(R.string.carlink_home_net_direct)
         WirelessPath.HEADUNIT_SERVER -> stringResource(R.string.carlink_home_net_headunit_server)

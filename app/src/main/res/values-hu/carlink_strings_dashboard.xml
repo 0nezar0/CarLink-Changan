@@ -74,8 +74,6 @@
     <string name="carlink_home_bt_chip_off">Ki</string>
     <string name="carlink_home_bt_no_permission">Engedély kell</string>
     <string name="carlink_home_bt_chip_unsupported">Nem érhető el</string>
-    <string name="carlink_home_net_same_wifi">Ugyanaz a Wi-Fi · a leggyorsabb</string>
-    <string name="carlink_home_net_same_wifi_named">%1$s · a leggyorsabb</string>
     <string name="carlink_home_net_hotspot">Autó-hotspot</string>
     <string name="carlink_home_net_direct">Wi-Fi Direct</string>
     <string name="carlink_home_net_headunit_server">Fejegység-kiszolgáló</string>
@@ -96,7 +94,6 @@
     <string name="carlink_home_switch_title">Váltás ide: %1$s?</string>
     <string name="carlink_home_switch_body">A %1$s leáll.</string>
     <string name="carlink_home_switch_action">Váltás</string>
-    <string name="carlink_home_path_same_wifi">az Ön Wi-Fije</string>
     <string name="carlink_home_path_hotspot">az autó hotspotja</string>
     <string name="carlink_home_path_direct">Wi-Fi Direct</string>
     <string name="carlink_home_path_headunit_server">a telefon fejegység-kiszolgálója</string>

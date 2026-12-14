@@ -74,8 +74,6 @@
     <string name="carlink_home_bt_chip_off">Mati</string>
     <string name="carlink_home_bt_no_permission">Perlu kebenaran</string>
     <string name="carlink_home_bt_chip_unsupported">Tidak tersedia</string>
-    <string name="carlink_home_net_same_wifi">Wi-Fi yang sama · terpantas</string>
-    <string name="carlink_home_net_same_wifi_named">%1$s · terpantas</string>
     <string name="carlink_home_net_hotspot">Hotspot kereta</string>
     <string name="carlink_home_net_direct">Wi-Fi Direct</string>
     <string name="carlink_home_net_headunit_server">Pelayan unit kepala</string>
@@ -96,7 +94,6 @@
     <string name="carlink_home_switch_title">Tukar kepada %1$s?</string>
     <string name="carlink_home_switch_body">%1$s akan berhenti.</string>
     <string name="carlink_home_switch_action">Tukar</string>
-    <string name="carlink_home_path_same_wifi">Wi-Fi anda</string>
     <string name="carlink_home_path_hotspot">hotspot kereta</string>
     <string name="carlink_home_path_direct">Wi-Fi Direct</string>
     <string name="carlink_home_path_headunit_server">pelayan unit kepala telefon</string>

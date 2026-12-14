@@ -19,7 +19,7 @@ import com.carlink.core.settings.WirelessPath
 @Composable
 internal fun NetworkSheet(ui: HomeUi, actions: HomeActions, onDismiss: () -> Unit) {
     val now = when (ui.network?.path) {
-        WirelessPath.SAME_WIFI -> stringResource(R.string.carlink_home_net_same_wifi)
+        WirelessPath.SAME_WIFI -> stringResource(R.string.carlink_settings_method_same_wifi)
         WirelessPath.CAR_HOTSPOT -> stringResource(R.string.carlink_home_net_hotspot)
         WirelessPath.HEADUNIT_SERVER -> stringResource(R.string.carlink_home_net_headunit_server)
         WirelessPath.WIFI_DIRECT, null -> stringResource(R.string.carlink_home_net_direct)

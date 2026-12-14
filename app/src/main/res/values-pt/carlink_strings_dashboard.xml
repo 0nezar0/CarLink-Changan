@@ -74,8 +74,6 @@
     <string name="carlink_home_bt_chip_off">Desligado</string>
     <string name="carlink_home_bt_no_permission">Precisa de permissão</string>
     <string name="carlink_home_bt_chip_unsupported">Não disponível</string>
-    <string name="carlink_home_net_same_wifi">Mesmo Wi-Fi · o mais rápido</string>
-    <string name="carlink_home_net_same_wifi_named">%1$s · o mais rápido</string>
     <string name="carlink_home_net_hotspot">Hotspot do carro</string>
     <string name="carlink_home_net_direct">Wi-Fi Direct</string>
     <string name="carlink_home_net_headunit_server">Servidor da unidade principal</string>
@@ -96,7 +94,6 @@
     <string name="carlink_home_switch_title">Mudar para %1$s?</string>
     <string name="carlink_home_switch_body">%1$s vai parar.</string>
     <string name="carlink_home_switch_action">Mudar</string>
-    <string name="carlink_home_path_same_wifi">o seu Wi-Fi</string>
     <string name="carlink_home_path_hotspot">o hotspot do carro</string>
     <string name="carlink_home_path_direct">Wi-Fi Direct</string>
     <string name="carlink_home_path_headunit_server">o servidor da unidade principal do telemóvel</string>

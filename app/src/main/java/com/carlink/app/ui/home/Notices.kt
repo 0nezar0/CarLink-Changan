@@ -133,7 +133,7 @@ internal fun usualText(usual: PhoneUsual): String = stringResource(R.string.carl
         stringResource(R.string.carlink_home_usual_by_path, stringResource(when (path) {
             WirelessPath.WIFI_DIRECT -> R.string.carlink_home_path_direct
             WirelessPath.CAR_HOTSPOT -> R.string.carlink_home_path_hotspot
-            WirelessPath.SAME_WIFI -> R.string.carlink_home_path_same_wifi
+            WirelessPath.SAME_WIFI -> R.string.carlink_settings_method_same_wifi
             WirelessPath.HEADUNIT_SERVER -> R.string.carlink_home_path_headunit_server
         }))
     }

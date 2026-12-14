@@ -84,8 +84,6 @@
     <string name="carlink_home_bt_chip_off">Off</string>
     <string name="carlink_home_bt_no_permission">Needs permission</string>
     <string name="carlink_home_bt_chip_unsupported">Not available</string>
-    <string name="carlink_home_net_same_wifi">Same Wi-Fi · fastest</string>
-    <string name="carlink_home_net_same_wifi_named">%1$s · fastest</string>
     <string name="carlink_home_net_hotspot">Car hotspot</string>
     <string name="carlink_home_net_direct">Wi-Fi Direct</string>
     <string name="carlink_home_net_headunit_server">Head unit server</string>
@@ -106,7 +104,6 @@
     <string name="carlink_home_switch_body">%1$s will stop.</string>
     <string name="carlink_home_switch_action">Switch</string>
 
-    <string name="carlink_home_path_same_wifi">your Wi-Fi</string>
     <string name="carlink_home_path_hotspot">the car hotspot</string>
     <string name="carlink_home_path_direct">Wi-Fi Direct</string>
     <string name="carlink_home_path_headunit_server">the phone’s head unit server</string>
