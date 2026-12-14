@@ -62,7 +62,6 @@
     <string name="carlink_home_error_engine_body">%1$s stopped the connection. Unlock your phone and try again.</string>
 
     <string name="carlink_home_chip_bluetooth">Bluetooth</string>
-    <string name="carlink_home_chip_network">Network</string>
     <string name="carlink_home_chip_phone">Phone</string>
     <string name="carlink_home_bt_chip_on">On</string>
     <string name="carlink_home_forget_title">Forget %1$s?</string>

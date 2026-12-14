@@ -52,7 +52,6 @@
     <string name="carlink_home_error_engine_title">Verbindung fehlgeschlagen</string>
     <string name="carlink_home_error_engine_body">%1$s hat die Verbindung beendet. Entsperren Sie Ihr Telefon und versuchen Sie es erneut.</string>
     <string name="carlink_home_chip_bluetooth">Bluetooth</string>
-    <string name="carlink_home_chip_network">Netzwerk</string>
     <string name="carlink_home_chip_phone">Telefon</string>
     <string name="carlink_home_bt_chip_on">Ein</string>
     <string name="carlink_home_forget_title">%1$s vergessen?</string>

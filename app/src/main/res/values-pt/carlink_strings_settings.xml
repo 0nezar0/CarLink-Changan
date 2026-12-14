@@ -50,7 +50,6 @@
     <string name="carlink_settings_external_bt">Sem fios através do módulo Bluetooth do estéreo (experimental)</string>
     <string name="carlink_settings_external_bt_detail">O Bluetooth deste estéreo é um módulo separado. O Android Auto e o CarPlay sem fios chegam ao seu telemóvel através dele; ligado por predefinição. Desligue se o sem fios falhar neste estéreo; o USB continua a funcionar. Aplica-se a partir da próxima ligação.</string>
     <string name="carlink_settings_external_bt_fyt_note">Primeiro desative a aplicação «Car Link» do estéreo (com.syu.carlink) em Definições do Android › Aplicações.</string>
-    <string name="carlink_settings_method">Método de ligação</string>
     <string name="carlink_settings_method_detail">Como o telemóvel e o carro partilham o Wi-Fi</string>
     <string name="carlink_settings_method_auto">Automático</string>
     <string name="carlink_settings_method_same_wifi">Mesmo Wi-Fi</string>

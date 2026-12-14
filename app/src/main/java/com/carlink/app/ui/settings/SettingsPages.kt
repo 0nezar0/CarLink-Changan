@@ -129,7 +129,7 @@ private fun ConnectionEssentials(ui: SettingsUi, actions: SettingsActions, openS
             description = stringResource(R.string.carlink_settings_start_boot_detail), icon = R.drawable.carlink_ic_power_settings_new)
     }
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_settings_group_wireless)) }) {
-        ChoiceRow(stringResource(R.string.carlink_settings_method), connectionMethodLabel(method),
+        ChoiceRow(stringResource(R.string.carlink_home_network_sheet_title), connectionMethodLabel(method),
             { openSheet(SheetKey.of(EssentialSheet.CONNECTION_METHOD)) },
             description = stringResource(R.string.carlink_settings_method_detail), icon = methodIcon(method))
         // Network details only where the chosen method can use them.

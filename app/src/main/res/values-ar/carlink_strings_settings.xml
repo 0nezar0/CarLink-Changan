@@ -50,7 +50,6 @@
     <string name="carlink_settings_external_bt">الاتصال اللاسلكي عبر وحدة Bluetooth في الشاشة (تجريبي)</string>
     <string name="carlink_settings_external_bt_detail">وحدة Bluetooth في هذه الشاشة منفصلة. يصل Android Auto وCarPlay اللاسلكي إلى جوالك عبرها؛ والخيار شغّال افتراضياً. أوقفه إذا لم يعمل الاتصال اللاسلكي جيداً على هذه الشاشة؛ USB يبقى يعمل. يُطبَّق من الاتصال التالي.</string>
     <string name="carlink_settings_external_bt_fyt_note">عطّل أولاً تطبيق «Car Link» الخاص بالشاشة (com.syu.carlink) من إعدادات Android ثم التطبيقات.</string>
-    <string name="carlink_settings_method">طريقة الاتصال</string>
     <string name="carlink_settings_method_detail">كيف يتشارك الجوال والسيارة شبكة Wi-Fi</string>
     <string name="carlink_settings_method_auto">تلقائي</string>
     <string name="carlink_settings_method_same_wifi">نفس شبكة Wi-Fi</string>

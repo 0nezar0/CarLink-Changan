@@ -52,7 +52,6 @@
     <string name="carlink_home_error_engine_title">Nem sikerült csatlakozni</string>
     <string name="carlink_home_error_engine_body">A %1$s megszakította a kapcsolatot. Oldja fel a telefonját, és próbálja újra.</string>
     <string name="carlink_home_chip_bluetooth">Bluetooth</string>
-    <string name="carlink_home_chip_network">Hálózat</string>
     <string name="carlink_home_chip_phone">Telefon</string>
     <string name="carlink_home_bt_chip_on">Be</string>
     <string name="carlink_home_forget_title">Elfelejti: %1$s?</string>

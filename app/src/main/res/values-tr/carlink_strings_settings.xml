@@ -50,7 +50,6 @@
     <string name="carlink_settings_external_bt">Stereonun Bluetooth modülü üzerinden kablosuz (deneysel)</string>
     <string name="carlink_settings_external_bt_detail">Bu stereonun Bluetooth’u ayrı bir modüldür. Kablosuz Android Auto ve CarPlay telefonunuza onun üzerinden ulaşır; varsayılan olarak açık. Bu stereoda kablosuz bozulursa kapatın; USB çalışmaya devam eder. Sonraki bağlantıdan itibaren uygulanır.</string>
     <string name="carlink_settings_external_bt_fyt_note">Önce Android Ayarları › Uygulamalar’da stereonun kendi “Car Link” uygulamasını (com.syu.carlink) devre dışı bırakın.</string>
-    <string name="carlink_settings_method">Bağlantı yöntemi</string>
     <string name="carlink_settings_method_detail">Telefon ile aracın Wi-Fi’yi nasıl paylaştığı</string>
     <string name="carlink_settings_method_auto">Otomatik</string>
     <string name="carlink_settings_method_same_wifi">Aynı Wi-Fi</string>

@@ -50,7 +50,6 @@
     <string name="carlink_settings_external_bt">Sans fil via le module Bluetooth de l’autoradio (expérimental)</string>
     <string name="carlink_settings_external_bt_detail">Le Bluetooth de cet autoradio est un module séparé. Android Auto et CarPlay sans fil atteignent votre téléphone par son biais ; activé par défaut. Désactivez-le si le sans-fil se comporte mal sur cet autoradio ; l’USB fonctionne toujours. S’applique à partir de la prochaine connexion.</string>
     <string name="carlink_settings_external_bt_fyt_note">Désactivez d’abord l’appli « Car Link » de l’autoradio (com.syu.carlink) dans Réglages Android › Applis.</string>
-    <string name="carlink_settings_method">Méthode de connexion</string>
     <string name="carlink_settings_method_detail">Comment le téléphone et la voiture partagent le Wi-Fi</string>
     <string name="carlink_settings_method_auto">Automatique</string>
     <string name="carlink_settings_method_same_wifi">Même Wi-Fi</string>

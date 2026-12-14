@@ -52,7 +52,6 @@
     <string name="carlink_home_error_engine_title">Tidak dapat disambungkan</string>
     <string name="carlink_home_error_engine_body">%1$s menghentikan sambungan. Buka kunci telefon anda dan cuba lagi.</string>
     <string name="carlink_home_chip_bluetooth">Bluetooth</string>
-    <string name="carlink_home_chip_network">Rangkaian</string>
     <string name="carlink_home_chip_phone">Telefon</string>
     <string name="carlink_home_bt_chip_on">Hidup</string>
     <string name="carlink_home_forget_title">Lupakan %1$s?</string>

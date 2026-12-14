@@ -50,7 +50,6 @@
     <string name="carlink_settings_external_bt">通过主机蓝牙模块进行无线连接（实验性）</string>
     <string name="carlink_settings_external_bt_detail">此主机的蓝牙是独立模块。无线 Android Auto 和 CarPlay 通过它连接手机；默认开启。如果此主机上无线连接异常，请关闭；USB 仍然可用。将从下次连接起生效。</string>
     <string name="carlink_settings_external_bt_fyt_note">请先在 Android 设置 › 应用 中禁用主机自带的 “Car Link” 应用（com.syu.carlink）。</string>
-    <string name="carlink_settings_method">连接方式</string>
     <string name="carlink_settings_method_detail">手机与车辆如何共享 Wi-Fi</string>
     <string name="carlink_settings_method_auto">自动</string>
     <string name="carlink_settings_method_same_wifi">同一 Wi-Fi</string>

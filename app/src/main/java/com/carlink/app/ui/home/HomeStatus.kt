@@ -88,7 +88,7 @@ internal fun statusItems(mode: HomeMode, ui: HomeUi, taps: StatusTaps): List<Sta
             BluetoothAvailability.UNSUPPORTED -> R.string.carlink_home_bt_chip_unsupported
         }), if (bt == BluetoothAvailability.READY) R.drawable.carlink_ic_bluetooth else R.drawable.carlink_ic_bluetooth_disabled,
             if (bt == BluetoothAvailability.READY) colors.success else colors.warning, taps.onBluetooth),
-        StatusItem(stringResource(R.string.carlink_home_chip_network),
+        StatusItem(stringResource(R.string.carlink_home_network_sheet_title),
             networkValue(ui.network?.method, path, ui.network?.ssid), when (path) {
             WirelessPath.SAME_WIFI -> R.drawable.carlink_ic_wifi
             WirelessPath.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering

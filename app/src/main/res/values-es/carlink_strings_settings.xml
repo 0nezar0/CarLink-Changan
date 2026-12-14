@@ -50,7 +50,6 @@
     <string name="carlink_settings_external_bt">Inalámbrico a través del módulo Bluetooth del estéreo (experimental)</string>
     <string name="carlink_settings_external_bt_detail">El Bluetooth de este estéreo es un módulo aparte. Android Auto y CarPlay inalámbricos llegan a tu teléfono a través de él; activado de forma predeterminada. Desactívalo si lo inalámbrico falla en este estéreo; el USB sigue funcionando. Se aplica desde la próxima conexión.</string>
     <string name="carlink_settings_external_bt_fyt_note">Primero desactiva la app «Car Link» del estéreo (com.syu.carlink) en Ajustes de Android › Aplicaciones.</string>
-    <string name="carlink_settings_method">Método de conexión</string>
     <string name="carlink_settings_method_detail">Cómo el teléfono y el coche comparten el Wi-Fi</string>
     <string name="carlink_settings_method_auto">Automático</string>
     <string name="carlink_settings_method_same_wifi">Misma red Wi-Fi</string>

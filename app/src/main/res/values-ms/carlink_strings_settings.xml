@@ -50,7 +50,6 @@
     <string name="carlink_settings_external_bt">Wayarles melalui modul Bluetooth stereo (eksperimental)</string>
     <string name="carlink_settings_external_bt_detail">Bluetooth stereo ini ialah modul berasingan. Android Auto dan CarPlay wayarles sampai ke telefon anda melaluinya; dihidupkan secara lalai. Matikan jika wayarles bermasalah pada stereo ini; USB masih berfungsi. Digunakan dari sambungan seterusnya.</string>
     <string name="carlink_settings_external_bt_fyt_note">Mula-mula lumpuhkan apl “Car Link” stereo (com.syu.carlink) dalam Tetapan Android › Apl.</string>
-    <string name="carlink_settings_method">Kaedah sambungan</string>
     <string name="carlink_settings_method_detail">Bagaimana telefon dan kereta berkongsi Wi-Fi</string>
     <string name="carlink_settings_method_auto">Automatik</string>
     <string name="carlink_settings_method_same_wifi">Wi-Fi yang sama</string>

@@ -50,7 +50,6 @@
     <string name="carlink_settings_external_bt">Kabellos über das Bluetooth-Modul des Stereos (experimentell)</string>
     <string name="carlink_settings_external_bt_detail">Das Bluetooth dieses Stereos ist ein separates Modul. Kabelloses Android Auto und CarPlay erreichen Ihr Telefon darüber; standardmäßig ein. Schalten Sie es aus, wenn Kabellos auf diesem Stereo Probleme macht; USB funktioniert weiterhin. Gilt ab der nächsten Verbindung.</string>
     <string name="carlink_settings_external_bt_fyt_note">Deaktivieren Sie zuerst die eigene „Car Link“-App des Stereos (com.syu.carlink) unter Android-Einstellungen › Apps.</string>
-    <string name="carlink_settings_method">Verbindungsmethode</string>
     <string name="carlink_settings_method_detail">Wie Telefon und Auto sich das WLAN teilen</string>
     <string name="carlink_settings_method_auto">Automatisch</string>
     <string name="carlink_settings_method_same_wifi">Gleicher WLAN</string>

@@ -52,7 +52,6 @@
     <string name="carlink_home_error_engine_title">Connexion impossible</string>
     <string name="carlink_home_error_engine_body">%1$s a interrompu la connexion. Déverrouillez votre téléphone et réessayez.</string>
     <string name="carlink_home_chip_bluetooth">Bluetooth</string>
-    <string name="carlink_home_chip_network">Réseau</string>
     <string name="carlink_home_chip_phone">Téléphone</string>
     <string name="carlink_home_bt_chip_on">Activé</string>
     <string name="carlink_home_forget_title">Oublier %1$s ?</string>

@@ -52,7 +52,6 @@
     <string name="carlink_home_error_engine_title">Bağlanılamadı</string>
     <string name="carlink_home_error_engine_body">%1$s bağlantıyı durdurdu. Telefonunuzun kilidini açıp yeniden deneyin.</string>
     <string name="carlink_home_chip_bluetooth">Bluetooth</string>
-    <string name="carlink_home_chip_network">Ağ</string>
     <string name="carlink_home_chip_phone">Telefon</string>
     <string name="carlink_home_bt_chip_on">Açık</string>
     <string name="carlink_home_forget_title">%1$s unutulsun mu?</string>

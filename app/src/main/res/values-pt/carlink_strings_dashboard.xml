@@ -52,7 +52,6 @@
     <string name="carlink_home_error_engine_title">Não foi possível ligar</string>
     <string name="carlink_home_error_engine_body">%1$s interrompeu a ligação. Desbloqueie o telemóvel e tente novamente.</string>
     <string name="carlink_home_chip_bluetooth">Bluetooth</string>
-    <string name="carlink_home_chip_network">Rede</string>
     <string name="carlink_home_chip_phone">Telemóvel</string>
     <string name="carlink_home_bt_chip_on">Ligado</string>
     <string name="carlink_home_forget_title">Esquecer %1$s?</string>

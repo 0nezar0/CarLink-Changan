@@ -50,7 +50,6 @@
     <string name="carlink_settings_external_bt">Vezeték nélküli kapcsolat a sztereó Bluetooth-modulján keresztül (kísérleti)</string>
     <string name="carlink_settings_external_bt_detail">Ennek a sztereónak a Bluetoothja külön modul. A vezeték nélküli Android Auto és CarPlay ezen keresztül éri el a telefonját; alapértelmezés szerint be van kapcsolva. Kapcsolja ki, ha a vezeték nélküli kapcsolat gondot okoz ezen a sztereón; az USB továbbra is működik. A következő csatlakozástól érvényes.</string>
     <string name="carlink_settings_external_bt_fyt_note">Először tiltsa le a sztereó saját „Car Link” alkalmazását (com.syu.carlink) az Android Beállítások › Alkalmazások menüben.</string>
-    <string name="carlink_settings_method">Kapcsolódási mód</string>
     <string name="carlink_settings_method_detail">Hogyan osztja meg a telefon és az autó a Wi-Fit</string>
     <string name="carlink_settings_method_auto">Automatikus</string>
     <string name="carlink_settings_method_same_wifi">Ugyanaz a Wi-Fi</string>

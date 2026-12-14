@@ -52,7 +52,6 @@
     <string name="carlink_home_error_engine_title">تعذّر الاتصال</string>
     <string name="carlink_home_error_engine_body">أوقف %1$s الاتصال. افتح جوالك وحاول مرة أخرى.</string>
     <string name="carlink_home_chip_bluetooth">البلوتوث</string>
-    <string name="carlink_home_chip_network">الشبكة</string>
     <string name="carlink_home_chip_phone">الجوال</string>
     <string name="carlink_home_bt_chip_on">تشغيل</string>
     <string name="carlink_home_forget_title">نسيان %1$s؟</string>
