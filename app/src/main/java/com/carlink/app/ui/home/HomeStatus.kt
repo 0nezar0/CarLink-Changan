@@ -48,7 +48,9 @@ import com.carlink.app.ui.theme.CarLinkTokens
 import com.carlink.app.ui.theme.UiProfile
 import com.carlink.core.core.Transport
 import com.carlink.core.detect.BluetoothAvailability
+import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.settings.WirelessPath
+import com.carlink.app.ui.settings.connectionMethodLabel
 import java.util.Locale
 
 /** One cell of Home's status bar: Bluetooth, the wireless path, the phone. */
@@ -86,14 +88,8 @@ internal fun statusItems(mode: HomeMode, ui: HomeUi, taps: StatusTaps): List<Sta
             BluetoothAvailability.UNSUPPORTED -> R.string.carlink_home_bt_chip_unsupported
         }), if (bt == BluetoothAvailability.READY) R.drawable.carlink_ic_bluetooth else R.drawable.carlink_ic_bluetooth_disabled,
             if (bt == BluetoothAvailability.READY) colors.success else colors.warning, taps.onBluetooth),
-        StatusItem(stringResource(R.string.carlink_home_chip_network), when (path) {
-            WirelessPath.SAME_WIFI -> ui.network?.ssid?.let { stringResource(R.string.carlink_home_net_same_wifi_named, isolate(it)) }
-                ?: stringResource(R.string.carlink_home_net_same_wifi)
-            WirelessPath.CAR_HOTSPOT -> stringResource(R.string.carlink_home_net_hotspot)
-            WirelessPath.WIFI_DIRECT -> stringResource(R.string.carlink_home_net_direct)
-            WirelessPath.HEADUNIT_SERVER -> stringResource(R.string.carlink_home_net_headunit_server)
-            null -> stringResource(R.string.carlink_transport_usb_cable)
-        }, when (path) {
+        StatusItem(stringResource(R.string.carlink_home_chip_network),
+            networkValue(ui.network?.method, path, ui.network?.ssid), when (path) {
             WirelessPath.SAME_WIFI -> R.drawable.carlink_ic_wifi
             WirelessPath.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
             WirelessPath.WIFI_DIRECT -> R.drawable.carlink_ic_p2p
@@ -112,6 +108,30 @@ internal fun statusItems(mode: HomeMode, ui: HomeUi, taps: StatusTaps): List<Sta
                 if (phone?.connected == true) colors.success else null, taps.onPhones)
         },
     )
+}
+
+/**
+ * Whether the Network cell names the path Automatic resolved to ("Automatic · Wi-Fi Direct"), as opposed
+ * to the method the driver chose, which it names as it is ("Car hotspot"). No network preview yet means Automatic.
+ */
+internal fun networkCellShowsPath(method: ConnectionMethod?): Boolean = method == null || method == ConnectionMethod.AUTOMATIC
+
+/** The Network cell's value: the driver's chosen method, or for Automatic the path it resolves to now. */
+@Composable
+private fun networkValue(method: ConnectionMethod?, path: WirelessPath?, ssid: String?): String {
+    if (path == null) return stringResource(R.string.carlink_transport_usb_cable)
+    val pathName = when (path) {
+        WirelessPath.SAME_WIFI -> ssid?.let { stringResource(R.string.carlink_home_net_same_wifi_named, isolate(it)) }
+            ?: stringResource(R.string.carlink_home_net_same_wifi)
+        WirelessPath.CAR_HOTSPOT -> stringResource(R.string.carlink_home_net_hotspot)
+        WirelessPath.WIFI_DIRECT -> stringResource(R.string.carlink_home_net_direct)
+        WirelessPath.HEADUNIT_SERVER -> stringResource(R.string.carlink_home_net_headunit_server)
+    }
+    if (networkCellShowsPath(method)) {
+        return stringResource(R.string.carlink_transport_with_path, connectionMethodLabel(ConnectionMethod.AUTOMATIC), pathName)
+    }
+    // A chosen method that resolved to its own path keeps that path's detail (the joined network's name).
+    return if (method == ConnectionMethod.SAME_WIFI && path == WirelessPath.SAME_WIFI) pathName else connectionMethodLabel(method!!)
 }
 
 private val car: Boolean @Composable get() = CarLinkTokens.profile == UiProfile.CAR
