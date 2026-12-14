@@ -61,7 +61,7 @@
     <string name="carlink_settings_method_direct_detail">Eine direkte Verbindung zwischen Telefon und Auto. Kein Netzwerk nötig.</string>
     <string name="carlink_settings_method_headunit_server">Head-Unit-Server</string>
     <string name="carlink_settings_method_headunit_server_detail">Android-Auto-Ausweichweg: dieser Bildschirm tritt dem Hotspot des Telefons bei. Aktivieren Sie Head-Unit-Server starten auf dem Telefon.</string>
-    <string name="carlink_settings_method_sheet_body">Bluetooth startet die Verbindung (nicht beim Head-Unit-Server); Bild und Ton laufen danach über WLAN.</string>
+    <string name="carlink_settings_method_sheet_body">Bluetooth startet die Verbindung; Bild und Ton laufen danach über WLAN.</string>
     <string name="carlink_settings_hotspot">Hotspot des Autos</string>
     <string name="carlink_settings_hotspot_detail">Name und Passwort des eigenen Hotspots des Autos</string>
     <string name="carlink_settings_hotspot_sheet_body">CarLink liest sie vom Auto, wo es kann, und gibt sie an Ihr Telefon weiter. Ändern Sie sie hier, ändert CarLink auch den Hotspot des Autos, soweit Android es erlaubt.</string>

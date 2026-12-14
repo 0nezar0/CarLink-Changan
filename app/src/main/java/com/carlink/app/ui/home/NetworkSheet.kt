@@ -29,7 +29,9 @@ internal fun NetworkSheet(ui: HomeUi, actions: HomeActions, onDismiss: () -> Uni
     val selected = ui.network?.method ?: ConnectionMethod.AUTOMATIC
     ChoiceSheet(
         stringResource(R.string.carlink_home_network_sheet_title),
-        if (usb) stringResource(R.string.carlink_transport_connected_cable) else stringResource(R.string.carlink_home_network_sheet_now, now),
+        // The same sentence as Settings' sheet, then what is in use right now.
+        stringResource(R.string.carlink_settings_method_sheet_body) + "\n" +
+            if (usb) stringResource(R.string.carlink_transport_connected_cable) else stringResource(R.string.carlink_home_network_using, now),
         nextConnection = true,
         options = shownConnectionMethods(rememberWifiDirectHere(), selected).map { m ->
             Preset(m, connectionMethodLabel(m), stringResource(com.carlink.app.ui.settings.connectionMethodDetail(m)), methodIcon(m))

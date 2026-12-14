@@ -77,7 +77,7 @@
     <string name="carlink_home_net_direct">Wi-Fi Direct</string>
     <string name="carlink_home_net_headunit_server">Servidor de la unidad principal</string>
     <string name="carlink_home_network_sheet_title">Tipo de conexión</string>
-    <string name="carlink_home_network_sheet_now">Bluetooth inicia la conexión; la imagen y el sonido van por Wi-Fi. Ahora se usa: %1$s.</string>
+    <string name="carlink_home_network_using">Ahora se usa: %1$s.</string>
     <string name="carlink_home_no_phones">Aún no hay teléfono</string>
     <plurals name="carlink_home_phone_count">
         <item quantity="one">%d teléfono</item>

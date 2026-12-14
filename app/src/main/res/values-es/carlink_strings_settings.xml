@@ -61,7 +61,7 @@
     <string name="carlink_settings_method_direct_detail">Un enlace directo entre el teléfono y el coche. No se necesita red.</string>
     <string name="carlink_settings_method_headunit_server">Servidor de unidad principal</string>
     <string name="carlink_settings_method_headunit_server_detail">Respaldo de Android Auto: esta pantalla se une al punto de acceso del teléfono. Activa Iniciar servidor de unidad principal en el teléfono.</string>
-    <string name="carlink_settings_method_sheet_body">Bluetooth inicia la conexión (no con el servidor de unidad principal); la imagen y el sonido viajan después por Wi-Fi.</string>
+    <string name="carlink_settings_method_sheet_body">Bluetooth inicia la conexión; la imagen y el sonido viajan después por Wi-Fi.</string>
     <string name="carlink_settings_hotspot">Punto de acceso del coche</string>
     <string name="carlink_settings_hotspot_detail">Nombre y contraseña del punto de acceso del coche</string>
     <string name="carlink_settings_hotspot_sheet_body">CarLink los lee del coche cuando puede y se los pasa a tu teléfono. Si los cambias aquí, CarLink también cambia el punto de acceso del coche, donde Android lo permite.</string>

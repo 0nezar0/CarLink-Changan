@@ -61,7 +61,7 @@
     <string name="carlink_settings_method_direct_detail">Telefon ile araç arasında doğrudan bir bağlantı. Ağ gerekmez.</string>
     <string name="carlink_settings_method_headunit_server">Ana ünite sunucusu</string>
     <string name="carlink_settings_method_headunit_server_detail">Android Auto yedeği: bu ekran telefonun erişim noktasına katılır. Telefonda Ana ünite sunucusunu başlat’ı açın.</string>
-    <string name="carlink_settings_method_sheet_body">Bluetooth bağlantıyı başlatır (Ana ünite sunucusunda değil); görüntü ve ses ardından Wi-Fi üzerinden gider.</string>
+    <string name="carlink_settings_method_sheet_body">Bluetooth bağlantıyı başlatır; görüntü ve ses ardından Wi-Fi üzerinden gider.</string>
     <string name="carlink_settings_hotspot">Araç erişim noktası</string>
     <string name="carlink_settings_hotspot_detail">Aracın kendi erişim noktasının adı ve parolası</string>
     <string name="carlink_settings_hotspot_sheet_body">CarLink bunları arabadan okuyabildiği yerde okur ve telefonunuza iletir. Burada değiştirin, Android izin verdiği yerde CarLink aracın erişim noktasını da değiştirir.</string>

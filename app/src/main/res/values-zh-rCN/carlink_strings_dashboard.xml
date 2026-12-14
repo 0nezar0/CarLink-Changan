@@ -77,7 +77,7 @@
     <string name="carlink_home_net_direct">Wi-Fi Direct</string>
     <string name="carlink_home_net_headunit_server">主机服务器</string>
     <string name="carlink_home_network_sheet_title">连接类型</string>
-    <string name="carlink_home_network_sheet_now">蓝牙用于启动连接；画面和声音通过 Wi-Fi 传输。当前使用：%1$s。</string>
+    <string name="carlink_home_network_using">当前使用：%1$s。</string>
     <string name="carlink_home_no_phones">还没有手机</string>
     <plurals name="carlink_home_phone_count">
         <item quantity="one">%d 部手机</item>

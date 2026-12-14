@@ -61,7 +61,7 @@
     <string name="carlink_settings_method_direct_detail">Közvetlen kapcsolat a telefon és az autó között. Nincs szükség hálózatra.</string>
     <string name="carlink_settings_method_headunit_server">Fejegység-kiszolgáló</string>
     <string name="carlink_settings_method_headunit_server_detail">Android Auto tartalék: ez a képernyő csatlakozik a telefon hotspotjához. Kapcsolja be a telefonon a Fejegység-kiszolgáló indítását.</string>
-    <string name="carlink_settings_method_sheet_body">A Bluetooth indítja a kapcsolatot (a fejegység-kiszolgálónál nem); a kép és a hang ezután Wi-Fin megy.</string>
+    <string name="carlink_settings_method_sheet_body">A Bluetooth indítja a kapcsolatot; a kép és a hang ezután Wi-Fin megy.</string>
     <string name="carlink_settings_hotspot">Az autó hotspotja</string>
     <string name="carlink_settings_hotspot_detail">Az autó saját hotspotjának neve és jelszava</string>
     <string name="carlink_settings_hotspot_sheet_body">A CarLink ahol tudja, beolvassa őket az autóból, és továbbítja a telefonnak. Itt módosítsa őket, és a CarLink az autó hotspotját is módosítja, ahol az Android engedi.</string>

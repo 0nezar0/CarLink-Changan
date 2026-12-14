@@ -61,7 +61,7 @@
     <string name="carlink_settings_method_direct_detail">Uma ligação direta entre o telemóvel e o carro. Não é necessária uma rede.</string>
     <string name="carlink_settings_method_headunit_server">Servidor da unidade principal</string>
     <string name="carlink_settings_method_headunit_server_detail">Cópia de segurança do Android Auto: este ecrã junta-se ao hotspot do telemóvel. Ative Iniciar servidor da unidade principal no telemóvel.</string>
-    <string name="carlink_settings_method_sheet_body">O Bluetooth inicia a ligação (não com o servidor da unidade principal); a imagem e o som viajam depois por Wi-Fi.</string>
+    <string name="carlink_settings_method_sheet_body">O Bluetooth inicia a ligação; a imagem e o som viajam depois por Wi-Fi.</string>
     <string name="carlink_settings_hotspot">Hotspot do carro</string>
     <string name="carlink_settings_hotspot_detail">Nome e palavra-passe do hotspot do carro</string>
     <string name="carlink_settings_hotspot_sheet_body">O CarLink lê-os do carro quando consegue e passa-os ao seu telemóvel. Altere-os aqui e o CarLink também altera o hotspot do carro, onde o Android o permite.</string>

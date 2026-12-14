@@ -61,7 +61,7 @@
     <string name="carlink_settings_method_direct_detail">Pautan langsung antara telefon dan kereta. Tiada rangkaian diperlukan.</string>
     <string name="carlink_settings_method_headunit_server">Pelayan unit kepala</string>
     <string name="carlink_settings_method_headunit_server_detail">Sandaran Android Auto: skrin ini menyertai hotspot telefon. Hidupkan Mulakan pelayan unit kepala pada telefon.</string>
-    <string name="carlink_settings_method_sheet_body">Bluetooth memulakan sambungan (bukan dengan pelayan unit kepala); gambar dan bunyi kemudian bergerak melalui Wi-Fi.</string>
+    <string name="carlink_settings_method_sheet_body">Bluetooth memulakan sambungan; gambar dan bunyi kemudian bergerak melalui Wi-Fi.</string>
     <string name="carlink_settings_hotspot">Hotspot kereta</string>
     <string name="carlink_settings_hotspot_detail">Nama dan kata laluan hotspot kereta</string>
     <string name="carlink_settings_hotspot_sheet_body">CarLink membacanya dari kereta jika boleh dan menghantarnya ke telefon anda. Tukar di sini dan CarLink turut menukar hotspot kereta, di mana Android membenarkannya.</string>

@@ -77,7 +77,7 @@
     <string name="carlink_home_net_direct">Wi-Fi Direct</string>
     <string name="carlink_home_net_headunit_server">Pelayan unit kepala</string>
     <string name="carlink_home_network_sheet_title">Jenis sambungan</string>
-    <string name="carlink_home_network_sheet_now">Bluetooth memulakan sambungan; gambar dan bunyi melalui Wi-Fi. Sedang digunakan: %1$s.</string>
+    <string name="carlink_home_network_using">Sedang digunakan: %1$s.</string>
     <string name="carlink_home_no_phones">Belum ada telefon</string>
     <plurals name="carlink_home_phone_count">
         <item quantity="one">%d telefon</item>

@@ -61,7 +61,7 @@
     <string name="carlink_settings_method_direct_detail">手机与车辆之间的直接连接。无需网络。</string>
     <string name="carlink_settings_method_headunit_server">主机服务器</string>
     <string name="carlink_settings_method_headunit_server_detail">Android Auto 备选方式：此屏幕加入手机热点。请在手机上开启“启动主机服务器”。</string>
-    <string name="carlink_settings_method_sheet_body">蓝牙启动连接（主机服务器除外）；随后画面和声音通过 Wi-Fi 传输。</string>
+    <string name="carlink_settings_method_sheet_body">蓝牙启动连接；随后画面和声音通过 Wi-Fi 传输。</string>
     <string name="carlink_settings_hotspot">车辆热点</string>
     <string name="carlink_settings_hotspot_detail">车辆自身热点的名称和密码</string>
     <string name="carlink_settings_hotspot_sheet_body">CarLink 会在可以时从车辆读取它们并传给手机。在此更改后，只要 Android 允许，CarLink 也会更改车辆热点。</string>
