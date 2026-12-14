@@ -692,12 +692,8 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
                 else -> R.string.carlink_home_not_answering_body_iphone
             }, phoneName)
         }
-        HomeMode.CONNECTED -> {
-            val elapsed by rememberElapsedMillis(ui.home.connectedSince)
-            stringResource(R.string.carlink_home_connected_title, engine) to
-                stringResource(R.string.carlink_home_connected_body, phoneName, pathName(ui.network?.path, link.transport),
-                    formatElapsed(elapsed))
-        }
+        // The badge under the headline says how it is linked and the dial keeps the timer: the sentence is the phone.
+        HomeMode.CONNECTED -> stringResource(R.string.carlink_home_connected_title, engine) to phoneName
         HomeMode.FAILED -> failureCopy(link, ui.connection.hasNativeAndroidAuto && link.transport == null)
     }
     val titleStyle = when {

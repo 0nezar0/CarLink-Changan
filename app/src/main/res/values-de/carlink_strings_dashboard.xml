@@ -30,7 +30,6 @@
     <string name="carlink_home_step_picture">Bild</string>
     <string name="carlink_home_step_of">Schritt %1$d von %2$d · %3$s</string>
     <string name="carlink_home_connected_title">%1$s läuft</string>
-    <string name="carlink_home_connected_body">%1$s · %2$s · %3$s</string>
     <string name="carlink_home_return">Zurück zu %1$s</string>
     <string name="carlink_home_disconnect">Trennen</string>
     <string name="carlink_home_try_again">Erneut versuchen</string>

@@ -30,7 +30,6 @@
     <string name="carlink_home_step_picture">画面</string>
     <string name="carlink_home_step_of">第 %1$d 步，共 %2$d 步 · %3$s</string>
     <string name="carlink_home_connected_title">%1$s 正在运行</string>
-    <string name="carlink_home_connected_body">%1$s · %2$s · %3$s</string>
     <string name="carlink_home_return">返回 %1$s</string>
     <string name="carlink_home_disconnect">断开</string>
     <string name="carlink_home_try_again">重试</string>

@@ -30,7 +30,6 @@
     <string name="carlink_home_step_picture">Kép</string>
     <string name="carlink_home_step_of">%1$d. lépés / %2$d · %3$s</string>
     <string name="carlink_home_connected_title">%1$s fut</string>
-    <string name="carlink_home_connected_body">%1$s · %2$s · %3$s</string>
     <string name="carlink_home_return">Vissza ide: %1$s</string>
     <string name="carlink_home_disconnect">Szétválasztás</string>
     <string name="carlink_home_try_again">Újra</string>
