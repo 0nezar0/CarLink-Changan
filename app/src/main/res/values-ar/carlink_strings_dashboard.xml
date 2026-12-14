@@ -76,6 +76,7 @@
     <string name="carlink_home_net_hotspot">نقطة اتصال السيارة</string>
     <string name="carlink_home_net_direct">Wi-Fi Direct</string>
     <string name="carlink_home_net_headunit_server">خادم الوحدة الرئيسية</string>
+    <string name="carlink_home_net_usb_next">كابل USB · القادم: %1$s</string>
     <string name="carlink_home_network_sheet_title">نوع الاتصال</string>
     <string name="carlink_home_network_sheet_now">Bluetooth يبدأ الاتصال؛ والصورة والصوت ينتقلان عبر Wi-Fi. يُستخدم الآن: %1$s.</string>
     <string name="carlink_home_no_phones">لا يوجد جوال بعد</string>

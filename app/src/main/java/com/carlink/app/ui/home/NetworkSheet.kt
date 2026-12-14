@@ -18,6 +18,8 @@ import com.carlink.core.settings.WirelessPath
  */
 @Composable
 internal fun NetworkSheet(ui: HomeUi, actions: HomeActions, onDismiss: () -> Unit) {
+    // On the cable the wireless path is not in use: say so instead of naming the one the next start would try.
+    val usb = onUsbSession(homeMode(ui.home, ui.permissionsNeeded, ui.cableOnly, ui.bluetoothViaModule), ui.home.link)
     val now = when (ui.network?.path) {
         WirelessPath.SAME_WIFI -> stringResource(R.string.carlink_settings_method_same_wifi)
         WirelessPath.CAR_HOTSPOT -> stringResource(R.string.carlink_home_net_hotspot)
@@ -27,7 +29,7 @@ internal fun NetworkSheet(ui: HomeUi, actions: HomeActions, onDismiss: () -> Uni
     val selected = ui.network?.method ?: ConnectionMethod.AUTOMATIC
     ChoiceSheet(
         stringResource(R.string.carlink_home_network_sheet_title),
-        stringResource(R.string.carlink_home_network_sheet_now, now),
+        if (usb) stringResource(R.string.carlink_transport_connected_cable) else stringResource(R.string.carlink_home_network_sheet_now, now),
         nextConnection = true,
         options = shownConnectionMethods(rememberWifiDirectHere(), selected).map { m ->
             Preset(m, connectionMethodLabel(m), stringResource(com.carlink.app.ui.settings.connectionMethodDetail(m)), methodIcon(m))

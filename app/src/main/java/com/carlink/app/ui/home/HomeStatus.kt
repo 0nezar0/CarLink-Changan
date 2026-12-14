@@ -46,6 +46,7 @@ import com.carlink.app.ui.premium.GlassCard
 import com.carlink.app.ui.premium.IconTile
 import com.carlink.app.ui.theme.CarLinkTokens
 import com.carlink.app.ui.theme.UiProfile
+import com.carlink.core.core.LinkState
 import com.carlink.core.core.Transport
 import com.carlink.core.detect.BluetoothAvailability
 import com.carlink.core.settings.ConnectionMethod
@@ -67,7 +68,8 @@ internal fun statusItems(mode: HomeMode, ui: HomeUi, taps: StatusTaps): List<Sta
     val link = ui.home.link
     // A session in progress or running: its own transport and phone, not the idle defaults.
     val inSession = mode == HomeMode.CONNECTING || mode == HomeMode.NOT_ANSWERING || mode == HomeMode.CONNECTED
-    val path = if ((inSession && link.transport == Transport.USB) || mode == HomeMode.CABLE_ONLY) null else ui.network?.path
+    val onUsb = onUsbSession(mode, link)
+    val path = if (onUsb || mode == HomeMode.CABLE_ONLY) null else ui.network?.path
     val phones = ui.home.phones
     val phone = ui.home.defaultPhone
     // USB sessions have no Bluetooth address, so the paired list may not hold the phone; its name still does.
@@ -89,7 +91,8 @@ internal fun statusItems(mode: HomeMode, ui: HomeUi, taps: StatusTaps): List<Sta
         }), if (bt == BluetoothAvailability.READY) R.drawable.carlink_ic_bluetooth else R.drawable.carlink_ic_bluetooth_disabled,
             if (bt == BluetoothAvailability.READY) colors.success else colors.warning, taps.onBluetooth),
         StatusItem(stringResource(R.string.carlink_home_network_sheet_title),
-            networkValue(ui.network?.method, path, ui.network?.ssid), when (path) {
+            if (onUsb) stringResource(R.string.carlink_home_net_usb_next, connectionMethodLabel(ui.network?.method ?: ConnectionMethod.AUTOMATIC))
+            else networkValue(ui.network?.method, path, ui.network?.ssid), when (path) {
             WirelessPath.SAME_WIFI -> R.drawable.carlink_ic_wifi
             WirelessPath.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
             WirelessPath.WIFI_DIRECT -> R.drawable.carlink_ic_p2p
@@ -109,6 +112,10 @@ internal fun statusItems(mode: HomeMode, ui: HomeUi, taps: StatusTaps): List<Sta
         },
     )
 }
+
+/** A session (starting, silent or running) is on the USB cable: the wireless choice only matters for the next connection. */
+internal fun onUsbSession(mode: HomeMode, link: LinkState): Boolean =
+    (mode == HomeMode.CONNECTING || mode == HomeMode.NOT_ANSWERING || mode == HomeMode.CONNECTED) && link.transport == Transport.USB
 
 /**
  * Whether the Network cell names the path Automatic resolved to ("Automatic · Wi-Fi Direct"), as opposed
