@@ -48,4 +48,15 @@ class FailureStepsTest {
         assertFalse("Wi-Fi step", offersRepair(failed(LinkProblem.PHONE_REFUSED_WIFI)))
         assertFalse("cable", offersRepair(failed(LinkProblem.USB, transport = Transport.USB)))
     }
+
+    @Test fun aFailedCarPlayStartOnAnIphoneHotspotAsksForAnotherNetwork() {
+        assertTrue(iphoneHotspotAdvice(failed(LinkProblem.ENGINE), onIphoneHotspot = true))
+        assertTrue(iphoneHotspotAdvice(failed(LinkProblem.PHONE_DID_NOT_ANSWER), onIphoneHotspot = true))
+        assertTrue(iphoneHotspotAdvice(failed(LinkProblem.PHONE_NEVER_REACHED_CAR), onIphoneHotspot = true))
+        assertFalse("another network keeps the usual advice", iphoneHotspotAdvice(failed(LinkProblem.ENGINE), onIphoneHotspot = false))
+        assertFalse("Bluetooth off has its own fix", iphoneHotspotAdvice(failed(LinkProblem.BLUETOOTH_OFF), onIphoneHotspot = true))
+        assertFalse("a cable is not about the network", iphoneHotspotAdvice(failed(LinkProblem.ENGINE, transport = Transport.USB), onIphoneHotspot = true))
+        assertFalse("Android Auto is not affected", iphoneHotspotAdvice(failed(LinkProblem.ENGINE).copy(engine = Engine.ANDROID_AUTO), onIphoneHotspot = true))
+        assertFalse("only a failure", iphoneHotspotAdvice(failed(LinkProblem.ENGINE).copy(stage = LinkStage.CONNECTING), onIphoneHotspot = true))
+    }
 }
