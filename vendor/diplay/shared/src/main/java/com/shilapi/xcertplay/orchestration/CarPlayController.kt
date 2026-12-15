@@ -1608,7 +1608,9 @@ class CarPlayController(
             val publishedFamily = if (hostAddress is Inet6Address) HotspotAddressPolicy.FAMILY_IPV6
                 else HotspotAddressPolicy.FAMILY_IPV4
             watchdog.timeoutMillis = WirelessAddressFamilyPlan.firstTcpTimeoutMillis(familyChoice, publishedFamily)
-            val deviceIdentifier = hotspotInfo.bssid
+            // CarLink: the car hotspot advertises the saved identity, not the AP MAC (as v1.6.5 did).
+            val deviceIdentifier = com.shilapi.xcertplay.network.CarHotspotIdentity
+                .interfaceIdentity(hotspotInfo.backend, hotspotInfo.bssid)
                 ?.takeUnless { it.equals(ADAPTER_ADDRESS_PLACEHOLDER, ignoreCase = true) }
                 ?: airPlayConfig.deviceId
             debugLog(
