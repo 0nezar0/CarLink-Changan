@@ -237,4 +237,5 @@ Kabellos braucht, dass Ihr Telefon mit dem Bluetooth dieses Bildschirms spricht.
     <string name="carlink_repair_body">CarLink vergisst dieses Telefon: seine Bluetooth-Kopplung, die Verbindung, die zuletzt funktioniert hat, und den Verbindungsverlauf. Als Nächstes öffnen sich die Bluetooth-Einstellungen: koppeln Sie das Telefon dort erneut. Vergessen Sie auf dem Telefon dieses Auto auch in der Bluetooth-Liste.</string>
     <string name="carlink_repair_confirm">Vergessen und erneut koppeln</string>
     <string name="carlink_repair_settings_detail">Wenn die kabellose Verbindung hängen bleibt: mit einem Telefon neu beginnen</string>
+    <string name="carlink_home_error_iphone_hotspot_body">Verbinden Sie das iPhone und das Auto mit einem anderen Netzwerk, zum Beispiel einem Router oder einem anderen Telefon</string>
 </resources>

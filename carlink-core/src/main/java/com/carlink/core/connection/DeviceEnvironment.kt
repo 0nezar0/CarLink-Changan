@@ -102,6 +102,10 @@ class DeviceEnvironment(
             lastWorking = lastWorking,
             wifiDirect = WifiDirectSupport.supported(app),
         ))
+        if (settings.connectionMethod == com.carlink.core.settings.ConnectionMethod.AUTOMATIC &&
+            WirelessPolicy.iphoneHotspotSkipsSameWifi(request.engine, wifi)) {
+            EventLog.add("CarLink", "this screen is on an iPhone Personal Hotspot: Same Wi-Fi is not tried, Wi-Fi Direct is")
+        }
         if (request.engine != Engine.ANDROID_AUTO || !WirelessPolicy.canProbeHeadUnitServer(settings, wifi)) {
             return candidates
         }
@@ -118,6 +122,9 @@ class DeviceEnvironment(
         // alone; SessionManager moves on to the usual paths when it does not answer.
         return if (lastWorking == server) listOf(server) + candidates else candidates
     }
+
+    override fun onIphoneHotspot(): Boolean =
+        runCatching { WifiEnvironmentReader.read(app).joinedIphoneHotspot }.getOrDefault(false)
 
     override fun carPlayPictureNeverCame() {
         CarPlayHevcMemory(app).onNoPicture()

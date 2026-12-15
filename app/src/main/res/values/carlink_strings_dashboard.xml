@@ -252,4 +252,5 @@
     <string name="carlink_repair_body">CarLink forgets this phone: its Bluetooth pairing, the connection that worked last and its connection history. Bluetooth settings open next: pair the phone again there. On the phone, forget this car in its Bluetooth list too.</string>
     <string name="carlink_repair_confirm">Forget and re-pair</string>
     <string name="carlink_repair_settings_detail">When wireless keeps getting stuck: start over with one phone</string>
+    <string name="carlink_home_error_iphone_hotspot_body">Connect the iPhone and the car to another network, such as a router or another phone</string>
 </resources>

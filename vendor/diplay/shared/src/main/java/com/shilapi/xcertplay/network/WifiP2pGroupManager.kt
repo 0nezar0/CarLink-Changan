@@ -66,6 +66,9 @@ class WifiP2pGroupManager(
     // Keep selection, compensation and Channel.close ordered even when startup is cancelled.
     private val legacyChannelLock = Any()
     private var legacyRestrictionOwned = false
+    // CarLink: this start's channel request went unanswered, so the unpinned fallback keeps
+    // whatever it may have set instead of a second slow call to clear it (close() still does).
+    private var legacySelectionUnanswered = false
     private val random = SecureRandom()
     private val configurationMemory = P2pConfigurationMemory(appContext)
     private var rememberedAttempt: P2pConfigurationMemory.Record? = null
@@ -178,6 +181,7 @@ class WifiP2pGroupManager(
 
         val thread = HandlerThread("xcertplay-wifi-p2p").apply { start() }
         attempt.thread = thread
+        synchronized(legacyChannelLock) { legacySelectionUnanswered = false } // CarLink
         val deadlineNanos = deadlineAfter(timeoutMillis)
         // CarLink: the stable pair when the setting is on (API 29+), else upstream's random pair.
         val identity = chooseIdentity(legacyChannels)
@@ -308,7 +312,8 @@ class WifiP2pGroupManager(
                 request = { selection ->
                     ensureStartActive(attempt)
                     if (remainingNanos(deadlineNanos) == 0L) throw IOException("Wi-Fi Direct startup timed out")
-                    if (legacyChannels) requestLegacyOperatingChannel(attempt, p2pChannel, selection)
+                    if (legacyChannels) requestLegacyOperatingChannel(attempt, p2pChannel, selection,
+                        remainingNanos(deadlineNanos) / NANOS_PER_MILLISECOND) // CarLink: remaining time
                     val config = if (legacyChannels || selection.mode == P2pCreationMode.SYSTEM_DEFAULT) null else {
                         P2pConfigBuildDiagnostics.build(Build.VERSION.SDK_INT, selection, diagnostic) {
                             val builder = WifiP2pConfig.Builder()
@@ -530,6 +535,7 @@ class WifiP2pGroupManager(
         attempt: StartAttempt,
         channel: WifiP2pManager.Channel,
         selection: P2pCreationRequest,
+        timeoutMillis: Long = WifiP2pLegacyChannels.CALLBACK_TIMEOUT_MILLIS, // CarLink
     ) {
         synchronized(legacyChannelLock) {
             ensureStartActive(attempt)
@@ -537,6 +543,10 @@ class WifiP2pGroupManager(
             if (requested == null) {
                 // A failed creation can leave our successful pin behind. Default creation
                 // must not inherit it, or reset a restriction this manager never applied.
+                if (legacySelectionUnanswered) { // CarLink
+                    diagnostic("Wi-Fi P2P legacy channel clear skipped=selection_unanswered")
+                    return
+                }
                 if (legacyRestrictionOwned && !clearLegacyChannelRestriction(channel)) {
                     throw IOException("Wi-Fi Direct could not clear its previous channel restriction")
                 }
@@ -548,10 +558,24 @@ class WifiP2pGroupManager(
                     "Wi-Fi Direct cannot request ${requested}MHz on this Android release",
                 )
             val accepted = try {
-                WifiP2pLegacyChannels.apply(p2pManager, channel, operatingChannel, diagnostic)
+                WifiP2pLegacyChannels.apply(p2pManager, channel, operatingChannel, diagnostic, timeoutMillis) // CarLink
             } catch (unknown: LegacyChannelOutcomeUnknown) {
                 legacyRestrictionOwned = true
+                // CarLink: Automatic creates the group without a channel instead of stopping. An
+                // interrupted wait is a cancelled start and still stops.
+                if (preferredChannel == WifiP2pChannels.AUTO && unknown.cause !is InterruptedException) {
+                    ensureStartActive(attempt)
+                    legacySelectionUnanswered = true
+                    diagnostic("Wi-Fi P2P legacy channel unavailable outcome=unanswered requestedChannel=$operatingChannel; " +
+                        "creating the group without a channel")
+                    throw LegacyChannelSelectionFailed("did not answer", unknown)
+                }
                 throw unknown
+            }
+            if (!accepted && preferredChannel == WifiP2pChannels.AUTO) { // CarLink: see above
+                diagnostic("Wi-Fi P2P legacy channel unavailable outcome=refused requestedChannel=$operatingChannel; " +
+                    "creating the group without a channel")
+                throw LegacyChannelSelectionFailed("was refused")
             }
             if (!accepted) {
                 throw P2pCreateRejected(

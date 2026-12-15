@@ -237,4 +237,5 @@ Kablosuz için telefonunuzun bu ekranın Bluetooth’uyla konuşması gerekir. B
     <string name="carlink_repair_body">CarLink bu telefonu unutur: Bluetooth eşlemesini, en son işe yarayan bağlantıyı ve bağlantı geçmişini. Ardından Bluetooth ayarları açılır: telefonu orada yeniden eşleştirin. Telefonda, Bluetooth listesinde bu arabayı da unutun.</string>
     <string name="carlink_repair_confirm">Unut ve yeniden eşleştir</string>
     <string name="carlink_repair_settings_detail">Kablosuz takılıp kalırsa: bir telefonla baştan başlayın</string>
+    <string name="carlink_home_error_iphone_hotspot_body">iPhone\'u ve arabayı yönlendirici ya da başka bir telefon gibi başka bir ağa bağlayın</string>
 </resources>

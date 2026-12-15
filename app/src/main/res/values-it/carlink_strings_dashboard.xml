@@ -237,4 +237,5 @@ Il wireless richiede che il telefono dialoghi con il Bluetooth di questo schermo
     <string name="carlink_repair_body">CarLink dimentica questo telefono: la sua associazione Bluetooth, la connessione che ha funzionato l’ultima volta e la cronologia delle connessioni. Poi si aprono le impostazioni Bluetooth: associa di nuovo il telefono lì. Sul telefono, dimentica anche questa auto nell’elenco Bluetooth.</string>
     <string name="carlink_repair_confirm">Dimentica e associa di nuovo</string>
     <string name="carlink_repair_settings_detail">Se il wireless continua a bloccarsi: ricomincia con un telefono</string>
+    <string name="carlink_home_error_iphone_hotspot_body">Collega l\'iPhone e l\'auto a un\'altra rete, ad esempio un router o un altro telefono</string>
 </resources>

@@ -237,4 +237,5 @@ A ligação sem fios precisa que o telemóvel fale com o Bluetooth deste ecrã. 
     <string name="carlink_repair_body">O CarLink esquece este telemóvel: o respetivo emparelhamento Bluetooth, a ligação que funcionou da última vez e o histórico de ligações. Em seguida abrem-se as definições de Bluetooth: volte a emparelhar o telemóvel lá. No telemóvel, esqueça também este carro na lista de Bluetooth.</string>
     <string name="carlink_repair_confirm">Esquecer e voltar a emparelhar</string>
     <string name="carlink_repair_settings_detail">Quando a ligação sem fios fica presa: recomece com um telemóvel</string>
+    <string name="carlink_home_error_iphone_hotspot_body">Ligue o iPhone e o carro a outra rede, como um router ou outro telemóvel</string>
 </resources>

@@ -47,10 +47,13 @@ class ConnectionProfilesTest {
         assertEquals(20_000, p.deadline(iphone, wd, picture)) // 2.5 x 8 s
         repeat(5) { p.recordStage(iphone, wd, picture, 30_000) }
         assertEquals("capped", 30_000, p.deadline(iphone, wd, picture))
-        // The waiting phase over Bluetooth: a 6 s page gives 15 s.
+        // The waiting phase over Bluetooth: a 6 s page gives 15 s (on Same Wi-Fi, from these samples).
         repeat(3) { p.recordStage(iphone, wd, ProgressStage.WAITING_FOR_PHONE, 6_000) }
-        assertEquals(15_000, p.deadline(iphone, wd, ProgressStage.WAITING_FOR_PHONE))
-        assertEquals("not answering is the waiting phase", 15_000, p.deadline(iphone, wd, ProgressStage.PHONE_NOT_ANSWERING))
+        val same = WirelessPath.SAME_WIFI
+        assertEquals(15_000, p.deadline(iphone, same, ProgressStage.WAITING_FOR_PHONE))
+        assertEquals("not answering is the waiting phase", 15_000, p.deadline(iphone, same, ProgressStage.PHONE_NOT_ANSWERING))
+        // CarPlay on Wi-Fi Direct makes its group in this phase: never under 25 s (CS75, 2026-12-15).
+        assertEquals(25_000, p.deadline(iphone, wd, ProgressStage.WAITING_FOR_PHONE))
         assertEquals(6_000L, p.usualMillis(iphone, wd, ProgressStage.WAITING_FOR_PHONE))
     }
 

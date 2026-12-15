@@ -237,4 +237,5 @@ A vezeték nélküli kapcsolathoz a telefonnak ennek a képernyőnek a Bluetooth
     <string name="carlink_repair_body">A CarLink elfelejti ezt a telefont: a Bluetooth-párosítását, a legutóbb működő kapcsolatot és a kapcsolattörténetét. Ezután megnyílnak a Bluetooth-beállítások: ott párosítsa újra a telefont. A telefonon felejtse el ezt az autót a Bluetooth-listájában is.</string>
     <string name="carlink_repair_confirm">Elfelejtés és újrapárosítás</string>
     <string name="carlink_repair_settings_detail">Ha a vezeték nélküli kapcsolat elakad: kezdje újra egy telefonnal</string>
+    <string name="carlink_home_error_iphone_hotspot_body">Csatlakoztasd az iPhone-t és az autót egy másik hálózathoz, például egy routerhez vagy egy másik telefonhoz</string>
 </resources>

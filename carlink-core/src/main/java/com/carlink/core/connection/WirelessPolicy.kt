@@ -54,6 +54,14 @@ object WirelessPolicy {
             wifi.joinedSsid == saved.ssid && !wifi.carPlayRefusedJoined
     }
 
+    /**
+     * Automatic CarPlay does not use Same Wi-Fi while this screen is on an iPhone's Personal Hotspot: in
+     * the owner's car it failed 5 of 5 times there and worked on a network from a third device (an
+     * Android phone's hotspot). Same Wi-Fi chosen by hand is left as the driver set it.
+     */
+    fun iphoneHotspotSkipsSameWifi(engine: Engine, wifi: WifiEnvironment): Boolean =
+        engine == Engine.CARPLAY && wifi.joinedIphoneHotspot
+
     /** A TCP-only fallback needs an existing local link, not Bluetooth or a new Direct group. */
     fun canProbeHeadUnitServer(settings: UnifiedSettings, wifi: WifiEnvironment): Boolean = when (settings.connectionMethod) {
         ConnectionMethod.CAR_HOTSPOT -> wifi.carHotspotOn == true
@@ -67,7 +75,9 @@ object WirelessPolicy {
         val hotspot = hotspotUsable(inputs.settings, inputs.wifi)
         val order = buildList {
             if (hotspot && inputs.headUnit && inputs.engine == Engine.CARPLAY) add(WirelessPath.CAR_HOTSPOT)
-            if (inputs.engine == Engine.CARPLAY && sameWifiReady(inputs.settings, inputs.wifi)) add(WirelessPath.SAME_WIFI)
+            // Never on an iPhone's Personal Hotspot ([iphoneHotspotSkipsSameWifi]): Wi-Fi Direct is tried instead.
+            if (inputs.engine == Engine.CARPLAY && sameWifiReady(inputs.settings, inputs.wifi) &&
+                !iphoneHotspotSkipsSameWifi(inputs.engine, inputs.wifi)) add(WirelessPath.SAME_WIFI)
             if (inputs.wifiDirect) add(WirelessPath.WIFI_DIRECT)
             // No Wi-Fi Direct and no hotspot details: the car hotspot is the way left, so its
             // pre-flight asks for it instead of Wi-Fi Direct failing again (#11).
@@ -75,7 +85,20 @@ object WirelessPolicy {
         }
         // What worked last time for this phone goes first, as long as Automatic would use it.
         val last = inputs.lastWorking
-        return if (last != null && last in order) listOf(last) + (order - last) else order
+        val ranked = if (last != null && last in order) listOf(last) + (order - last) else order
+        return sameWifiBeforeWifiDirect(ranked)
+    }
+
+    /**
+     * Same Wi-Fi, when Automatic uses it (this screen is on the saved network and it is not an iPhone's
+     * hotspot), is tried before Wi-Fi Direct even when Wi-Fi Direct worked last: in the owner's car a
+     * network from a third device (an Android phone's hotspot) connected and Wi-Fi Direct did not.
+     */
+    private fun sameWifiBeforeWifiDirect(paths: List<WirelessPath>): List<WirelessPath> {
+        val same = paths.indexOf(WirelessPath.SAME_WIFI)
+        val direct = paths.indexOf(WirelessPath.WIFI_DIRECT)
+        if (same < 0 || direct < 0 || same < direct) return paths
+        return paths.toMutableList().apply { removeAt(same); add(direct, WirelessPath.SAME_WIFI) }
     }
 
     /**

@@ -30,11 +30,27 @@ import com.carlink.app.ui.components.isolate
 import com.carlink.app.ui.premium.GlassButton
 import com.carlink.app.ui.premium.IonButton
 import com.carlink.app.ui.theme.CarLinkTokens
+import com.carlink.core.core.Engine
 import com.carlink.core.core.LinkProblem
 import com.carlink.core.core.LinkStage
 import com.carlink.core.core.LinkState
 import com.carlink.core.core.Transport
 import com.carlink.core.detect.PairedPhone
+
+/**
+ * A wireless CarPlay start that failed while this screen is on an iPhone's Personal Hotspot: Same Wi-Fi
+ * is not tried there (WirelessPolicy) and Wi-Fi Direct did not work either, so Home asks for another
+ * network ("such as a router or another phone") instead of the usual advice. Problems before the start
+ * (Bluetooth off, permissions, missing details) keep their own advice.
+ */
+internal fun iphoneHotspotAdvice(link: LinkState, onIphoneHotspot: Boolean): Boolean =
+    onIphoneHotspot && link.stage == LinkStage.FAILED && link.engine == Engine.CARPLAY &&
+        link.transport == Transport.WIRELESS && link.problem in IPHONE_HOTSPOT_PROBLEMS
+
+private val IPHONE_HOTSPOT_PROBLEMS = setOf(
+    LinkProblem.PHONE_DID_NOT_ANSWER, LinkProblem.PHONE_NEVER_REACHED_CAR, LinkProblem.PHONE_REFUSED_WIFI,
+    LinkProblem.LINK_TOO_WEAK, LinkProblem.ENGINE, null,
+)
 
 /**
  * Which of the four steps (0 Bluetooth or cable, 1 handshake, 2 Wi-Fi, 3 picture) a failure

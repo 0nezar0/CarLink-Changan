@@ -883,7 +883,8 @@ internal fun failureCopyRes(problem: LinkProblem?, nativeAndroidAuto: Boolean = 
 internal fun failureCopy(link: LinkState, nativeAndroidAuto: Boolean = false): Pair<String, String> {
     val (title, copyBody) = failureCopyRes(link.problem, nativeAndroidAuto)
     // A screen with no Wi-Fi Direct (#11): don't offer Wi-Fi Direct in the advice.
-    val body = if (wifiDirectHere()) copyBody else when (link.problem) {
+    val body = if (iphoneHotspotAdvice(link, onIphoneHotspot(link))) R.string.carlink_home_error_iphone_hotspot_body
+    else if (wifiDirectHere()) copyBody else when (link.problem) {
         LinkProblem.CAR_HOTSPOT_OFF -> R.string.carlink_home_error_hotspot_off_body_no_direct
         LinkProblem.PHONE_REFUSED_WIFI -> R.string.carlink_home_error_refused_body_no_direct
         LinkProblem.PHONE_NEVER_REACHED_CAR -> R.string.carlink_home_error_unreached_body_no_direct
@@ -892,6 +893,16 @@ internal fun failureCopy(link: LinkState, nativeAndroidAuto: Boolean = false): P
     // Only the pairing-lost title takes an argument (the phone); the others ignore it.
     val phone = link.phoneName ?: stringResource(R.string.carlink_home_error_pairing_lost_phone)
     return stringResource(title, phone) to stringResource(body, link.engine?.let { engineName(it) } ?: "")
+}
+
+/** Whether this screen is on an iPhone's Personal Hotspot now; read again for each failure shown. */
+@Composable
+private fun onIphoneHotspot(link: LinkState): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.remember(link) {
+        link.stage == com.carlink.core.core.LinkStage.FAILED && link.engine == com.carlink.core.core.Engine.CARPLAY &&
+            runCatching { com.carlink.core.settings.WifiEnvironmentReader.read(context).joinedIphoneHotspot }.getOrDefault(false)
+    }
 }
 
 @Composable

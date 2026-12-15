@@ -237,4 +237,5 @@
     <string name="carlink_repair_body">CarLink 会忘记此手机：其蓝牙配对、上次成功的连接以及连接记录。随后会打开蓝牙设置：请在那里重新配对手机。在手机上，也请在蓝牙列表中忘记此车辆。</string>
     <string name="carlink_repair_confirm">忘记并重新配对</string>
     <string name="carlink_repair_settings_detail">如果无线连接反复卡住：用一部手机重新开始</string>
+    <string name="carlink_home_error_iphone_hotspot_body">请将 iPhone 和汽车连接到其他网络，例如路由器或另一部手机</string>
 </resources>
