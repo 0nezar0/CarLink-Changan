@@ -54,6 +54,14 @@ object WirelessPolicy {
             wifi.joinedSsid == saved.ssid && !wifi.carPlayRefusedJoined
     }
 
+    /**
+     * Automatic CarPlay does not use Same Wi-Fi while this screen is on an iPhone's Personal Hotspot: in
+     * the owner's car it failed 5 of 5 times there and worked on a network from a third device (an
+     * Android phone's hotspot). Same Wi-Fi chosen by hand is left as the driver set it.
+     */
+    fun iphoneHotspotSkipsSameWifi(engine: Engine, wifi: WifiEnvironment): Boolean =
+        engine == Engine.CARPLAY && wifi.joinedIphoneHotspot
+
     /** A TCP-only fallback needs an existing local link, not Bluetooth or a new Direct group. */
     fun canProbeHeadUnitServer(settings: UnifiedSettings, wifi: WifiEnvironment): Boolean = when (settings.connectionMethod) {
         ConnectionMethod.CAR_HOTSPOT -> wifi.carHotspotOn == true
@@ -67,7 +75,9 @@ object WirelessPolicy {
         val hotspot = hotspotUsable(inputs.settings, inputs.wifi)
         val order = buildList {
             if (hotspot && inputs.headUnit && inputs.engine == Engine.CARPLAY) add(WirelessPath.CAR_HOTSPOT)
-            if (inputs.engine == Engine.CARPLAY && sameWifiReady(inputs.settings, inputs.wifi)) add(WirelessPath.SAME_WIFI)
+            // Never on an iPhone's Personal Hotspot ([iphoneHotspotSkipsSameWifi]): Wi-Fi Direct is tried instead.
+            if (inputs.engine == Engine.CARPLAY && sameWifiReady(inputs.settings, inputs.wifi) &&
+                !iphoneHotspotSkipsSameWifi(inputs.engine, inputs.wifi)) add(WirelessPath.SAME_WIFI)
             if (inputs.wifiDirect) add(WirelessPath.WIFI_DIRECT)
             // No Wi-Fi Direct and no hotspot details: the car hotspot is the way left, so its
             // pre-flight asks for it instead of Wi-Fi Direct failing again (#11).

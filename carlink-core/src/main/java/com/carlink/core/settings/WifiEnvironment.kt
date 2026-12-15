@@ -9,6 +9,7 @@ import android.os.Build
 import com.andrerinas.openheadunit.utils.HotspotConfigReader
 import com.carlink.core.core.Engine
 import com.shilapi.xcertplay.network.CarHotspotStatus
+import com.shilapi.xcertplay.network.WifiStationWatch
 
 /** The wireless network a session will use, chosen by [com.carlink.core.connection.WirelessPolicy]. */
 enum class WirelessPath {
@@ -42,6 +43,12 @@ data class WifiEnvironment(
     val carPlayRefusedJoined: Boolean = false,
     /** The car's own hotspot name and password, read from the system where the firmware allows it. */
     val systemHotspot: WifiDetails? = null,
+    /**
+     * The joined network is an iPhone's Personal Hotspot: the car's address is in the range iOS hands
+     * out (172.20.10.0/28, DiPlay's WifiStationWatch.iphoneHotspotRange). Wireless CarPlay over Same
+     * Wi-Fi failed there 5 of 5 times in the owner's car and works on a network from a third device.
+     */
+    val joinedIphoneHotspot: Boolean = false,
 )
 
 /** SSID ≤32 UTF-8 bytes, password empty (open network) or 8–63 characters: what both engines accept. */
@@ -83,7 +90,10 @@ object WifiEnvironmentReader {
                 it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
             } == true
         }
-        val iface = wifiNetwork?.let { runCatching { connectivity!!.getLinkProperties(it)?.interfaceName }.getOrNull() }
+        val links = wifiNetwork?.let { runCatching { connectivity!!.getLinkProperties(it) }.getOrNull() }
+        val iface = links?.interfaceName
+        // Only the yes/no is kept: no address leaves this function.
+        val iphoneHotspot = links?.linkAddresses.orEmpty().any { WifiStationWatch.iphoneHotspotRange(it.address) }
         val open = if (Build.VERSION.SDK_INT >= 31 && info != null) {
             when (info.currentSecurityType) {
                 WifiInfo.SECURITY_TYPE_OPEN, WifiInfo.SECURITY_TYPE_OWE -> true
@@ -105,6 +115,7 @@ object WifiEnvironmentReader {
             carPlayRefusedJoined = joined != null && settings != null &&
                 WirelessRefusals(context).isRefused(Engine.CARPLAY, joined, settings.homeWifi.password),
             systemHotspot = if (hotspotOn == true) systemHotspot(context) else null,
+            joinedIphoneHotspot = wifiNetworks == 1 && iphoneHotspot,
         )
     }
 

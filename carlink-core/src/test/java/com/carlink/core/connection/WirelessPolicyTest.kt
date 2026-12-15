@@ -98,4 +98,17 @@ class WirelessPolicyTest {
         assertEquals(false, WirelessPolicy.canProbeHeadUnitServer(ap, onHome))
         assertEquals(true, WirelessPolicy.canProbeHeadUnitServer(ap, disconnected.copy(carHotspotOn = true)))
     }
+
+    @Test fun carPlayNeverStartsSameWifiOnAnIphoneHotspot() {
+        // Owner's car: Same Wi-Fi on the iPhone's own hotspot failed 5 of 5; Wi-Fi Direct is tried instead.
+        val onIphone = onHome.copy(joinedIphoneHotspot = true)
+        val s = UnifiedSettings(homeWifi = home)
+        assertEquals(listOf(WIFI_DIRECT), paths(Engine.CARPLAY, s, onIphone))
+        assertEquals("not even when it worked last", listOf(WIFI_DIRECT), paths(Engine.CARPLAY, s, onIphone, last = SAME_WIFI))
+        assertEquals("the car's hotspot still comes first", listOf(CAR_HOTSPOT, WIFI_DIRECT),
+            paths(Engine.CARPLAY, UnifiedSettings(homeWifi = home, carHotspot = hotspot), onIphone, headUnit = true))
+        assertEquals("Same Wi-Fi chosen by hand is the driver's choice",
+            listOf(SAME_WIFI), paths(Engine.CARPLAY, s.copy(connectionMethod = ConnectionMethod.SAME_WIFI), onIphone))
+        assertEquals("another network keeps Same Wi-Fi", listOf(SAME_WIFI, WIFI_DIRECT), paths(Engine.CARPLAY, s))
+    }
 }

@@ -102,6 +102,10 @@ class DeviceEnvironment(
             lastWorking = lastWorking,
             wifiDirect = WifiDirectSupport.supported(app),
         ))
+        if (settings.connectionMethod == com.carlink.core.settings.ConnectionMethod.AUTOMATIC &&
+            WirelessPolicy.iphoneHotspotSkipsSameWifi(request.engine, wifi)) {
+            EventLog.add("CarLink", "this screen is on an iPhone Personal Hotspot: Same Wi-Fi is not tried, Wi-Fi Direct is")
+        }
         if (request.engine != Engine.ANDROID_AUTO || !WirelessPolicy.canProbeHeadUnitServer(settings, wifi)) {
             return candidates
         }
