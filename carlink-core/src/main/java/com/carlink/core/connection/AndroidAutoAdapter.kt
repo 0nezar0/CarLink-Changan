@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.carlink.core.connection.aa.AaCommandReceiver
+import com.carlink.core.connection.aa.AaLinkLog
 import com.carlink.core.connection.aa.AaProtocol
 import com.carlink.core.connection.aa.AaSessionTracker
 import com.carlink.core.core.Engine
@@ -93,6 +94,7 @@ class AndroidAutoAdapter internal constructor(
         val kind = intent.getStringExtra(AaProtocol.EXTRA_KIND) ?: return@receiver
         val detail = intent.getStringExtra(AaProtocol.EXTRA_DETAIL)
         Log.i(TAG, "engine event $kind${detail?.let { " ($it)" } ?: ""}")
+        AaLinkLog.line(kind, detail)?.let { com.carlink.core.diagnostics.EventLog.add("CarLink", it) }
         val s = session ?: return@receiver
         deliver(s, s.tracker.onEvent(kind, detail, clock()))
     }

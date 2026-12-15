@@ -19,12 +19,16 @@ class HeadUnitPingPolicyTest {
     @Test fun aReplyClearsTheUnansweredCountAndMeasuresTheRoundTrip() {
         val p = HeadUnitPingPolicy().apply { reset(0) }
         val t1 = p.onSent(5_000)
-        p.onSent(10_000)
+        assertTrue("the session's first ping is logged", p.firstSent())
+        val t2 = p.onSent(10_000)
+        assertFalse(p.firstSent())
         assertEquals(2, p.pingsUnanswered())
-        p.onReply(t1, 5_040)
+        assertTrue("the session's first reply is logged", p.onReply(t1, 5_040))
+        assertEquals(40L, p.lastRttMs())
         assertEquals(0, p.pingsUnanswered())
+        assertFalse(p.onReply(t2, 10_025))
         assertNull(p.summaryIfDue(59_999))
-        assertEquals("head unit pings sent=2 answered=1 lastRttMs=40", p.summaryIfDue(60_000))
+        assertEquals("the slowest round trip, not the last", "sent=2;replies=2;maxRttMs=40", p.summaryIfDue(60_000))
         assertNull("once a minute", p.summaryIfDue(60_001))
     }
 
@@ -32,7 +36,8 @@ class HeadUnitPingPolicyTest {
         val p = HeadUnitPingPolicy().apply { reset(0) }
         p.onSent(5_000)
         p.onReply(echoedTimestamp = 123_456_789_000L, nowMs = 5_050)
-        assertEquals("head unit pings sent=1 answered=1 lastRttMs=none", p.summaryIfDue(60_000))
+        assertNull(p.lastRttMs())
+        assertEquals("sent=1;replies=1;maxRttMs=none", p.summaryIfDue(60_000))
     }
 
     @Test fun theTimeoutDetailSaysHowManyWentUnansweredAndHowOldTheLastMessageIs() {
@@ -44,10 +49,11 @@ class HeadUnitPingPolicyTest {
 
     @Test fun aNewSessionStartsFromZero() {
         val p = HeadUnitPingPolicy().apply { reset(0) }
-        p.onSent(5_000)
+        p.onReply(p.onSent(5_000), 5_030)
         p.reset(100_000)
         assertEquals(0, p.pingsUnanswered())
         assertNull(p.summaryIfDue(159_999))
-        assertEquals("head unit pings sent=0 answered=0 lastRttMs=none", p.summaryIfDue(160_000))
+        assertEquals("sent=0;replies=0;maxRttMs=none", p.summaryIfDue(160_000))
+        assertTrue("first ping and first reply are logged again", p.onReply(p.onSent(105_000), 105_010) && p.firstSent())
     }
 }

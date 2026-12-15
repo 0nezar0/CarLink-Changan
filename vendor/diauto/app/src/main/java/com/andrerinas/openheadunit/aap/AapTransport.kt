@@ -638,15 +638,32 @@ class AapTransport(
         val now = SystemClock.elapsedRealtime()
         val request = Control.PingRequest.newBuilder().setTimestamp(headUnitPings.onSent(now)).build()
         send(AapMessage(Channel.ID_CTR, Control.ControlMsgType.MESSAGE_PING_REQUEST_VALUE, request))
-        headUnitPings.summaryIfDue(now)?.let { AppLog.i("AapTransport: %s", it) }
+        if (headUnitPings.firstSent()) {
+            AppLog.i("AapTransport: first head unit ping sent")
+            pingEvent("event=first-sent")
+        }
+        headUnitPings.summaryIfDue(now)?.let {
+            AppLog.i("AapTransport: head unit pings %s", it)
+            pingEvent("event=summary;$it")
+        }
     }
 
     /** CarLink: the phone answered a head unit ping ([AapControlService]). Debug only: one every 5 s. */
     internal fun onHeadUnitPingResponse(timestamp: Long) {
         val now = SystemClock.elapsedRealtime()
-        headUnitPings.onReply(timestamp, now)
+        val first = headUnitPings.onReply(timestamp, now)
         AppLog.d("AapTransport: ping response after %d ms", now - timestamp)
+        if (first) {
+            val rtt = headUnitPings.lastRttMs()?.toString() ?: "none"
+            AppLog.i("AapTransport: first head unit ping reply, rtt=%s ms", rtt)
+            pingEvent("event=first-reply;rttMs=$rtt")
+        }
     }
+
+    /** CarLink: the keepalive's lines for the host's persistent log (EngineEvent.LINK_PING). */
+    private fun pingEvent(detail: String) =
+        com.andrerinas.openheadunit.HostIntegration.engineEvent(null,
+            com.andrerinas.openheadunit.HostIntegration.EngineEvent.LINK_PING, detail)
 
     /** CarLink: what the read timeout reports beside its length ([HeadUnitPingPolicy.timeoutDetail]). */
     internal fun idleTimeoutDetail(): String {
