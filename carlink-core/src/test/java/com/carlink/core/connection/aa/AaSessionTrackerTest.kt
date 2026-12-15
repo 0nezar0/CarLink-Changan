@@ -125,7 +125,6 @@ class AaSessionTrackerTest {
         assertEquals(FailureReason.LINK_TOO_WEAK, starved.event(EngineEvent.STARVATION_ADVICE, "sessions=3").failure().reason)
 
         val timedOut = wireless()
-        timedOut.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
         timedOut.state(P.CONNECTION_HANDSHAKE_COMPLETE)
         timedOut.event(EngineEvent.LINK_READ_TIMEOUT, "millis=15000;pingsUnanswered=3;lastMessageAgeMs=15001")
         assertEquals("a read timeout before any picture is still a weak link",
