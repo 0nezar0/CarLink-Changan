@@ -126,8 +126,8 @@ class AaSessionTrackerTest {
 
         val timedOut = wireless()
         timedOut.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
-        timedOut.event(EngineEvent.LINK_READ_TIMEOUT, "millis=15000")
-        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.LINK_TOO_WEAK)),
+        timedOut.event(EngineEvent.LINK_READ_TIMEOUT, "millis=15000;pingsUnanswered=3;lastMessageAgeMs=15001")
+        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.LINK_TOO_WEAK, "no data from the phone for 15 s")),
             timedOut.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false"))
     }
 

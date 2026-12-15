@@ -71,6 +71,8 @@ internal class AaSessionTracker(
     private var pendingEndSince: Long? = null
     private var phoneJoined = false
     private var readTimeout = false
+    /** How long the engine's read waited for nothing (LINK_READ_TIMEOUT's `millis`), for the retry detail. */
+    private var readTimeoutMillis: Long? = null
     private var refusals = 0
     private var settleTimeouts = 0
     private var bssidUnresolved = 0
@@ -183,7 +185,7 @@ internal class AaSessionTracker(
             }
             EngineEvent.STARVATION_ADVICE.name ->
                 fail(FailureReason.LINK_TOO_WEAK, "${d["sessions"] ?: "several"} sessions in a row carried no video")
-            EngineEvent.LINK_READ_TIMEOUT.name -> { readTimeout = true; emptyList() }
+            EngineEvent.LINK_READ_TIMEOUT.name -> { readTimeout = true; readTimeoutMillis = d["millis"]?.toLongOrNull(); emptyList() }
             EngineEvent.BOOT_LOOP_PAUSE.name -> fail(FailureReason.ENGINE, "wireless is paused by the engine's boot-loop guard")
             EngineEvent.USB_PERMISSION_DENIED.name -> fail(FailureReason.USB, "USB access was not allowed")
             EngineEvent.FIRST_VIDEO_FRAME.name -> if (sessionLive) connect() else emptyList()
@@ -295,6 +297,8 @@ internal class AaSessionTracker(
         if (!sessionLive && pendingEndSince == null) return emptyList()
         val hadVideo = connected
         val timedOut = readTimeout
+        val timeoutMillis = readTimeoutMillis
+        readTimeoutMillis = null
         sessionLive = false
         connected = false
         pendingEndSince = null
@@ -329,11 +333,16 @@ internal class AaSessionTracker(
                 } else {
                     backToWaiting(now)
                     if (wireless) nextRepokeAt = now + limits.repokeAfterLossMillis
-                    listOf(AdapterEvent.Retrying(losses, reason))
+                    // A read timeout is the phone sending nothing (not even ping answers), which the
+                    // engine cannot tell apart from a weak link; say what was measured.
+                    listOf(AdapterEvent.Retrying(losses, reason, if (timedOut) idleDetail(timeoutMillis) else null))
                 }
             }
         }
     }
+
+    private fun idleDetail(millis: Long?): String =
+        "no data from the phone for " + (millis?.let { "${(it + 500) / 1000} s" } ?: "the read timeout")
 
     private fun repeatOrFail(count: Int, max: Int, reason: FailureReason, detail: String, now: Long,
                              waiting: Boolean = true): List<AdapterEvent> =
