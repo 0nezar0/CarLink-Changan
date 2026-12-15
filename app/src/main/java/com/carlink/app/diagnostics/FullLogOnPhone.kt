@@ -47,8 +47,41 @@ object FullLogOnPhone {
     }
 
     /** A running page; [stop] is safe to call more than once. */
-    class Session internal constructor(private val server: SettingsBackupServer, val endpoint: Endpoint) {
-        fun stop() = server.stop()
+    class Session internal constructor(
+        private val server: SettingsBackupServer,
+        val endpoint: Endpoint,
+        private val pending: PendingLog? = null,
+    ) {
+        fun stop() {
+            pending?.cancel()
+            server.stop()
+        }
+    }
+
+    /**
+     * The log the page serves, filled in after the page (and its QR code) is up. The page's "report"
+     * request waits for it, so the phone's page shows its "loading" text until the log is ready and
+     * then the whole log, as before. [cancel] (the page stopped) releases a waiting request.
+     */
+    class PendingLog {
+        private val ready = java.util.concurrent.CountDownLatch(1)
+        @Volatile private var bytes: ByteArray? = null
+
+        fun complete(text: String) {
+            if (bytes == null) bytes = text.toByteArray(Charsets.UTF_8)
+            ready.countDown()
+        }
+
+        fun cancel() = ready.countDown()
+
+        internal fun await(): ByteArray {
+            ready.await()
+            return bytes ?: NOT_READY
+        }
+
+        companion object {
+            internal val NOT_READY = "The full log was not ready; open the QR code again.".toByteArray(Charsets.UTF_8)
+        }
     }
 
     /**
@@ -61,22 +94,42 @@ object FullLogOnPhone {
         addresses: List<String>,
         onIdle: () -> Unit = {},
         idleTimeoutMillis: Int = IDLE_TIMEOUT_MILLIS,
+    ): Start = startServer({ logText.toByteArray(Charsets.UTF_8) }, texts, addresses, onIdle, idleTimeoutMillis, null)
+
+    private fun startServer(
+        report: () -> ByteArray,
+        texts: PageTexts,
+        addresses: List<String>,
+        onIdle: () -> Unit,
+        idleTimeoutMillis: Int,
+        pending: PendingLog?,
     ): Start {
         if (addresses.isEmpty()) return Start.NoNetwork
-        val report = logText.toByteArray(Charsets.UTF_8)
         val server = SettingsBackupServer(
             page = pageHtml(texts),
             export = { "{}".toByteArray(Charsets.UTF_8) },
             import = { SettingsImportOutcome(0, 0, invalid = true) },
-            report = { report },
+            report = report,
             // No code page: the token in the link is the only way in.
             codePage = null,
         )
         server.idleTimeoutMillis = idleTimeoutMillis
         server.onIdle = onIdle
         val started = runCatching { server.start() }.getOrNull() ?: run { runCatching { server.stop() }; return Start.Failed }
-        return Start.Started(Session(server, Endpoint(started.url(addresses.first()), addresses.drop(1).map { started.url(it) })))
+        return Start.Started(Session(server, Endpoint(started.url(addresses.first()), addresses.drop(1).map { started.url(it) }), pending))
     }
+
+    /**
+     * Starts the page before the log is exported, so the QR code can show at once; the log is handed
+     * to [pending] later with [PendingLog.complete]. Same link and page as [start].
+     */
+    fun startPending(
+        pending: PendingLog,
+        texts: PageTexts,
+        addresses: List<String>,
+        onIdle: () -> Unit = {},
+        idleTimeoutMillis: Int = IDLE_TIMEOUT_MILLIS,
+    ): Start = startServer(pending::await, texts, addresses, onIdle, idleTimeoutMillis, pending)
 
     /** Escapes text for HTML element content and double-quoted attributes. */
     fun html(text: String): String = buildString(text.length) {

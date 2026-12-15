@@ -92,12 +92,20 @@ internal fun rememberFullLogOnPhone(vm: CarLinkViewModel, onReport: () -> Unit):
         ui = FullLogQrUi.Preparing
         val texts = fullLogPageTexts(context)
         scope.launch {
+            // The QR code holds only the page's link, so the page starts first and the log (engine logs,
+            // the Bluetooth probe and two logcat dumps) is exported afterwards, while the code is shown.
+            val pending = FullLogOnPhone.PendingLog()
             val started = withContext(Dispatchers.IO) {
                 runCatching {
-                    val text = exportCleanLog(context, vm::savedSecrets)
-                    FullLogOnPhone.start(text, texts, SettingsBackupServer.addressCandidates(),
+                    FullLogOnPhone.startPending(pending, texts, SettingsBackupServer.addressCandidates(),
                         onIdle = { scope.launch(Dispatchers.Main) { if (attempt == mine) close() } })
                 }.getOrDefault(FullLogOnPhone.Start.Failed)
+            }
+            if (started is FullLogOnPhone.Start.Started) {
+                scope.launch(Dispatchers.IO) {
+                    pending.complete(runCatching { exportCleanLog(context, vm::savedSecrets) }
+                        .getOrElse { "The full log could not be prepared (${it.javaClass.simpleName})." })
+                }
             }
             if (attempt != mine) {
                 // Closed while the log was being prepared.

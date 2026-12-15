@@ -154,4 +154,29 @@ class FullLogOnPhoneTest {
         assertFalse(clean, clean.contains("Ayush"))
         assertTrue(clean, clean.contains("S25 Ultra"))
     }
+
+    @Test
+    fun thePageStartedBeforeTheLogServesTheLinkAtOnceAndTheLogOnceItIsReady() {
+        val pending = FullLogOnPhone.PendingLog()
+        val started = FullLogOnPhone.startPending(pending, texts, listOf("127.0.0.1"))
+        assertTrue("$started", started is FullLogOnPhone.Start.Started)
+        val s = (started as FullLogOnPhone.Start.Started).session.also { session = it }
+        assertEquals(200, request(s.endpoint.url).status)
+        val answer = java.util.concurrent.atomic.AtomicReference<Answer>()
+        val reader = Thread { answer.set(request(s.endpoint.url + "report")) }.apply { start() }
+        Thread.sleep(300)
+        assertTrue("the report waited for the log", reader.isAlive)
+        pending.complete(log)
+        reader.join(5_000)
+        assertEquals(log, answer.get()?.body)
+    }
+
+    @Test
+    fun stoppingThePageReleasesAReportWaitingForTheLog() {
+        val pending = FullLogOnPhone.PendingLog()
+        pending.cancel()
+        assertEquals(String(FullLogOnPhone.PendingLog.NOT_READY, Charsets.UTF_8), String(pending.await(), Charsets.UTF_8))
+        pending.complete("late")
+        assertEquals("late", String(pending.await(), Charsets.UTF_8))
+    }
 }
