@@ -48,6 +48,14 @@ object ConnectionLog {
         diPlayFiles(context).flatMap { file -> parseDiPlay(tail(file), file.lastModified()) }.takeLast(LINES_PER_SOURCE),
     )
 
+    /** Like [read], without the per-source line cap, so an older session's lines are still found. */
+    fun readAll(context: Context, entries: List<EventLog.Entry> = EventLog.entries.value): List<LogLine> =
+        merge(*(listOf(
+            parseDiAuto(diAutoFiles(context).flatMap { tail(it) }),
+            diPlayFiles(context).flatMap { file -> parseDiPlay(tail(file), file.lastModified()) },
+            events(withSaved(context, entries)),
+        )).toTypedArray())
+
     /** CarLink's own events as log lines, oldest first. */
     fun events(entries: List<EventLog.Entry>): List<LogLine> =
         entries.takeLast(LINES_PER_SOURCE).map { LogLine(it.timeMillis, LogSource.CARLINK, null, "${it.tag}: ${it.message}") }
@@ -208,7 +216,9 @@ object ConnectionLog {
             savedSettings?.carHotspot?.ssid, savedSettings?.homeWifi?.ssid, wifi?.systemHotspot?.ssid, wifi?.joinedSsid,
         )
         val privacy = ExportLogPrivacy(additionalPrivateValues + savedPasswords, savedNames)
-        val combined = format(read(context), withProbe(header, stereo))
+        // The newest session of each engine: connection type, video standard and decoder, from the log lines.
+        val facts = runCatching { SessionFactsSummary.summarize(readAll(context)) }.getOrElse { "" }
+        val combined = format(read(context), withProbe(header, stereo) + if (facts.isEmpty()) "" else "\\n\\n" + facts)
         val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
             // Keep the original write/append path. Never write an unfiltered report to the cache.
