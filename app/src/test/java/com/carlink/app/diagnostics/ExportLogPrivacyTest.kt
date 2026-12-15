@@ -106,4 +106,9 @@ class ExportLogPrivacyTest {
         assertEquals("rtsp.session=**** ssl-session=**** ssl.session.id=****",
             filter.redact("rtsp.session=991 ssl-session=AB12CD ssl.session.id=EF34"))
     }
+
+    @Test fun masksASubnetWrittenWithAStar() {
+        assertEquals("NetworkDiscovery: Scanning subnet: ****", filter.redact("NetworkDiscovery: Scanning subnet: 192.168.43.*"))
+        assertEquals("CarLink v2.5.1 trial", filter.redact("CarLink v2.5.1 trial"))
+    }
 }

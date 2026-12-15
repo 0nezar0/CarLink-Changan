@@ -23,8 +23,9 @@ import com.carlink.core.core.Engine
  *   line) is shown, marked "published". A listener serving both families, a family remembered from
  *   the first TCP, and a flip stored for the next attempt are added when their lines are there.
  *   Android Auto's accepted client ("WirelessServer: Accepted client connection from /<address>")
- *   or a found head unit server ("Found Headunit Server on <ip>:5277") gives the family by the
- *   address; the export masks addresses afterwards, so only the family is written here.
+ *   gives the family by the address when the address is readable. A found head unit server
+ *   ("Found Headunit Server on <ip>:5277") is always IPv4: NetworkDiscovery probes IPv4 addresses
+ *   only, so the line counts even though DiAuto masks the address ("[ip]") when it writes it.
  * A session that has ended is marked "(last session)". Nothing is guessed: a value no line gives is
  * "unknown" with the reason.
  */
@@ -195,9 +196,8 @@ internal object SessionFactsSummary {
                 CP_FLIP.find(t)?.let { ip.flipNext = it.groupValues[1] }
             } else {
                 AA_ACCEPTED.find(t)?.let { m -> familyOfAddress(m.groupValues[1].substringBefore('%').trimEnd('.'))?.let { ip.actual = it; ip.actualSource = "client connection" } }
-                AA_HEAD_UNIT_SERVER.find(t)?.let { m ->
-                    familyOfAddress(m.groupValues[1])?.let { ip.actual = it; ip.actualSource = "head unit server found" }
-                }
+                // NetworkDiscovery probes IPv4 addresses only; the address itself is masked ("[ip]").
+                if (AA_HEAD_UNIT_SERVER.containsMatchIn(t)) { ip.actual = "IPv4"; ip.actualSource = "head unit server found" }
             }
         }
         return ip

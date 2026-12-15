@@ -190,6 +190,9 @@ object ConnectionLog {
     /** The shared log's header followed by the probe's block. */
     fun withProbe(header: String, probeBlock: String): String = "$header\n\n$probeBlock"
 
+    /** The header followed by a blank line and the last session facts; the header alone without facts. */
+    fun withFacts(header: String, facts: String): String = if (facts.isEmpty()) header else "$header\n\n$facts"
+
     fun sourceTag(source: LogSource): String = when (source) {
         LogSource.CARPLAY -> "CP"
         LogSource.ANDROID_AUTO -> "AA"
@@ -218,7 +221,7 @@ object ConnectionLog {
         val privacy = ExportLogPrivacy(additionalPrivateValues + savedPasswords, savedNames)
         // The newest session of each engine: connection type, video standard and decoder, from the log lines.
         val facts = runCatching { SessionFactsSummary.summarize(readAll(context)) }.getOrElse { "" }
-        val combined = format(read(context), withProbe(header, stereo) + if (facts.isEmpty()) "" else "\\n\\n" + facts)
+        val combined = format(read(context), withFacts(withProbe(header, stereo), facts))
         val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
             // Keep the original write/append path. Never write an unfiltered report to the cache.

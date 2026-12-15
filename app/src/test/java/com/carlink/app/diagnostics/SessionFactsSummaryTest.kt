@@ -92,13 +92,24 @@ class SessionFactsSummaryTest {
         assertEquals("IP standard: IPv4 (published; no accepted control connection logged); car hotspot path is IPv4 only", ipLine(text))
     }
 
-    @Test fun androidAutoReadsTheFamilyFromTheAcceptedClientAddress() {
+    // DiAuto masks addresses when it writes its log, so the car's log says "/[ip]", never the address.
+    @Test fun androidAutoAcceptedClientWithAMaskedAddressGivesNoFamily() {
         val text = SessionFactsSummary.summarize(lines(
             Triple(1, LogSource.CARLINK, "CarLink: start ANDROID_AUTO WIRELESS known=true #s6"),
-            Triple(2, LogSource.ANDROID_AUTO, "WirelessServer: Accepted client connection from /192.168.43.20. Passing to CommManager..."),
+            Triple(2, LogSource.ANDROID_AUTO, "WirelessServer: Accepted client connection from /[ip]. Passing to CommManager..."),
             Triple(3, LogSource.CARLINK, "CarLink: ANDROID_AUTO connected on WIFI_DIRECT in 3000 ms #s6"),
         ))
-        assertEquals("IP standard: IPv4 (client connection)", ipLine(text))
+        assertEquals("IP standard: unknown (no address-family line for this session in the log)", ipLine(text))
+    }
+
+    @Test fun androidAutoHeadUnitServerFoundWithAMaskedAddressIsIpv4() {
+        val text = SessionFactsSummary.summarize(lines(
+            Triple(1, LogSource.CARLINK, "CarLink: start ANDROID_AUTO WIRELESS known=true #s8"),
+            Triple(2, LogSource.CARLINK, "CarLink: ANDROID_AUTO starting on HEADUNIT_SERVER (attempt 1) #s8"),
+            Triple(3, LogSource.ANDROID_AUTO, "NetworkDiscovery: Found Headunit Server on [ip]:5277"),
+            Triple(4, LogSource.CARLINK, "CarLink: ANDROID_AUTO connected on HEADUNIT_SERVER in 4000 ms #s8"),
+        ))
+        assertEquals("IP standard: IPv4 (head unit server found)", ipLine(text))
     }
 
     @Test fun noFamilyLineIsSaidPlainly() {

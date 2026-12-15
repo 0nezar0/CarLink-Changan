@@ -58,7 +58,11 @@ internal class ExportLogPrivacy(
             val withoutIps = ipv4.replace(withoutIpv6) {
                 if (it.value.split('.').all { octet -> (octet.toIntOrNull() ?: -1) in 0..255 }) FULL_LOG_MASK else it.value
             }
-            literals.fold(withoutIps) { output, value -> value.replace(output, FULL_LOG_MASK) }
+            // A subnet written as its first three parts and "*" ("Scanning subnet: a.b.c.*").
+            val withoutSubnets = ipv4Subnet.replace(withoutIps) {
+                if (it.value.removeSuffix(".*").split('.').all { octet -> (octet.toIntOrNull() ?: -1) in 0..255 }) FULL_LOG_MASK else it.value
+            }
+            literals.fold(withoutSubnets) { output, value -> value.replace(output, FULL_LOG_MASK) }
         } catch (_: Exception) {
             // Never fall back to returning raw log content.
             "[log line omitted for privacy]"
@@ -123,5 +127,6 @@ internal class ExportLogPrivacy(
         val mac = Regex("""(?i)(?<![0-9a-f:])(?:[0-9a-f]{2}[-:]){5}[0-9a-f]{2}(?![0-9a-f:])""")
         val ipv6 = Regex("""(?i)(?<![0-9a-f:.])(?=[0-9a-f:]*:[0-9a-f:]*:)(?:[0-9a-f]{0,4}:){2,7}(?:[0-9a-f]{0,4}(?:\.[0-9]{1,3}){3}|[0-9a-f]{0,4})(?:%[\w.-]+)?(?![0-9a-f:])""")
         val ipv4 = Regex("""(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.])""")
+        val ipv4Subnet = Regex("""(?<![0-9.])(?:[0-9]{1,3}\.){3}\*""")
     }
 }

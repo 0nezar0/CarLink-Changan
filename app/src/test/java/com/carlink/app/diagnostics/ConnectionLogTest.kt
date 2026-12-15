@@ -211,4 +211,12 @@ class ConnectionLogTest {
             assertEquals(line, privacy.redact(line))
         }
     }
+
+    @Test fun sessionFactsFollowTheHeaderAfterARealBlankLine() {
+        val text = ConnectionLog.withFacts("header", "==== Last session facts ====")
+        assertEquals("header\n\n==== Last session facts ====", text)
+        assertEquals(listOf("header", "", "==== Last session facts ===="), text.lines())
+        assertTrue(!text.contains("\\n"))
+        assertEquals("header", ConnectionLog.withFacts("header", ""))
+    }
 }
