@@ -142,7 +142,7 @@ class ScreenStreamPeerTest {
                 sealedFrame(0, byteArrayOf(0x65, 0x11)) + sealedFrame(1, byteArrayOf(0x41, 0x22)))
             assertNotNull(frames.poll(3, TimeUnit.SECONDS))
             Thread.sleep(SETTLE_MILLIS)
-            val lines = diagnostics.toList()
+            val lines = diagnostics.filterNot { it.startsWith("Receive:") } // the stream end writes its receive statistics
             org.junit.Assert.assertEquals(lines.toString(), 3, lines.size)
             org.junit.Assert.assertEquals("Video: screen port accepted a connection type=110", lines[0])
             org.junit.Assert.assertTrue(lines[1], Regex("^Video: codec config arrived codec=H26[45] type=110$").matches(lines[1]))
