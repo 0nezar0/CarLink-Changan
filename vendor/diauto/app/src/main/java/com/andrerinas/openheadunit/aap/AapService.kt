@@ -1310,7 +1310,7 @@ class AapService : Service(), UsbReceiver.Listener {
             }
 
             App.provide(this@AapService).audioDecoder.stop()
-            App.provide(this@AapService).videoDecoder.stop("AapService::onDisconnect")
+            App.provide(this@AapService).videoDecoder.stop("AapService.onDisconnect") // CarLink: "ce::" read as an IPv6 address and masked in the log
         }
 
         // [FIX] Set cooldown flag for ALL user exits (not just USB).

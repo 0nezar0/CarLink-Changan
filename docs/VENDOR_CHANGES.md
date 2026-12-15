@@ -384,3 +384,9 @@ gets them; the app manifest adds only `HomeActivity` and CarLink's UI entries.
 | Where | What | Why |
 |---|---|---|
 | `network/WirelessAddressFamilyPlan.kt` (`iphoneHotspot`, `ipv4Only(info)`, `usable(info, …)`, `forPath`, `choose(info, …)`, `// CarLink`); `orchestration/CarPlayController.runWireless` (family choice, `ipv4Only=` in the hotspot log line, `bindMediaToSessionIpv4`, Bonjour link-local wait, one log line) and `hotspotCandidates` | Existing Wi-Fi joined to an iPhone's Personal Hotspot (station IPv4 in 172.20.10.0/28) takes the car hotspot's IPv4-only path: IPv4 host and host list, no Bonjour link-local, a remembered IPv6 is ignored, media sockets bound to the IPv4 session address. Other Same Wi-Fi, the car hotspot and Wi-Fi Direct are unchanged. Log line: `iPhone Personal Hotspot (Existing Wi-Fi): IPv4 only, like the car hotspot; IPv6 is not published, advertised or bound`. Test: `WirelessAddressFamilyPlanTest`. | Owner's car: wireless CarPlay over the iPhone's own hotspot reached the picture stage and no picture appeared on IPv6; the car hotspot works because it is IPv4 only. Not tested in the car yet. |
+
+## CarLink: readable disconnect reason in the Android Auto log (`trial/hotspot-route-diagnostics`)
+
+| Where | What | Why |
+|---|---|---|
+| DiAuto `aap/AapService.kt` (the decoder stop reason after a disconnect, `// CarLink`) | The reason text is `AapService.onDisconnect` instead of `AapService::onDisconnect`. Nothing else changes. Test: `DiagnosticReportRedactorTest.keepsTheDisconnectReasonReadable`. | DiAuto's log redactor reads `ce::` as an IPv6 address, so the car's log showed `Decoder stopped: AapServi[ip]onDisconnect` (car log 2026-12-15). |

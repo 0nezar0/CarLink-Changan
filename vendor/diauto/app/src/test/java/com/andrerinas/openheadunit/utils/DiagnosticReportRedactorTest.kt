@@ -12,4 +12,13 @@ class DiagnosticReportRedactorTest {
         assertEquals("Network [saved value] at [address] [ip]", DiagnosticReportRedactor.redact(
             "Network My Car at 4e:b1:c7:94:48:3f 192.168.46.1", "My Car", "secret"))
     }
+
+    // CarLink: the decoder stop reason after a disconnect stays readable in the diagnostic log.
+    @Test fun keepsTheDisconnectReasonReadable() {
+        assertEquals("Decoder stopped: AapService.onDisconnect", DiagnosticReportRedactor.redact(
+            "Decoder stopped: AapService.onDisconnect", "", ""))
+        // The old "::" form looked like an IPv6 address ("ce::") and was masked.
+        assertEquals("Decoder stopped: AapServi[ip]onDisconnect", DiagnosticReportRedactor.redact(
+            "Decoder stopped: AapService::onDisconnect", "", ""))
+    }
 }
