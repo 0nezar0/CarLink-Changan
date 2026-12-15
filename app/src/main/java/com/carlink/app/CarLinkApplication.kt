@@ -52,8 +52,6 @@ class CarLinkApplication : App() {
             com.carlink.app.ui.applyScreenType(com.carlink.app.ui.UiPreferences(this).uiProfileMode)
             // The floating switcher over CarPlay / Android Auto (and the USB switch prompt).
             com.carlink.app.switcher.SwitcherController.install(this)
-            // Records each wireless session's Wi-Fi facts for the exported "Last session facts" block.
-            com.carlink.app.diagnostics.WifiFactsRecorder.install(this)
         }
     }
 

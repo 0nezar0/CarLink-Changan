@@ -23,7 +23,7 @@ class SessionFactsSummaryTest {
             ==== Last session facts ====
             ANDROID_AUTO #s5 (last session)
               Connection type: HEADUNIT_SERVER
-              Wi-Fi standard: unknown (Android 9 does not report the Wi-Fi standard, and no Wi-Fi reading was recorded for this session)
+              IP standard: unknown (no address-family line for this session in the log)
               Video codec: H.264 1920x1080
               Decoder: OMX.allwinner.video.decoder.avc
             """.trimIndent(),
@@ -65,62 +65,48 @@ class SessionFactsSummaryTest {
         assertTrue(text, text.contains("Decoder: OMX.allwinner.video.decoder.avc (Automatic picture choice; no decoder line from the engine)"))
     }
 
-    private fun wifiLine(text: String) = text.lines().first { it.trimStart().startsWith("Wi-Fi standard:") }.trim()
+    private fun ipLine(text: String) = text.lines().first { it.trimStart().startsWith("IP standard:") }.trim()
 
-    @Test fun sameWifiShowsTheRecordedStationFactsAndKeepsTheCodecLine() {
+    @Test fun carPlayShowsTheFamilyTheIphoneActuallyConnectedOn() {
         val text = SessionFactsSummary.summarize(lines(
             Triple(1, LogSource.CARLINK, "CarLink: start CARPLAY WIRELESS known=true #s4"),
-            Triple(2, LogSource.CARLINK, "CarLink: CARPLAY connected on SAME_WIFI in 3000 ms #s4"),
-            Triple(3, LogSource.CARLINK, "CarLink: Wi-Fi facts CARPLAY #s4 path=SAME_WIFI sdk=28 role=station freq=5180 link=433"),
-            Triple(4, LogSource.CARPLAY, "Video: decoder=OMX.allwinner.video.decoder.avc mime=video/avc size=1920x720"),
-            Triple(5, LogSource.CARLINK, "CarLink: CARPLAY stopped in 10 ms #s4"),
+            Triple(2, LogSource.CARPLAY, "wireless hotspot backend=Wi-Fi P2P iface=p2p0 family=IPv6 preference=default guess=true firstTcpMs=8000 ipv4Only=false alternate=true"),
+            Triple(3, LogSource.CARPLAY, "wireless AirPlay listener attached bind=[masked] families=IPv6+IPv4 port=7000"),
+            Triple(4, LogSource.CARLINK, "CarLink: CARPLAY connected on WIFI_DIRECT in 3000 ms #s4"),
+            Triple(5, LogSource.CARPLAY, "airplay TCP accepted family=IPv4"),
+            Triple(6, LogSource.CARPLAY, "WIRELESS_TIMING tcp-accepted start+9000ms session+100ms family=IPv4 published=IPv6 guess=true"),
+            Triple(7, LogSource.CARPLAY, "wireless address family remembered=IPv4 proof=first_tcp"),
+            Triple(8, LogSource.CARPLAY, "Video: decoder=OMX.allwinner.video.decoder.avc mime=video/avc size=1920x720"),
         ))
-        assertEquals("Wi-Fi standard: likely Wi-Fi 5 or 6 (5 GHz, 5180 MHz, 433 Mbps); Android 9 does not report the Wi-Fi standard", wifiLine(text))
+        assertEquals("IP standard: IPv4 (control connection); published IPv6; listener served IPv4 and IPv6; remembered IPv4 for the next start", ipLine(text))
         assertTrue(text, text.contains("Video codec: H.264 1920x720"))
+        assertTrue(text, text.contains("Decoder: OMX.allwinner.video.decoder.avc"))
     }
 
-    @Test fun anAdvertisedHtAccessPointIsNamedAsAdvertisedNotAsTheLink() {
+    @Test fun carPlayWithoutAnAcceptedConnectionShowsThePublishedFamilyAsPublished() {
+        val text = SessionFactsSummary.summarize(lines(
+            Triple(1, LogSource.CARLINK, "CarLink: start CARPLAY WIRELESS known=true #s5"),
+            Triple(2, LogSource.CARPLAY, "wireless hotspot backend=Manual hotspot iface=wlan1 family=IPv4 preference=default guess=false firstTcpMs=0 ipv4Only=true alternate=false"),
+            Triple(3, LogSource.CARLINK, "CarLink: CARPLAY starting on CAR_HOTSPOT (attempt 1) #s5"),
+        ))
+        assertEquals("IP standard: IPv4 (published; no accepted control connection logged); car hotspot path is IPv4 only", ipLine(text))
+    }
+
+    @Test fun androidAutoReadsTheFamilyFromTheAcceptedClientAddress() {
         val text = SessionFactsSummary.summarize(lines(
             Triple(1, LogSource.CARLINK, "CarLink: start ANDROID_AUTO WIRELESS known=true #s6"),
-            Triple(2, LogSource.CARLINK, "CarLink: ANDROID_AUTO connected on SAME_WIFI in 3000 ms #s6"),
-            Triple(3, LogSource.CARLINK, "CarLink: Wi-Fi facts ANDROID_AUTO #s6 path=SAME_WIFI sdk=28 role=station freq=2437 link=72 scan=ht/40"),
+            Triple(2, LogSource.ANDROID_AUTO, "WirelessServer: Accepted client connection from /192.168.43.20. Passing to CommManager..."),
+            Triple(3, LogSource.CARLINK, "CarLink: ANDROID_AUTO connected on WIFI_DIRECT in 3000 ms #s6"),
         ))
-        assertEquals("Wi-Fi standard: access point advertises Wi-Fi 4 (802.11n) (2.4 GHz, 2437 MHz, 72 Mbps, 40 MHz wide); Android 9 does not report the Wi-Fi standard for the link itself", wifiLine(text))
+        assertEquals("IP standard: IPv4 (client connection)", ipLine(text))
     }
 
-    @Test fun androidElevenReportsTheRealStandard() {
+    @Test fun noFamilyLineIsSaidPlainly() {
         val text = SessionFactsSummary.summarize(lines(
             Triple(1, LogSource.CARLINK, "CarLink: start CARPLAY WIRELESS known=true #s7"),
-            Triple(2, LogSource.CARLINK, "CarLink: CARPLAY connected on SAME_WIFI in 3000 ms #s7"),
-            Triple(3, LogSource.CARLINK, "CarLink: Wi-Fi facts CARPLAY #s7 path=SAME_WIFI sdk=30 role=station freq=5180 link=600 standard=6"),
+            Triple(2, LogSource.CARLINK, "CarLink: CARPLAY connected on CAR_HOTSPOT in 3000 ms #s7"),
         ))
-        assertEquals("Wi-Fi standard: Wi-Fi 6 (802.11ax) (reported by Android)", wifiLine(text))
-    }
-
-    @Test fun carPlayHotspotShowsTheLoggedBandButNotAGuessedStandard() {
-        val text = SessionFactsSummary.summarize(lines(
-            Triple(1, LogSource.CARLINK, "CarLink: start CARPLAY WIRELESS known=true #s8"),
-            Triple(2, LogSource.CARLINK, "CarLink: CARPLAY connected on CAR_HOTSPOT in 3000 ms #s8"),
-            Triple(3, LogSource.CARPLAY, "wireless hotspot backend=Manual hotspot iface=wlan1 family=IPv4 band=5 GHz channel=149 frequency=5745MHz"),
-        ))
-        assertEquals("Wi-Fi standard: unknown (5 GHz, 5745 MHz; the car is the access point, and Android 9 does not report its Wi-Fi standard)", wifiLine(text))
-    }
-
-    @Test fun aRequestedDirectChannelIsNotPresentedAsTheActualOne() {
-        val text = SessionFactsSummary.summarize(lines(
-            Triple(1, LogSource.CARLINK, "CarLink: start CARPLAY WIRELESS known=true #s9"),
-            Triple(2, LogSource.CARLINK, "CarLink: CARPLAY connected on WIFI_DIRECT in 3000 ms #s9"),
-            Triple(3, LogSource.CARPLAY, "Wi-Fi P2P ready mode=FIXED band=5 GHz channel=36 frequencyMHz=5180 verified=false"),
-        ))
-        assertEquals("Wi-Fi standard: unknown (only the requested channel was logged (5 GHz, 5180 MHz), not the actual one; the car is the Wi-Fi Direct group owner, and Android 9 does not report the group's Wi-Fi standard)", wifiLine(text))
-    }
-
-    @Test fun usbHasNoWifiStandard() {
-        val text = SessionFactsSummary.summarize(lines(
-            Triple(1, LogSource.CARLINK, "CarLink: start CARPLAY USB known=true #s1"),
-            Triple(2, LogSource.CARLINK, "CarLink: CARPLAY connected on USB in 3000 ms #s1"),
-        ))
-        assertEquals("Wi-Fi standard: not applicable (USB)", wifiLine(text))
+        assertEquals("IP standard: unknown (no address-family line for this session in the log)", ipLine(text))
     }
 
     @Test fun noSessionIsSaidPlainly() {

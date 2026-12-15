@@ -4,7 +4,7 @@ import com.carlink.core.core.Engine
 
 /**
  * The exported Diagnostics log's summary of the newest session of each engine: connection type
- * (the wireless path or USB), the Wi-Fi standard, the video codec and the decoder.
+ * (the wireless path or USB), the IP standard (IPv4 or IPv6), the video codec and the decoder.
  *
  * These used to be readable only from scattered log lines, and the engine lines fall out of the
  * rotating engine logs, so a report often had none. The values come from lines the engines and
@@ -17,10 +17,14 @@ import com.carlink.core.core.Engine
  *   "Decoder capability" line.
  *   When the session has no decoder line, the decoder of the "Automatic picture: … decoder <name>"
  *   line written at its start is used, marked as that choice.
- * - Wi-Fi standard: the "Wi-Fi facts" line [WifiFactsRecorder] writes when a wireless session
- *   connects (station frequency, link speed, the access point's advertised HT/VHT/HE and width, and
- *   the standard itself on Android 11+), else the band or frequency the engines log. Android 9 does
- *   not report the standard, so it is named only as advertised or as "likely", otherwise "unknown".
+ * - IP standard: CarPlay's "airplay TCP accepted family=…" or its "WIRELESS_TIMING tcp-accepted
+ *   family=… published=…" line is the control connection the iPhone actually opened; without one,
+ *   the family CarPlay published ("wireless hotspot backend=… family=…", the endpoint or listener
+ *   line) is shown, marked "published". A listener serving both families, a family remembered from
+ *   the first TCP, and a flip stored for the next attempt are added when their lines are there.
+ *   Android Auto's accepted client ("WirelessServer: Accepted client connection from /<address>")
+ *   or a found head unit server ("Found Headunit Server on <ip>:5277") gives the family by the
+ *   address; the export masks addresses afterwards, so only the family is written here.
  * A session that has ended is marked "(last session)". Nothing is guessed: a value no line gives is
  * "unknown" with the reason.
  */
@@ -48,9 +52,7 @@ internal object SessionFactsSummary {
         val decoder: String?,
         val decoderFromAutomaticPicture: Boolean,
         val transport: String,
-        val connectionPath: String?,
-        val recorded: WifiFacts?,
-        val logged: LoggedRadio?,
+        val ip: IpFacts,
     )
 
     /** [lines] newest first, as [ConnectionLog.read] returns them. */
@@ -65,7 +67,7 @@ internal object SessionFactsSummary {
                 appendLine("${f.engine}${f.session?.let { " #s$it" } ?: ""}$mark")
                 appendLine("  Connection type: " + (f.connection?.let { c -> c + (f.connectionNote?.let { " ($it)" } ?: "") }
                     ?: "unknown (no path line for this session in the log)"))
-                appendLine("  Wi-Fi standard: " + wifiStandard(f))
+                appendLine("  IP standard: " + ipStandard(f))
                 appendLine("  Video codec: " + (f.standard?.let { it + (f.resolution?.let { r -> " $r" } ?: "") }
                     ?: f.resolution?.let { "unknown codec, $it" }
                     ?: "unknown (no decoder or codec line for this session in the log)"))
@@ -140,184 +142,84 @@ internal object SessionFactsSummary {
             rank == 1 -> "did not connect"
             else -> null
         }
-        val recorded = window.lastOrNull {
-            it.source == LogSource.CARLINK && RECORDED.containsMatchIn(it.text) &&
-                RECORDED.find(it.text)!!.groupValues[1] == engine.name
-        }?.let { parseRecorded(it.text) }
         return Facts(
             engine, session, ended, connection, note, standard, resolution, decoder, fromAuto,
-            transport, connection, recorded, loggedRadio(window, engine),
+            transport, ipFacts(window, engine),
         )
     }
 
-    private val RECORDED = Regex("^CarLink: Wi-Fi facts (CARPLAY|ANDROID_AUTO)\\b(.*)$")
+    internal class IpFacts(
+        var actual: String? = null,
+        var actualSource: String? = null,
+        var published: String? = null,
+        var dualStack: Boolean = false,
+        var remembered: String? = null,
+        var flipNext: String? = null,
+        var ipv4Only: Boolean = false,
+    )
 
-    private fun parseRecorded(text: String): WifiFacts? {
-        val rest = RECORDED.find(text)?.groupValues?.get(2) ?: return null
-        val kv = rest.trim().split(Regex("\\s+")).mapNotNull {
-            val i = it.indexOf('=')
-            if (i <= 0) null else it.substring(0, i) to it.substring(i + 1)
-        }.toMap()
-        val scan = kv["scan"]?.let { raw ->
-            val parts = raw.split('/')
-            val flags = parts[0].split('+').toSet()
-            ScanFacts(
-                he = "he" in flags, vht = "vht" in flags, ht = "ht" in flags,
-                widthMhz = parts.getOrNull(1)?.toIntOrNull(),
-                standard = parts.getOrNull(2)?.removePrefix("std")?.toIntOrNull(),
-            )
-        }
-        return WifiFacts(
-            sdk = kv["sdk"]?.toIntOrNull() ?: 0,
-            role = kv["role"] ?: "unknown",
-            frequencyMhz = kv["freq"]?.toIntOrNull(),
-            linkSpeedMbps = kv["link"]?.toIntOrNull(),
-            standard = kv["standard"]?.toIntOrNull(),
-            scan = scan,
-            error = kv["error"],
-        )
+    private val CP_ACCEPTED = Regex("^airplay TCP accepted family=(IPv4|IPv6)")
+    private val CP_TIMING_ACCEPTED = Regex("WIRELESS_TIMING tcp-accepted .*family=(IPv4|IPv6|unknown)(?: published=(IPv4|IPv6))?")
+    private val CP_HOTSPOT_FAMILY = Regex("^wireless hotspot backend=.* family=(IPv4|IPv6) .*ipv4Only=(true|false)")
+    private val CP_ENDPOINT_FAMILY = Regex("^wireless endpoint addressCount=\\d+ family=(IPv4|IPv6)")
+    private val CP_LISTENER = Regex("^wireless AirPlay listener attached bind=.* families=([IPv46+]+)")
+    private val CP_SWITCHED = Regex("^wireless AirPlay published family switched from=(?:IPv4|IPv6) to=(IPv4|IPv6)")
+    private val CP_REMEMBERED = Regex("^wireless address family remembered=(IPv4|IPv6)")
+    private val CP_FLIP = Regex("^wireless address family flip published=(?:IPv4|IPv6) next=(IPv4|IPv6)")
+    private val AA_ACCEPTED = Regex("WirelessServer: Accepted client connection from /(\\S+)")
+    private val AA_HEAD_UNIT_SERVER = Regex("NetworkDiscovery: Found Headunit Server on (\\S+):5277")
+
+    private fun familyOfAddress(address: String): String? = when {
+        ':' in address -> "IPv6"
+        Regex("^\\d{1,3}(?:\\.\\d{1,3}){3}$").matches(address) -> "IPv4"
+        else -> null // masked or unreadable
     }
 
-    /** Band/frequency the engines already log for the link the car hosts (access point or P2P group). */
-    internal data class LoggedRadio(val frequencyMhz: Int?, val band: String?, val requestedOnly: Boolean, val source: String)
-
-    private val CP_HOTSPOT = Regex("wireless hotspot backend=(\\S+(?: \\S+)*?) .*?band=(\\S+(?: GHz)?) channel=(\\d+) frequency=(\\d+|unknown)MHz")
-    private val CP_AP_READY = Regex("STEP wifi/ap-ready: backend=(.+?) ssid=.* band=(.+?) channel=(\\d+) ")
-    private val CP_P2P_READY = Regex("Wi-Fi P2P ready .*?band=(\\S+ GHz|Auto) channel=(\\d+) frequencyMHz=(\\d+|null) verified=(true|false)")
-    private val CP_EXISTING = Regex("Existing Wi-Fi attached .*?channel=(\\d+)")
-    private val AA_GROUP = Regex("onGroupInfoAvailable: .*?Freq: (-?\\d+) MHz")
-    private val AA_LEGACY_AP = Regex("LocalHotspot: verified legacy AP \\S+ frequency=(\\d+)MHz")
-    private val AA_PINNED = Regex("WifiDirectManager: operating channel (\\d+) \\((\\d+) MHz\\)")
-
-    private fun loggedRadio(window: List<LogLine>, engine: Engine): LoggedRadio? {
-        var found: LoggedRadio? = null
-        var requested: LoggedRadio? = null
+    private fun ipFacts(window: List<LogLine>, engine: Engine): IpFacts {
+        val ip = IpFacts()
+        val engineSource = if (engine == Engine.CARPLAY) LogSource.CARPLAY else LogSource.ANDROID_AUTO
         for (line in window) {
+            if (line.source != engineSource) continue
             val t = line.text
-            if (engine == Engine.CARPLAY && line.source == LogSource.CARPLAY) {
-                CP_HOTSPOT.find(t)?.let {
-                    val freq = it.groupValues[4].toIntOrNull()
-                    val band = it.groupValues[2].takeIf { b -> b != "Auto" }
-                    // On Android 9 the P2P group's own frequency is not readable; that line carries the requested one.
-                    if (freq != null || band != null) {
-                        if (it.groupValues[1].startsWith("Wi-Fi P2P")) requested = LoggedRadio(freq, band, true, "CarPlay Wi-Fi Direct line")
-                        else found = LoggedRadio(freq, band, false, "CarPlay hotspot line")
-                    }
+            if (engine == Engine.CARPLAY) {
+                CP_ACCEPTED.find(t)?.let { ip.actual = it.groupValues[1]; ip.actualSource = "control connection" }
+                CP_TIMING_ACCEPTED.find(t)?.let {
+                    it.groupValues[1].takeIf { f -> f != "unknown" }?.let { f -> ip.actual = f; ip.actualSource = "control connection" }
+                    it.groupValues[2].takeIf(String::isNotEmpty)?.let { p -> ip.published = p }
                 }
-                CP_AP_READY.find(t)?.let {
-                    val band = it.groupValues[2].takeIf { b -> b.endsWith("GHz") }
-                    val channel = it.groupValues[3].toIntOrNull() ?: 0
-                    if (found?.frequencyMhz == null && (band != null || channel > 0))
-                        found = LoggedRadio(channelFrequency(channel), band, false, "CarPlay access point ready line")
-                }
-                CP_P2P_READY.find(t)?.let {
-                    val verified = it.groupValues[4] == "true"
-                    val freq = it.groupValues[3].toIntOrNull()
-                    val radio = LoggedRadio(freq, it.groupValues[1].takeIf { b -> b != "Auto" }, !verified, "CarPlay Wi-Fi Direct line")
-                    if (verified) found = radio else requested = radio
-                }
-            }
-            if (engine == Engine.ANDROID_AUTO && line.source == LogSource.ANDROID_AUTO) {
-                AA_GROUP.find(t)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let {
-                    found = LoggedRadio(it, null, false, "Android Auto group line")
-                }
-                AA_LEGACY_AP.find(t)?.groupValues?.get(1)?.toIntOrNull()?.let {
-                    found = LoggedRadio(it, null, false, "Android Auto hotspot line")
-                }
-                AA_PINNED.find(t)?.let {
-                    requested = LoggedRadio(it.groupValues[2].toIntOrNull(), null, true, "Android Auto requested operating channel")
+                CP_HOTSPOT_FAMILY.find(t)?.let { ip.published = it.groupValues[1]; ip.ipv4Only = it.groupValues[2] == "true" }
+                CP_ENDPOINT_FAMILY.find(t)?.let { ip.published = it.groupValues[1] }
+                CP_SWITCHED.find(t)?.let { ip.published = it.groupValues[1] }
+                CP_LISTENER.find(t)?.let { ip.dualStack = '+' in it.groupValues[1] }
+                CP_REMEMBERED.find(t)?.let { ip.remembered = it.groupValues[1] }
+                CP_FLIP.find(t)?.let { ip.flipNext = it.groupValues[1] }
+            } else {
+                AA_ACCEPTED.find(t)?.let { m -> familyOfAddress(m.groupValues[1].substringBefore('%').trimEnd('.'))?.let { ip.actual = it; ip.actualSource = "client connection" } }
+                AA_HEAD_UNIT_SERVER.find(t)?.let { m ->
+                    familyOfAddress(m.groupValues[1])?.let { ip.actual = it; ip.actualSource = "head unit server found" }
                 }
             }
         }
-        return found ?: requested
+        return ip
     }
 
-    private fun channelFrequency(channel: Int): Int? = when (channel) {
-        in 1..13 -> 2407 + channel * 5
-        14 -> 2484
-        in 32..177 -> 5000 + channel * 5
-        else -> null
-    }
-
-    private fun bandOf(frequencyMhz: Int?): String? = when (frequencyMhz) {
-        null -> null
-        in 2400..2500 -> "2.4 GHz"
-        in 4900..5925 -> "5 GHz"
-        in 5926..7125 -> "6 GHz"
-        else -> null
-    }
-
-    private fun standardName(code: Int): String? = when (code) {
-        1 -> "Wi-Fi before 4 (802.11a/b/g)"
-        4 -> "Wi-Fi 4 (802.11n)"
-        5 -> "Wi-Fi 5 (802.11ac)"
-        6 -> "Wi-Fi 6 (802.11ax)"
-        7 -> "802.11ad"
-        8 -> "Wi-Fi 7 (802.11be)"
-        else -> null
-    }
-
-    private fun wifiStandard(f: Facts): String {
-        if (f.transport == "USB" || f.connectionPath == "USB") return "not applicable (USB)"
-        if (f.connectionPath == "SELF_MODE") return "not applicable (Android Auto on this screen)"
-        val r = f.recorded
-        val sdk = r?.sdk ?: 0
-        val notReported = if (sdk in 1..29 || sdk == 0) "Android 9 does not report the Wi-Fi standard" else "the standard was not reported"
-        // The real standard, when the platform gave it (Android 11+).
-        r?.standard?.let(::standardName)?.let { return "$it (reported by Android)" }
-        r?.scan?.standard?.let(::standardName)?.let { return "$it (reported by Android for the access point's scan result)" }
-
-        val freq = r?.frequencyMhz ?: f.logged?.frequencyMhz?.takeIf { f.logged.requestedOnly.not() }
-        val band = bandOf(freq) ?: f.logged?.band?.takeIf { f.logged.requestedOnly.not() }
-        val link = r?.linkSpeedMbps
-        val scan = r?.scan
-        val facts = listOfNotNull(
-            band,
-            freq?.let { "$it MHz" },
-            link?.let { "$it Mbps" },
-            scan?.widthMhz?.let { "$it MHz wide" },
-        ).joinToString(", ")
-        val role = r?.role ?: when (f.connectionPath) {
-            "SAME_WIFI", "HEADUNIT_SERVER" -> "station"
-            "CAR_HOTSPOT" -> "ap"
-            "WIFI_DIRECT" -> "p2p"
-            else -> "unknown"
-        }
-
-        // What the access point advertises in its scan result is a real capability, not the negotiated link.
-        if (scan != null && (scan.he || scan.vht || scan.ht)) {
-            val advertised = when {
-                scan.he -> "Wi-Fi 6 (802.11ax)"
-                scan.vht -> "Wi-Fi 5 (802.11ac)"
-                band == "2.4 GHz" -> "Wi-Fi 4 (802.11n)"
-                else -> "Wi-Fi 4 (802.11n) or newer"
+    private fun ipStandard(f: Facts): String {
+        val ip = f.ip
+        val notes = mutableListOf<String>()
+        val main = when {
+            ip.actual != null -> {
+                if (ip.published != null && ip.published != ip.actual) notes += "published ${ip.published}"
+                "${ip.actual} (${ip.actualSource})"
             }
-            return "access point advertises $advertised" + (if (facts.isNotEmpty()) " ($facts)" else "") +
-                "; $notReported for the link itself"
+            ip.published != null -> "${ip.published} (published; no accepted control connection logged)"
+            f.transport == "USB" && f.engine == Engine.ANDROID_AUTO -> "unknown (USB; Android Auto logs no address family for it)"
+            else -> "unknown (no address-family line for this session in the log)"
         }
-
-        // Link speed can only exclude older standards: a high rate needs a newer one, a low rate
-        // proves nothing because the rate drops with distance.
-        if (role == "station" && link != null) {
-            if (band == "5 GHz" && link > 300) return "likely Wi-Fi 5 or 6 ($facts); $notReported"
-            if (band == "2.4 GHz" && link > 72) return "likely Wi-Fi 4 or newer, wider than 20 MHz ($facts); $notReported"
-            if (link > 54) return "likely Wi-Fi 4 or newer ($facts); $notReported"
-        }
-
-        val requested = f.logged?.takeIf { it.requestedOnly }
-        val extra = when {
-            facts.isNotEmpty() -> facts
-            requested != null -> "only the requested channel was logged" +
-                (requested.frequencyMhz?.let { " (${bandOf(it) ?: ""}${if (bandOf(it) != null) ", " else ""}$it MHz), not the actual one" } ?: "")
-            else -> null
-        }
-        val why = when {
-            role == "ap" -> "the car is the access point, and Android 9 does not report its Wi-Fi standard"
-            role == "p2p" -> "the car is the Wi-Fi Direct group owner, and Android 9 does not report the group's Wi-Fi standard"
-            role == "station" && r == null -> "$notReported, and no Wi-Fi reading was recorded for this session"
-            else -> notReported
-        }
-        return "unknown (" + (extra?.let { "$it; " } ?: "") + why + ")"
+        if (ip.dualStack) notes += "listener served IPv4 and IPv6"
+        if (ip.ipv4Only) notes += "car hotspot path is IPv4 only"
+        ip.remembered?.let { notes += "remembered $it for the next start" }
+        ip.flipNext?.let { notes += "flipped to $it for the next attempt" }
+        return main + if (notes.isEmpty()) "" else "; " + notes.joinToString("; ")
     }
 
     private fun codecName(mime: String): String = when (mime.lowercase()) {
