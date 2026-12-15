@@ -148,6 +148,31 @@ class AaSessionTrackerTest {
         assertTrue(t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() is AdapterEvent.Failed)
     }
 
+    @Test fun lossesSpacedByStableSessionsNeverFail() {
+        val t = wireless()
+        repeat(3) {
+            t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+            now += limits.stableSessionMillis
+            assertEquals("each drop after a stable session is the first again",
+                listOf(AdapterEvent.Retrying(1, FailureReason.LINK_TOO_WEAK)),
+                t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false"))
+            now += 5_000
+        }
+    }
+
+    @Test fun threeQuickLossesInARowStillFail() {
+        val t = wireless()
+        repeat(2) {
+            t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+            now += 20_000
+            assertTrue(t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() is AdapterEvent.Retrying)
+            now += 5_000
+        }
+        t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+        now += 20_000
+        assertTrue(t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() is AdapterEvent.Failed)
+    }
+
     @Test fun wifiOffAndLocationOffAreBlocked() {
         assertEquals(FailureReason.BLOCKED, wireless().event(EngineEvent.WIFI_OFF).failure().reason)
         assertEquals(FailureReason.BLOCKED, wireless().event(EngineEvent.BSSID_UNRESOLVED, "location=off").failure().reason)
