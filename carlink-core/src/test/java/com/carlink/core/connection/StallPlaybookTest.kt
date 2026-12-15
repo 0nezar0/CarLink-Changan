@@ -76,4 +76,20 @@ class StallPlaybookTest {
         assertEquals(20_000, AdaptiveDeadlines.bounds(ProgressStage.STARTING_PROJECTION, usb).default)
         assertTrue(AdaptiveDeadlines.bounds(null, wireless).min >= 27_700) // the slowest successful wireless start
     }
+
+    @Test fun wifiDirectCarPlayGetsTwentyFiveSecondsToReachThePhone() {
+        // CS75 2026-12-15: the group alone took longer than the 10 s first nudge on Wi-Fi Direct.
+        val direct = AdaptiveDeadlines.bounds(ProgressStage.WAITING_FOR_PHONE, wireless,
+            com.carlink.core.settings.WirelessPath.WIFI_DIRECT, Engine.CARPLAY)
+        assertEquals(25_000, direct.default)
+        assertEquals("a fast phone's median never brings it under 25 s", 25_000, AdaptiveDeadlines.deadline(listOf(2_000, 2_000, 2_000), direct))
+        assertEquals(25_000, AdaptiveDeadlines.bounds(ProgressStage.PHONE_NOT_ANSWERING, wireless,
+            com.carlink.core.settings.WirelessPath.WIFI_DIRECT, Engine.CARPLAY).default)
+        assertEquals("other paths keep 10 s", 10_000, AdaptiveDeadlines.bounds(ProgressStage.WAITING_FOR_PHONE, wireless,
+            com.carlink.core.settings.WirelessPath.SAME_WIFI, Engine.CARPLAY).default)
+        assertEquals("Android Auto keeps 10 s", 10_000, AdaptiveDeadlines.bounds(ProgressStage.WAITING_FOR_PHONE, wireless,
+            com.carlink.core.settings.WirelessPath.WIFI_DIRECT, Engine.ANDROID_AUTO).default)
+        assertEquals("later phases unchanged", 12_000, AdaptiveDeadlines.bounds(ProgressStage.HANDSHAKE, wireless,
+            com.carlink.core.settings.WirelessPath.WIFI_DIRECT, Engine.CARPLAY).default)
+    }
 }

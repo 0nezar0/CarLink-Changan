@@ -2,6 +2,7 @@ package com.carlink.core.connection
 
 import com.carlink.core.core.Engine
 import com.carlink.core.core.Transport
+import com.carlink.core.settings.WirelessPath
 
 /**
  * How long each connection phase may take before [SessionManager] acts (pure; unit tested).
@@ -24,11 +25,22 @@ object AdaptiveDeadlines {
 
     data class Bounds(val default: Long, val min: Long, val max: Long)
 
-    fun bounds(stage: ProgressStage?, transport: Transport): Bounds {
+    /**
+     * Wireless CarPlay on Wi-Fi Direct makes its group inside the "reaching the phone" phase. On the
+     * CS75 (Android 9) the P2P service takes 3.4-4.4 s per request (2026-12-15 logs) and the channel
+     * request may wait 8 s, so that phase gets 25 s there before the first recovery, not 10 s.
+     */
+    const val WIFI_DIRECT_CARPLAY_WAITING_MILLIS = 25_000L
+
+    fun bounds(stage: ProgressStage?, transport: Transport, path: WirelessPath? = null, engine: Engine? = null): Bounds {
         val wireless = transport == Transport.WIRELESS
         return when (stage) {
-            ProgressStage.WAITING_FOR_PHONE, ProgressStage.PHONE_NOT_ANSWERING ->
-                if (wireless) Bounds(10_000, 8_000, 20_000) else Bounds(15_000, 8_000, 25_000)
+            ProgressStage.WAITING_FOR_PHONE, ProgressStage.PHONE_NOT_ANSWERING -> when {
+                wireless && path == WirelessPath.WIFI_DIRECT && engine == Engine.CARPLAY ->
+                    Bounds(WIFI_DIRECT_CARPLAY_WAITING_MILLIS, WIFI_DIRECT_CARPLAY_WAITING_MILLIS, 30_000)
+                wireless -> Bounds(10_000, 8_000, 20_000)
+                else -> Bounds(15_000, 8_000, 25_000)
+            }
             ProgressStage.HANDSHAKE -> Bounds(12_000, 6_000, 25_000)
             // Never under 15 s: StartSession → first TCP took 14.7 s once when the iPhone missed the
             // first DHCP offers, and that start then worked (VENDOR_CHANGES, IPv6-first experiment).
