@@ -4,6 +4,8 @@ import com.shilapi.xcertplay.network.HotspotAddressPolicy.FAMILY_IPV4
 import com.shilapi.xcertplay.network.HotspotAddressPolicy.FAMILY_IPV6
 import com.shilapi.xcertplay.network.WirelessAddressFamilyPlan.Choice
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -121,5 +123,51 @@ class WirelessAddressFamilyPlanTest {
 
     @Test fun endpointKeepsLinkLocalWhenThereIsNoIpv4() {
         assertEquals(listOf(v6Global, v6), WirelessAddressFamilyPlan.endpointAddresses(v6Global, listOf(v6, v6Global)))
+    }
+
+    // CarLink: the iPhone Personal Hotspot over Existing Wi-Fi is IPv4 only; other Same Wi-Fi is unchanged.
+    private fun lanInfo(host: String, hosts: List<String>, backend: WirelessHotspotBackend = WirelessHotspotBackend.EXISTING_WIFI) =
+        WirelessHotspotInfo("lan", "secret", com.shilapi.xcertplay.transport.Iap2WirelessSecurity.WPA_WPA2, 6,
+            2437, null, "wlan0", java.net.InetAddress.getByName(host), "2.4 GHz", backend,
+            hosts.map { java.net.InetAddress.getByName(it) })
+
+    @Test fun anIphoneHotspotAddressMakesExistingWifiIpv4Only() {
+        val iphone = lanInfo("172.20.10.3", listOf("172.20.10.3", "fe80::1"))
+        assertTrue(WirelessAddressFamilyPlan.iphoneHotspot(iphone))
+        assertTrue(WirelessAddressFamilyPlan.ipv4Only(iphone))
+        val filtered = WirelessAddressFamilyPlan.forPath(iphone)
+        assertEquals(listOf(java.net.InetAddress.getByName("172.20.10.3")), filtered.hostAddresses)
+        assertEquals(java.net.InetAddress.getByName("172.20.10.3"), filtered.hostAddress)
+        assertEquals(listOf(java.net.InetAddress.getByName("172.20.10.3")),
+            WirelessAddressFamilyPlan.usable(iphone, listOf(java.net.InetAddress.getByName("172.20.10.3"), v6)))
+    }
+
+    @Test fun anIphoneHotspotIsFoundFromTheHostListWhenTheHostIsIpv6() {
+        assertTrue(WirelessAddressFamilyPlan.iphoneHotspot(lanInfo("fe80::1", listOf("172.20.10.14", "fe80::1"))))
+        // 172.20.10.16 is outside 172.20.10.0/28.
+        assertFalse(WirelessAddressFamilyPlan.iphoneHotspot(lanInfo("172.20.10.16", listOf("172.20.10.16"))))
+    }
+
+    @Test fun aHomeRouterOnExistingWifiKeepsBothFamilies() {
+        val home = lanInfo("192.168.1.23", listOf("192.168.1.23", "fe80::1"))
+        assertFalse(WirelessAddressFamilyPlan.iphoneHotspot(home))
+        assertFalse(WirelessAddressFamilyPlan.ipv4Only(home))
+        org.junit.Assert.assertSame(home, WirelessAddressFamilyPlan.forPath(home))
+        assertEquals(Choice(FAMILY_IPV6, guessed = false), WirelessAddressFamilyPlan.choose(home, FAMILY_IPV6, 28))
+    }
+
+    @Test fun theCarHotspotStaysIpv4OnlyAndWifiDirectStaysUnchanged() {
+        assertTrue(WirelessAddressFamilyPlan.ipv4Only(lanInfo("192.168.43.1", listOf("192.168.43.1"), WirelessHotspotBackend.MANUAL_HOTSPOT)))
+        val p2p = lanInfo("172.20.10.3", listOf("172.20.10.3"), WirelessHotspotBackend.WIFI_P2P)
+        assertFalse(WirelessAddressFamilyPlan.iphoneHotspot(p2p))
+        assertFalse(WirelessAddressFamilyPlan.ipv4Only(p2p))
+        assertFalse(WirelessAddressFamilyPlan.ipv4Only(WirelessHotspotBackend.WIFI_P2P))
+    }
+
+    @Test fun aRememberedIpv6IsIgnoredOnTheIphoneHotspot() {
+        val iphone = lanInfo("172.20.10.3", listOf("172.20.10.3", "fe80::1"))
+        assertEquals(Choice(FAMILY_IPV4, guessed = false), WirelessAddressFamilyPlan.choose(iphone, FAMILY_IPV6, 28))
+        assertEquals(Choice(FAMILY_IPV6, guessed = false),
+            WirelessAddressFamilyPlan.choose(WirelessHotspotBackend.EXISTING_WIFI, FAMILY_IPV6, 28))
     }
 }

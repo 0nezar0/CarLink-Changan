@@ -378,3 +378,9 @@ gets them; the app manifest adds only `HomeActivity` and CarLink's UI entries.
 | Where | What | Why |
 |---|---|---|
 | DiAuto `utils/BluetoothHelper.kt` (`adapterForService`, `loggedAdapterFailures`, `// CarLink`) | A failed reflection lookup of a named Bluetooth service is logged once per service, at DEBUG with the exception type, instead of an ERROR with a stack trace on every call. The result is unchanged: `null`. | Added with the Changan wireless diagnostics trial: where a head unit has no such service the failure is expected, and one line per service keeps the diagnostic log readable. |
+
+## CarLink: iPhone Personal Hotspot over Existing Wi-Fi is IPv4 only (`trial/car-hotspot-saved-identity`)
+
+| Where | What | Why |
+|---|---|---|
+| `network/WirelessAddressFamilyPlan.kt` (`iphoneHotspot`, `ipv4Only(info)`, `usable(info, …)`, `forPath`, `choose(info, …)`, `// CarLink`); `orchestration/CarPlayController.runWireless` (family choice, `ipv4Only=` in the hotspot log line, `bindMediaToSessionIpv4`, Bonjour link-local wait, one log line) and `hotspotCandidates` | Existing Wi-Fi joined to an iPhone's Personal Hotspot (station IPv4 in 172.20.10.0/28) takes the car hotspot's IPv4-only path: IPv4 host and host list, no Bonjour link-local, a remembered IPv6 is ignored, media sockets bound to the IPv4 session address. Other Same Wi-Fi, the car hotspot and Wi-Fi Direct are unchanged. Log line: `iPhone Personal Hotspot (Existing Wi-Fi): IPv4 only, like the car hotspot; IPv6 is not published, advertised or bound`. Test: `WirelessAddressFamilyPlanTest`. | Owner's car: wireless CarPlay over the iPhone's own hotspot reached the picture stage and no picture appeared on IPv6; the car hotspot works because it is IPv4 only. Not tested in the car yet. |

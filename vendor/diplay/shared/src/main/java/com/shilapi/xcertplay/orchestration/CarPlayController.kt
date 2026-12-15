@@ -1550,6 +1550,9 @@ class CarPlayController(
                 return
             }
             pauseWifiScans(hotspotInfo.backend)
+            if (WirelessAddressFamilyPlan.iphoneHotspot(hotspotInfo)) { // CarLink
+                debugLog("iPhone Personal Hotspot (Existing Wi-Fi): IPv4 only, like the car hotspot; IPv6 is not published, advertised or bound")
+            }
             val startedHotspot = hotspot
             wirelessConnectionProof.begin(generation) {
                 if (!isStaleWirelessRun(generation)) startedHotspot?.onCarPlayConfirmed()
@@ -1558,7 +1561,7 @@ class CarPlayController(
             // CarLink: Wi-Fi Direct tries the IPv6 link-local endpoint first, and the car hotspot and
             // local-only AP stay on IPv4 whatever family was remembered (WirelessAddressFamilyPlan, #93).
             val familyChoice = WirelessAddressFamilyPlan.choose(
-                hotspotInfo.backend,
+                hotspotInfo, // CarLink: the iPhone Personal Hotspot stays on IPv4 whatever family was remembered
                 HotspotAddressPolicy.parseFamily(
                     appContext.getSharedPreferences(WIRELESS_PREFS, Context.MODE_PRIVATE)
                         .getString(HOTSPOT_FAMILY_PREFERENCE_KEY, null),
@@ -1619,7 +1622,7 @@ class CarPlayController(
                     "family=${if (hostAddress is Inet6Address) "IPv6" else "IPv4"} " +
                     "preference=${preferredFamily ?: "default"} " +
                     "guess=${familyChoice.guessed} firstTcpMs=${watchdog.timeoutMillis} " + // CarLink
-                    "ipv4Only=${WirelessAddressFamilyPlan.ipv4Only(hotspotInfo.backend)} " + // CarLink: #93
+                    "ipv4Only=${WirelessAddressFamilyPlan.ipv4Only(hotspotInfo)} " + // CarLink: #93, iPhone hotspot
                     "alternate=${wirelessAlternateAddress != null} " +
                     "identitySource=${if (deviceIdentifier == hotspotInfo.bssid) "interface" else "saved"} " +
                     "host=$hostAddressText " +
@@ -1668,7 +1671,7 @@ class CarPlayController(
             val wirelessAirPlayConfig = airPlayConfig.copy(
                 deviceId = deviceIdentifier,
                 btMac = hostBluetoothMac,
-                bindMediaToSessionIpv4 = WirelessAddressFamilyPlan.ipv4Only(hotspotInfo.backend), // CarLink: #93
+                bindMediaToSessionIpv4 = WirelessAddressFamilyPlan.ipv4Only(hotspotInfo), // CarLink: #93, iPhone hotspot
             )
 
             onStatus(CarPlayStatus.AttachingNetwork)
@@ -1755,7 +1758,7 @@ class CarPlayController(
                 // Since #1361 the base is the addresses that really have a listener. The car hotspot
                 // waits for no link-local: it advertises A records only (#93).
                 additionalAddresses = (servedAddresses +
-                    (if (WirelessAddressFamilyPlan.ipv4Only(hotspotInfo.backend)) emptyList()
+                    (if (WirelessAddressFamilyPlan.ipv4Only(hotspotInfo)) emptyList() // CarLink: iPhone hotspot
                     else addressRecovery.awaitCandidates(
                         hotspotCandidates(hotspotInfo), HotspotAddressPolicy.FAMILY_IPV6, BONJOUR_LINK_LOCAL_WAIT_MILLIS,
                     ).filter { it is Inet6Address && it.isLinkLocalAddress && it.scopeId != 0 }))
@@ -3574,7 +3577,7 @@ class CarPlayController(
             emptyList()
         }
         // CarLink: #93, the car hotspot's live IPv6 addresses never become a host, an alternate or a flip.
-        return WirelessAddressFamilyPlan.usable(info.backend, if (scanned.isEmpty() && fallbackToSnapshot) info.hostAddresses else scanned)
+        return WirelessAddressFamilyPlan.usable(info, if (scanned.isEmpty() && fallbackToSnapshot) info.hostAddresses else scanned) // CarLink: iPhone hotspot
     }
 
     private fun hostAddressText(address: InetAddress): String {

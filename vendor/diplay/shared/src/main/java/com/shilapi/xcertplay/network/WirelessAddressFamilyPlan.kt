@@ -45,20 +45,42 @@ internal object WirelessAddressFamilyPlan {
     fun ipv4Only(backend: WirelessHotspotBackend): Boolean =
         backend == WirelessHotspotBackend.MANUAL_HOTSPOT || backend == WirelessHotspotBackend.LOCAL_ONLY_HOTSPOT
 
+    /**
+     * CarLink: Existing Wi-Fi joined to an iPhone's Personal Hotspot runs the car hotspot's IPv4-only path
+     * (owner's car: over the iPhone hotspot the session reached the picture stage and no picture came on IPv6).
+     * The iPhone hotspot gives the station an address in 172.20.10.0/28 (WifiStationWatch.iphoneHotspotRange).
+     * Other Same Wi-Fi networks, and every other backend, are unchanged.
+     */
+    fun iphoneHotspot(info: WirelessHotspotInfo): Boolean =
+        info.backend == WirelessHotspotBackend.EXISTING_WIFI &&
+            (listOfNotNull(info.hostAddress) + info.hostAddresses).any { WifiStationWatch.iphoneHotspotRange(it) }
+
+    fun ipv4Only(info: WirelessHotspotInfo): Boolean = ipv4Only(info.backend) || iphoneHotspot(info) // CarLink
+
     /** [addresses] this path may publish, listen on or offer: only the IPv4 ones on an [ipv4Only] backend. */
     fun usable(backend: WirelessHotspotBackend, addresses: List<java.net.InetAddress>): List<java.net.InetAddress> =
-        if (ipv4Only(backend)) addresses.filterIsInstance<java.net.Inet4Address>() else addresses
+        usable(ipv4Only(backend), addresses)
+
+    fun usable(info: WirelessHotspotInfo, addresses: List<java.net.InetAddress>): List<java.net.InetAddress> =
+        usable(ipv4Only(info), addresses) // CarLink
+
+    private fun usable(ipv4Only: Boolean, addresses: List<java.net.InetAddress>): List<java.net.InetAddress> =
+        if (ipv4Only) addresses.filterIsInstance<java.net.Inet4Address>() else addresses
 
     /** [info] without its IPv6 addresses on an [ipv4Only] backend; a null host is then found by the address wait. */
     fun forPath(info: WirelessHotspotInfo): WirelessHotspotInfo {
-        if (!ipv4Only(info.backend)) return info
-        val hosts = usable(info.backend, info.hostAddresses)
+        if (!ipv4Only(info)) return info // CarLink: also the iPhone Personal Hotspot
+        val hosts = usable(info, info.hostAddresses)
         return WirelessHotspotInfo(
             info.ssid, info.passphrase, info.security, info.channel, info.frequencyMHz, info.bssid,
             info.interfaceName, info.hostAddress as? java.net.Inet4Address ?: hosts.firstOrNull(), info.bandLabel,
             info.backend, hosts, info.accessPointBssid, info.identityDetail,
         )
     }
+
+    fun choose(info: WirelessHotspotInfo, remembered: String?, sdkInt: Int): Choice = // CarLink
+        if (iphoneHotspot(info)) Choice(HotspotAddressPolicy.FAMILY_IPV4, guessed = false)
+        else choose(info.backend, remembered, sdkInt)
 
     fun choose(backend: WirelessHotspotBackend, remembered: String?, sdkInt: Int): Choice = when {
         // #93: a remembered or flipped family never applies here, and IPv4 is never a guess to remember.
