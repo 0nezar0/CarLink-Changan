@@ -234,4 +234,5 @@ Wayarles memerlukan telefon anda berkomunikasi dengan Bluetooth skrin ini. Pada 
     <string name="carlink_repair_body">CarLink melupakan telefon ini: pemasangan Bluetoothnya, sambungan yang berjaya terakhir dan sejarah sambungannya. Tetapan Bluetooth dibuka seterusnya: pasangkan telefon semula di sana. Pada telefon, lupakan juga kereta ini dalam senarai Bluetoothnya.</string>
     <string name="carlink_repair_confirm">Lupakan dan pasangkan semula</string>
     <string name="carlink_repair_settings_detail">Apabila wayarles terus tersekat: mula semula dengan satu telefon</string>
+    <string name="carlink_home_error_iphone_hotspot_body">Sambungkan iPhone dan kereta ke rangkaian lain, seperti penghala atau telefon lain</string>
 </resources>

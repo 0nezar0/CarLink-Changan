@@ -234,4 +234,5 @@ La conexión inalámbrica necesita que el teléfono hable con el Bluetooth de es
     <string name="carlink_repair_body">CarLink olvida este teléfono: su emparejamiento Bluetooth, la conexión que funcionó por última vez y su historial de conexiones. A continuación se abren los ajustes de Bluetooth: vuelve a emparejar el teléfono allí. En el teléfono, olvida también este coche en su lista de Bluetooth.</string>
     <string name="carlink_repair_confirm">Olvidar y volver a emparejar</string>
     <string name="carlink_repair_settings_detail">Si la conexión inalámbrica se queda atascada: empieza de nuevo con un teléfono</string>
+    <string name="carlink_home_error_iphone_hotspot_body">Conecta el iPhone y el coche a otra red, como un router u otro teléfono</string>
 </resources>
