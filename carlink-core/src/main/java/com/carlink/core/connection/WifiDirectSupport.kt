@@ -18,9 +18,16 @@ object WifiDirectSupport {
     fun supported(context: Context): Boolean =
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT) && !prefs(context).getBoolean(KEY, false)
 
+    /**
+     * Only the framework's P2P_UNSUPPORTED answer (its text, [UNSUPPORTED_TEXT]) proves this screen has no
+     * Wi-Fi Direct. A channel request that was refused or not answered, BUSY, ERROR or a timeout is a
+     * passing failure and is never remembered (CS75, 2026-12-15: the service answered, only slowly).
+     */
+    fun provesUnsupported(detail: String?): Boolean = detail?.contains(UNSUPPORTED_TEXT, ignoreCase = true) == true
+
     /** Records an engine failure that says this screen has no Wi-Fi Direct; true when it did. */
     fun noteFailure(context: Context, detail: String?): Boolean {
-        if (detail?.contains(UNSUPPORTED_TEXT, ignoreCase = true) != true) return false
+        if (!provesUnsupported(detail)) return false
         if (!prefs(context).getBoolean(KEY, false)) {
             prefs(context).edit().putBoolean(KEY, true).apply()
             com.carlink.core.diagnostics.EventLog.add("CarLink", "this screen has no Wi-Fi Direct; Automatic skips it from now on")
