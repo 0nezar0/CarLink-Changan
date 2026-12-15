@@ -1078,7 +1078,8 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        AppLog.i("AapProjectionActivity: onNewIntent received")
+        // CarLink: who brought the screen back, to tell one launch from another in a log.
+        AppLog.i("AapProjectionActivity: onNewIntent received source=" + (intent.getStringExtra(EXTRA_LAUNCH_SOURCE) ?: "other"))
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -2115,6 +2116,8 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
 
     companion object {
         const val EXTRA_FOCUS = "focus"
+        /** CarLink: who launched the projection (a launch source name), logged by onNewIntent. */
+        const val EXTRA_LAUNCH_SOURCE = "carlink_launch_source"
         @Volatile var isForeground = false
         /** CarLink: the last picture/screen mismatch reported, kept across a rebuilt activity (CarLink #31). */
         private var lastOrientationReport: String? = null

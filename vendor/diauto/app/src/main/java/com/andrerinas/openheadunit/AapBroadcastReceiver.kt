@@ -78,6 +78,7 @@ class AapBroadcastReceiver : BroadcastReceiver() {
             if (component.commManager.connectionState.value is CommManager.ConnectionState.TransportStarted) {
                 val aapIntent = Intent(context, AapProjectionActivity::class.java)
                 aapIntent.putExtra(AapProjectionActivity.EXTRA_FOCUS, true)
+                aapIntent.putExtra(AapProjectionActivity.EXTRA_LAUNCH_SOURCE, "ProjectionActivityRequest") // CarLink
                 aapIntent.flags = FLAG_ACTIVITY_NEW_TASK
                 context.startActivity(aapIntent)
             }

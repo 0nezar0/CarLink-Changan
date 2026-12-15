@@ -148,6 +148,8 @@
     <string name="carlink_home_error_wifi_phone_off_body">CarPlay wayarles memerlukannya. Buka Tetapan › Wi-Fi pada iPhone dan hidupkannya, kemudian cuba lagi. Atau palamkan kabel.</string>
     <string name="carlink_home_error_weak_title">Pautan wayarles terlalu lemah</string>
     <string name="carlink_home_error_weak_body">Dekatkan telefon anda dengan skrin dan cuba lagi, atau palamkan kabel.</string>
+    <string name="carlink_home_error_idle_title">Android Auto berhenti menghantar data</string>
+    <string name="carlink_home_error_idle_body">Telefon tidak menghantar apa-apa selama 15 saat, jadi sesi tamat. Cuba lagi; jika berulang, hantar log.</string>
     <string name="carlink_home_error_no_answer_title">Telefon anda tidak menjawab</string>
     <string name="carlink_home_error_no_answer_body">Buka kunci telefon anda, pastikan Bluetoothnya dihidupkan dan disambungkan ke skrin ini, kemudian cuba lagi.</string>
     <string name="carlink_home_error_bluetooth_title">Sambungan Bluetooth gagal</string>
@@ -202,6 +204,7 @@ Wayarles memerlukan telefon anda berkomunikasi dengan Bluetooth skrin ini. Pada 
     <string name="carlink_notice_retry_refused">Cuba lagi: %1$s tidak menerima Wi-Fi kereta</string>
     <string name="carlink_notice_retry_unreached">Cuba lagi: %1$s tidak menyambung melalui Wi-Fi kereta</string>
     <string name="carlink_notice_retry_dropped">Cuba lagi: sambungan terputus</string>
+    <string name="carlink_notice_retry_idle">Menyambung semula: telefon berhenti menghantar data</string>
     <string name="carlink_notice_retry_usb">Cuba lagi: pautan USB dimulakan semula</string>
     <string name="carlink_notice_retry_plain">Cuba lagi…</string>
     <string name="carlink_home_usual">Biasanya menyambung dalam %1$s %2$s</string>

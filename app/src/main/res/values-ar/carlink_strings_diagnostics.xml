@@ -286,6 +286,7 @@
     <string name="carlink_diag_problem_unreached">الجوال لم يتصل عبر شبكة Wi-Fi في السيارة</string>
     <string name="carlink_diag_problem_wifi_off">كان Wi-Fi في الـ iPhone متوقفاً</string>
     <string name="carlink_diag_problem_dropped">انقطع الاتصال</string>
+    <string name="carlink_diag_problem_idle">توقف الجوال عن الإرسال</string>
     <string name="carlink_diag_problem_wifi_setup">لم يبدأ رابط Wi-Fi في السيارة</string>
     <string name="carlink_diag_problem_usb">فشل رابط USB</string>
     <string name="carlink_diag_problem_blocked">كان إذن أو مفتاح ناقصاً</string>

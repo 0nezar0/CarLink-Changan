@@ -32,6 +32,14 @@ internal class AaSessionTracker(
         val maxPokeNoAccept: Int = 2,
         /** Projection sessions lost in one CarLink session before failing. */
         val maxLosses: Int = 3,
+        /**
+         * A session that showed its picture for this long was healthy, so a drop after it starts the
+         * loss count again. One failed cycle is the 15 s read timeout + the engine's re-arm + a ~4.5 s
+         * reconnect (car log 2026-12-15), about 20-25 s: a link that keeps failing still reaches
+         * [maxLosses] within a few minutes, while a session that held a minute is not counted
+         * against the next drop an hour later.
+         */
+        val stableSessionMillis: Long = 60_000,
         /** No Android Auto channel from the phone by now: say so (DA§11.2 step 4: 45 s). */
         val acceptHintMillis: Long = 45_000,
         /** No Android Auto channel from the phone by now: fail. */
@@ -71,11 +79,15 @@ internal class AaSessionTracker(
     private var pendingEndSince: Long? = null
     private var phoneJoined = false
     private var readTimeout = false
+    /** How long the engine's read waited for nothing (LINK_READ_TIMEOUT's `millis`), for the retry detail. */
+    private var readTimeoutMillis: Long? = null
     private var refusals = 0
     private var settleTimeouts = 0
     private var bssidUnresolved = 0
     private var pokeNoAccept = 0
     private var losses = 0
+    /** When the current session showed its first frame; null while it has not. */
+    private var connectedAt: Long? = null
     private var nextRepokeAt: Long? = null
     private var lastError: String? = null
     private var dfsChannel: String? = null
@@ -105,7 +117,7 @@ internal class AaSessionTracker(
             AaProtocol.CONNECTION_HANDSHAKE_COMPLETE, AaProtocol.CONNECTION_TRANSPORT_STARTED -> {
                 enterSession()
                 out += if (wireless) progress(4, ProgressStage.STARTING_PROJECTION) else progress(3, ProgressStage.STARTING_PROJECTION)
-                if (firstFrame) out += connect()
+                if (firstFrame) out += connect(now)
             }
             AaProtocol.CONNECTION_DISCONNECTED, AaProtocol.CONNECTION_ERROR -> {
                 // A failed USB handshake can go Connecting → Error → Disconnected faster than the
@@ -183,10 +195,10 @@ internal class AaSessionTracker(
             }
             EngineEvent.STARVATION_ADVICE.name ->
                 fail(FailureReason.LINK_TOO_WEAK, "${d["sessions"] ?: "several"} sessions in a row carried no video")
-            EngineEvent.LINK_READ_TIMEOUT.name -> { readTimeout = true; emptyList() }
+            EngineEvent.LINK_READ_TIMEOUT.name -> { readTimeout = true; readTimeoutMillis = d["millis"]?.toLongOrNull(); emptyList() }
             EngineEvent.BOOT_LOOP_PAUSE.name -> fail(FailureReason.ENGINE, "wireless is paused by the engine's boot-loop guard")
             EngineEvent.USB_PERMISSION_DENIED.name -> fail(FailureReason.USB, "USB access was not allowed")
-            EngineEvent.FIRST_VIDEO_FRAME.name -> if (sessionLive) connect() else emptyList()
+            EngineEvent.FIRST_VIDEO_FRAME.name -> if (sessionLive) connect(now) else emptyList()
             // The engine found the phone's head unit server and dials it with the probe's socket:
             // the phone has answered, so no more Bluetooth wakes for this attempt.
             EngineEvent.HEAD_UNIT_SERVER_FOUND.name -> {
@@ -285,9 +297,10 @@ internal class AaSessionTracker(
         reswitchDeadline = null
     }
 
-    private fun connect(): List<AdapterEvent> {
+    private fun connect(now: Long): List<AdapterEvent> {
         if (connected) return emptyList()
         connected = true
+        connectedAt = now
         return listOf(AdapterEvent.Connected)
     }
 
@@ -295,6 +308,10 @@ internal class AaSessionTracker(
         if (!sessionLive && pendingEndSince == null) return emptyList()
         val hadVideo = connected
         val timedOut = readTimeout
+        val timeoutMillis = readTimeoutMillis
+        readTimeoutMillis = null
+        val stable = hadVideo && connectedAt?.let { now - it >= limits.stableSessionMillis } == true
+        connectedAt = null
         sessionLive = false
         connected = false
         pendingEndSince = null
@@ -316,11 +333,15 @@ internal class AaSessionTracker(
                     "the phone was still in an earlier Android Auto session; restarting its USB link"))
             } else fail(FailureReason.USB, STALE_REPLUG)
             else -> {
+                if (stable) losses = 0 // a healthy session: this drop is the first of a new run
                 losses++
-                // Starved (no frame on an established link) or idle for the read timeout: the link
-                // is too weak (DA§3.3.2, §3.3.4). Otherwise an unexplained drop.
+                // A session with a picture that then received nothing for the read timeout went
+                // idle (the phone stopped sending), which is not the path's fault. Starved (no
+                // frame on an established link) is too weak (DA§3.3.2, §3.3.4), a read timeout
+                // before any frame included. Otherwise an unexplained drop.
                 val reason = when {
                     !wireless -> FailureReason.USB
+                    timedOut && hadVideo -> FailureReason.IDLE_TIMEOUT
                     timedOut || !hadVideo -> FailureReason.LINK_TOO_WEAK
                     else -> FailureReason.ENGINE
                 }
@@ -329,11 +350,16 @@ internal class AaSessionTracker(
                 } else {
                     backToWaiting(now)
                     if (wireless) nextRepokeAt = now + limits.repokeAfterLossMillis
-                    listOf(AdapterEvent.Retrying(losses, reason))
+                    // A read timeout is the phone sending nothing (not even ping answers), which the
+                    // engine cannot tell apart from a weak link; say what was measured.
+                    listOf(AdapterEvent.Retrying(losses, reason, if (timedOut) idleDetail(timeoutMillis) else null))
                 }
             }
         }
     }
+
+    private fun idleDetail(millis: Long?): String =
+        "no data from the phone for " + (millis?.let { "${(it + 500) / 1000} s" } ?: "the read timeout")
 
     private fun repeatOrFail(count: Int, max: Int, reason: FailureReason, detail: String, now: Long,
                              waiting: Boolean = true): List<AdapterEvent> =

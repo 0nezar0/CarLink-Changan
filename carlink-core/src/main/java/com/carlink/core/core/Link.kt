@@ -75,6 +75,8 @@ enum class LinkProblem {
     /** The iPhone took the Wi-Fi details but never joined: its Wi-Fi is off (Settings). */
     PHONE_WIFI_OFF,
     LINK_TOO_WEAK,
+    /** Android Auto: the phone sent nothing for the read timeout on a working session (not a weak link). */
+    IDLE_TIMEOUT,
     PHONE_DID_NOT_ANSWER,
     BLUETOOTH,
     USB,

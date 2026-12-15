@@ -125,10 +125,34 @@ class AaSessionTrackerTest {
         assertEquals(FailureReason.LINK_TOO_WEAK, starved.event(EngineEvent.STARVATION_ADVICE, "sessions=3").failure().reason)
 
         val timedOut = wireless()
-        timedOut.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
-        timedOut.event(EngineEvent.LINK_READ_TIMEOUT, "millis=15000")
-        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.LINK_TOO_WEAK)),
+        timedOut.state(P.CONNECTION_HANDSHAKE_COMPLETE)
+        timedOut.event(EngineEvent.LINK_READ_TIMEOUT, "millis=15000;pingsUnanswered=3;lastMessageAgeMs=15001")
+        assertEquals("a read timeout before any picture is still a weak link",
+            listOf(AdapterEvent.Retrying(1, FailureReason.LINK_TOO_WEAK, "no data from the phone for 15 s")),
             timedOut.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false"))
+    }
+
+    @Test fun silenceOnASessionWithAPictureIsAnIdleTimeoutThatReconnectsAndIsNotThePathsFault() {
+        val t = wireless()
+        t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+        t.event(EngineEvent.LINK_READ_TIMEOUT, "millis=15000;pingsUnanswered=3;lastMessageAgeMs=15001")
+        assertEquals("reconnects like before, with its own reason and the same detail",
+            listOf(AdapterEvent.Retrying(1, FailureReason.IDLE_TIMEOUT, "no data from the phone for 15 s")),
+            t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false"))
+        assertEquals(com.carlink.core.core.LinkProblem.IDLE_TIMEOUT, FailureReason.IDLE_TIMEOUT.toLinkProblem())
+        assertFalse("another path would not help", FailureReason.IDLE_TIMEOUT.pathRelated)
+        assertFalse("not counted against the path in the phone's record",
+            com.carlink.core.connection.AttemptOutcome(0, ok = false, kind = FailureReason.IDLE_TIMEOUT.name).pathFault)
+        assertTrue(com.carlink.core.connection.AttemptOutcome(0, ok = false, kind = FailureReason.LINK_TOO_WEAK.name).pathFault)
+        // Two more quick idle drops end the session the same way the loss limit always has.
+        repeat(1) {
+            t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+            t.event(EngineEvent.LINK_READ_TIMEOUT, "millis=15000")
+            assertEquals(2, (t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() as AdapterEvent.Retrying).attempt)
+        }
+        t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+        t.event(EngineEvent.LINK_READ_TIMEOUT, "millis=15000")
+        assertEquals(FailureReason.IDLE_TIMEOUT, t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").failure().reason)
     }
 
     @Test fun aSessionWithoutVideoThatDropsIsAWeakLink() {
@@ -145,6 +169,30 @@ class AaSessionTrackerTest {
             assertTrue(t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() is AdapterEvent.Retrying)
         }
         t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+        assertTrue(t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() is AdapterEvent.Failed)
+    }
+
+    @Test fun lossesSpacedByStableSessionsNeverFail() {
+        val t = wireless()
+        repeat(3) {
+            t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+            now += limits.stableSessionMillis
+            val retry = t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() as AdapterEvent.Retrying
+            assertEquals("each drop after a stable session is the first again", 1, retry.attempt)
+            now += 5_000
+        }
+    }
+
+    @Test fun threeQuickLossesInARowStillFail() {
+        val t = wireless()
+        repeat(2) {
+            t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+            now += 20_000
+            assertTrue(t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() is AdapterEvent.Retrying)
+            now += 5_000
+        }
+        t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+        now += 20_000
         assertTrue(t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() is AdapterEvent.Failed)
     }
 

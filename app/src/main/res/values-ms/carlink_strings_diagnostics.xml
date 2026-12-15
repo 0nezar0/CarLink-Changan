@@ -266,6 +266,7 @@
     <string name="carlink_diag_problem_unreached">Telefon tidak menyambung melalui Wi-Fi kereta</string>
     <string name="carlink_diag_problem_wifi_off">Wi-Fi iPhone dimatikan</string>
     <string name="carlink_diag_problem_dropped">Sambungan terputus</string>
+    <string name="carlink_diag_problem_idle">Telefon berhenti menghantar data</string>
     <string name="carlink_diag_problem_wifi_setup">Pautan Wi-Fi kereta tidak bermula</string>
     <string name="carlink_diag_problem_usb">Pautan USB gagal</string>
     <string name="carlink_diag_problem_blocked">Kebenaran atau suis tiada</string>

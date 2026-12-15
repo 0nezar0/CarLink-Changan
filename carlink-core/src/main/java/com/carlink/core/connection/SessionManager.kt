@@ -1285,6 +1285,7 @@ fun FailureReason.retryText(engine: Engine): String {
         FailureReason.PHONE_NEVER_REACHED_CAR -> "the $phone did not connect over the car's Wi-Fi"
         FailureReason.PHONE_WIFI_OFF -> "the $phone's Wi-Fi is off"
         FailureReason.LINK_TOO_WEAK -> "the connection dropped"
+        FailureReason.IDLE_TIMEOUT -> "the $phone sent nothing for 15 s"
         FailureReason.WIFI_SETUP_FAILED -> "the car's Wi-Fi link could not be set up"
         FailureReason.BLUETOOTH -> "the $phone did not answer over Bluetooth"
         FailureReason.EXTERNAL_BLUETOOTH -> "this stereo's Bluetooth cannot be used for wireless"

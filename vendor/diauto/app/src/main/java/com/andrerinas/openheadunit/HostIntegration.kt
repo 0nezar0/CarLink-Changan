@@ -211,6 +211,12 @@ object HostIntegration {
         QUICK_RECONNECT,
         /** CarLink: the video decoder is the bottleneck (once per session, VideoBackpressurePolicy). Detail: `video=WxH@fps`. */
         DECODER_BOTTLENECK,
+        /**
+         * CarLink: the head unit's keepalive (HeadUnitPingPolicy), for the host's persistent log.
+         * Detail: `event=first-sent`, `event=first-reply;rttMs=` (once per session) or
+         * `event=summary;sent=;replies=;maxRttMs=` (every minute, the session's counts so far).
+         */
+        LINK_PING,
     }
 
     /**
