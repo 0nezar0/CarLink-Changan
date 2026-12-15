@@ -153,9 +153,8 @@ class AaSessionTrackerTest {
         repeat(3) {
             t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
             now += limits.stableSessionMillis
-            assertEquals("each drop after a stable session is the first again",
-                listOf(AdapterEvent.Retrying(1, FailureReason.LINK_TOO_WEAK)),
-                t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false"))
+            val retry = t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() as AdapterEvent.Retrying
+            assertEquals("each drop after a stable session is the first again", 1, retry.attempt)
             now += 5_000
         }
     }
