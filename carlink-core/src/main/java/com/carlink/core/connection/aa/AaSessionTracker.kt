@@ -335,10 +335,13 @@ internal class AaSessionTracker(
             else -> {
                 if (stable) losses = 0 // a healthy session: this drop is the first of a new run
                 losses++
-                // Starved (no frame on an established link) or idle for the read timeout: the link
-                // is too weak (DA§3.3.2, §3.3.4). Otherwise an unexplained drop.
+                // A session with a picture that then received nothing for the read timeout went
+                // idle (the phone stopped sending), which is not the path's fault. Starved (no
+                // frame on an established link) is too weak (DA§3.3.2, §3.3.4), a read timeout
+                // before any frame included. Otherwise an unexplained drop.
                 val reason = when {
                     !wireless -> FailureReason.USB
+                    timedOut && hadVideo -> FailureReason.IDLE_TIMEOUT
                     timedOut || !hadVideo -> FailureReason.LINK_TOO_WEAK
                     else -> FailureReason.ENGINE
                 }

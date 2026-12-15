@@ -148,6 +148,8 @@
     <string name="carlink_home_error_wifi_phone_off_body">CarPlay inalámbrico lo necesita. Abre Ajustes › Wi-Fi en el iPhone, actívalo e inténtalo de nuevo. O enchufa un cable.</string>
     <string name="carlink_home_error_weak_title">El enlace inalámbrico era demasiado débil</string>
     <string name="carlink_home_error_weak_body">Mantén el teléfono cerca de la pantalla e inténtalo de nuevo, o enchufa un cable.</string>
+    <string name="carlink_home_error_idle_title">Android Auto dejó de enviar datos</string>
+    <string name="carlink_home_error_idle_body">El teléfono no envió nada durante 15 segundos y la sesión terminó. Inténtalo de nuevo; si vuelve a pasar, envía el registro.</string>
     <string name="carlink_home_error_no_answer_title">Tu teléfono no respondió</string>
     <string name="carlink_home_error_no_answer_body">Desbloquea el teléfono, asegúrate de que su Bluetooth está activado y conectado a esta pantalla, e inténtalo de nuevo.</string>
     <string name="carlink_home_error_bluetooth_title">Falló la conexión Bluetooth</string>
@@ -202,6 +204,7 @@ La conexión inalámbrica necesita que el teléfono hable con el Bluetooth de es
     <string name="carlink_notice_retry_refused">Reintentando: el %1$s no aceptó el Wi-Fi del coche</string>
     <string name="carlink_notice_retry_unreached">Reintentando: el %1$s no se conectó al Wi-Fi del coche</string>
     <string name="carlink_notice_retry_dropped">Reintentando: se interrumpió la conexión</string>
+    <string name="carlink_notice_retry_idle">Reconectando: el teléfono dejó de enviar datos</string>
     <string name="carlink_notice_retry_usb">Reintentando: se reinició el enlace USB</string>
     <string name="carlink_notice_retry_plain">Reintentando…</string>
     <string name="carlink_home_usual">Suele conectarse en %1$s %2$s</string>

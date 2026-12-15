@@ -163,6 +163,8 @@
     <string name="carlink_home_error_wifi_phone_off_body">Wireless CarPlay needs it. Open Settings › Wi-Fi on the iPhone and switch it on, then try again. Or plug in with a cable.</string>
     <string name="carlink_home_error_weak_title">The wireless link was too weak</string>
     <string name="carlink_home_error_weak_body">Keep your phone close to the screen and try again, or plug in with a cable.</string>
+    <string name="carlink_home_error_idle_title">Android Auto went quiet</string>
+    <string name="carlink_home_error_idle_body">The phone sent nothing for 15 seconds, so the session ended. Try again; if it keeps happening, send the log.</string>
     <string name="carlink_home_error_no_answer_title">Your phone didn’t answer</string>
     <string name="carlink_home_error_no_answer_body">Unlock your phone, make sure its Bluetooth is on and connected to this screen, then try again.</string>
     <string name="carlink_home_error_bluetooth_title">Bluetooth connection failed</string>
@@ -220,6 +222,7 @@
     <string name="carlink_notice_retry_refused">Trying again: the %1$s didn’t accept the car’s Wi-Fi</string>
     <string name="carlink_notice_retry_unreached">Trying again: the %1$s didn’t connect over the car’s Wi-Fi</string>
     <string name="carlink_notice_retry_dropped">Trying again: the connection dropped</string>
+    <string name="carlink_notice_retry_idle">Reconnecting: the phone went quiet</string>
     <string name="carlink_notice_retry_usb">Trying again: the USB link restarted</string>
     <string name="carlink_notice_retry_plain">Trying again…</string>
     <!-- A known phone's record under Home's headline: "Usually connects in 5 s by Wi-Fi Direct". -->

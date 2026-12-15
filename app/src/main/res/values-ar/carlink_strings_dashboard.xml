@@ -152,6 +152,8 @@
     <string name="carlink_home_error_wifi_phone_off_body">يحتاجها CarPlay اللاسلكي. افتح الإعدادات ثم Wi-Fi في الـ iPhone وشغّله، ثم حاول مرة أخرى. أو صِل بكابل.</string>
     <string name="carlink_home_error_weak_title">الرابط اللاسلكي كان ضعيفاً جداً</string>
     <string name="carlink_home_error_weak_body">أبقِ جوالك قريباً من الشاشة وحاول مرة أخرى، أو صِل بكابل.</string>
+    <string name="carlink_home_error_idle_title">توقف Android Auto عن إرسال البيانات</string>
+    <string name="carlink_home_error_idle_body">لم يرسل الجوال أي بيانات لمدة 15 ثانية فانتهت الجلسة. حاول مرة أخرى، وإذا تكرر ذلك أرسل السجل.</string>
     <string name="carlink_home_error_no_answer_title">جوالك لم يرد</string>
     <string name="carlink_home_error_no_answer_body">افتح جوالك، وتأكد أن Bluetooth شغّال ومتصل بهذه الشاشة، ثم حاول مرة أخرى.</string>
     <string name="carlink_home_error_bluetooth_title">فشل اتصال Bluetooth</string>
@@ -206,6 +208,7 @@
     <string name="carlink_notice_retry_refused">إعادة المحاولة: %1$s لم يقبل شبكة Wi-Fi في السيارة</string>
     <string name="carlink_notice_retry_unreached">إعادة المحاولة: %1$s لم يتصل عبر شبكة Wi-Fi في السيارة</string>
     <string name="carlink_notice_retry_dropped">إعادة المحاولة: انقطع الاتصال</string>
+    <string name="carlink_notice_retry_idle">إعادة الاتصال: توقف الجوال عن الإرسال</string>
     <string name="carlink_notice_retry_usb">إعادة المحاولة: أُعيد تشغيل رابط USB</string>
     <string name="carlink_notice_retry_plain">إعادة المحاولة…</string>
     <string name="carlink_home_usual">عادةً يتصل خلال %1$s %2$s</string>

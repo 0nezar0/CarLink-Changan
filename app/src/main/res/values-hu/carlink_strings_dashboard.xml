@@ -148,6 +148,8 @@
     <string name="carlink_home_error_wifi_phone_off_body">A vezeték nélküli CarPlaynek szüksége van rá. Nyissa meg az iPhone-on a Beállítások › Wi-Fi menüt, kapcsolja be, majd próbálja újra. Vagy csatlakoztasson kábelt.</string>
     <string name="carlink_home_error_weak_title">A vezeték nélküli kapcsolat túl gyenge volt</string>
     <string name="carlink_home_error_weak_body">Tartsa a telefont a képernyő közelében, és próbálja újra, vagy csatlakoztasson kábelt.</string>
+    <string name="carlink_home_error_idle_title">Az Android Auto nem küld adatot</string>
+    <string name="carlink_home_error_idle_body">A telefon 15 másodpercig semmit sem küldött, ezért a munkamenet véget ért. Próbálja újra; ha ismét előfordul, küldje el a naplót.</string>
     <string name="carlink_home_error_no_answer_title">A telefonja nem válaszolt</string>
     <string name="carlink_home_error_no_answer_body">Oldja fel a telefonját, győződjön meg róla, hogy a Bluetoothja be van kapcsolva és ehhez a képernyőhöz csatlakozik, majd próbálja újra.</string>
     <string name="carlink_home_error_bluetooth_title">A Bluetooth-kapcsolat sikertelen</string>
@@ -202,6 +204,7 @@ A vezeték nélküli kapcsolathoz a telefonnak ennek a képernyőnek a Bluetooth
     <string name="carlink_notice_retry_refused">Újrapróbálkozás: a %1$s nem fogadta el az autó Wi-Fijét</string>
     <string name="carlink_notice_retry_unreached">Újrapróbálkozás: a %1$s nem csatlakozott az autó Wi-Fijén</string>
     <string name="carlink_notice_retry_dropped">Újrapróbálkozás: a kapcsolat megszakadt</string>
+    <string name="carlink_notice_retry_idle">Újracsatlakozás: a telefon nem küld adatot</string>
     <string name="carlink_notice_retry_usb">Újrapróbálkozás: az USB-kapcsolat újraindult</string>
     <string name="carlink_notice_retry_plain">Újrapróbálkozás…</string>
     <string name="carlink_home_usual">Általában ennyi idő alatt csatlakozik: %1$s %2$s</string>

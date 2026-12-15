@@ -266,6 +266,7 @@
     <string name="carlink_diag_problem_unreached">A telefon nem csatlakozott az autó Wi-Fijén</string>
     <string name="carlink_diag_problem_wifi_off">Az iPhone Wi-Fije ki volt kapcsolva</string>
     <string name="carlink_diag_problem_dropped">A kapcsolat megszakadt</string>
+    <string name="carlink_diag_problem_idle">A telefon nem küld adatot</string>
     <string name="carlink_diag_problem_wifi_setup">Az autó Wi-Fi-kapcsolata nem indult el</string>
     <string name="carlink_diag_problem_usb">Az USB-kapcsolat sikertelen</string>
     <string name="carlink_diag_problem_blocked">Egy engedély vagy kapcsoló hiányzott</string>

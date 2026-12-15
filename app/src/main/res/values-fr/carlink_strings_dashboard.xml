@@ -148,6 +148,8 @@
     <string name="carlink_home_error_wifi_phone_off_body">Le CarPlay sans fil en a besoin. Ouvrez Réglages › Wi-Fi sur l’iPhone, activez-le, puis réessayez. Ou branchez un câble.</string>
     <string name="carlink_home_error_weak_title">La liaison sans fil était trop faible</string>
     <string name="carlink_home_error_weak_body">Gardez votre téléphone près de l’écran et réessayez, ou branchez un câble.</string>
+    <string name="carlink_home_error_idle_title">Android Auto n’envoie plus rien</string>
+    <string name="carlink_home_error_idle_body">Le téléphone n’a rien envoyé pendant 15 secondes, la session s’est donc terminée. Réessayez ; si cela se reproduit, envoyez le journal.</string>
     <string name="carlink_home_error_no_answer_title">Votre téléphone n’a pas répondu</string>
     <string name="carlink_home_error_no_answer_body">Déverrouillez votre téléphone, vérifiez que son Bluetooth est activé et connecté à cet écran, puis réessayez.</string>
     <string name="carlink_home_error_bluetooth_title">La connexion Bluetooth a échoué</string>
@@ -202,6 +204,7 @@ Le sans-fil exige que votre téléphone dialogue avec le Bluetooth de cet écran
     <string name="carlink_notice_retry_refused">Nouvel essai : le %1$s n’a pas accepté le Wi-Fi de la voiture</string>
     <string name="carlink_notice_retry_unreached">Nouvel essai : le %1$s ne s’est pas connecté au Wi-Fi de la voiture</string>
     <string name="carlink_notice_retry_dropped">Nouvel essai : la connexion a été interrompue</string>
+    <string name="carlink_notice_retry_idle">Reconnexion : le téléphone n’envoie plus rien</string>
     <string name="carlink_notice_retry_usb">Nouvel essai : la liaison USB a redémarré</string>
     <string name="carlink_notice_retry_plain">Nouvel essai…</string>
     <string name="carlink_home_usual">Se connecte généralement en %1$s %2$s</string>

@@ -148,6 +148,8 @@
     <string name="carlink_home_error_wifi_phone_off_body">Kabelloses CarPlay braucht es. Öffnen Sie Einstellungen › WLAN auf dem iPhone, schalten Sie es ein und versuchen Sie es erneut. Oder stecken Sie ein Kabel ein.</string>
     <string name="carlink_home_error_weak_title">Die kabellose Verbindung war zu schwach</string>
     <string name="carlink_home_error_weak_body">Halten Sie Ihr Telefon nah am Bildschirm und versuchen Sie es erneut, oder stecken Sie ein Kabel ein.</string>
+    <string name="carlink_home_error_idle_title">Android Auto sendet nichts mehr</string>
+    <string name="carlink_home_error_idle_body">Das Telefon hat 15 Sekunden lang nichts gesendet, daher wurde die Sitzung beendet. Versuchen Sie es erneut; wenn es wieder passiert, senden Sie das Protokoll.</string>
     <string name="carlink_home_error_no_answer_title">Ihr Telefon hat nicht geantwortet</string>
     <string name="carlink_home_error_no_answer_body">Entsperren Sie Ihr Telefon, stellen Sie sicher, dass Bluetooth an und mit diesem Bildschirm verbunden ist, und versuchen Sie es erneut.</string>
     <string name="carlink_home_error_bluetooth_title">Bluetooth-Verbindung fehlgeschlagen</string>
@@ -202,6 +204,7 @@ Kabellos braucht, dass Ihr Telefon mit dem Bluetooth dieses Bildschirms spricht.
     <string name="carlink_notice_retry_refused">Erneuter Versuch: das %1$s hat das WLAN des Autos nicht angenommen</string>
     <string name="carlink_notice_retry_unreached">Erneuter Versuch: das %1$s hat sich nicht über das WLAN des Autos verbunden</string>
     <string name="carlink_notice_retry_dropped">Erneuter Versuch: die Verbindung ist abgebrochen</string>
+    <string name="carlink_notice_retry_idle">Neu verbinden: Das Telefon sendet nichts mehr</string>
     <string name="carlink_notice_retry_usb">Erneuter Versuch: die USB-Verbindung wurde neu gestartet</string>
     <string name="carlink_notice_retry_plain">Erneuter Versuch…</string>
     <string name="carlink_home_usual">Verbindet sich gewöhnlich in %1$s %2$s</string>

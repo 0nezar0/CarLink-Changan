@@ -148,6 +148,8 @@
     <string name="carlink_home_error_wifi_phone_off_body">Kablosuz CarPlay buna ihtiyaç duyar. iPhone’da Ayarlar › Wi-Fi’yi açıp açın, sonra yeniden deneyin. Veya bir kablo takın.</string>
     <string name="carlink_home_error_weak_title">Kablosuz bağlantı çok zayıftı</string>
     <string name="carlink_home_error_weak_body">Telefonunuzu ekrana yakın tutup yeniden deneyin veya bir kablo takın.</string>
+    <string name="carlink_home_error_idle_title">Android Auto veri göndermeyi bıraktı</string>
+    <string name="carlink_home_error_idle_body">Telefon 15 saniye boyunca hiçbir şey göndermedi, bu yüzden oturum sona erdi. Yeniden deneyin; yine olursa günlüğü gönderin.</string>
     <string name="carlink_home_error_no_answer_title">Telefonunuz yanıt vermedi</string>
     <string name="carlink_home_error_no_answer_body">Telefonunuzun kilidini açın, Bluetooth’unun açık ve bu ekrana bağlı olduğundan emin olun, sonra yeniden deneyin.</string>
     <string name="carlink_home_error_bluetooth_title">Bluetooth bağlantısı başarısız</string>
@@ -202,6 +204,7 @@ Kablosuz için telefonunuzun bu ekranın Bluetooth’uyla konuşması gerekir. B
     <string name="carlink_notice_retry_refused">Yeniden deneniyor: %1$s aracın Wi-Fi’sini kabul etmedi</string>
     <string name="carlink_notice_retry_unreached">Yeniden deneniyor: %1$s aracın Wi-Fi’si üzerinden bağlanmadı</string>
     <string name="carlink_notice_retry_dropped">Yeniden deneniyor: bağlantı koptu</string>
+    <string name="carlink_notice_retry_idle">Yeniden bağlanılıyor: telefon veri göndermeyi bıraktı</string>
     <string name="carlink_notice_retry_usb">Yeniden deneniyor: USB bağlantısı yeniden başlatıldı</string>
     <string name="carlink_notice_retry_plain">Yeniden deneniyor…</string>
     <string name="carlink_home_usual">Genelde %1$s %2$s içinde bağlanır</string>

@@ -266,6 +266,7 @@
     <string name="carlink_diag_problem_unreached">手机未通过车辆的 Wi-Fi 连接</string>
     <string name="carlink_diag_problem_wifi_off">iPhone 的 Wi-Fi 已关闭</string>
     <string name="carlink_diag_problem_dropped">连接已中断</string>
+    <string name="carlink_diag_problem_idle">手机停止发送数据</string>
     <string name="carlink_diag_problem_wifi_setup">车辆 Wi-Fi 连接未能启动</string>
     <string name="carlink_diag_problem_usb">USB 连接失败</string>
     <string name="carlink_diag_problem_blocked">缺少某项权限或开关</string>

@@ -266,6 +266,7 @@
     <string name="carlink_diag_problem_unreached">Telefon aracın Wi-Fi’si üzerinden bağlanmadı</string>
     <string name="carlink_diag_problem_wifi_off">iPhone’un Wi-Fi’si kapalıydı</string>
     <string name="carlink_diag_problem_dropped">Bağlantı koptu</string>
+    <string name="carlink_diag_problem_idle">Telefon veri göndermeyi bıraktı</string>
     <string name="carlink_diag_problem_wifi_setup">Aracın Wi-Fi bağlantısı başlamadı</string>
     <string name="carlink_diag_problem_usb">USB bağlantısı başarısız</string>
     <string name="carlink_diag_problem_blocked">Bir izin veya anahtar eksikti</string>

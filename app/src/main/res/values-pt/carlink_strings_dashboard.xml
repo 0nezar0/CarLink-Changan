@@ -148,6 +148,8 @@
     <string name="carlink_home_error_wifi_phone_off_body">O CarPlay sem fios precisa dele. Abra Definições › Wi-Fi no iPhone, ligue-o e tente novamente. Ou ligue um cabo.</string>
     <string name="carlink_home_error_weak_title">A ligação sem fios era demasiado fraca</string>
     <string name="carlink_home_error_weak_body">Mantenha o telemóvel perto do ecrã e tente novamente, ou ligue um cabo.</string>
+    <string name="carlink_home_error_idle_title">O Android Auto deixou de enviar dados</string>
+    <string name="carlink_home_error_idle_body">O telemóvel não enviou nada durante 15 segundos, por isso a sessão terminou. Tente novamente; se voltar a acontecer, envie o registo.</string>
     <string name="carlink_home_error_no_answer_title">O telemóvel não respondeu</string>
     <string name="carlink_home_error_no_answer_body">Desbloqueie o telemóvel, certifique-se de que o Bluetooth está ligado e ligado a este ecrã, e tente novamente.</string>
     <string name="carlink_home_error_bluetooth_title">A ligação Bluetooth falhou</string>
@@ -202,6 +204,7 @@ A ligação sem fios precisa que o telemóvel fale com o Bluetooth deste ecrã. 
     <string name="carlink_notice_retry_refused">A tentar novamente: o %1$s não aceitou o Wi-Fi do carro</string>
     <string name="carlink_notice_retry_unreached">A tentar novamente: o %1$s não se ligou ao Wi-Fi do carro</string>
     <string name="carlink_notice_retry_dropped">A tentar novamente: a ligação caiu</string>
+    <string name="carlink_notice_retry_idle">A religar: o telemóvel deixou de enviar dados</string>
     <string name="carlink_notice_retry_usb">A tentar novamente: a ligação USB foi reiniciada</string>
     <string name="carlink_notice_retry_plain">A tentar novamente…</string>
     <string name="carlink_home_usual">Costuma ligar-se em %1$s %2$s</string>

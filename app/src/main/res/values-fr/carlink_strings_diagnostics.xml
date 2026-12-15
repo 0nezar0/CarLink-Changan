@@ -266,6 +266,7 @@
     <string name="carlink_diag_problem_unreached">Le téléphone ne s’est pas connecté au Wi-Fi de la voiture</string>
     <string name="carlink_diag_problem_wifi_off">Le Wi-Fi de l’iPhone était éteint</string>
     <string name="carlink_diag_problem_dropped">La connexion a été interrompue</string>
+    <string name="carlink_diag_problem_idle">Le téléphone n’envoie plus rien</string>
     <string name="carlink_diag_problem_wifi_setup">La liaison Wi-Fi de la voiture n’a pas démarré</string>
     <string name="carlink_diag_problem_usb">La liaison USB a échoué</string>
     <string name="carlink_diag_problem_blocked">Il manquait une autorisation ou un interrupteur</string>
