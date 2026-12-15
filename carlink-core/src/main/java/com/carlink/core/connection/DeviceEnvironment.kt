@@ -123,6 +123,9 @@ class DeviceEnvironment(
         return if (lastWorking == server) listOf(server) + candidates else candidates
     }
 
+    override fun onIphoneHotspot(): Boolean =
+        runCatching { WifiEnvironmentReader.read(app).joinedIphoneHotspot }.getOrDefault(false)
+
     override fun carPlayPictureNeverCame() {
         CarPlayHevcMemory(app).onNoPicture()
     }

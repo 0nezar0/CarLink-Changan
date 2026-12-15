@@ -115,6 +115,8 @@ class SessionManagerTest {
         var hotspotTries = 0
         var hotspotDone: ((Boolean) -> Unit)? = null
         var hotspotAvailable = false
+        var iphoneHotspot = false
+        override fun onIphoneHotspot() = iphoneHotspot
         override fun turnOnCarHotspot(done: (Boolean) -> Unit): Boolean {
             if (!hotspotAvailable) return false
             hotspotTries++
@@ -771,6 +773,25 @@ class SessionManagerTest {
         carPlay.emit(AdapterEvent.Retrying(1, FailureReason.WIFI_SETUP_FAILED)); idle()
         assertEquals("CARPLAY start WIRELESS CAR_HOTSPOT", starts.last())
         assertEquals(2, starts.size)
+    }
+
+    @Test fun aSameWifiFailureOnAnIphoneHotspotIsNotHeldAgainstSameWifi() {
+        // Owner's car: Same Wi-Fi failed 5 of 5 on the iPhone's own hotspot and works on other networks.
+        paths = listOf(WirelessPath.SAME_WIFI, WirelessPath.WIFI_DIRECT)
+        val request = SessionRequest(Engine.CARPLAY, Transport.WIRELESS, "AA:BB", "iPhone")
+        env.iphoneHotspot = true
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        carPlay.emit(AdapterEvent.Failed(FailureReason.PHONE_NEVER_REACHED_CAR, "no TCP")); idle()
+        assertEquals("CARPLAY start WIRELESS WIFI_DIRECT", starts.last())
+        assertTrue(profiles.healthOf(request)?.paths.orEmpty().none { it.path == WirelessPath.SAME_WIFI.name })
+        assertTrue(notes.any { it.contains("not counted against Same Wi-Fi") })
+        // On another network the same failure counts as before.
+        m.stop(); idle()
+        env.iphoneHotspot = false
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        carPlay.emit(AdapterEvent.Failed(FailureReason.PHONE_NEVER_REACHED_CAR, "no TCP")); idle()
+        assertEquals(1, profiles.healthOf(request)?.paths.orEmpty().single { it.path == WirelessPath.SAME_WIFI.name }.attempts)
     }
 
     @Test fun aRetryKeepsItsRealStepAndReason() {

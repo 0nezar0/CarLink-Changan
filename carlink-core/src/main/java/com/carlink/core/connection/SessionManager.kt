@@ -230,6 +230,9 @@ class SessionManager(
          * false when it cannot try.
          */
         fun turnOnCarHotspot(done: (Boolean) -> Unit): Boolean = false
+
+        /** This screen is on an iPhone's Personal Hotspot now (WifiEnvironment.joinedIphoneHotspot). */
+        fun onIphoneHotspot(): Boolean = false
     }
 
     private val _state = MutableStateFlow<SessionState>(SessionState.Idle)
@@ -841,7 +844,7 @@ class SessionManager(
                     // CarPlay on Wi-Fi Direct could not make its group: DiPlay would retry it without
                     // end while the watchdog nudged and gave up as "did not answer" (CS75 logs,
                     // 2026-12-15). The next path is tried in the same session instead.
-                    profiles.recordFailure(request, plan.path, event.reason.name, a.stage, event.detail)
+                    recordFailure(a, event.reason.name, a.stage, event.detail)
                     note("${plan.engine} on ${plan.path} could not set up its Wi-Fi (${event.reason}); trying ${a.paths[next]}")
                     replaceAttempt(a, next, SessionState.Phase.Retrying(next + 1, event.reason, a.stage,
                         event.detail ?: event.reason.retryText(plan.engine)), notice = null)
@@ -909,7 +912,7 @@ class SessionManager(
                 if (a.viaHeadUnitServer) return
                 if (quickRetries < MAX_QUICK_RETRIES) {
                     quickRetries++
-                    profiles.recordFailure(request, plan.path, event.reason.name, a.stage, event.detail)
+                    recordFailure(a, event.reason.name, a.stage, event.detail)
                     replaceAttempt(a, a.index, SessionState.Phase.Retrying(a.index + 1, event.reason, a.stage, event.detail), notice = null)
                 } else {
                     // Out of quick restarts: the phase's playbook decides now, not at its deadline.
@@ -937,7 +940,7 @@ class SessionManager(
             }
             is AdapterEvent.Failed -> {
                 val reason = a.failureWithServerGuidance(event.reason)
-                profiles.recordFailure(request, plan.path, reason.name, a.stage, event.detail)
+                recordFailure(a, reason.name, a.stage, event.detail)
                 val next = a.index + 1
                 if (retryStuckServer(a, reason, event.detail)) return
                 if (reason.pathRelated && next < a.paths.size) {
@@ -950,6 +953,20 @@ class SessionManager(
                 }
             }
         }
+    }
+
+    /**
+     * An attempt on [a]'s path ended without a picture: it counts in this phone's record (the path
+     * ranking), except CarPlay on Same Wi-Fi over an iPhone's Personal Hotspot. That failure is the
+     * network's (5 of 5 in the owner's car), not the path's, and would push Same Wi-Fi down on the
+     * networks where it works.
+     */
+    private fun recordFailure(a: Attempt, kind: String, stage: ProgressStage?, detail: String?) {
+        if (a.plan.engine == Engine.CARPLAY && a.plan.path == WirelessPath.SAME_WIFI && environment.onIphoneHotspot()) {
+            note("${a.plan.engine} on SAME_WIFI failed on an iPhone Personal Hotspot ($kind); not counted against Same Wi-Fi")
+            return
+        }
+        profiles.recordFailure(a.request, a.plan.path, kind, stage, detail)
     }
 
     /** A CarPlay Wi-Fi Direct start whose group could not be made, before any picture. */
@@ -1122,7 +1139,7 @@ class SessionManager(
                 }
             }
             RecoveryAction.RETRY_STEP, RecoveryAction.RESET_WIFI_DIRECT, RecoveryAction.NEXT_PATH -> {
-                profiles.recordFailure(request, plan.path, kind, stage, message)
+                recordFailure(a, kind, stage, message)
                 val (reason, _) = StallPlaybook.failure(plan.engine, plan.transport, stage, waited)
                 val index = if (action == RecoveryAction.NEXT_PATH) a.index + 1 else a.index
                 replaceAttempt(a, index, SessionState.Phase.Retrying(index + 1, reason, a.stage, message),
@@ -1130,11 +1147,11 @@ class SessionManager(
                     networkSuspect = action != RecoveryAction.RETRY_STEP || !StallPlaybook.beforeNetwork(stage))
             }
             RecoveryAction.ASK_REPLUG -> {
-                profiles.recordFailure(request, plan.path, kind, stage, message)
+                recordFailure(a, kind, stage, message)
                 failSession(a, FailureReason.USB, "unplug the phone and plug it in again ($what)")
             }
             RecoveryAction.GIVE_UP -> {
-                profiles.recordFailure(request, plan.path, kind, stage, message)
+                recordFailure(a, kind, stage, message)
                 val (reason, detail) = StallPlaybook.failure(plan.engine, plan.transport, stage, waited)
                 val guided = a.failureWithServerGuidance(reason)
                 if (retryStuckServer(a, guided, detail)) return
