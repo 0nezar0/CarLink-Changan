@@ -533,4 +533,33 @@ class P2pStartupRecoveryTest {
         assertNull(P2pHotspotConflict.failure(33, true, busy(null)))
         assertNull(P2pHotspotConflict.failure(33, true, P2pCreateRejected(WifiP2pManager.ERROR, "error", 3_500)))
     }
+
+    // CarLink: the CS75's P2P service did not answer the channel request in time (2026-12-15 logs).
+    @Test fun aChannelThatCannotBePinnedCreatesTheGroupOnceWithoutAChannel() {
+        val attempts = mutableListOf<P2pCreationMode>()
+        val result = P2pStartupRecovery.create(2437, { fail("no group was requested, nothing to wait for") }, bandRequests = false) {
+            attempts += it.mode
+            if (it.mode != P2pCreationMode.SYSTEM_DEFAULT) throw LegacyChannelSelectionFailed("did not answer")
+        }
+        assertEquals(P2pCreationMode.SYSTEM_DEFAULT, result.mode)
+        assertEquals(listOf(P2pCreationMode.ALIGNED_2_GHZ, P2pCreationMode.SYSTEM_DEFAULT), attempts)
+    }
+
+    // CarLink: only P2P_UNSUPPORTED says Wi-Fi Direct is missing; any other refusal stays a plain failure.
+    @Test fun theUnpinnedFallbackNamesOnlyP2pUnsupportedAsMissingWifiDirect() {
+        val unsupported = assertThrows(WirelessStartupException::class.java) {
+            P2pStartupRecovery.create(2437, { }, bandRequests = false) {
+                if (it.mode != P2pCreationMode.SYSTEM_DEFAULT) throw LegacyChannelSelectionFailed("was refused")
+                throw P2pCreateRejected(WifiP2pManager.P2P_UNSUPPORTED, "unsupported")
+            }
+        }
+        assertEquals(ConnectionFailureCause.WIFI_DIRECT_UNSUPPORTED, unsupported.knownCause)
+        val busy = assertThrows(P2pCreateRejected::class.java) {
+            P2pStartupRecovery.create(2437, { }, bandRequests = false) {
+                if (it.mode != P2pCreationMode.SYSTEM_DEFAULT) throw LegacyChannelSelectionFailed("was refused")
+                throw P2pCreateRejected(WifiP2pManager.BUSY, "busy")
+            }
+        }
+        assertEquals(WifiP2pManager.BUSY, busy.reason)
+    }
 }

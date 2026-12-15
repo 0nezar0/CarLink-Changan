@@ -162,6 +162,36 @@ class WifiP2pLegacyGroupManagerTest {
         }
     }
 
+    // CarLink: Automatic does not stop on an unanswered channel request; it creates the group
+    // without a channel, keeps the thread for the late answer and never re-pins from it.
+    @Test fun unansweredAutomaticSelectionCreatesTheGroupWithoutAChannel() {
+        radio.deferSelection = true
+        val logs = java.util.Collections.synchronizedList(mutableListOf<String>())
+        WifiP2pGroupManager(context, logs::add).use { manager ->
+            val info = background { manager.start(12_000) }
+            assertEquals(1, radio.systemCreations)
+            assertEquals(1, radio.channelRequests.size)
+            assertEquals(0, info.channel)
+            assertTrue(logs.any { it.contains("callback timeout") && it.contains("waitedMs=8000") })
+            assertTrue(logs.any { it.contains("outcome=unanswered") && it.contains("creating the group without a channel") })
+            assertTrue(logs.any { it.contains("clear skipped=selection_unanswered") })
+            radio.deferredListener!!.onSuccess()
+            assertTrue(logs.any { it.contains("result=onSuccess") && it.contains("late=true") })
+        }
+    }
+
+    // CarLink: a refused channel goes straight to the unpinned group instead of trying every channel.
+    @Test fun refusedAutomaticSelectionCreatesTheGroupWithoutAChannelAtOnce() {
+        radio.rejectChannels = true
+        val logs = mutableListOf<String>()
+        WifiP2pGroupManager(context, logs::add).use { manager ->
+            background { manager.start(8000) }
+            assertEquals(1, radio.channelRequests.size)
+            assertEquals(1, radio.systemCreations)
+            assertTrue(logs.any { it.contains("outcome=refused") })
+        }
+    }
+
     @Test fun closeDuringSelectionWaitsForCompensationBeforeClosingTheChannel() {
         radio.deferSelection = true
         val manager = WifiP2pGroupManager(context, preferredChannel = 149)

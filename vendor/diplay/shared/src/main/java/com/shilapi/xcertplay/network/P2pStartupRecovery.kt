@@ -31,6 +31,14 @@ internal object P2pHotspotConflict {
     }
 }
 
+/**
+ * CarLink: Android 9 and older could not pin the automatic plan's channel (setWifiP2pChannels refused,
+ * threw or did not answer in time); no group was requested yet. [P2pStartupRecovery.create] then asks
+ * for the group once without a channel instead of walking the other channels, which need the same call.
+ */
+internal class LegacyChannelSelectionFailed(val outcome: String, cause: Throwable? = null) :
+    IOException("Wi-Fi Direct channel selection $outcome; creating the group without a channel", cause)
+
 /** Raised only for a recognized framework defect before createGroup has been called. */
 internal class P2pConfigBuildCompatibilityFailure(cause: NoSuchMethodError) :
     IOException("Wi-Fi P2P custom configuration unavailable on this Android 10 framework", cause)
@@ -147,6 +155,15 @@ internal object P2pStartupRecovery {
                     }
                     // Its generated credentials must be read from the real returned group.
                     // A failed default request exits directly instead of reentering this plan.
+                    return systemDefault
+                } catch (failure: LegacyChannelSelectionFailed) { // CarLink
+                    if (mode.mode == P2pCreationMode.SYSTEM_DEFAULT) throw failure
+                    val systemDefault = P2pCreationRequest(P2pCreationMode.SYSTEM_DEFAULT)
+                    try {
+                        request(systemDefault)
+                    } catch (rejected: P2pCreateRejected) {
+                        throw unsupportedOr(rejected)
+                    }
                     return systemDefault
                 } catch (failure: P2pCreateRejected) {
                     lastRejection = failure
