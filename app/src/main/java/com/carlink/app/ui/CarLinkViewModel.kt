@@ -487,6 +487,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         val intent = when (link.value.engine) {
             Engine.CARPLAY -> Intent(app, CarPlayHostActivity::class.java)
             Engine.ANDROID_AUTO -> Intent(app, AapProjectionActivity::class.java)
+                .putExtra(AapProjectionActivity.EXTRA_LAUNCH_SOURCE, "CarLink returnToProjection")
             null -> return
         }
         app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))

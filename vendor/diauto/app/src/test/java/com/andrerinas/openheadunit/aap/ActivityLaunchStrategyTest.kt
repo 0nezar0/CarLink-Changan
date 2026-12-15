@@ -23,6 +23,16 @@ class ActivityLaunchStrategyTest {
         assertEquals(LaunchStrategy.DIRECT, ActivityLaunchPolicy.chooseLaunchStrategy(apiLevel = 37, canDrawOverlays = true, appVisible = true))
     }
 
+    @Test // CarLink
+    fun `HandshakeComplete does not relaunch a projection already in front, and is the fallback otherwise`() {
+        val handshake = ActivityLaunchPolicy.LaunchSource.HANDSHAKE_COMPLETE
+        val connected = ActivityLaunchPolicy.LaunchSource.CONNECTED
+        assertEquals(false, ActivityLaunchPolicy.shouldLaunch(handshake, projectionInFront = true))
+        assertEquals(true, ActivityLaunchPolicy.shouldLaunch(handshake, projectionInFront = false))
+        assertEquals(true, ActivityLaunchPolicy.shouldLaunch(connected, projectionInFront = false))
+        assertEquals(true, ActivityLaunchPolicy.shouldLaunch(connected, projectionInFront = true))
+    }
+
     @Test
     fun `notification fallback on Android 10 plus without overlay permission`() {
         assertEquals(LaunchStrategy.NOTIFICATION, ActivityLaunchPolicy.chooseLaunchStrategy(apiLevel = 29, canDrawOverlays = false))

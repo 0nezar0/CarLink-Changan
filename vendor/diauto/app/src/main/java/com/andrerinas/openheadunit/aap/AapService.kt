@@ -697,6 +697,7 @@ class AapService : Service(), UsbReceiver.Listener {
             try {
                 val projectionIntent = AapProjectionActivity.intent(this).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                    putExtra(AapProjectionActivity.EXTRA_LAUNCH_SOURCE, "WakeDetect") // CarLink
                 }
                 startActivity(projectionIntent)
             } catch (e: Exception) {
@@ -861,10 +862,10 @@ class AapService : Service(), UsbReceiver.Listener {
                         // CarLink: open the projection while the handshake runs, so its surface is
                         // ready when the phone sets up video (~170 ms on the S25); HandshakeComplete
                         // below only brings the same singleTask activity to the front.
-                        launchAapProjectionActivity()
+                        launchAapProjectionActivity(ActivityLaunchPolicy.LaunchSource.CONNECTED) // CarLink: source
                     }
                     is CommManager.ConnectionState.HandshakeComplete -> {
-                        launchAapProjectionActivity()
+                        launchAapProjectionActivity(ActivityLaunchPolicy.LaunchSource.HANDSHAKE_COMPLETE) // CarLink: source
                     }
                     is CommManager.ConnectionState.TransportStarted -> {
                         hasEverConnected = true
@@ -1048,7 +1049,12 @@ class AapService : Service(), UsbReceiver.Listener {
         serviceScope.launch { commManager.startHandshake() }
     }
 
-    private fun launchAapProjectionActivity() {
+    private fun launchAapProjectionActivity(source: ActivityLaunchPolicy.LaunchSource) { // CarLink: source
+        // CarLink: a projection already in front is not launched again (ActivityLaunchPolicy.shouldLaunch).
+        if (!ActivityLaunchPolicy.shouldLaunch(source, AapProjectionActivity.isForeground)) {
+            AppLog.i("Projection launch skipped: source=$source, the projection is already in front")
+            return
+        }
         if (App.isPiPActive) {
             AppLog.i("AapService: Skipping projection launch because PiP is active")
             return
@@ -1056,6 +1062,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
         val intent = AapProjectionActivity.intent(this).apply {
             putExtra(AapProjectionActivity.EXTRA_FOCUS, true)
+            putExtra(AapProjectionActivity.EXTRA_LAUNCH_SOURCE, source.name) // CarLink
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         }
 
@@ -1064,7 +1071,7 @@ class AapService : Service(), UsbReceiver.Listener {
         val appVisible = (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).runningAppProcesses.orEmpty()
             .any { it.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND }
         val strategy = ActivityLaunchPolicy.chooseLaunchStrategy(Build.VERSION.SDK_INT, canOverlay, appVisible)
-        AppLog.i("Projection launch: strategy=$strategy overlay=$canOverlay appVisible=$appVisible") // CarLink
+        AppLog.i("Projection launch: source=$source strategy=$strategy overlay=$canOverlay appVisible=$appVisible") // CarLink
         when (strategy) {
             ActivityLaunchPolicy.LaunchStrategy.DIRECT -> {
                 try { startActivity(intent) }
