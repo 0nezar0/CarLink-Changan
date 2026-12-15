@@ -851,6 +851,7 @@ class CommManager(
     fun disconnect(sendByeBye: Boolean = true, isUserExit: Boolean = true) {
         if (_connectionState.value is ConnectionState.Disconnected) return
 
+        _transport?.beginStopping() // CarLink: no late video from here on (StoppingVideoGate)
         HeadUnitScreenConfig.unlockResolution()
 
         _connectionState.value = ConnectionState.Disconnected(isUserExit = isUserExit)
@@ -988,6 +989,7 @@ class CommManager(
     fun disconnectForLinkLoss(timeoutMs: Long) {
         if (_connectionState.value is ConnectionState.Disconnected) return
 
+        _transport?.beginStopping() // CarLink: no late video from here on (StoppingVideoGate)
         HeadUnitScreenConfig.unlockResolution()
         // Not clean and not a user exit: an unexpected end the app should try to recover from,
         // which is what the existing reconnect paths already key on.
