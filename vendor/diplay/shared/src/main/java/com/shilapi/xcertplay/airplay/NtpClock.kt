@@ -35,9 +35,11 @@ class NtpClock : Closeable {
     private var pickOffset = 0.0
     private var pendingT1: BigInteger? = null
     private var synced = false
+    internal val counters = NtpCounters() // CarLink: diagnostic counts only, see NtpCounters
 
     fun listen(bindAddress: InetAddress = InetAddress.getByName("::")): Int { // CarLink: #93 bindAddress
         check(!running.getAndSet(true)) { "NtpClock is already running" }
+        counters.started() // CarLink
         val bound = DatagramSocket(null)
         bound.reuseAddress = true
         bound.bind(InetSocketAddress(bindAddress, 0))
@@ -74,7 +76,8 @@ class NtpClock : Closeable {
                 Thread.sleep(REQUEST_INTERVAL_MS)
             } catch (_: InterruptedException) {
                 return
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                counters.sendError(error) // CarLink
                 try {
                     Thread.sleep(REQUEST_INTERVAL_MS)
                 } catch (_: InterruptedException) {
@@ -93,7 +96,10 @@ class NtpClock : Closeable {
         val t1 = syncedNtp()
         synchronized(clockLock) { pendingT1 = t1 }
         ntpBytes(t1).copyInto(packet, NTP_TRANSMIT_OFFSET)
-        currentSocket()?.send(DatagramPacket(packet, packet.size, destination))
+        currentSocket()?.let {
+            it.send(DatagramPacket(packet, packet.size, destination))
+            counters.requestSent() // CarLink
+        }
     }
 
     private fun runReceiver() {
@@ -116,8 +122,14 @@ class NtpClock : Closeable {
 
     private fun handleMessage(message: ByteArray, source: InetSocketAddress) {
         when (message[1].toInt() and 0xff) {
-            PT_REQUEST -> respondToRequest(message, source)
-            PT_RESPONSE -> if (source.address == peer?.address) handleResponse(message)
+            PT_REQUEST -> {
+                counters.requestReceived() // CarLink
+                respondToRequest(message, source)
+            }
+            PT_RESPONSE -> if (source.address == peer?.address) {
+                counters.replyReceived() // CarLink
+                handleResponse(message)
+            }
         }
     }
 
@@ -129,7 +141,15 @@ class NtpClock : Closeable {
         request.copyInto(response, NTP_ORIGINATE_OFFSET, NTP_TRANSMIT_OFFSET, NTP_PACKET_BYTES)
         ntpBytes(syncedNtp()).copyInto(response, NTP_RECEIVE_OFFSET)
         ntpBytes(syncedNtp()).copyInto(response, NTP_TRANSMIT_OFFSET)
-        currentSocket()?.send(DatagramPacket(response, response.size, source))
+        currentSocket()?.let {
+            try { // CarLink: counted only; the error is rethrown as before
+                it.send(DatagramPacket(response, response.size, source))
+                counters.replySent()
+            } catch (error: Exception) {
+                counters.sendError(error)
+                throw error
+            }
+        }
     }
 
     private fun handleResponse(response: ByteArray) {

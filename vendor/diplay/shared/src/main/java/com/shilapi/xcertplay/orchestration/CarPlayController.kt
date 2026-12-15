@@ -219,6 +219,12 @@ class CarPlayController(
     private enum class Phase { IDLE, MFI, WIRELESS, IPHONE, REENUMERATION, DATAPATHS, CONTROL }
 
     private val appContext = context.applicationContext
+    private val connectProbeTimeline = com.shilapi.xcertplay.network.ConnectProbeTimeline() // CarLink: logging only
+
+    init {
+        com.shilapi.xcertplay.network.RouteProbe.install(appContext) // CarLink: logging only
+    }
+
     private val diagnosticAttempt = diagnosticAttempts.incrementAndGet()
     private val diagnosticRun = AtomicInteger()
     private val usbManager: UsbManager? = context.getSystemService(UsbManager::class.java)
@@ -1732,6 +1738,7 @@ class CarPlayController(
                 return
             }
 
+            connectProbeTimeline.reset() // CarLink
             val bonjourClient = CarPlayBonjour(
                 context = appContext,
                 config = advertisedAirPlayConfig,
@@ -1743,6 +1750,7 @@ class CarPlayController(
                 useInterfaceMdns = true,
                 onEvent = { event ->
                     debugLog("wireless bonjour: ${event.diagnosticSummary()}")
+                    connectProbeTimeline.onEvent(event)?.let { debugLog(it) } // CarLink: logging only
                     // CarLink: the iPhone's own mDNS reached us, so it is on the link.
                     if (event is CarPlayBonjourEvent.Discovery && event.stage == CarPlayBonjourEvent.Discovery.Stage.ADDED &&
                         !isStaleWirelessRun(generation)) {
@@ -2141,6 +2149,9 @@ class CarPlayController(
             override fun onDebugLog(message: String) {
                 if (isStaleWirelessRun(generation)) return
                 sessionListener.onDebugLog(message)
+                if (message.startsWith("airplay SETUP keys=") && "timingPort" in message) { // CarLink: logging only
+                    connectProbeTimeline.setup()?.let { debugLog(it) }
+                }
                 // CarLink: time the first external TCP and remember a guessed family that worked.
                 if (externalAcceptPending && message.startsWith("airplay TCP accepted")) {
                     externalAcceptPending = false

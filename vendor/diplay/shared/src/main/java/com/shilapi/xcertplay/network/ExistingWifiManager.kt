@@ -158,6 +158,7 @@ class ExistingWifiManager(
                     throw IOException("Existing Wi-Fi changed during startup; connect again")
                 }
                 onDiagnostic("Existing Wi-Fi attached iface=$name host=${address.hostAddress} " +
+                    "family=${if (address is java.net.Inet6Address) "IPv6" else "IPv4"} linkLocal=${address.isLinkLocalAddress} " + // CarLink
                     "networkNameReadable=$networkNameReadable channel=$channel security=$observedSecurity " +
                     "receiverIdentity=saved" + if (configured != null) " configuredInterface=$configured" else "")
                 return WirelessHotspotInfo(ssid, passphrase, Iap2WirelessSecurity.WPA_WPA2, channel, frequency,

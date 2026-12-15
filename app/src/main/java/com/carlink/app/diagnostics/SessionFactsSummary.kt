@@ -54,6 +54,7 @@ internal object SessionFactsSummary {
         val decoderFromAutomaticPicture: Boolean,
         val transport: String,
         val ip: IpFacts,
+        val videoStage: String?,
     )
 
     /** [lines] newest first, as [ConnectionLog.read] returns them. */
@@ -75,6 +76,7 @@ internal object SessionFactsSummary {
                 appendLine("  Decoder: " + (f.decoder?.let {
                     it + if (f.decoderFromAutomaticPicture) " (Automatic picture choice; no decoder line from the engine)" else ""
                 } ?: "unknown (no decoder line for this session in the log)"))
+                f.videoStage?.let { appendLine("  Video stage: " + it) }
             }
         }.trimEnd()
     }
@@ -146,6 +148,7 @@ internal object SessionFactsSummary {
         return Facts(
             engine, session, ended, connection, note, standard, resolution, decoder, fromAuto,
             transport, ipFacts(window, engine),
+            if (engine == Engine.CARPLAY) CarPlayVideoStage.describe(window.filter { it.source == LogSource.CARPLAY }.map { it.text }) else null,
         )
     }
 

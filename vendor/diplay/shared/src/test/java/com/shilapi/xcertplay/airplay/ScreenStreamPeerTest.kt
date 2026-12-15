@@ -131,6 +131,25 @@ class ScreenStreamPeerTest {
         } finally { stream.close() }
     }
 
+    @Test
+    fun theVideoStagesReachTheSessionLog() { // CarLink
+        val diagnostics = LinkedBlockingQueue<String>()
+        val stream = ScreenStream(key, InetAddress.getLoopbackAddress(), { diagnostics.add(it) }, streamType = 110)
+        try {
+            val port = stream.listen(listener)
+            val avcc = byteArrayOf(1, 0x64, 0, 0x1f, 0xff.toByte(), 0xe1.toByte(), 0, 4, 0x67, 0x64, 0, 0x1f)
+            send(port, header(1, avcc.size) + avcc + header(1, avcc.size) + avcc +
+                sealedFrame(0, byteArrayOf(0x65, 0x11)) + sealedFrame(1, byteArrayOf(0x41, 0x22)))
+            assertNotNull(frames.poll(3, TimeUnit.SECONDS))
+            Thread.sleep(SETTLE_MILLIS)
+            val lines = diagnostics.toList()
+            org.junit.Assert.assertEquals(lines.toString(), 3, lines.size)
+            org.junit.Assert.assertEquals("Video: screen port accepted a connection type=110", lines[0])
+            org.junit.Assert.assertTrue(lines[1], Regex("^Video: codec config arrived codec=H26[45] type=110$").matches(lines[1]))
+            org.junit.Assert.assertEquals("Video: first encoded frame arrived type=110", lines[2])
+        } finally { stream.close() }
+    }
+
     private companion object {
         const val OPCODE = 4
         const val SETTLE_MILLIS = 700L

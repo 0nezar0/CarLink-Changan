@@ -136,7 +136,7 @@ class CarPlayMediaEngine(
         val peer = session.remoteAddress ?: return null
         val streamKey = StreamKey(session, type)
         Log.i(TAG, "airplay screen key connectionID=${unsignedPlistDecimal(stream["streamConnectionID"])}")
-        val screen = ScreenStream(key, peer, session::logDebug)
+        val screen = ScreenStream(key, peer, session::logDebug, streamType = type) // CarLink: stream type in its diagnostic lines
         sink.setVideoDiagnosticHandler(type) {
             if (type == STREAM_TYPE_MAIN_SCREEN && streams[streamKey] === screen && it == "first frame rendered") {
                 session.videoFrameRendered()

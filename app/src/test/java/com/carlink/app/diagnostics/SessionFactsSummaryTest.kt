@@ -65,6 +65,15 @@ class SessionFactsSummaryTest {
         assertTrue(text, text.contains("Decoder: OMX.allwinner.video.decoder.avc (Automatic picture choice; no decoder line from the engine)"))
     }
 
+    @Test fun carPlayShowsHowFarThePictureGot() {
+        val text = SessionFactsSummary.summarize(lines(
+            Triple(1, LogSource.CARLINK, "CarLink: start CARPLAY WIRELESS known=true #s3"),
+            Triple(2, LogSource.CARPLAY, "airplay screen stream type=110 dataPort=7100"),
+            Triple(3, LogSource.CARPLAY, "Video: screen port accepted a connection type=110"),
+        ))
+        assertTrue(text, text.contains("\n  Video stage: b: the screen port accepted a connection but no codec config arrived"))
+    }
+
     private fun ipLine(text: String) = text.lines().first { it.trimStart().startsWith("IP standard:") }.trim()
 
     @Test fun carPlayShowsTheFamilyTheIphoneActuallyConnectedOn() {

@@ -150,6 +150,7 @@ class AirPlaySession(
     internal fun logTrace(message: String) = trace { message }
 
     fun start() {
+        com.shilapi.xcertplay.network.RouteProbe.launch("tcp-accepted", peerAddress, localAddress, ::logDebug) // CarLink: logging only, own thread
         Thread(::runControl, "airplay-control").apply {
             isDaemon = true
             start()
@@ -727,6 +728,10 @@ class AirPlaySession(
             "timingPort" to openTiming(peerTimingPort),
             "eventPort" to openEvent(),
         )
+        com.shilapi.xcertplay.network.RouteProbe.launch("setup", peerAddress, localAddress, ::logDebug) // CarLink: logging only
+        NtpCounters.later("carlink-ntp-stats", NTP_STATS_DELAY_MS) { // CarLink: logging only
+            if (!closed.get()) debugLog(ntp.counters.summary("setup+10s"))
+        }
         if (dict["keepAliveLowPower"] == true || dict["keepAliveLowPower"] == 1L) {
             response["keepAlivePort"] = openKeepAlive()
         }
@@ -899,6 +904,7 @@ class AirPlaySession(
     private fun teardown() {
         videoPlaybackAvailability.setEventReady(false)
         videoPlaybackAvailability.setFeatureEnabled(false)
+        runCatching { debugLog(ntp.counters.summary("teardown")) } // CarLink
         ntp.close()
         safeClose(keepAliveSocket)
         keepAliveSocket = null
@@ -1016,6 +1022,7 @@ class AirPlaySession(
     private companion object {
         const val TAG = "xcertplay-usb"
         const val PLIST_CONTENT_TYPE = "application/x-apple-binary-plist"
+        const val NTP_STATS_DELAY_MS = 10_000L // CarLink
         const val PAIRING_CONTENT_TYPE = "application/pairing+tlv8"
         const val OCTET_CONTENT_TYPE = "application/octet-stream"
         const val STATUS_AUTHORIZATION_REQUIRED = 470 // CarLink: upstream PR #1124

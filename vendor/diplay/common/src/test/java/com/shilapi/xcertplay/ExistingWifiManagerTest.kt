@@ -85,6 +85,12 @@ class ExistingWifiManagerTest {
         verify(connectivity).unregisterNetworkCallback(callback)
     }
 
+    @Test fun attachedLineNamesTheFamilyAndLinkLocal() { // CarLink
+        manager().use { start(it) }
+        val line = diagnostics.single { it.contains("Existing Wi-Fi attached") }
+        assertTrue(line, line.contains(" family=IPv4 linkLocal=false "))
+    }
+
     @Test fun ignoresCellularAndVpnNetworks() {
         val cellular = mock(Network::class.java)
         val vpn = mock(Network::class.java)

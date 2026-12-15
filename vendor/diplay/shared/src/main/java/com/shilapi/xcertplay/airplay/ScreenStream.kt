@@ -23,6 +23,7 @@ class ScreenStream(
     private val key: ByteArray,
     private val expectedPeer: InetAddress,
     private val onDiagnostic: (String) -> Unit = {},
+    private val streamType: Int = 0, // CarLink: names the stream in its diagnostic lines
 ) : Closeable {
     interface Listener {
         fun onCodec(codec: VideoCodec) {}
@@ -39,6 +40,8 @@ class ScreenStream(
     private val closed = AtomicBoolean(false)
     private val frameCounter = AtomicLong(0)
     private val firstFrameLogged = AtomicBoolean(false)
+    private val configLogged = AtomicBoolean(false) // CarLink
+    private val encodedFrameLogged = AtomicBoolean(false) // CarLink
     private var server: ServerSocket? = null
     private var socket: Socket? = null
     private var thread: Thread? = null
@@ -65,6 +68,7 @@ class ScreenStream(
         try {
             val accepted = bound.acceptFrom(expectedPeer) { onDiagnostic("Video: rejected sender outside the control session") }
             socket = accepted
+            onDiagnostic("Video: screen port accepted a connection type=$streamType") // CarLink
             run(accepted)
         } catch (error: Exception) {
             if (!closed.get()) listener.onClosed(error)
@@ -103,6 +107,9 @@ class ScreenStream(
         when (header[OPCODE_OFFSET].toInt() and 0xff) {
             OP_VIDEO_FRAME -> {
                 if (body.size < ScreenCodec.TAG_SIZE) return
+                if (encodedFrameLogged.compareAndSet(false, true)) { // CarLink: before decryption and decoding
+                    onDiagnostic("Video: first encoded frame arrived type=$streamType")
+                }
                 val start = System.nanoTime()
                 val payload = ScreenCodec.decryptFrame(key, frameCounter.get(), header, body)
                 stats.decrypted(System.nanoTime() - start, body.size)
@@ -119,6 +126,7 @@ class ScreenStream(
             OP_VIDEO_CONFIG -> {
                 val (codec, codecData) = ScreenCodec.detectConfig(body)
                 Log.i(TAG, "video codec config codec=$codec body=${body.size} data=${codecData.size}")
+                if (configLogged.compareAndSet(false, true)) onDiagnostic("Video: codec config arrived codec=$codec type=$streamType") // CarLink
                 listener.onCodec(codec)
                 listener.onConfig(codecData)
             }
