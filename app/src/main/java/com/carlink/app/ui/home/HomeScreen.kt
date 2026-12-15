@@ -140,8 +140,11 @@ internal fun homeMode(home: HomeState, permissionsNeeded: Boolean, cableOnly: Bo
 }
 
 /** Wireless Android Auto through the phone's head unit server (#70): no Bluetooth, the phone's developer setting instead. */
-private fun headUnitServer(ui: HomeUi): Boolean = ui.home.link.engine == Engine.ANDROID_AUTO &&
-    ui.home.link.transport == Transport.WIRELESS && ui.network?.path == com.carlink.core.settings.WirelessPath.HEADUNIT_SERVER
+internal fun headUnitServer(ui: HomeUi): Boolean = ui.home.link.engine == Engine.ANDROID_AUTO &&
+    ui.home.link.transport == Transport.WIRELESS &&
+    // CarLink: since the Head unit server method was retired (2.0.1), the preview path is never
+    // HEADUNIT_SERVER; the running attempt's own path says whether this try dials the phone's server.
+    (ui.attemptPath ?: ui.network?.path) == com.carlink.core.settings.WirelessPath.HEADUNIT_SERVER
 
 /** The phone has not answered for a while (wireless or USB), and the attempt is still on its first step. */
 private fun phoneSilent(link: LinkState): Boolean =
@@ -158,6 +161,8 @@ internal data class HomeUi(
     val usual: PhoneUsual? = null,
     /** What this stereo's Bluetooth is (null until the probe finished). */
     val stereo: StereoBluetooth? = null,
+    /** The path of the running (or just failed) attempt, when Home knows it; the preview [network] path is only a plan. */
+    val attemptPath: com.carlink.core.settings.WirelessPath? = null,
     /**
      * After a failure: the prefilled GitHub report, shown as a QR code to scan with a phone (the quick
      * link small, the fullest link that still scans in the large view, and its plain text with a log excerpt).
@@ -220,6 +225,12 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
     val home by vm.home.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
     val network by vm.network.collectAsStateWithLifecycle()
+    val session by vm.sessionState.collectAsStateWithLifecycle()
+    val attemptPath = when (val state = session) {
+        is com.carlink.core.connection.SessionState.Active -> state.path
+        is com.carlink.core.connection.SessionState.Failed -> state.path
+        else -> null
+    }
     val permissionsNeeded by vm.permissionsNeeded.collectAsStateWithLifecycle()
     val usual by vm.usual.collectAsStateWithLifecycle()
     val stereo by vm.stereoBluetooth.collectAsStateWithLifecycle()
@@ -267,7 +278,7 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
     }
     HomeContent(HomeUi(home, connection, network, permissionsNeeded, usual,
         stereo?.classification?.let { com.carlink.core.connection.DeviceEnvironment.effective(connection.useAndroidBluetooth, it) },
-        failureReport), actions)
+        report = failureReport, attemptPath = attemptPath), actions)
     // A second USB phone: the floating overlay asks over any screen; without the overlay
     // permission Home asks itself.
     val pendingSwitch by vm.pendingSwitch.collectAsStateWithLifecycle()
