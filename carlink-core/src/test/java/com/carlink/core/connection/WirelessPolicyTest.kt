@@ -111,4 +111,15 @@ class WirelessPolicyTest {
             listOf(SAME_WIFI), paths(Engine.CARPLAY, s.copy(connectionMethod = ConnectionMethod.SAME_WIFI), onIphone))
         assertEquals("another network keeps Same Wi-Fi", listOf(SAME_WIFI, WIFI_DIRECT), paths(Engine.CARPLAY, s))
     }
+
+    @Test fun carPlayTriesSameWifiBeforeWifiDirectEvenWhenWifiDirectWorkedLast() {
+        val s = UnifiedSettings(homeWifi = home)
+        assertEquals(listOf(SAME_WIFI, WIFI_DIRECT), paths(Engine.CARPLAY, s, last = WIFI_DIRECT))
+        assertEquals("the car's hotspot that worked last still leads", listOf(CAR_HOTSPOT, SAME_WIFI, WIFI_DIRECT),
+            paths(Engine.CARPLAY, UnifiedSettings(homeWifi = home, carHotspot = hotspot), headUnit = true, last = CAR_HOTSPOT))
+        assertEquals("Wi-Fi Direct that worked last waits behind Same Wi-Fi only", listOf(SAME_WIFI, WIFI_DIRECT, CAR_HOTSPOT),
+            paths(Engine.CARPLAY, UnifiedSettings(homeWifi = home, carHotspot = hotspot), headUnit = true, last = WIFI_DIRECT))
+        assertEquals("not on the saved network: Wi-Fi Direct as before", listOf(WIFI_DIRECT),
+            paths(Engine.CARPLAY, s, onHome.copy(joinedSsid = "Other"), last = WIFI_DIRECT))
+    }
 }

@@ -85,7 +85,20 @@ object WirelessPolicy {
         }
         // What worked last time for this phone goes first, as long as Automatic would use it.
         val last = inputs.lastWorking
-        return if (last != null && last in order) listOf(last) + (order - last) else order
+        val ranked = if (last != null && last in order) listOf(last) + (order - last) else order
+        return sameWifiBeforeWifiDirect(ranked)
+    }
+
+    /**
+     * Same Wi-Fi, when Automatic uses it (this screen is on the saved network and it is not an iPhone's
+     * hotspot), is tried before Wi-Fi Direct even when Wi-Fi Direct worked last: in the owner's car a
+     * network from a third device (an Android phone's hotspot) connected and Wi-Fi Direct did not.
+     */
+    private fun sameWifiBeforeWifiDirect(paths: List<WirelessPath>): List<WirelessPath> {
+        val same = paths.indexOf(WirelessPath.SAME_WIFI)
+        val direct = paths.indexOf(WirelessPath.WIFI_DIRECT)
+        if (same < 0 || direct < 0 || same < direct) return paths
+        return paths.toMutableList().apply { removeAt(same); add(direct, WirelessPath.SAME_WIFI) }
     }
 
     /**
