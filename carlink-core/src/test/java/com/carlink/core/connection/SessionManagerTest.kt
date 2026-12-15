@@ -744,6 +744,35 @@ class SessionManagerTest {
         assertEquals(ProgressStage.PHONE_NOT_ANSWERING, (active(m).phase as SessionState.Phase.Progress).stage)
     }
 
+    @Test fun aWifiDirectGroupThatCannotBeMadeMovesToTheNextPathInTheSameSession() {
+        // CS75 2026-12-15: DiPlay retried the group without end while the watchdog nudged and gave up
+        // as "did not answer"; the car hotspot (or Same Wi-Fi) is tried at once instead.
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        carPlay.emit(AdapterEvent.Progress(1, 4, ProgressStage.WAITING_FOR_PHONE)); idle()
+        carPlay.emit(AdapterEvent.Retrying(1, FailureReason.WIFI_SETUP_FAILED)); idle()
+        assertEquals("CARPLAY start WIRELESS CAR_HOTSPOT", starts.last())
+        assertTrue("still one session for the driver", m.state.value is SessionState.Active)
+        assertTrue(notes.any { it.contains("on WIFI_DIRECT could not set up its Wi-Fi") })
+    }
+
+    @Test fun aWifiDirectGroupFailureWithNoOtherPathIsLeftToTheEnginesRetry() {
+        paths = listOf(WirelessPath.WIFI_DIRECT)
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        carPlay.emit(AdapterEvent.Progress(1, 4, ProgressStage.WAITING_FOR_PHONE)); idle()
+        carPlay.emit(AdapterEvent.Retrying(1, FailureReason.WIFI_SETUP_FAILED)); idle()
+        assertEquals(1, starts.size)
+        assertTrue(active(m).phase is SessionState.Phase.Retrying)
+        // Other paths' Wi-Fi retries are not moved either.
+        paths = listOf(WirelessPath.CAR_HOTSPOT, WirelessPath.WIFI_DIRECT)
+        m.stop(); idle()
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        carPlay.emit(AdapterEvent.Retrying(1, FailureReason.WIFI_SETUP_FAILED)); idle()
+        assertEquals("CARPLAY start WIRELESS CAR_HOTSPOT", starts.last())
+        assertEquals(2, starts.size)
+    }
+
     @Test fun aRetryKeepsItsRealStepAndReason() {
         // K4.1: Retrying was always drawn as step 2, "Phone answered".
         val m = manager()

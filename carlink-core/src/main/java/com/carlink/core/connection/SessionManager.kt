@@ -836,6 +836,17 @@ class SessionManager(
             is AdapterEvent.Progress -> onProgress(a, current, event)
             is AdapterEvent.Retrying -> {
                 val now = clock()
+                val next = a.index + 1
+                if (wifiDirectGroupFailed(plan, current, event) && next < a.paths.size) {
+                    // CarPlay on Wi-Fi Direct could not make its group: DiPlay would retry it without
+                    // end while the watchdog nudged and gave up as "did not answer" (CS75 logs,
+                    // 2026-12-15). The next path is tried in the same session instead.
+                    profiles.recordFailure(request, plan.path, event.reason.name, a.stage, event.detail)
+                    note("${plan.engine} on ${plan.path} could not set up its Wi-Fi (${event.reason}); trying ${a.paths[next]}")
+                    replaceAttempt(a, next, SessionState.Phase.Retrying(next + 1, event.reason, a.stage,
+                        event.detail ?: event.reason.retryText(plan.engine)), notice = null)
+                    return
+                }
                 if (current.phase == SessionState.Phase.Connected) {
                     // The picture was lost and the engine reconnects: a new wait, with fresh deadlines.
                     a.startedAt = now
@@ -940,6 +951,11 @@ class SessionManager(
             }
         }
     }
+
+    /** A CarPlay Wi-Fi Direct start whose group could not be made, before any picture. */
+    private fun wifiDirectGroupFailed(plan: SessionPlan, current: SessionState.Active, event: AdapterEvent.Retrying): Boolean =
+        plan.engine == Engine.CARPLAY && plan.path == WirelessPath.WIFI_DIRECT &&
+            event.reason == FailureReason.WIFI_SETUP_FAILED && current.phase != SessionState.Phase.Connected
 
     /**
      * Diagnostics only: an engine event for an attempt that is no longer current. A CS75 log
