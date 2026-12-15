@@ -308,7 +308,8 @@ class WifiP2pGroupManager(
                 request = { selection ->
                     ensureStartActive(attempt)
                     if (remainingNanos(deadlineNanos) == 0L) throw IOException("Wi-Fi Direct startup timed out")
-                    if (legacyChannels) requestLegacyOperatingChannel(attempt, p2pChannel, selection)
+                    if (legacyChannels) requestLegacyOperatingChannel(attempt, p2pChannel, selection,
+                        remainingNanos(deadlineNanos) / NANOS_PER_MILLISECOND) // CarLink: remaining time
                     val config = if (legacyChannels || selection.mode == P2pCreationMode.SYSTEM_DEFAULT) null else {
                         P2pConfigBuildDiagnostics.build(Build.VERSION.SDK_INT, selection, diagnostic) {
                             val builder = WifiP2pConfig.Builder()
@@ -530,6 +531,7 @@ class WifiP2pGroupManager(
         attempt: StartAttempt,
         channel: WifiP2pManager.Channel,
         selection: P2pCreationRequest,
+        timeoutMillis: Long = WifiP2pLegacyChannels.CALLBACK_TIMEOUT_MILLIS, // CarLink
     ) {
         synchronized(legacyChannelLock) {
             ensureStartActive(attempt)
@@ -548,7 +550,7 @@ class WifiP2pGroupManager(
                     "Wi-Fi Direct cannot request ${requested}MHz on this Android release",
                 )
             val accepted = try {
-                WifiP2pLegacyChannels.apply(p2pManager, channel, operatingChannel, diagnostic)
+                WifiP2pLegacyChannels.apply(p2pManager, channel, operatingChannel, diagnostic, timeoutMillis) // CarLink
             } catch (unknown: LegacyChannelOutcomeUnknown) {
                 legacyRestrictionOwned = true
                 throw unknown
