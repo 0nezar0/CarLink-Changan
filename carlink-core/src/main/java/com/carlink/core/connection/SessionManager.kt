@@ -279,7 +279,8 @@ class SessionManager(
         private set
     private var lastPublished: Pair<OwnerPhase, String?>? = null
     /** An automatic start that waits for another process's session to finish stopping, and who asked. */
-    private var deferred: Pair<SessionRequest, String>? = null
+    private data class DeferredStart(val request: SessionRequest, val by: String, val traceToResume: Int?)
+    private var deferred: DeferredStart? = null
 
     /** Whether this process owns the running session (always, without a shared record). */
     fun ownsSession(): Boolean = owners == null || ownerToken != null
@@ -338,11 +339,11 @@ class SessionManager(
     fun onOwnerRecordChanged() {
         val o = owners ?: return
         val r = runCatching { o.read() }.getOrNull() ?: return
-        deferred?.let { (request, by) ->
+        deferred?.let { (request, by, traceToResume) ->
             if (!(r.phase == OwnerPhase.STOPPING && o.live(r))) {
                 deferred = null
                 main.removeCallbacks(deferredRetry)
-                start(request, by)
+                start(request, by, traceToResume)
                 return
             }
         }
@@ -386,6 +387,8 @@ class SessionManager(
             offeredThisSession.clear()
             token++
             endAttempt("another process owns the session")
+            if (r.session == claimSessionId) traceOpen = false // An ownership handoff, not an ended link.
+            else endTrace("ownership transferred to #s${r.session}")
             main.removeCallbacks(usbGoneCheck)
             val engine = running
             running = null
@@ -401,9 +404,9 @@ class SessionManager(
     }
 
     private val deferredRetry = Runnable {
-        val (request, by) = deferred ?: return@Runnable
+        val (request, by, traceToResume) = deferred ?: return@Runnable
         deferred = null
-        start(request, by)
+        start(request, by, traceToResume)
     }
 
     private val _pendingSwitch = MutableStateFlow<SessionRequest?>(null)
@@ -429,6 +432,8 @@ class SessionManager(
 
     /** carlink.log tags each session's lines `#s<n>`. */
     private var sessionId = 0
+    private var traceOpen = false
+    private var claimSessionId: Int? = null
     /** The engine attempt that currently reports; its events alone count. */
     private var attempt: Attempt? = null
     private var nextAttemptId = 0
@@ -577,6 +582,8 @@ class SessionManager(
         val follow = r.ownerPid > 0 && r.ownerPid != o.pid && o.ownerLive(r) && r.token.isNotEmpty()
         val record = if (follow) r else runCatching { o.adopt(engine.name) }.getOrNull() ?: return
         sessionId = record.session
+        claimSessionId = record.session
+        traceOpen = !follow
         val path = runCatching { WirelessPath.valueOf(record.path) }.getOrNull()
         val transport = runCatching { Transport.valueOf(record.transport) }.getOrDefault(Transport.WIRELESS)
         val request = SessionRequest(engine, transport, record.phone.ifEmpty { null }, null, adopted = true)
@@ -912,9 +919,10 @@ class SessionManager(
     fun forgetPhone(phoneAddress: String) = profiles.forget(phoneAddress)
 
     fun onSettingsChanged() {
-        if (_state.value !is SessionState.Blocked) return
+        val blocked = _state.value as? SessionState.Blocked ?: return
         note("settings changed; checking the blocked request again")
-        retry()
+        environment.autoConnectPaused = false // Preserve the existing retry policy.
+        start(blocked.request, traceToResume = sessionId)
     }
 
     /** The stereo-Bluetooth probe changed: a start blocked on the external module starts once wireless is available. */
@@ -922,7 +930,7 @@ class SessionManager(
         val s = _state.value as? SessionState.Blocked ?: return
         if (Problem.EXTERNAL_BLUETOOTH !in s.problems || environment.wirelessUnavailable(s.request.engine)) return
         note("stereo Bluetooth probe changed; starting the blocked request again")
-        start(s.request)
+        start(s.request, traceToResume = sessionId)
     }
 
     /** The driver cancelled or disconnected: stop, and pause automatic starts until they connect. */
@@ -949,7 +957,12 @@ class SessionManager(
     }
 
     /** Stops whatever runs and goes idle. */
-    fun stop() {
+    fun stop() = stopInternal()
+
+    private fun stopInternal(replacedBy: Int? = null, continueTrace: Boolean = false) {
+        if (!continueTrace) {
+            if (replacedBy == null) endTrace("stopped") else endTrace("replaced by #s$replacedBy")
+        }
         deferred = null
         main.removeCallbacks(deferredRetry)
         clearAutomaticTimeout()
@@ -973,20 +986,27 @@ class SessionManager(
 
     // --- Sessions ------------------------------------------------------------------------------
 
-    private fun start(request: SessionRequest, by: String = if (request.automatic) "auto" else "driver") {
+    private fun start(
+        request: SessionRequest,
+        by: String = if (request.automatic) "auto" else "driver",
+        traceToResume: Int? = null,
+    ) {
+        val resume = traceOpen && traceToResume == sessionId &&
+            (_state.value as? SessionState.Blocked)?.request === request
+        val previousClaim = claimSessionId.takeIf { resume }
         // One session for every CarLink process: an automatic start reads, decides and writes "starting"
         // in one locked step (three requests within a second after a quick boot, CS75 2026-12-16).
         val claimed = owners?.let { o ->
             val engine = request.engine.name
             val transport = request.transport.name
-            if (!request.automatic) return@let o.claimUser(engine, transport, request.phoneAddress)
-            when (val c = runCatching { o.claimAutomatic(engine, transport, request.phoneAddress) }.getOrNull()) {
+            if (!request.automatic) return@let o.claimUser(engine, transport, request.phoneAddress, previousClaim)
+            when (val c = runCatching { o.claimAutomatic(engine, transport, request.phoneAddress, previousClaim) }.getOrNull()) {
                 is SessionOwners.Claim.Started -> c
                 is SessionOwners.Claim.Ignored -> return ignoredStart(request, by,
                     "session #s${c.record.session} already ${c.record.describe()}", c.record.ownerPid)
                 is SessionOwners.Claim.Deferred -> {
                     ignoredStart(request, by, "deferred until session #s${c.record.session} has stopped", c.record.ownerPid)
-                    deferred = request to by
+                    deferred = DeferredStart(request, by, traceToResume)
                     main.removeCallbacks(deferredRetry)
                     main.postDelayed(deferredRetry, DEFERRED_RETRY_MILLIS)
                     return
@@ -997,11 +1017,19 @@ class SessionManager(
             }
         }
         _pendingChoice.value = null // a phone is starting: an open "Which phone?" is answered
-        if (claimed != null) sessionId = claimed.session else sessionId++
-        note("start ${request.engine} ${request.transport} known=${request.phoneAddress != null}" +
-            if (owners != null && request.automatic) " (requested by $by)" else "")
-        stop()
+        val nextTrace = if (resume) sessionId else claimed?.session ?: (sessionId + 1)
+        if (!resume) {
+            note("start ${request.engine} ${request.transport} known=${request.phoneAddress != null}" +
+                (if (owners != null && request.automatic) " (requested by $by)" else ""), nextTrace)
+        }
+        stopInternal(replacedBy = nextTrace, continueTrace = resume)
+        sessionId = nextTrace
+        traceOpen = true
+        claimSessionId = claimed?.session
         if (claimed != null) {
+            if (resume && claimed.session != sessionId && claimed.session != previousClaim) {
+                writeNote("trace #s$sessionId now holds claim #s${claimed.session}")
+            }
             ownerToken = claimed.token
             lastPublished = null
         }
@@ -1227,6 +1255,7 @@ class SessionManager(
                 note("${plan.engine} start refused by the engine: ${event.detail}; ignored, the running session stays")
                 clearAutomaticTimeout()
                 token++
+                endTrace("refused by the engine")
                 endAttempt("refused by the engine")
                 running = null
                 adapters.getValue(plan.engine).forget()
@@ -1278,7 +1307,7 @@ class SessionManager(
      */
     private fun ignored(a: Attempt, event: AdapterEvent, why: String) {
         if (event is AdapterEvent.Progress) return
-        note("${a.plan.engine} ignored ${event.javaClass.simpleName} from attempt ${a.id}: $why")
+        note("${a.plan.engine} ignored ${event.javaClass.simpleName} from attempt ${a.id}: $why", a.plan.diagnosticSession ?: sessionId)
     }
 
     private fun onProgress(a: Attempt, current: SessionState.Active, event: AdapterEvent.Progress) {
@@ -1520,6 +1549,7 @@ class SessionManager(
         // session over and over while the failure ("unplug and plug in again") is on screen.
         markDriverStop(_state.value)
         token++
+        endTrace("failed ($reason)")
         endAttempt("failed")
         running = null
         environment.onEngaged(null)
@@ -1529,7 +1559,7 @@ class SessionManager(
 
     private fun endAttempt(why: String) {
         // Diagnostics: the attempt's id, so a later line about it shows it was already closed.
-        attempt?.let { note("${it.plan.engine} attempt ${it.id} closed: $why") }
+        attempt?.let { note("${it.plan.engine} attempt ${it.id} closed: $why", it.plan.diagnosticSession ?: sessionId) }
         attempt = null
         main.removeCallbacks(watchdog)
     }
@@ -1539,10 +1569,11 @@ class SessionManager(
     private fun stopEngine(engine: Engine, keepWirelessNetwork: Boolean = false) {
         stopping++
         val started = clock()
+        val stoppingTrace = sessionId
         adapters.getValue(engine).stop(keepWirelessNetwork) {
             main.post {
                 stopping--
-                note("$engine stopped in ${clock() - started} ms")
+                note("$engine stopped in ${clock() - started} ms", stoppingTrace)
                 drainAfterStop()
             }
         }
@@ -1559,8 +1590,17 @@ class SessionManager(
         if (stopping == 0) publishOwner()
     }
 
-    private fun note(message: String) {
-        val line = if (sessionId > 0) "$message #s$sessionId" else message
+    private fun endTrace(reason: String) {
+        if (!traceOpen) return
+        traceOpen = false
+        writeNote("#s$sessionId ended: $reason (state=${_state.value.javaClass.simpleName})")
+    }
+
+    private fun note(message: String, trace: Int = sessionId) {
+        writeNote(if (trace > 0) "$message #s$trace" else message)
+    }
+
+    private fun writeNote(line: String) {
         Log.i(TAG, line)
         environment.log(line)
     }

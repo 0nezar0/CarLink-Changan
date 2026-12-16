@@ -44,12 +44,14 @@ data class OwnerRecord(
     val linkBeat: Long = 0,
     val pausedAt: Long? = null,
     val source: String = "",
+    val lastReleasedPid: Int = 0,
 ) {
     fun encode(): String = buildList {
         add("seq=$seq"); add("session=$session"); add("token=$token"); add("ownerPid=$ownerPid")
         add("engine=$engine"); add("transport=$transport"); add("path=$path"); add("phone=$phone")
         add("phase=${phase.name}"); add("beat=$beat"); add("enginePid=$enginePid"); add("linkPath=$linkPath")
         add("linkBeat=$linkBeat"); pausedAt?.let { add("pausedAt=$it") }; add("source=$source")
+        if (lastReleasedPid != 0) add("lastReleasedPid=$lastReleasedPid")
     }.joinToString("\n", postfix = "\n")
 
     /** Where the session is, for the log: "connected on CAR_HOTSPOT". */
@@ -71,6 +73,7 @@ data class OwnerRecord(
                 phase = runCatching { OwnerPhase.valueOf(v["phase"].orEmpty()) }.getOrDefault(OwnerPhase.IDLE),
                 beat = long("beat"), enginePid = int("enginePid"), linkPath = str("linkPath"), linkBeat = long("linkBeat"),
                 pausedAt = v["pausedAt"]?.toLongOrNull(), source = str("source"),
+                lastReleasedPid = int("lastReleasedPid"),
             )
         }
     }
@@ -180,14 +183,14 @@ class SessionOwners(
      * process ([pid]) with no live link is its own session, already stopped: callers only ask while
      * they run nothing.
      */
-    fun claimAutomatic(engine: String, transport: String, phone: String?): Claim = store.update { r ->
+    fun claimAutomatic(engine: String, transport: String, phone: String?, resumeSession: Int? = null): Claim = store.update { r ->
         val now = clock()
         val mine = r.ownerPid == pid && !linkLive(r, now)
         when {
             paused(r) == true -> r to Claim.Paused
             !mine && (r.phase.running || linkLive(r, now)) && live(r, now) -> r to Claim.Ignored(r)
             !mine && r.phase == OwnerPhase.STOPPING && live(r, now) -> r to Claim.Deferred(r)
-            else -> started(r, now, engine, transport, phone)
+            else -> started(r, now, engine, transport, phone, resumeSession)
         }
     }.also { if (it is Claim.Started) changed() }
 
@@ -195,14 +198,20 @@ class SessionOwners(
      * The driver asked (or plugged in a phone): always goes through and replaces whatever owned the
      * session. The pause is the caller's business (a USB start does not clear it).
      */
-    fun claimUser(engine: String, transport: String, phone: String?): Claim.Started =
-        store.update { r -> started(r, clock(), engine, transport, phone) }.also { changed() }
+    fun claimUser(engine: String, transport: String, phone: String?, resumeSession: Int? = null): Claim.Started =
+        store.update { r -> started(r, clock(), engine, transport, phone, resumeSession) }.also { changed() }
 
-    private fun started(r: OwnerRecord, now: Long, engine: String, transport: String, phone: String?): Pair<OwnerRecord, Claim.Started> {
-        val n = r.seq + 1
+    private fun started(
+        r: OwnerRecord, now: Long, engine: String, transport: String, phone: String?, resumeSession: Int?,
+    ): Pair<OwnerRecord, Claim.Started> {
+        // Only the exact, most recently released claim from this process can retain its number.
+        val resume = resumeSession != null && resumeSession > 0 && resumeSession == r.session &&
+            r.phase == OwnerPhase.IDLE && r.token.isEmpty() && r.lastReleasedPid == pid && !linkLive(r, now)
+        val n = if (resume) r.session else r.seq + 1
         val token = UUID.randomUUID().toString()
-        return r.copy(seq = n, session = n, token = token, ownerPid = pid, engine = engine, transport = transport,
-            path = "", phone = phone.orEmpty(), phase = OwnerPhase.STARTING, beat = now, source = "") to Claim.Started(n, token)
+        return r.copy(seq = maxOf(r.seq, n), session = n, token = token, ownerPid = pid, engine = engine, transport = transport,
+            path = "", phone = phone.orEmpty(), phase = OwnerPhase.STARTING, beat = now, source = "",
+            lastReleasedPid = 0) to Claim.Started(n, token)
     }
 
     /**
@@ -215,7 +224,7 @@ class SessionOwners(
             if (r.token != token || token.isEmpty()) return@update r to false
             val now = clock()
             val next = if (phase == OwnerPhase.IDLE) {
-                r.copy(token = "", ownerPid = 0, phase = OwnerPhase.IDLE, beat = now, source = "")
+                r.copy(token = "", ownerPid = 0, phase = OwnerPhase.IDLE, beat = now, source = "", lastReleasedPid = r.ownerPid)
             } else {
                 r.copy(phase = phase, path = path ?: r.path, beat = now, ownerPid = pid)
             }
@@ -240,7 +249,7 @@ class SessionOwners(
         if (!linkLive(r, now) && !(r.phase.running && live(r, now))) return@update r to null
         val n = if (r.session > 0) r.session else r.seq + 1
         val next = r.copy(seq = maxOf(r.seq, n), session = n, token = UUID.randomUUID().toString(), ownerPid = pid,
-            engine = r.engine.ifEmpty { engine }, path = r.path.ifEmpty { r.linkPath }, phase = OwnerPhase.CONNECTED, beat = now)
+            engine = r.engine.ifEmpty { engine }, path = r.path.ifEmpty { r.linkPath }, phase = OwnerPhase.CONNECTED, beat = now, lastReleasedPid = 0)
         next to next
     }?.also { changed() }
 

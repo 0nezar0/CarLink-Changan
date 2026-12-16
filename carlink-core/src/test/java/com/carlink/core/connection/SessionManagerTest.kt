@@ -135,14 +135,81 @@ class SessionManagerTest {
     private val notes = mutableListOf<String>()
     private var profiles = ConnectionProfiles()
 
-    private fun manager() = SessionManager(
+    private fun manager(owners: SessionOwners? = null) = SessionManager(
         mapOf(Engine.CARPLAY to carPlay, Engine.ANDROID_AUTO to androidAuto), env,
-        applySettings = { applied += it }, worker = { it.run() }, profiles = profiles,
+        applySettings = { applied += it }, worker = { it.run() }, profiles = profiles, owners = owners,
     )
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
     private fun advance(millis: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
     private val starts get() = log.filter { "start" in it }
+
+    @Test fun replacementTagsTheOldAttemptAndDelayedStopWithTheOldTrace() {
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        carPlay.stopsAtOnce = false
+        m.connect("CC:DD", PhoneKind.ANDROID, "Pixel"); idle()
+        assertTrue(notes.any { it == "CARPLAY attempt 1 closed: stopped #s1" })
+        assertTrue(notes.any { it.startsWith("start ANDROID_AUTO") && it.endsWith("#s2") })
+        assertEquals(1, notes.count { it == "#s1 ended: replaced by #s2 (state=Active)" })
+        assertTrue(notes.none { it.startsWith("CARPLAY stopped in") })
+        carPlay.completeStop(); idle()
+        assertEquals(1, notes.count { it.startsWith("CARPLAY stopped in") && it.endsWith("#s1") })
+        assertTrue(notes.none { it.startsWith("CARPLAY stopped in") && it.endsWith("#s2") })
+        m.stop(); m.stop(); idle()
+        assertEquals(1, notes.count { it.startsWith("#s2 ended:") })
+    }
+
+    @Test fun blockedSettingsRecheckKeepsTraceAndReclaimsTheSameNumberWithANewToken() {
+        problems = { _, _ -> listOf(Problem.WIFI_OFF) }
+        val store = MemoryOwnerStore()
+        val owners = SessionOwners(store, 100, { 10_000L }, { true }, {})
+        val m = manager(owners)
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        assertEquals(OwnerPhase.IDLE, owners.read().phase)
+        assertEquals(100, owners.read().lastReleasedPid)
+        assertEquals(1, owners.read().session)
+        problems = { _, _ -> emptyList() }
+        m.onSettingsChanged(); idle()
+        assertEquals(1, applied.single().diagnosticSession)
+        assertEquals(1, owners.read().session)
+        assertTrue(owners.read().token.isNotEmpty())
+        assertEquals(m.ownerToken, owners.read().token)
+        assertTrue(notes.any { it == "settings changed; checking the blocked request again #s1" })
+        assertEquals(1, notes.count { it.startsWith("start CARPLAY ") })
+        assertTrue(notes.none { it.startsWith("#s1 ended:") })
+    }
+
+    @Test fun blockedSettingsRecheckLinksOneNewClaimWhenAnotherProcessUsedTheRecord() {
+        problems = { _, _ -> listOf(Problem.WIFI_OFF) }
+        val store = MemoryOwnerStore()
+        val owners = SessionOwners(store, 100, { 10_000L }, { true }, {})
+        val other = SessionOwners(store, 200, { 10_000L }, { true }, {})
+        val m = manager(owners)
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        val intervening = other.claimUser("ANDROID_AUTO", "WIRELESS", null)
+        other.publish(intervening.token, OwnerPhase.IDLE, null)
+        m.onSettingsChanged(); idle()
+        assertEquals(3, owners.read().session)
+        problems = { _, _ -> emptyList() }
+        m.onSettingsChanged(); idle()
+        assertEquals(3, owners.read().session)
+        assertEquals(m.ownerToken, owners.read().token)
+        assertEquals(1, applied.single().diagnosticSession)
+        assertEquals(listOf("trace #s1 now holds claim #s3"), notes.filter { it.startsWith("trace #s") })
+    }
+
+    @Test fun replacingBlockedRequestEndsItsTraceAndKeepsTheNewOwner() {
+        problems = { request, _ -> if (request.engine == Engine.CARPLAY) listOf(Problem.WIFI_OFF) else emptyList() }
+        val owners = SessionOwners(MemoryOwnerStore(), 100, { 10_000L }, { true }, {})
+        val m = manager(owners)
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        m.connect("CC:DD", PhoneKind.ANDROID, "Pixel"); idle()
+        assertEquals(1, notes.count { it == "#s1 ended: replaced by #s2 (state=Blocked)" })
+        assertEquals(2, owners.read().session)
+        assertEquals(m.ownerToken, owners.read().token)
+        assertTrue(owners.read().token.isNotEmpty())
+    }
 
     // --- Basic flow ---------------------------------------------------------------------------
 

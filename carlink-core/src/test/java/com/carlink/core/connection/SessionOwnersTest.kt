@@ -65,6 +65,24 @@ class SessionOwnersTest {
         assertEquals(listOf(1, 2, 3, 4), seen)
     }
 
+    @Test fun onlyTheLastReleasedClaimFromThisProcessCanReuseItsNumber() {
+        val a = owners(100)
+        val b = owners(200)
+        val first = a.claimUser("CARPLAY", "WIRELESS", null)
+        assertTrue(a.publish(first.token, OwnerPhase.IDLE, null))
+        assertEquals(100, OwnerRecord.decode(a.read().encode()).lastReleasedPid)
+        val resumed = a.claimAutomatic("CARPLAY", "WIRELESS", null, first.session) as SessionOwners.Claim.Started
+        assertEquals(first.session, resumed.session)
+        assertTrue(first.token != resumed.token)
+        assertFalse(a.publish(first.token, OwnerPhase.IDLE, null))
+        assertTrue(a.publish(resumed.token, OwnerPhase.IDLE, null))
+        val other = b.claimUser("CARPLAY", "WIRELESS", null, first.session)
+        assertEquals(first.session + 1, other.session)
+        assertTrue(b.publish(other.token, OwnerPhase.IDLE, null))
+        val later = a.claimUser("CARPLAY", "WIRELESS", null, first.session)
+        assertEquals(other.session + 1, later.session)
+    }
+
     @Test fun pauseBlocksAutomaticStartsAndTheDriverClearsIt() {
         val a = owners(100)
         val b = owners(200)
