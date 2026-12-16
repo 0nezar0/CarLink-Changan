@@ -236,6 +236,10 @@ class DeviceEnvironment(
 
     override fun returnHome() = CarLinkCore.config.host.openHome(app, CarLinkHost.OpenReason.UNPLUGGED)
 
+    override fun onOwnershipLost() = Connection.onOwnershipLost()
+
+    override fun onAdopted(engine: Engine) = Connection.onAdopted(engine)
+
     override fun liveLinkOnCarHotspot(): Boolean =
         runCatching { SharedOwner.get(app).liveLinkOn(WirelessPath.CAR_HOTSPOT.name) }.getOrDefault(false)
 

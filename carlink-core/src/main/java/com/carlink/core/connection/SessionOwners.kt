@@ -157,6 +157,10 @@ class SessionOwners(
     fun live(r: OwnerRecord, now: Long = clock()): Boolean =
         linkLive(r, now) || (r.phase != OwnerPhase.IDLE && r.ownerPid > 0 && fresh(r.beat, now) && pidAlive(r.ownerPid))
 
+    /** The owning main process exists and gave a sign of life within [STALE_MILLIS]. */
+    fun ownerLive(r: OwnerRecord, now: Long = clock()): Boolean =
+        r.ownerPid > 0 && r.token.isNotEmpty() && fresh(r.beat, now) && pidAlive(r.ownerPid)
+
     /** An Android Auto engine holds a live link (its process exists and it gave a sign of life recently). */
     fun linkLive(r: OwnerRecord, now: Long = clock()): Boolean =
         r.enginePid > 0 && fresh(r.linkBeat, now) && pidAlive(r.enginePid)
@@ -184,9 +188,12 @@ class SessionOwners(
         }
     }.also { if (it is Claim.Started) changed() }
 
-    /** The driver asked: always goes through, clears the pause and replaces whatever owned the session. */
+    /**
+     * The driver asked (or plugged in a phone): always goes through and replaces whatever owned the
+     * session. The pause is the caller's business (a USB start does not clear it).
+     */
     fun claimUser(engine: String, transport: String, phone: String?): Claim.Started =
-        store.update { r -> started(r.copy(paused = false), clock(), engine, transport, phone) }.also { changed() }
+        store.update { r -> started(r, clock(), engine, transport, phone) }.also { changed() }
 
     private fun started(r: OwnerRecord, now: Long, engine: String, transport: String, phone: String?): Pair<OwnerRecord, Claim.Started> {
         val n = r.seq + 1

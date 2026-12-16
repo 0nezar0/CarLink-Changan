@@ -21,6 +21,7 @@ import com.carlink.core.detect.PhoneClassifier
 import com.carlink.core.connection.CarLinkCore
 import com.carlink.core.connection.CarLinkHost
 import com.carlink.core.connection.Connection
+import com.carlink.core.connection.SharedOwner
 import com.carlink.core.diagnostics.EventLog
 import com.carlink.core.diagnostics.ProcessTag
 import com.carlink.core.settings.CarLinkPreferences
@@ -37,7 +38,9 @@ class SystemEventReceiver : BroadcastReceiver() {
                 val on = CarLinkPreferences(context).startOnBoot
                 // A wake can arrive while CarPlay or Android Auto is on screen (a stereo that only
                 // dimmed): Home must not cover the picture then.
-                val running = on && runCatching { Connection.get(context).state.value.isActive }.getOrDefault(false)
+                // A session of another CarLink process counts too (a quick boot left two main processes, CS75 2026-12-16).
+                val running = on && (runCatching { Connection.get(context).state.value.isActive }.getOrDefault(false) ||
+                    runCatching { SharedOwner.get(context).liveSession() != null }.getOrDefault(false))
                 // #23: a report must show whether this stereo sends any wake broadcast at all.
                 EventLog.add("CarLink", ProcessTag.append("wake broadcast ${intent.action}; start with the car " +
                     when { !on -> "off"; running -> "on: a session is running, Home stays behind"; else -> "on: opening Home" }))
@@ -92,6 +95,12 @@ class SystemEventReceiver : BroadcastReceiver() {
         // The phone of a running session reconnects its Bluetooth profiles (wireless CarPlay
         // and Android Auto use Bluetooth themselves); bringing Home forward would cover the picture.
         val running = Connection.get(context).state.value
+        // A session another CarLink process runs: Home stays behind too; SessionManager ignores the start and logs why.
+        if (!running.isActive && runCatching { SharedOwner.get(context).liveSession() != null }.getOrDefault(false)) {
+            EventLog.add("CarLink", ProcessTag.append("phone Bluetooth connected ($kind) during a session of another CarLink process; Home stays behind"))
+            Connection.get(context).onBluetoothPhone(address, kind, runCatching { device.name }.getOrNull())
+            return
+        }
         if (running.isActive) {
             Log.i(TAG, "Bluetooth $kind link during a ${running.engine} session; Home stays in the background")
             EventLog.add("CarLink", ProcessTag.append("phone Bluetooth connected ($kind) during a ${running.engine} session; Home stays behind"))

@@ -70,7 +70,9 @@ class SessionOwnersTest {
         a.setPaused(true)
         assertEquals(true, b.paused())
         assertEquals(SessionOwners.Claim.Paused, b.claimAutomatic("ANDROID_AUTO", "WIRELESS", null))
-        b.claimUser("ANDROID_AUTO", "WIRELESS", null)
+        // The driver's own start goes through; the driver's Connect clears the pause.
+        assertTrue(b.claimUser("ANDROID_AUTO", "WIRELESS", null).session > 0)
+        b.setPaused(false)
         assertEquals(false, a.paused())
     }
 

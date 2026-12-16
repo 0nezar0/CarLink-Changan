@@ -47,6 +47,12 @@ interface EngineAdapter {
     fun hasSession(): Boolean
 
     /**
+     * Another CarLink process owns the session now: drop this side's view of it without stopping the
+     * engine (its new owner stops it). Engines that live in this process have nothing to drop.
+     */
+    fun forget() {}
+
+    /**
      * Applies [action] to the running session in place, when the engine has a way to
      * ([RecoveryAction.NUDGE], [RecoveryAction.RESWITCH_USB]). Returns false when it has none;
      * [SessionManager] then only shows why it waits, or restarts the attempt itself.

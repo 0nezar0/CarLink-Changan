@@ -186,7 +186,15 @@ internal object FceWheelKeys {
         notFoundAt = null
     }
 
-    internal class Session(val app: Context, val engine: Engine, val soundThroughCarLink: Boolean) {
+    internal class Session(
+        val app: Context,
+        val engine: Engine,
+        val soundThroughCarLink: Boolean,
+        /** The session's token in the shared owner record (SharedOwner), sent with each key; null without one. */
+        val ownerToken: String? = null,
+        /** Taken over from another process: the car source was not asked for here ([adopt]). */
+        val adopted: Boolean = false,
+    ) {
         /** The source CarLink asked for and gives back at the end; touched on [work] only. */
         var requested: String? = null
         /** The app source from the car's list, asked for again after a call if the car does not go back to it. */
@@ -203,10 +211,10 @@ internal object FceWheelKeys {
     fun inCarCall(): Boolean = currentSource()?.trim()?.lowercase() == CallResume.CALL_SOURCE
 
     /** A projection connected. Does nothing where the car has no FCE key service. */
-    fun start(context: Context, engine: Engine) {
+    fun start(context: Context, engine: Engine, ownerToken: String? = null) {
         val app = context.applicationContext
         val throughCarLink = runCatching { !UnifiedSettingsStore(app).load().soundThroughCarBluetooth }.getOrDefault(false)
-        val s = Session(app, engine, throughCarLink)
+        val s = Session(app, engine, throughCarLink, ownerToken)
         session = s
         FceKeys.onKey = { event -> keys.execute { runCatching { onKey(s, event) } } }
         FceKeys.start("$engine")
@@ -294,6 +302,18 @@ internal object FceWheelKeys {
             }
         }
         EventLog.add(TAG, "the music was playing before the call; play sent to ${s.engine}: ${if (sent) "ok" else "no session"}")
+    }
+
+    /**
+     * Another CarLink process owns the session now: stop listening here without giving the source
+     * back (the new owner keeps it and gives it back at its end). Nothing to do when nothing runs.
+     */
+    fun detach() {
+        val s = session ?: return
+        session = null
+        FceKeys.onKey = null
+        FceKeys.stop()
+        EventLog.add(TAG, "${s.engine}: wheel keys and car source handed to the process that owns the session now; source not given back")
     }
 
     /** The projection left Connected: stop listening and give the source back. */

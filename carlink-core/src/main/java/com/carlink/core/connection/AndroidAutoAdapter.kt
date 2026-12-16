@@ -179,6 +179,18 @@ class AndroidAutoAdapter internal constructor(
 
     override fun hasSession(): Boolean = sessionOpen
 
+    override fun forget() {
+        if (stopToken != null) return
+        Log.i(TAG, "session handed to another CarLink process; the engine keeps running")
+        session?.tracker?.close()
+        handler.removeCallbacks(tick)
+        handler.removeCallbacks(orphanTimeout)
+        session = null
+        sessionOpen = false
+        orphanCheck = false
+        orphanDecision = null
+    }
+
     override fun whenOrphanKnown(decide: (projecting: Boolean) -> Unit) {
         if (orphanCheck) orphanDecision = decide else decide(false)
     }

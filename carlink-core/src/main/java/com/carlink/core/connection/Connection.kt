@@ -36,6 +36,8 @@ object Connection {
     fun get(context: Context): SessionManager = instance ?: synchronized(this) {
         instance ?: create(context.applicationContext).also {
             instance = it
+            // Another CarLink process changed the shared session (SharedOwner): look at it on the main thread.
+            SharedOwner.observe(context.applicationContext, Handler(Looper.getMainLooper())) { it.onOwnerRecordChanged() }
             watchRadios(context.applicationContext, it)
             appContext = context.applicationContext
             watchSessionForDiagnostics(it)
@@ -140,7 +142,7 @@ object Connection {
                 }
                 afterProbe(app) {
                     get(app).onCarStarted()
-                    homeShown(app)
+                    homeShown(app, "acc")
                 }
             }
         })
@@ -168,7 +170,7 @@ object Connection {
         }, "carlink-home-probe").start()
     }
 
-    private fun homeShown(app: Context) {
+    private fun homeShown(app: Context, by: String = "home") {
         val known = com.carlink.core.detect.KnownPhones(app)
         val bonded = runCatching {
             app.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter?.bondedDevices
@@ -182,7 +184,7 @@ object Connection {
             PhoneOption(address, bonded[address] ?: known.nameOf(address), kind,
                 present = address in bonded && BluetoothWarmup.linked(app, address))
         }
-        get(app).onHomeShown(options, DeviceEnvironment.lastPhoneAddress(app))
+        get(app).onHomeShown(options, DeviceEnvironment.lastPhoneAddress(app), by)
     }
 
     /**
@@ -234,6 +236,7 @@ object Connection {
             worker = Executors.newSingleThreadExecutor { Thread(it, "carlink-session") },
             main = Handler(Looper.getMainLooper()),
             profiles = ConnectionProfiles.sharedPreferences(app),
+            owners = SharedOwner.get(app),
         )
     }
 
@@ -250,14 +253,14 @@ object Connection {
             diagScope.launch {
                 var previous: SessionState = manager.state.value
                 manager.state.collect { current ->
-                    runCatching { onSessionTransition(previous, current) }
+                    runCatching { onSessionTransition(manager, previous, current) }
                     previous = current
                 }
             }
         }
     }
 
-    private fun onSessionTransition(previous: SessionState, current: SessionState) {
+    private fun onSessionTransition(manager: SessionManager, previous: SessionState, current: SessionState) {
         val wasConnected = previous is SessionState.Active &&
             previous.phase == SessionState.Phase.Connected
         val isConnected = current is SessionState.Active &&
@@ -268,13 +271,12 @@ object Connection {
         ) {
             BluetoothDiagnostics.onSessionStarting()
         }
-        if (isConnected && !wasConnected) {
+        // Once per real connection, from the process that owns it: a followed session (another process
+        // owns it) gets none, an adopted one gets them from onAdopted without asking the car's source again.
+        if (isConnected && !wasConnected && !current.request.adopted && manager.ownsSession()) {
             BluetoothDiagnostics.onSessionConnected("${current.request.engine}")
-            ProjectionQuiet.active = true
-            com.carlink.core.diagnostics.DeviceVitals.start("${current.request.engine}")
-            appContext?.let { com.carlink.core.diagnostics.AudioWatch.start(it, "${current.request.engine}") }
-            appContext?.let { com.carlink.core.diagnostics.CarKeyWatch.start(it, "${current.request.engine}") }
-            appContext?.let { FceWheelKeys.start(it, current.request.engine) }
+            connectedWatchers(current.request.engine)
+            appContext?.let { FceWheelKeys.start(it, current.request.engine, manager.ownerToken) }
         }
         if (wasConnected && !isConnected) {
             ProjectionQuiet.active = false
@@ -290,6 +292,24 @@ object Connection {
         if (previous is SessionState.Active && current !is SessionState.Active) {
             BluetoothDiagnostics.onSessionEnded(sessionPhaseLabel(previous))
         }
+    }
+
+    /** The per-connection watchers (picture quiet, vitals, audio and key diagnostics). */
+    private fun connectedWatchers(engine: com.carlink.core.core.Engine) {
+        ProjectionQuiet.active = true
+        com.carlink.core.diagnostics.DeviceVitals.start("$engine")
+        appContext?.let { com.carlink.core.diagnostics.AudioWatch.start(it, "$engine") }
+        appContext?.let { com.carlink.core.diagnostics.CarKeyWatch.start(it, "$engine") }
+    }
+
+    /** This process took over a running session ([SessionManager]'s adoption): its watchers, once. */
+    internal fun onAdopted(engine: com.carlink.core.core.Engine) {
+        connectedWatchers(engine)
+    }
+
+    /** Another process owns the session now: its wheel keys and car source stay with that process. */
+    internal fun onOwnershipLost() {
+        FceWheelKeys.detach()
     }
 
     private fun sessionPhaseLabel(state: SessionState): String = when (state) {
