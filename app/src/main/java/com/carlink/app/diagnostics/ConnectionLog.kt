@@ -70,11 +70,22 @@ object ConnectionLog {
      * ignition was off) needs the earlier ones from `files/logs/carlink*.log` too.
      */
     fun withSaved(context: Context, entries: List<EventLog.Entry>): List<EventLog.Entry> {
-        val firstInMemory = entries.firstOrNull()?.timeMillis ?: Long.MAX_VALUE
         val dir = File(context.filesDir, "logs")
         val saved = listOf(File(dir, "carlink.previous.log"), File(dir, "carlink.log"))
-            .filter { it.isFile }.flatMap { tail(it) }.mapNotNull(::parseSaved).filter { it.timeMillis < firstInMemory }
-        return saved + entries
+            .filter { it.isFile }.flatMap { tail(it) }.mapNotNull(::parseSaved)
+        return mergeSaved(saved, entries)
+    }
+
+    /**
+     * Every saved line, plus the in-memory entries not written yet, oldest first. The file is read
+     * whole, not only before this process's first entry: another CarLink process writing the same
+     * file (CS75, 2026-12-16, after a quick boot) had its later lines left out of the export. An
+     * entry counts as saved when time, tag and first line match; lines the file holds twice stay twice.
+     */
+    internal fun mergeSaved(saved: List<EventLog.Entry>, entries: List<EventLog.Entry>): List<EventLog.Entry> {
+        fun key(e: EventLog.Entry) = Triple(e.timeMillis, e.tag, e.message.lineSequence().firstOrNull().orEmpty())
+        val written = saved.mapTo(HashSet(), ::key)
+        return (saved + entries.filter { key(it) !in written }).sortedBy { it.timeMillis }
     }
 
     /** One `carlink.log` line, "epochMillis [tag] message" (EventLog.add), or null. */
