@@ -489,3 +489,9 @@ process are separate callers and will not have a DiAuto call stamp.
 
 Reference: [AOSP Android 9 WifiP2pServiceImpl](https://android.googlesource.com/platform/frameworks/opt/net/wifi/+/android-9.0.0_r1/service/java/com/android/server/wifi/p2p/WifiP2pServiceImpl.java), including `close(IBinder)`, the Wi-Fi state receiver, the P2P interface destruction callback and `GroupCreatedState.REMOVE_GROUP`.
 The state log reports broadcast delivery order, not a causal attribution. `downPredecessors` counts the last app call and last observed network change within 10 s, or explicitly reports neither. The state window and log suppression do not affect or delay requests. No addresses, credentials or raw exceptions are added. Hardware results are pending.
+
+### P2P channel lifetime across app processes (build 10136)
+
+| Where | What | Why |
+|---|---|---|
+| DiAuto `P2pDiagnostics` / `WifiDirectManager`, DiPlay `WifiP2pGroupManager` / `DiPlayActivity` / `PlatformCompat` (`// CarLink`); CarLink `AaEngineAccess`, `AaCommandHandler`, `WifiDirectReset`, `P2pChannelLog` | Record successful and failed Channel opens/closes and separate actual removeGroup submissions in the shared journal. Tag shutdown probes, CarPlay-leftover checks and the three reset callers individually. Include PID, process, and monotonic time (also on P2P state). Preserve up to 1,200 trace events separately from the ordinary export tail. | Framework P2P state is device-wide. Temporary channels and DiPlay can precede a disable even when the DiAuto manager made no call. Counts cover observed live Channel objects in that PID only; they do not claim framework-wide client counts. Logging does not retain Channel objects, change the 200 ms poll, add a close, or change recovery. |

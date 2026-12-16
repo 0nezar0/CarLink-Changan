@@ -357,34 +357,34 @@ internal class AaCommandHandler(
     private fun releaseAndroidAutoGroup(waitForEngine: Boolean): Boolean? {
         fun ours(reading: P2pGroupReading) = LeftoverGroupPolicy.isAndroidAutoGroup(
             reading.name, reading.isOwner, engine.keptGroupName(), engine.recordedGroupName())
-        var reading = engine.currentGroup()
+        var reading = engine.currentGroup("releaseAndroidAutoGroup.read")
         if (waitForEngine) {
             val end = engine.now() + GROUP_RELEASE_MILLIS
             while (reading.known && ours(reading) && engine.now() < end) {
                 engine.sleep(POLL_MILLIS)
-                reading = engine.currentGroup()
+                reading = engine.currentGroup("releaseAndroidAutoGroup.read")
             }
         }
         if (!reading.known) return null
         if (!ours(reading)) return true
         Log.i(TAG, "removing Android Auto's group ${reading.name} left after the engine stopped")
-        engine.removeGroup()
-        reading = engine.currentGroup()
+        engine.removeGroup("releaseAndroidAutoGroup.remove")
+        reading = engine.currentGroup("releaseAndroidAutoGroup.read")
         return if (reading.known) !ours(reading) else null
     }
 
     /** CarPlay's group left on the radio would make DiAuto stand down (foreign owner). */
     private fun clearCarPlayLeftover() {
-        val reading = engine.currentGroup()
+        val reading = engine.currentGroup("clearCarPlayLeftover.read")
         val action = LeftoverGroupPolicy.decide(reading.name, reading.isOwner, engine.keptGroupName(), engine.recordedGroupName())
         when (action) {
             LeftoverGroupAction.REMOVE_CARPLAY_GROUP -> {
                 Log.i(TAG, "removing CarPlay's leftover Wi-Fi Direct group ${reading.name}")
-                engine.removeGroup()
+                engine.removeGroup("clearCarPlayLeftover.remove")
             }
             LeftoverGroupAction.REMOVE_OTHER_INSTALL -> {
                 Log.i(TAG, "removing another CarLink install's leftover Wi-Fi Direct group ${reading.name}")
-                engine.removeGroup()
+                engine.removeGroup("clearCarPlayLeftover.remove")
             }
             LeftoverGroupAction.LEAVE_FOREIGN -> Log.w(TAG, "a Wi-Fi Direct group not owned by CarLink is up (${reading.name}); leaving it")
             LeftoverGroupAction.NONE, LeftoverGroupAction.LEAVE_FOR_ENGINE -> Unit

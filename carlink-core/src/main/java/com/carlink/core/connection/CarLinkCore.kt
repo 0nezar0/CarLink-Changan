@@ -89,6 +89,7 @@ object CarLinkCore {
     fun install(app: Application, config: CarLinkConfig) {
         installed = config
         com.carlink.core.diagnostics.ProcessTag.install(Process.myPid(), processName(app), app.packageName)
+        com.carlink.core.diagnostics.P2pChannelLog.install()
         // Both processes ask for USB access; each times the attaches itself (UsbAttachTimes).
         com.carlink.core.detect.UsbAttachTimes.watch(app)
         com.carlink.core.settings.CoagentUnit.install(app) // Changan/Coagent units only (#99)

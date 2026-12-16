@@ -680,7 +680,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         session.forgetPhone(phone.address)
         phonesRepository.forget(phone.address)
         if (!busy) kotlin.concurrent.thread(name = "carlink-repair-p2p") {
-            runCatching { com.carlink.core.engine.WifiDirectReset.removeGroup(app) }
+            runCatching { com.carlink.core.engine.WifiDirectReset.removeGroup(app, owner = "WifiDirectReset.CarLinkViewModel") }
         }
         com.carlink.core.diagnostics.EventLog.add("CarLink", "forget and re-pair: ${phone.kind} phone forgotten")
         openBluetoothSettings()

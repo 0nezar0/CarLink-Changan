@@ -17,7 +17,9 @@ import com.andrerinas.openheadunit.utils.AppLog
 
 // CarLink: process-lifetime observer; kept alive for the phone-server control after P2P stop().
 @SuppressLint("MissingPermission")
-internal object P2pDiagnostics {
+object P2pDiagnostics {
+    // CarLink: host records channel lifetime across DiAuto, DiPlay and core.
+    @Volatile var channelTrace: ((String, String, Any?, Boolean) -> Unit)? = null
     private const val AP_ACTION = "android.net.wifi.WIFI_AP_STATE_CHANGED"
     private const val P2P_ACTION = WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION
     private val handler = Handler(Looper.getMainLooper())
@@ -107,7 +109,7 @@ internal object P2pDiagnostics {
                 "lastCallMsAgo=${call?.let { now - it.at } ?: "none"} wifiState=${wifiState ?: "unknown"} " +
                 "apState=${apState ?: "unknown"} lastNetwork=${network?.name ?: "none"} " +
                 "lastNetworkMsAgo=${network?.let { now - it.at } ?: "none"} " +
-                "flipsLast10s=${window.rollingFlips(now)} initialSticky=$sticky")
+                "flipsLast10s=${window.rollingFlips(now)} initialSticky=$sticky elapsedMs=$now")
         }
     }
 
@@ -153,12 +155,22 @@ internal object P2pDiagnostics {
         detail("result-${call.name}", "p2p result=${call.name} $outcome ms=${SystemClock.elapsedRealtime() - call.at} id=${call.id}")
     }
 
-    fun <T> sync(name: String, reason: String, block: () -> T): T {
+    fun <T> sync(name: String, reason: String, channel: Any? = null, block: () -> T): T {
         val stamp = call(name, reason)
         return try {
-            block().also { result(stamp, if (it == null || it == false) "failed(rejected)" else "ok") }
+            block().also {
+                val ok = it != null && it != false
+                result(stamp, if (ok) "ok" else "failed(rejected)")
+                if (name == "initialize" || name == "close") {
+                    channelTrace?.invoke(if (name == "initialize") "open" else "close",
+                        "DiAuto.$reason", if (name == "initialize") it else channel, ok)
+                }
+            }
         } catch (e: Throwable) {
             result(stamp, "failed(${e.javaClass.simpleName})")
+            if (name == "initialize" || name == "close") {
+                channelTrace?.invoke(if (name == "initialize") "open" else "close", "DiAuto.$reason", channel, false)
+            }
             throw e
         }
     }

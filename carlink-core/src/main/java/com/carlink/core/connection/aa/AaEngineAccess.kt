@@ -1,5 +1,6 @@
 package com.carlink.core.connection.aa
 
+import com.carlink.core.diagnostics.P2pChannelLog
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.PendingIntent
@@ -52,7 +53,9 @@ internal interface AaEngineAccess {
     /** The group name DiAuto last recorded as its own (`p2p_ownership`). */
     fun recordedGroupName(): String?
     fun currentGroup(): P2pGroupReading
+    fun currentGroup(owner: String): P2pGroupReading = currentGroup()
     fun removeGroup()
+    fun removeGroup(owner: String) = removeGroup()
     fun resetStaticBssid()
     fun setClaimHiddenBottomStrip(claim: Boolean)
     fun isAccessory(device: UsbDevice): Boolean
@@ -137,7 +140,10 @@ internal class DiAutoEngineAccess(context: Context) : AaEngineAccess {
         app.getSharedPreferences("p2p_ownership", Context.MODE_PRIVATE).getString("network_name", null)
 
     @SuppressLint("MissingPermission") // Nearby devices / location are pre-flight requirements.
-    override fun currentGroup(): P2pGroupReading = withChannel { manager, channel ->
+    override fun currentGroup() = currentGroup("AaEngineAccess.currentGroup")
+
+    @SuppressLint("MissingPermission")
+    override fun currentGroup(owner: String): P2pGroupReading = withChannel(owner) { manager, channel ->
         var reading = P2pGroupReading.UNKNOWN
         val done = CountDownLatch(1)
         runCatching {
@@ -152,10 +158,14 @@ internal class DiAutoEngineAccess(context: Context) : AaEngineAccess {
     } ?: P2pGroupReading.UNKNOWN
 
     @SuppressLint("MissingPermission")
-    override fun removeGroup() {
-        withChannel { manager, channel ->
+    override fun removeGroup() = removeGroup("AaEngineAccess.removeGroup")
+
+    @SuppressLint("MissingPermission")
+    override fun removeGroup(owner: String) {
+        withChannel(owner) { manager, channel ->
             val done = CountDownLatch(1)
             runCatching {
+                P2pChannelLog.record("removeGroup", owner, channel, true)
                 manager.removeGroup(channel, object : WifiP2pManager.ActionListener {
                     override fun onSuccess() = done.countDown()
                     override fun onFailure(reason: Int) {
@@ -168,13 +178,13 @@ internal class DiAutoEngineAccess(context: Context) : AaEngineAccess {
         }
     }
 
-    private fun <T> withChannel(block: (WifiP2pManager, WifiP2pManager.Channel) -> T): T? {
+    private fun <T> withChannel(owner: String, block: (WifiP2pManager, WifiP2pManager.Channel) -> T): T? {
         val manager = app.getSystemService(WifiP2pManager::class.java) ?: return null
-        val channel = runCatching { manager.initialize(app, Looper.getMainLooper(), null) }.getOrNull() ?: return null
+        val channel = runCatching { P2pChannelLog.open(owner) { manager.initialize(app, Looper.getMainLooper(), null) } }.getOrNull() ?: return null
         return try {
             block(manager, channel)
         } finally {
-            if (Build.VERSION.SDK_INT >= 27) runCatching { channel.close() }
+            if (Build.VERSION.SDK_INT >= 27) runCatching { P2pChannelLog.close(owner, channel) { channel.close() } }
         }
     }
 

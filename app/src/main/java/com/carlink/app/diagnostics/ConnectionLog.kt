@@ -57,11 +57,18 @@ object ConnectionLog {
         merge(
             exportAa(diAutoFiles(context)),
             diPlayFiles(context).flatMap { parseDiPlay(tail(it), it.lastModified()) }.takeLast(LINES_PER_SOURCE),
-            events(withSaved(context, entries)),
+            exportEvents(withSaved(context, entries, AA_EXPORT_TAIL_BYTES)),
         )
 
     internal fun exportAa(files: List<File>): List<LogLine> =
         parseDiAuto(files.flatMap { tail(it, AA_EXPORT_TAIL_BYTES) }).takeLast(AA_EXPORT_LINES)
+
+    /** Preserve the chronological cross-process P2P trace separately from ordinary CarLink events. */
+    internal fun exportEvents(entries: List<EventLog.Entry>): List<LogLine> =
+        (events(entries.filterNot { it.tag == "CarLink-P2P" }) +
+            entries.filter { it.tag == "CarLink-P2P" }.takeLast(1200).map {
+                LogLine(it.timeMillis, LogSource.CARLINK, null, "${it.tag}: ${it.message}")
+            }).sortedBy { it.timeMillis }
 
     /** Like [read], without the per-source line cap, so an older session's lines are still found. */
     fun readAll(context: Context, entries: List<EventLog.Entry> = EventLog.entries.value): List<LogLine> =
@@ -83,10 +90,10 @@ object ConnectionLog {
      * The in-memory events start at this process's start; a report filed after a restart (the
      * ignition was off) needs the earlier ones from `files/logs/carlink*.log` too.
      */
-    fun withSaved(context: Context, entries: List<EventLog.Entry>): List<EventLog.Entry> {
+    fun withSaved(context: Context, entries: List<EventLog.Entry>, tailBytes: Long = TAIL_BYTES): List<EventLog.Entry> {
         val dir = File(context.filesDir, "logs")
         val saved = listOf(File(dir, "carlink.previous.log"), File(dir, "carlink.log"))
-            .filter { it.isFile }.flatMap { tail(it) }.mapNotNull(::parseSaved)
+            .filter { it.isFile }.flatMap { tail(it, tailBytes) }.mapNotNull(::parseSaved)
         return mergeSaved(saved, entries)
     }
 

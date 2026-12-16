@@ -153,7 +153,7 @@ class HomeActivity : ComponentActivity() {
         intent.removeExtra("page")
         Connection.get(this).stop()
         val app = applicationContext
-        Thread({ com.carlink.core.engine.WifiDirectReset.removeGroup(app) }, "carlink-wifi-recovery").start()
+        Thread({ com.carlink.core.engine.WifiDirectReset.removeGroup(app, owner = "WifiDirectReset.HomeActivity") }, "carlink-wifi-recovery").start()
     }
 
     private fun consumeAutoPhone(intent: Intent) {

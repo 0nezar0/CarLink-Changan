@@ -22,6 +22,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.annotation.RequiresApi
 import com.shilapi.xcertplay.compat.closeCompat
+import com.shilapi.xcertplay.compat.P2pChannelTrace // CarLink
 import com.shilapi.xcertplay.compat.isLocationEnabledCompat
 import com.shilapi.xcertplay.transport.Iap2WirelessSecurity
 import java.io.IOException
@@ -212,11 +213,9 @@ class WifiP2pGroupManager(
                 remembered != null -> "Wi-Fi P2P remembered skipped=station_channel_changed"
                 else -> "Wi-Fi P2P remembered unavailable"
             })
-            val p2pChannel = p2pManager.initialize(
-                appContext,
-                thread.looper,
-                createChannelListener(attempt),
-            )
+            val p2pChannel = P2pChannelTrace.open("DiPlay.WifiP2pGroupManager") { // CarLink
+                p2pManager.initialize(appContext, thread.looper, createChannelListener(attempt))
+            }
             attempt.channel = p2pChannel
             synchronized(stateLock) {
                 ensureStartActiveLocked(attempt)
@@ -475,7 +474,7 @@ class WifiP2pGroupManager(
         }
         synchronized(legacyChannelLock) {
             if (activeChannel != null) releaseLegacyChannelRestriction(activeChannel)
-            activeChannel?.closeCompat()
+            activeChannel?.closeCompat("DiPlay.WifiP2pGroupManager") // CarLink
         }
         activeThread?.quitSafely()
     }
@@ -1045,7 +1044,7 @@ class WifiP2pGroupManager(
         }
         synchronized(legacyChannelLock) {
             if (failedChannel != null) releaseLegacyChannelRestriction(failedChannel)
-            failedChannel?.closeCompat()
+            failedChannel?.closeCompat("DiPlay.WifiP2pGroupManager") // CarLink
         }
         failedThread?.quitSafely()
     }
@@ -1080,6 +1079,7 @@ class WifiP2pGroupManager(
                     latch.countDown()
                     return@requestGroupInfo
                 }
+                P2pChannelTrace.sink?.invoke("removeGroup", "DiPlay.WifiP2pGroupManager", channel, true) // CarLink
                 p2pManager.removeGroup(channel, object : WifiP2pManager.ActionListener {
                     override fun onSuccess() {
                         latch.countDown()

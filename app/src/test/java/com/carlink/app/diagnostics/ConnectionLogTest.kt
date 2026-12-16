@@ -262,6 +262,18 @@ class ConnectionLogTest {
         assertEquals(prefix + "**** id=1", privacy.redact(prefix + "privateSession id=1"))
     }
 
+    @Test fun channelTraceSurvivesOrdinaryCarLinkExportBurst() {
+        val initial = EventLog.Entry(10L, "CarLink-P2P",
+            "p2p channel=open owner=releaseAndroidAutoGroup.read pid=5 proc=aa openChannelsThisProcess=1")
+        val regular = (1L..500L).map { EventLog.Entry(it + 100, "CarLink", "line $it") }
+        val tail = initial.copy(timeMillis = 520, message = "p2p channel=close owner=releaseAndroidAutoGroup.read")
+        val exported = ConnectionLog.exportEvents(listOf(initial) + regular.take(419) + tail + regular.drop(419))
+        assertEquals(402, exported.size)
+        assertEquals(10L, exported.first().timeMillis)
+        assertEquals(600L, exported.last().timeMillis)
+        assertEquals(2, exported.count { it.text.startsWith("CarLink-P2P:") })
+    }
+
     @Test fun sessionFactsFollowTheHeaderAfterARealBlankLine() {
         val text = ConnectionLog.withFacts("header", "==== Last session facts ====")
         assertEquals("header\n\n==== Last session facts ====", text)

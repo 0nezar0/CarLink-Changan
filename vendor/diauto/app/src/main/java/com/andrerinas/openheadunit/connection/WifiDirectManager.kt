@@ -1238,7 +1238,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             val old = channel
             manager = newManager
             channel = newChannel
-            if (Build.VERSION.SDK_INT >= 27) runCatching { old?.let { P2pDiagnostics.sync("close", "wake-close-old-channel") { it.close() } } } // CarLink
+            if (Build.VERSION.SDK_INT >= 27) runCatching { old?.let { P2pDiagnostics.sync("close", "wake-close-old-channel", it) { it.close() } } } // CarLink
             true
         } catch (e: Exception) {
             AppLog.e("WifiDirectManager: rebuilding the P2P Channel after a wake failed", e)
@@ -1998,7 +1998,10 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                 P2pDiagnostics.action("removeGroup", "remove-owned", object : WifiP2pManager.ActionListener {
                     override fun onSuccess() { if (gen == generation) listener.onSuccess() }
                     override fun onFailure(reason: Int) { if (gen == generation) listener.onFailure(reason) }
-                }) { traced -> mgr.removeGroup(ch, traced) } // CarLink
+                }) { traced ->
+                    P2pDiagnostics.channelTrace?.invoke("removeGroup", "DiAuto.removeOwnedGroup", ch, true) // CarLink
+                    mgr.removeGroup(ch, traced)
+                }
             } else {
                 // Do not call a retry continuation: it would immediately contend with the owner.
                 foreignGroupDetected()

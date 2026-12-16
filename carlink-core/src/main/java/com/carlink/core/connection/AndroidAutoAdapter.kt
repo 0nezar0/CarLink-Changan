@@ -142,7 +142,7 @@ class AndroidAutoAdapter internal constructor(
         com.carlink.core.diagnostics.EventLog.add("CarLink", "Android Auto did not release Wi-Fi Direct ($how); removing the leftover group")
         (removeLeftoverGroup ?: { done ->
             Thread({
-                runCatching { com.carlink.core.engine.WifiDirectReset.removeGroup(app) }
+                runCatching { com.carlink.core.engine.WifiDirectReset.removeGroup(app, owner = "WifiDirectReset.AndroidAutoAdapter") }
                 handler.post(done)
             }, "carlink-aa-group-release").start()
         }).invoke { finishStop(how) }
