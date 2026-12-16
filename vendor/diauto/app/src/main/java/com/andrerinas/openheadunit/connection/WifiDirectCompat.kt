@@ -40,11 +40,12 @@ object WifiDirectCompat {
             onDeviceAvailable: (address: String) -> Unit
         ) {
             try {
-                manager.requestDeviceInfo(channel) { device ->
+                // CarLink: this call remains guarded by API 29.
+                P2pDiagnostics.query<android.net.wifi.p2p.WifiP2pDevice?>("requestDeviceInfo", "local-device-info", { device ->
                     device?.let {
                         onDeviceAvailable(it.deviceAddress ?: "00:00:00:00:00:00")
                     }
-                }
+                }) { listener -> manager.requestDeviceInfo(channel) { listener(it) } }
             } catch (e: Exception) {
                 AppLog.w("WifiDirectCompat: requestDeviceInfo failed: ${e.message}")
             }

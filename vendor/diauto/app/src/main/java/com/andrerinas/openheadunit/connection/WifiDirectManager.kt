@@ -183,7 +183,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
      */
     private fun supersededByStop(gen: Int, what: String): Boolean {
         if (sessionOwnership.current(gen)) return false
-        AppLog.i("WifiDirectManager: $what abandoned - the manager was stopped while it was in flight.")
+        P2pDiagnostics.detail("abandoned", "$what abandoned - request invalidated while in flight.") // CarLink
         return true
     }
 
@@ -293,7 +293,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             when (intent.action) {
                 WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION -> {
                     val state = intent.getIntExtra(WifiP2pManager.EXTRA_WIFI_STATE, -1)
-                    AppLog.i("WifiDirectManager: WIFI_P2P_STATE_CHANGED_ACTION state=$state")
+                    P2pDiagnostics.activeState(state, isInitialStickyBroadcast) // CarLink: before any reaction
                     sessionOwnership.setEnabled(state == WifiP2pManager.WIFI_P2P_STATE_ENABLED)
                     if (state == WifiP2pManager.WIFI_P2P_STATE_ENABLED) {
                         val appSettings = com.andrerinas.openheadunit.App.provide(context).settings
@@ -307,7 +307,8 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                                 AppLog.i("WifiDirectManager: P2P enabled, auto-starting WiFi Direct visibility")
                                 makeVisible()
                             } else if (appSettings.wifiConnectionMode == 3) {
-                                AppLog.i("WifiDirectManager: P2P enabled, auto-starting Native AA quiet host")
+                                P2pDiagnostics.quietHostRestart() // CarLink
+                                P2pDiagnostics.detail("quiet-restart", "P2P enabled, auto-starting Native AA quiet host") // CarLink
                                 startNativeAaQuietHost()
                             }
                         }
@@ -355,7 +356,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                                 localDeviceAddress = address
                             }
                         }
-                        manager?.requestConnectionInfo(channel, this@WifiDirectManager)
+                        readConnection(manager, channel, "p2p-connected") { this@WifiDirectManager.onConnectionInfoAvailable(it) } // CarLink
                         AapService.scanningState.value = false
                     } else {
                         isConnected = false
@@ -370,11 +371,12 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
     }
 
     init {
+        P2pDiagnostics.observe(context) // CarLink
         try {
             if (context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_WIFI_DIRECT)) {
                 AppLog.i("WifiDirectManager: Device supports WiFi Direct. Initializing...")
                 manager?.let { mgr ->
-                    channel = mgr.initialize(context, context.mainLooper, null)
+                    channel = P2pDiagnostics.sync("initialize", "initial-channel") { mgr.initialize(context, context.mainLooper, null) } // CarLink
 
                     WifiDirectCompat.requestDeviceInfo(manager, channel) { address ->
                         AppLog.i("WifiDirectManager: requestDeviceInfo success: $address")
@@ -451,6 +453,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             }
             ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             isReceiverRegistered = true
+            P2pDiagnostics.activeReceiver = true // CarLink
             AppLog.d("WifiDirectManager: BroadcastReceiver registered.")
         } catch (e: Exception) {
             AppLog.e("WifiDirectManager: Failed to register receiver", e)
@@ -473,11 +476,11 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                 WifiDirectCompat.requestDeviceInfo(manager, channel) { address ->
                     AppLog.i("WifiDirectManager: Updated localDeviceAddress via requestDeviceInfo: $address")
                     localDeviceAddress = address
-                    manager?.requestGroupInfo(channel, this@WifiDirectManager)
+                    readGroup(manager, channel, "credential-refresh") { this@WifiDirectManager.onGroupInfoAvailable(it) } // CarLink
                 }
                 // Fallback: if requestDeviceInfo is not supported (< API 29), call directly
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                    manager?.requestGroupInfo(channel, this)
+                    readGroup(manager, channel, "group-formed") { this.onGroupInfoAvailable(it) } // CarLink
                 }
             } else if (info.groupOwnerAddress != null) {
                 isConnected = true
@@ -847,7 +850,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                 AppLog.w("WifiDirectManager: Group info was null! Retrying in 1s (Attempt $groupInfoRetries/20)...")
                 postSessionDelayed({
                     channel?.let { ch ->
-                        manager?.requestGroupInfo(ch, this)
+                        readGroup(manager, ch, "group-info-retry") { this.onGroupInfoAvailable(it) } // CarLink
                     }
                 }, 1000L)
             } else {
@@ -1005,17 +1008,17 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
         // Reflection Hack to set name
         try {
             val method = mgr.javaClass.getMethod("setDeviceName", WifiP2pManager.Channel::class.java, String::class.java, WifiP2pManager.ActionListener::class.java)
-            method.invoke(mgr, ch, "OpenHU", object : WifiP2pManager.ActionListener {
+            P2pDiagnostics.action("setDeviceName", "helper-visible", object : WifiP2pManager.ActionListener {
                 override fun onSuccess() { AppLog.i("WifiDirectManager: Name set to OpenHU") }
                 override fun onFailure(reason: Int) {}
-            })
+            }) { traced -> method.invoke(mgr, ch, "OpenHU", traced) } // CarLink
         } catch (e: Exception) {}
 
         // 1. Stop any ongoing discovery
-        mgr.stopPeerDiscovery(ch, object : WifiP2pManager.ActionListener {
+        P2pDiagnostics.action("stopPeerDiscovery", "helper-visible", object : WifiP2pManager.ActionListener {
             override fun onSuccess() { checkGroupAndCreate() }
             override fun onFailure(reason: Int) { checkGroupAndCreate() }
-        })
+        }) { traced -> mgr.stopPeerDiscovery(ch, traced) } // CarLink
     }
 
     @SuppressLint("MissingPermission")
@@ -1038,14 +1041,14 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
         isGroupOwner = false
         isConnected = false
 
-        manager?.requestGroupInfo(channel) { group ->
-            if (supersededByStop(gen, "group query")) return@requestGroupInfo
+        readGroup(manager, channel, "helper-check-existing") { group ->
+            if (supersededByStop(gen, "group query")) return@readGroup
             if (group == null) {
                 AppLog.i("No existing P2P group, creating new one")
                 checkGroupAndCreateInFlight = false
-                if (supersededByStop(gen, "group creation")) return@requestGroupInfo
+                if (supersededByStop(gen, "group creation")) return@readGroup
                 createNewGroup(0)
-                return@requestGroupInfo
+                return@readGroup
             }
 
             // Reusing an existing group desyncs the peer's WPS/PBC registrar into a tight
@@ -1092,10 +1095,10 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
         lastKnownBssid = null
 
         sessionOwnership.expectSystemName()
-        mgr.createGroup(ch, object : WifiP2pManager.ActionListener {
+        P2pDiagnostics.action("createGroup", "helper-create", object : WifiP2pManager.ActionListener {
             override fun onSuccess() {
                 if (!sessionOwnership.created(gen)) return
-                mgr.requestGroupInfo(ch, this@WifiDirectManager)
+                readGroup(mgr, ch, "helper-created") { this@WifiDirectManager.onGroupInfoAvailable(it) } // CarLink
                 AppLog.i("WifiDirectManager: P2P Group created (fresh this session).")
                 isGroupOwner = true
                 tightBurstCount = 0
@@ -1112,7 +1115,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                     isGroupCreatingOrCreated = false
                 }
             }
-        })
+        }) { traced -> mgr.createGroup(ch, traced) } // CarLink
     }
 
     private fun startDiscoveryLoop() {
@@ -1128,7 +1131,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             if (appSettings.wifiConnectionMode == 2 && appSettings.helperConnectionStrategy == 1) {
                 AapService.scanningState.value = true
             }
-            manager?.discoverPeers(ch, object : WifiP2pManager.ActionListener {
+            manager?.let { active -> P2pDiagnostics.action("discoverPeers", "helper-discovery", object : WifiP2pManager.ActionListener {
                 override fun onSuccess() {
                     // INFO, not DEBUG: discoverPeers() puts the P2P radio into find mode, sweeping
                     // the social channels, and on a single-radio unit hosting a group that is
@@ -1154,7 +1157,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                     AppLog.w("WifiDirectManager: Discovery failed: $reason")
                     AapService.scanningState.value = false
                 }
-            })
+            }) { traced -> active.discoverPeers(ch, traced) } } // CarLink
         }
     }
 
@@ -1199,7 +1202,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             if (mgr == null || ch == null) {
                 startNativeAaQuietHost()
             } else {
-                mgr.requestGroupInfo(ch) { group ->
+                readGroup(mgr, ch, "credential-refresh") { group ->
                     if (!supersededByStop(gen, "credential refresh result")) {
                         // CarLink: a create still owed an answer is waited out, not doubled.
                         val inFlight = nativeCreateInFlight()
@@ -1231,11 +1234,11 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
         if (isGroupCreatingOrCreated || nativeCreateInFlight()) return false
         return try {
             val newManager = context.getSystemService(Context.WIFI_P2P_SERVICE) as? WifiP2pManager
-            val newChannel = newManager?.initialize(context, context.mainLooper, null) ?: return false
+            val newChannel = newManager?.let { active -> P2pDiagnostics.sync("initialize", "wake-channel-rebuild") { active.initialize(context, context.mainLooper, null) } } ?: return false // CarLink
             val old = channel
             manager = newManager
             channel = newChannel
-            if (Build.VERSION.SDK_INT >= 27) runCatching { old?.close() }
+            if (Build.VERSION.SDK_INT >= 27) runCatching { old?.let { P2pDiagnostics.sync("close", "wake-close-old-channel") { it.close() } } } // CarLink
             true
         } catch (e: Exception) {
             AppLog.e("WifiDirectManager: rebuilding the P2P Channel after a wake failed", e)
@@ -1262,7 +1265,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             AppLog.w("WifiDirectManager: manager ($mgr) or channel ($ch) is null. Attempting re-init...")
             try {
                 val newManager = context.getSystemService(Context.WIFI_P2P_SERVICE) as? WifiP2pManager
-                val newChannel = newManager?.initialize(context, context.mainLooper, null)
+                val newChannel = newManager?.let { active -> P2pDiagnostics.sync("initialize", "native-channel-reinit") { active.initialize(context, context.mainLooper, null) } } // CarLink
                 if (newManager != null && newChannel != null) {
                     manager = newManager
                     channel = newChannel
@@ -1290,7 +1293,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             AppLog.i("WifiDirectManager: WiFi is disabled but needed for Native AA. Attempting to enable...")
             if (Build.VERSION.SDK_INT < 29) {
                 @Suppress("DEPRECATION")
-                wifiManager.isWifiEnabled = true
+                P2pDiagnostics.sync("setWifiEnabled", "native-needs-wifi") { wifiManager.setWifiEnabled(true) } // CarLink
             } else {
                 showToast("Native AA requires Wi-Fi. Please turn it on.")
                 com.andrerinas.openheadunit.HostIntegration.engineEvent(context, // CarLink
@@ -1311,7 +1314,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             return
         }
 
-        AppLog.i("WifiDirectManager: startNativeAaQuietHost() requested. Removing old group if any...")
+        P2pDiagnostics.detail("quiet-request", "startNativeAaQuietHost() requested. Checking the existing group.") // CarLink
         nativeGroupCreationMode = NATIVE_GROUP_MODE_UNKNOWN
         lastNativeGroupStatusMessage = null
         native5GhzBandMismatchRetries = 0
@@ -1331,8 +1334,8 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
         if (App.provide(context).settings.wifiDirectStableIdentity) {
             val kept = chooseNativeGroupIdentity()
             val gen = generation
-            mgr.requestGroupInfo(ch) { group ->
-                if (supersededByStop(gen, "the adopt-or-create decision")) return@requestGroupInfo
+            readGroup(mgr, ch, "native-adopt-or-create") { group ->
+                if (supersededByStop(gen, "the adopt-or-create decision")) return@readGroup
                 if (group != null && P2pGroupIdentityPolicy.readsExistingGroup(
                         Build.VERSION.SDK_INT, group.isGroupOwner, group.networkName, kept.networkName,
                         group.passphrase, kept.passphrase,
@@ -1345,8 +1348,8 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                     sessionOwnership.created(gen)
                     nativeGroupCreationMode = NATIVE_GROUP_MODE_KEPT_GROUP_READ
                     isGroupOwner = true
-                    mgr.requestConnectionInfo(ch, this@WifiDirectManager)
-                    mgr.requestGroupInfo(ch, this@WifiDirectManager)
+                    readConnection(mgr, ch, "native-adopted") { this@WifiDirectManager.onConnectionInfoAvailable(it) } // CarLink
+                    readGroup(mgr, ch, "native-adopted") { this@WifiDirectManager.onGroupInfoAvailable(it) } // CarLink
                 } else {
                     recreateNativeGroup(forceStandard = false)
                 }
@@ -1369,7 +1372,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             deviceName = appSettings.vehicleDisplayName,
         )
         choice.toStore?.let { appSettings.wifiDirectGroupIdentity = it }
-        AppLog.i("WifiDirectManager: ${choice.reason}")
+        P2pDiagnostics.detail("group-identity", choice.reason) // CarLink
         return choice.identity
     }
 
@@ -1474,7 +1477,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                 AppLog.i("WifiDirectManager: Requesting Native AA P2P group on $bandLabel band.${if (force24) " Forced by debug setting." else ""}")
                 sessionOwnership.expect(networkName)
                 ownershipPrefs.edit().putString("network_name", networkName).apply()
-                mgr.createGroup(ch, config, object : WifiP2pManager.ActionListener {
+                P2pDiagnostics.action("createGroup", "native-configured-create", object : WifiP2pManager.ActionListener {
                     override fun onSuccess() {
                         acceptedCreateAtMs = SystemClock.elapsedRealtime() // CarLink (open-headunit P2pCreateWedgePolicy)
                         if (!sessionOwnership.created(gen)) return
@@ -1485,8 +1488,8 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                         isGroupOwner = true
                         // CarLink (upstream b5617bd5): asked now rather than a second later; a group
                         // that cannot answer yet is covered by onGroupInfoAvailable's 1 s retry.
-                        mgr.requestConnectionInfo(ch, this@WifiDirectManager)
-                        mgr.requestGroupInfo(ch, this@WifiDirectManager)
+                        readConnection(mgr, ch, "native-configured-created") { this@WifiDirectManager.onConnectionInfoAvailable(it) } // CarLink
+                        readGroup(mgr, ch, "native-configured-created") { this@WifiDirectManager.onGroupInfoAvailable(it) } // CarLink
                     }
                     override fun onFailure(reason: Int) {
                         if (supersededByStop(gen, "native create result")) return
@@ -1505,7 +1508,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                             standardCreateGroup(mgr, ch, 0, NATIVE_GROUP_MODE_STANDARD_FALLBACK)
                         }
                     }
-                })
+                }) { traced -> mgr.createGroup(ch, config, traced) } // CarLink
                 return
             } catch (t: Throwable) {
                 val deterministic = t is IllegalArgumentException || t is IllegalStateException ||
@@ -1586,10 +1589,10 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             if (!supersededByStop(gen, "stuck create cancel")) retry()
         }
         handler.postDelayed(carryOn, 3_000L) // an unanswered cancel must not hold the bring-up
-        mgr.cancelConnect(ch, object : WifiP2pManager.ActionListener {
+        P2pDiagnostics.action("cancelConnect", "stuck-create-recovery", object : WifiP2pManager.ActionListener {
             override fun onSuccess() { AppLog.i("WifiDirectManager: stuck create cancelled."); handler.removeCallbacks(carryOn); handler.post(carryOn) }
             override fun onFailure(r: Int) { AppLog.w("WifiDirectManager: cancelConnect failed (${getP2pErrorString(r)})."); handler.removeCallbacks(carryOn); handler.post(carryOn) }
-        })
+        }) { traced -> mgr.cancelConnect(ch, traced) } // CarLink
         return true
     }
 
@@ -1607,11 +1610,11 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
         val gen = generation
         if (supersededByStop(gen, "standard create")) return
         sessionOwnership.expectSystemName()
-        mgr.createGroup(ch, object : WifiP2pManager.ActionListener {
+        P2pDiagnostics.action("createGroup", "native-standard-create", object : WifiP2pManager.ActionListener {
             override fun onSuccess() {
                 acceptedCreateAtMs = SystemClock.elapsedRealtime() // CarLink (open-headunit P2pCreateWedgePolicy)
                 if (!sessionOwnership.created(gen)) return
-                mgr.requestGroupInfo(ch, this@WifiDirectManager)
+                readGroup(mgr, ch, "native-standard-created") { this@WifiDirectManager.onGroupInfoAvailable(it) } // CarLink
                 AppLog.i("WifiDirectManager: Standard createGroup SUCCESS!")
                 com.andrerinas.openheadunit.aap.WirelessTiming.mark(com.andrerinas.openheadunit.aap.WirelessTimeline.Phase.GROUP_CREATED, "mode=$groupMode") // CarLink
                 nativeGroupCreationMode = groupMode
@@ -1627,8 +1630,8 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                 // formed on, so the restriction has done its work and must come off now.
                 releaseLegacyChannelRestriction(mgr, ch)
                 postSessionDelayed({
-                    mgr.requestConnectionInfo(ch, this@WifiDirectManager)
-                    mgr.requestGroupInfo(ch, this@WifiDirectManager)
+                    readConnection(mgr, ch, "native-standard-result") { this@WifiDirectManager.onConnectionInfoAvailable(it) } // CarLink
+                    readGroup(mgr, ch, "native-standard-result") { this@WifiDirectManager.onGroupInfoAvailable(it) } // CarLink
                 }, 1000L)
             }
             override fun onFailure(reason: Int) {
@@ -1670,7 +1673,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                     nativeCreateRequestedAtMs = 0L // CarLink
                 }
             }
-        })
+        }) { traced -> mgr.createGroup(ch, traced) } // CarLink
     }
 
     /**
@@ -1959,6 +1962,26 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             com.andrerinas.openheadunit.HostIntegration.EngineEvent.P2P_OWNED_BY_OTHER)
     }
 
+    // CarLink: callbacks continue to the original listeners, even for an empty group.
+    @SuppressLint("MissingPermission")
+    private fun readGroup(mgr: WifiP2pManager?, ch: WifiP2pManager.Channel?, reason: String,
+                          callback: (android.net.wifi.p2p.WifiP2pGroup?) -> Unit) {
+        if (mgr == null) return
+        P2pDiagnostics.query("requestGroupInfo", reason, callback) { listener ->
+            mgr.requestGroupInfo(ch) { listener(it) }
+        }
+    }
+
+    // CarLink
+    @SuppressLint("MissingPermission")
+    private fun readConnection(mgr: WifiP2pManager?, ch: WifiP2pManager.Channel?, reason: String,
+                               callback: (WifiP2pInfo) -> Unit) {
+        if (mgr == null) return
+        P2pDiagnostics.query("requestConnectionInfo", reason, callback) { listener ->
+            mgr.requestConnectionInfo(ch) { listener(it) }
+        }
+    }
+
     /** A removeGroup call acts on the whole radio, even when another app now owns it. */
     @SuppressLint("MissingPermission")
     private fun removeOwnedGroup(
@@ -1967,15 +1990,15 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
     ) {
         if (mgr == null || ch == null) return
         val gen = generation
-        mgr.requestGroupInfo(ch) { group ->
-            if (gen != generation) return@requestGroupInfo
+        readGroup(mgr, ch, "verify-owned-before-remove") { group ->
+            if (gen != generation) return@readGroup
             if (group == null) {
                 onNoGroup?.invoke() ?: listener.onSuccess() // CarLink
             } else if (sessionOwnership.owns(group.isGroupOwner, group.networkName)) {
-                mgr.removeGroup(ch, object : WifiP2pManager.ActionListener {
+                P2pDiagnostics.action("removeGroup", "remove-owned", object : WifiP2pManager.ActionListener {
                     override fun onSuccess() { if (gen == generation) listener.onSuccess() }
                     override fun onFailure(reason: Int) { if (gen == generation) listener.onFailure(reason) }
-                })
+                }) { traced -> mgr.removeGroup(ch, traced) } // CarLink
             } else {
                 // Do not call a retry continuation: it would immediately contend with the owner.
                 foreignGroupDetected()
@@ -2009,6 +2032,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
         manager?.let { mgr -> channel?.let { ch -> releaseLegacyChannelRestriction(mgr, ch) } }
         AapService.scanningState.value = false
         try { context.unregisterReceiver(receiver) } catch (e: Exception) {}
+        P2pDiagnostics.activeReceiver = false // CarLink
         // Follows the receiver rather than outliving it: registerReceiverIfNeeded() is a no-op while
         // this is true, so leaving it set means a restarted manager never hears CONNECTION_CHANGED
         // again - no client-connected state, and a join watchdog that fires on a group the phone has

@@ -38,6 +38,7 @@ object WifiP2pChannelCompat {
             onResult(false, "channel $operatingChannel is outside what the platform accepts")
             return
         }
+        var trace: P2pDiagnostics.Call? = null // CarLink
         try {
             val method = manager.javaClass.getMethod(
                 METHOD,
@@ -51,15 +52,18 @@ object WifiP2pChannelCompat {
                 override fun onSuccess() {
                     if (answered) return
                     answered = true
+                    trace?.let { P2pDiagnostics.result(it, "ok") } // CarLink
                     onResult(true, "accepted")
                 }
 
                 override fun onFailure(reason: Int) {
                     if (answered) return
                     answered = true
+                    trace?.let { P2pDiagnostics.result(it, "failed($reason)") } // CarLink
                     onResult(false, "refused (reason=$reason)")
                 }
             }
+            trace = P2pDiagnostics.call(METHOD, "operating-channel-$operatingChannel") // CarLink
             method.invoke(
                 manager,
                 channel,
@@ -70,6 +74,7 @@ object WifiP2pChannelCompat {
         } catch (e: NoSuchMethodException) {
             onResult(false, "this platform has no $METHOD")
         } catch (e: Throwable) {
+            trace?.let { P2pDiagnostics.result(it, "failed(${e.javaClass.simpleName})") } // CarLink
             // A SecurityException belongs here too: the manager-level call asks only for
             // CHANGE_WIFI_STATE, but the service side is free to want more, and a unit that says no
             // should still get a group.

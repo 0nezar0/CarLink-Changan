@@ -117,7 +117,7 @@ internal class ExportLogPrivacy(
         )
         // Exempt only the exact synthetic field immediately after the origin.
         val linkDiagnosticSession = Regex(
-            """(?:^|\s)CarLink-AA2: link (?:start|live|trigger) origin=[a-z0-9-]{1,36} (session=(?:none|#s[1-9][0-9]{0,9}))(?=\s|$)"""
+            """(?:^|\s)(?:CarLink-AA2: link (?:start|live|trigger) origin=[a-z0-9-]{1,36}|WifiDirectManager: p2p call=[a-zA-Z0-9]+ reason=[a-z0-9-]+) (session=(?:none|#s[1-9][0-9]{0,9}))(?=\s|$)"""
         )
         // A bare "session" is a field only as session=… or a quoted key. "CarLink-Session: start" (a
         // logcat tag) and "Route guidance this session: 0x5201=0" are prose; masking them hid the first word.

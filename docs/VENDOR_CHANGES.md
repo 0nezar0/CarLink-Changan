@@ -463,3 +463,29 @@ Logging and counters only: no socket, timing, route or retry behaviour changes. 
 | Where | What | Why |
 |---|---|---|
 | DiAuto `NativeAaHandshakeManager.probePrimaryAaListener` and `HostIntegration.RFCOMM_LISTENER_PROBE` (`// CarLink`); host `RfcommProbeSnapshot` and `ConnectionLog.export` | Save the latest completed probe (outcomes, timings, radio state, close status; no raw exception strings or identifiers) independently of the engine journal. Export it beside the Bluetooth probe with capture time and boot; export up to 2,000 AA lines from the last 512 KiB per journal file; the on-screen cap remains 400. Keep only synthetic `#sN` and `none` in the structured link lines, not raw session IDs. | Rapid P2P logs pushed the diagnostic line out of the 400-line export. No change to P2P, Bluetooth, connection order, or ownership. |
+
+### P2P flapping diagnosis (build 10135, no recovery change)
+
+| Where | What | Why |
+|---|---|---|
+| DiAuto `WifiDirectManager`, `WifiDirectCompat`, `WifiP2pChannelCompat`, `HotspotManager`; `P2pDiagnostics` and `P2pTraceWindow` (`// CarLink`) | Timestamp actual P2P calls and responses at the platform boundary. Observe Wi-Fi, Soft AP and eth1/wlan0 connectivity with no addresses. Preserve the first five state reports per 10 s, summarize subsequent transitions and summarize nearest preceding observations for down transitions. Keep the observer alive when the active manager stops. | Determine whether app requests or platform state precede P2P disable, independently of the quiet-host rearm. Call order, callbacks, retry policy and ownership are unchanged. |
+
+Audit for `8b785388` before instrumentation; line numbers below refer to that baseline.
+The integrated DiAuto manager is constructed by `AapService.kt:773`. CarPlay and the main
+process are separate callers and will not have a DiAuto call stamp.
+
+| API | Baseline file and lines (DiAuto) | Android 9 interpretation |
+|---|---|---|
+| `initialize` | `WifiDirectManager.kt:377,1234,1265` | Registers a client; not a direct disable. |
+| `Channel.close` | `WifiDirectManager.kt:1238` | AOSP may disable P2P on final registered client close (or binder death). Rebuild obtains the replacement *before* closing the old channel. |
+| `removeGroup` | `WifiDirectManager.kt:1970–1978` (entry sites 433,1064,1498,1640,1724,1764,2021) | Group teardown; AOSP retains the P2P-enabled state. A vendor HAL can behave differently. |
+| `createGroup` | `WifiDirectManager.kt:1095,1477,1610` | Creates a group; configured overload is guarded by API 29+. |
+| `requestGroupInfo` | `WifiDirectManager.kt:476,480,850,1041,1098,1202,1334,1349,1489,1614,1631,1970` | Query, not a disable. Null group is a valid response. |
+| `requestConnectionInfo`, `requestDeviceInfo` | `WifiDirectManager.kt:358,1348,1488,1630`; `WifiDirectCompat.kt:42` (entry sites 352,379,473) | Queries; the device-info API is 29+. |
+| `discoverPeers`, `stopPeerDiscovery`, `cancelConnect` | `WifiDirectManager.kt:1131,1015,1589` | Operate on discovery/negotiation, not a direct disable. |
+| Reflection: `setDeviceName`, `setWifiP2pChannels` | `WifiDirectManager.kt:1007–1008`; `WifiP2pChannelCompat.kt:42–70` (entry sites `WifiDirectManager.kt:1551,1654,1686`) | Device name and channel configuration; neither directly disables P2P in AOSP. |
+| Reflection: `factoryReset`, `deletePersistentGroup` | No reachable DiAuto calls; `deletePersistentGroup` only appears in comments at `WifiDirectManager.kt:1055,1741`. | Not candidates from this process at this revision. |
+| Adjacent Wi-Fi/AP mutators (not WifiP2pManager) | `WifiDirectManager.kt:1293` enables station Wi-Fi; `HotspotManager.kt:128` can turn station Wi-Fi off, tethering paths below it, called at `AapService.kt:1295,1772,1946`. | On API 28, station disable is a P2P disable candidate. Soft AP/radio arbitration may also matter; an AP broadcast alone does not identify its caller. |
+
+Reference: [AOSP Android 9 WifiP2pServiceImpl](https://android.googlesource.com/platform/frameworks/opt/net/wifi/+/android-9.0.0_r1/service/java/com/android/server/wifi/p2p/WifiP2pServiceImpl.java), including `close(IBinder)`, the Wi-Fi state receiver, the P2P interface destruction callback and `GroupCreatedState.REMOVE_GROUP`.
+The state log reports broadcast delivery order, not a causal attribution. `downPredecessors` counts the last app call and last observed network change within 10 s, or explicitly reports neither. The state window and log suppression do not affect or delay requests. No addresses, credentials or raw exceptions are added. Hardware results are pending.

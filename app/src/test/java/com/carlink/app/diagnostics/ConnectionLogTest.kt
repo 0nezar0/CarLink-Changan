@@ -255,6 +255,13 @@ class ConnectionLogTest {
             privacy.redact("CarLink-AA2: link live origin=usb session=realSessionToken"))
     }
 
+    @Test fun p2pCallSessionIsSyntheticButOtherValuesStayMasked() {
+        val privacy = ExportLogPrivacy()
+        val prefix = "WifiDirectManager: p2p call=requestGroupInfo reason=native-adopt-or-create session="
+        assertEquals(prefix + "#s23 id=1 token=****", privacy.redact(prefix + "#s23 id=1 token=secret"))
+        assertEquals(prefix + "**** id=1", privacy.redact(prefix + "privateSession id=1"))
+    }
+
     @Test fun sessionFactsFollowTheHeaderAfterARealBlankLine() {
         val text = ConnectionLog.withFacts("header", "==== Last session facts ====")
         assertEquals("header\n\n==== Last session facts ====", text)

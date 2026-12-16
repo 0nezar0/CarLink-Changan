@@ -125,7 +125,9 @@ object HotspotManager {
                 val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
                 if (wm.isWifiEnabled) {
                     @Suppress("DEPRECATION")
-                    wm.isWifiEnabled = false
+                    com.andrerinas.openheadunit.connection.P2pDiagnostics.sync("setWifiEnabled", "softap-disable-wifi") {
+                        wm.setWifiEnabled(false)
+                    } // CarLink
                     Thread.sleep(500) // Let the radio settle
                     if (wm.isWifiEnabled) {
                         AppLog.i("HotspotManager: Asked to disable WiFi and the platform ignored it (expected on modern Android); the framework will take the radio itself if it needs to.")
