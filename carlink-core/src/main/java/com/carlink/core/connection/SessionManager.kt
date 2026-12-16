@@ -231,6 +231,12 @@ class SessionManager(
          */
         fun turnOnCarHotspot(done: (Boolean) -> Unit): Boolean = false
 
+        /**
+         * An Android Auto engine holds a live link on the car hotspot now ([SharedOwner]): the hotspot is
+         * on, whatever its reading says, and must never be switched on again under the link.
+         */
+        fun liveLinkOnCarHotspot(): Boolean = false
+
         /** This screen is on an iPhone's Personal Hotspot now (WifiEnvironment.joinedIphoneHotspot). */
         fun onIphoneHotspot(): Boolean = false
     }
@@ -782,7 +788,11 @@ class SessionManager(
             note("${request.engine} blocked on ${where(path, request.selfMode)}: $problems")
             _state.value = SessionState.Blocked(request, problems)
             // The hotspot was the only thing missing: switch it on and start again (once per start).
-            if (problems == listOf(Problem.CAR_HOTSPOT_OFF) && hotspotTriedFor !== request) {
+            // The CS75 (Android 9) read the hotspot "off" under a connected session on it, and switching
+            // tethering on again could cut that link (2026-12-16).
+            val heldByLink = Problem.CAR_HOTSPOT_OFF in problems && environment.liveLinkOnCarHotspot()
+            if (heldByLink) note("car hotspot reads off, but a live link runs on it; not switching it on")
+            if (problems == listOf(Problem.CAR_HOTSPOT_OFF) && hotspotTriedFor !== request && !heldByLink) {
                 hotspotTriedFor = request
                 val trying = environment.turnOnCarHotspot { on ->
                     main.post {

@@ -236,6 +236,9 @@ class DeviceEnvironment(
 
     override fun returnHome() = CarLinkCore.config.host.openHome(app, CarLinkHost.OpenReason.UNPLUGGED)
 
+    override fun liveLinkOnCarHotspot(): Boolean =
+        runCatching { SharedOwner.get(app).liveLinkOn(WirelessPath.CAR_HOTSPOT.name) }.getOrDefault(false)
+
     // pid and process name on every session line: two processes writing carlink.log must show (ProcessTag).
     override fun log(message: String) = EventLog.add("CarLink", com.carlink.core.diagnostics.ProcessTag.append(message))
 

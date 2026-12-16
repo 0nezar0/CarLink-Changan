@@ -116,6 +116,8 @@ class SessionManagerTest {
         var hotspotDone: ((Boolean) -> Unit)? = null
         var hotspotAvailable = false
         var iphoneHotspot = false
+        var liveHotspotLink = false
+        override fun liveLinkOnCarHotspot() = liveHotspotLink
         override fun onIphoneHotspot() = iphoneHotspot
         override fun turnOnCarHotspot(done: (Boolean) -> Unit): Boolean {
             if (!hotspotAvailable) return false
@@ -202,6 +204,20 @@ class SessionManagerTest {
         problems = { _, _ -> emptyList() }
         env.hotspotDone!!(true); idle()
         assertEquals(1, starts.size)
+    }
+
+    @Test fun aHotspotReadAsOffUnderALiveLinkIsNeverSwitchedOn() { // CS75 2026-12-16: tethering restarted under a connected session
+        problems = { _, _ -> listOf(Problem.CAR_HOTSPOT_OFF) }
+        env.hotspotAvailable = true
+        env.liveHotspotLink = true
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        assertEquals(0, env.hotspotTries)
+        assertTrue(notes.any { it.startsWith("car hotspot reads off, but a live link runs on it") })
+        // Without a live link the hotspot is switched on as before.
+        env.liveHotspotLink = false
+        m.connect("CC:DD", PhoneKind.ANDROID, "Other"); idle()
+        assertEquals(1, env.hotspotTries)
     }
 
     @Test fun aHotspotThatStaysOffIsTriedOnlyOncePerStart() { // #36
