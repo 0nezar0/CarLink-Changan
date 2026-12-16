@@ -37,6 +37,8 @@ object AaEngineHooks {
         // CarLink switches phones to Android Auto over USB itself (AaCommandHandler.startUsb);
         // the engine's own delayed fallback switch raced it on the S25 (tablet, 2026-10-09).
         HostIntegration.hostOwnsUsbSwitch = true
+        // "AapService creating..." and "destroying..." carry this process's pid (diagnostics/ProcessTag).
+        HostIntegration.processTag = com.carlink.core.diagnostics.ProcessTag.current
         if (installed) return
         installed = true
         val app = context.applicationContext

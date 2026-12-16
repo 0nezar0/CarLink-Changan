@@ -419,6 +419,12 @@ Logging and counters only: no socket, timing, route or retry behaviour changes. 
 |---|---|---|
 | DiAuto `aap/ActivityLaunchPolicy.kt` (`LaunchSource`, `shouldLaunch`, `// CarLink`); `aap/AapService.kt` (`launchAapProjectionActivity(source)` and its two callers, the WakeDetect return, `// CarLink`); `aap/AapProjectionActivity.kt` (`EXTRA_LAUNCH_SOURCE`, `onNewIntent` line); `AapBroadcastReceiver.kt` (`ProjectionActivityRequest` launch); CarLink `CarLinkViewModel.returnToProjection` | HandshakeComplete does not launch the projection again when `AapProjectionActivity.isForeground` is true; when it is not, the second launch stays as the fallback. Connected always launches. Every launch carries its source (`CONNECTED`, `HANDSHAKE_COMPLETE`, `WakeDetect`, `ProjectionActivityRequest`, `CarLink returnToProjection`), shown in `Projection launch: source=…`, `Projection launch skipped: source=…` and `onNewIntent received source=…` (`other` when none). Test: `ActivityLaunchStrategyTest` (HandshakeComplete case). | After a reconnect the projection flickered: onPause, onNewIntent, onResume twice within 0.5 s (car log 2026-12-15, 21:38:17), the first from HandshakeComplete's repeat launch; the source names the second. Not yet tested on the car. |
 
+## CarLink: process id on the Android Auto service lines (`trial/single-owner-diag`)
+
+| Where | What | Why |
+|---|---|---|
+| DiAuto `HostIntegration.kt` (`processTag`, `withProcessTag`, `// CarLink`); `aap/AapService.kt` (the `AapService creating...` and `AapService destroying...` lines, `// CarLink`); CarLink `connection/aa/AaEngineHooks.install` sets it from `diagnostics/ProcessTag` | Both lines end with `pid=<pid> proc=aa` in the Android Auto log. Standalone (no host) the lines are unchanged. Logging only. Test: `HostIntegrationProcessTagTest`. | CS75 Plus log 2026-12-16 (quick boot): `AapService creating...` at 07:56:19 with no `destroying` since the one at 07:55:51, while the running projection kept drawing; Android's own log kept no such line, so only a pid in the line can say whether a second `:aa` process made it. Not tested in the car yet. |
+
 ## CarLink: Wi-Fi Direct channel selection waits for the slow P2P service (`trial/wifi-direct-channel-timeout`)
 
 | Where | What | Why |

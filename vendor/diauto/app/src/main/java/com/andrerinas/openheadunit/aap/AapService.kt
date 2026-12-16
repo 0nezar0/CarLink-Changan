@@ -731,7 +731,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
     override fun onCreate() {
         super.onCreate()
-        AppLog.i("AapService creating...")
+        AppLog.i(HostIntegration.withProcessTag("AapService creating...")) // CarLink: pid and process name
 
         try {
             startForegroundWithTypes() // CarLink: + microphone
@@ -1912,7 +1912,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
     override fun onDestroy() {
         com.andrerinas.openheadunit.hud.BydNavigationOutputs.stop()
-        AppLog.i("AapService destroying... (wakeLock held=${bootWakeLock?.isHeld == true})")
+        AppLog.i(HostIntegration.withProcessTag("AapService destroying... (wakeLock held=${bootWakeLock?.isHeld == true})")) // CarLink: pid and process name
         isDestroying = true
         selfMode = false // CarLink: a later phone session must offer its media and speech sinks again
         mediaMetadataDecodeJob?.cancel()
