@@ -72,9 +72,13 @@ class SessionOwnersTest {
         assertEquals(true, b.paused())
         assertEquals(SessionOwners.Claim.Paused, b.claimAutomatic("ANDROID_AUTO", "WIRELESS", null))
         // The driver's own start goes through; the driver's Connect clears the pause.
-        assertTrue(b.claimUser("ANDROID_AUTO", "WIRELESS", null).session > 0)
+        val driver = b.claimUser("ANDROID_AUTO", "WIRELESS", null)
+        assertTrue(driver.session > 0)
         b.setPaused(false)
         assertEquals(false, a.paused())
+        // While the driver's session runs, an automatic start is ignored; once it ended, it goes ahead.
+        assertTrue(a.claimAutomatic("ANDROID_AUTO", "WIRELESS", null) is SessionOwners.Claim.Ignored)
+        b.publish(driver.token, OwnerPhase.IDLE, null)
         assertTrue(a.claimAutomatic("ANDROID_AUTO", "WIRELESS", null) is SessionOwners.Claim.Started)
     }
 
