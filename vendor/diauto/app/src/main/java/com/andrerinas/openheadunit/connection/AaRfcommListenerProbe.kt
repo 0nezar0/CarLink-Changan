@@ -7,6 +7,7 @@ import java.util.UUID
 // CarLink: diagnostics only; never used in connection policy.
 internal object AaRfcommListenerProbe {
     const val WAIT_MS = 250
+    const val POST_CLOSE_DELAY_MS = 1_000L
 
     enum class Outcome { OPEN_FAILED, ACCEPT_FAILED, OPEN_AT_DEADLINE, ACCEPTED, SKIPPED }
 
@@ -27,6 +28,7 @@ internal object AaRfcommListenerProbe {
         randomUuid: UUID,
         now: () -> Long,
         canOpen: () -> Boolean,
+        waitAfterClose: (Long) -> Unit,
         observed: (String, Result) -> Unit,
         open: (UUID, Boolean) -> Socket,
     ) {
@@ -42,6 +44,8 @@ internal object AaRfcommListenerProbe {
                 else -> sample(uuid, secure, now, open)
             }
             if (result.close == "failed") previousCloseFailed = true
+            // CarLink: give Android time to remove the SDP record, including before the primary bind.
+            if (result.close != "not-opened") waitAfterClose(POST_CLOSE_DELAY_MS)
             observed(label, result)
         }
     }

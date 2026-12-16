@@ -181,6 +181,7 @@ class NativeAaHandshakeManager(
                 generation == listenerGeneration && primaryAaSockets.isEmpty() &&
                     runCatching { adapter.state == BluetoothAdapter.STATE_ON }.getOrDefault(false)
             },
+            waitAfterClose = SystemClock::sleep,
             observed = { label, result ->
                 val state = runCatching { adapter.state }.getOrNull()
                 val mode = runCatching { adapter.scanMode }.getOrNull()
@@ -197,7 +198,7 @@ class NativeAaHandshakeManager(
                 }
             },
         )
-        AppLog.i("NativeAA: listener probe ${results.joinToString(" | ")} priorAa=${primaryAaSockets.entries} lastAaClose=$lastPrimaryAaClose")
+        AppLog.i("NativeAA: listener probe ${results.joinToString(" | ")} postCloseDelayMs=${AaRfcommListenerProbe.POST_CLOSE_DELAY_MS} scope=this-process priorAa=${primaryAaSockets.entries} lastAaClose=$lastPrimaryAaClose")
     }
 
     private fun closePrimaryAa(server: BluetoothServerSocket?, reason: String) {

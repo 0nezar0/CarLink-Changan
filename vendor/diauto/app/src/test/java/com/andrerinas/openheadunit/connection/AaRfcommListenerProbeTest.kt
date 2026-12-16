@@ -16,7 +16,7 @@ class AaRfcommListenerProbeTest {
         val trace = mutableListOf<String>()
         val results = mutableListOf<AaRfcommListenerProbe.Result>()
         var time = 0L
-        AaRfcommListenerProbe.run(aa, random, { time }, { true }, { _, result -> results.add(result) }) { uuid, secure ->
+        AaRfcommListenerProbe.run(aa, random, { time }, { true }, {}, { _, result -> results.add(result) }) { uuid, secure ->
             trace.add("open:${uuid == random}:$secure")
             object : AaRfcommListenerProbe.Socket {
                 override fun acceptAndClosePeer(timeoutMs: Int) {
@@ -35,6 +35,30 @@ class AaRfcommListenerProbeTest {
         assertEquals(4L, results.last().acceptMs)
     }
 
+    @Test fun waitsOneSecondAfterEveryCloseIncludingBeforeThePrimaryBind() {
+        var time = 0L
+        val trace = mutableListOf<String>()
+        AaRfcommListenerProbe.run(
+            aaUuid = aa,
+            randomUuid = random,
+            now = { time },
+            canOpen = { true },
+            waitAfterClose = { time += it },
+            observed = { _, _ -> },
+        ) { _, _ ->
+            trace.add("open@$time")
+            object : AaRfcommListenerProbe.Socket {
+                override fun acceptAndClosePeer(timeoutMs: Int) { time += timeoutMs }
+                override fun close() { trace.add("close@$time") }
+            }
+        }
+        trace.add("primary@$time")
+        assertEquals(
+            listOf("open@0", "close@250", "open@1250", "close@1500", "open@2500", "close@2750", "primary@3750"),
+            trace,
+        )
+    }
+
     @Test fun android9NativeTimeoutIsNotConfusedWithImmediateAcceptFailure() {
         val eagain = IOException("Resource temporarily unavailable")
         assertTrue(AaRfcommListenerProbe.isAcceptDeadline(eagain, 250))
@@ -47,7 +71,7 @@ class AaRfcommListenerProbeTest {
     @Test fun failedClosePreventsBothSubsequentBinds() {
         var opens = 0
         val outcomes = mutableListOf<AaRfcommListenerProbe.Outcome>()
-        AaRfcommListenerProbe.run(aa, random, { 0L }, { true }, { _, result -> outcomes.add(result.outcome) }) { _, _ ->
+        AaRfcommListenerProbe.run(aa, random, { 0L }, { true }, {}, { _, result -> outcomes.add(result.outcome) }) { _, _ ->
             opens++
             object : AaRfcommListenerProbe.Socket {
                 override fun acceptAndClosePeer(timeoutMs: Int) { throw IOException("accept") }
@@ -60,7 +84,7 @@ class AaRfcommListenerProbeTest {
 
     @Test fun doesNotBindWhileThePrimaryListenerIsAlreadyPresent() {
         val outcomes = mutableListOf<AaRfcommListenerProbe.Outcome>()
-        AaRfcommListenerProbe.run(aa, random, { 0L }, { false }, { _, result -> outcomes.add(result.outcome) }) { _, _ ->
+        AaRfcommListenerProbe.run(aa, random, { 0L }, { false }, {}, { _, result -> outcomes.add(result.outcome) }) { _, _ ->
             error("must not open")
         }
         assertEquals(List(3) { "SKIPPED" }, outcomes.map { it.name })
