@@ -87,6 +87,9 @@ object AaEngineHooks {
                 }, VoiceResume.RESUME_DELAY_MS)
             }
         }
+        // Wheel keys only from the session's owner, its token kept in memory and read again when a change is announced.
+        val gate = keyGate(app)
+        com.carlink.core.connection.SharedOwner.observe(app, android.os.Handler(android.os.Looper.getMainLooper())) { gate.load() }
         // A second engine instance never re-arms Wi-Fi under another engine's live link (shared owner record).
         HostIntegration.wifiInitRefusal = {
             runCatching { com.carlink.core.connection.SharedOwner.get(app).refusal(android.os.Process.myPid(), null) }.getOrNull()
@@ -112,6 +115,14 @@ object AaEngineHooks {
     }
 
     @Volatile private var sessionPercent = 100
+
+    /** This process's [AaKeyGate], filled from the shared owner record. */
+    @Synchronized
+    internal fun keyGate(context: Context): AaKeyGate = AaKeyGate.shared ?: run {
+        val app = context.applicationContext
+        AaKeyGate { com.carlink.core.connection.SharedOwner.get(app).read().token.ifEmpty { null } }
+            .also { it.load(); AaKeyGate.shared = it }
+    }
 
     /**
      * Its own background thread, for the check after the voice assistant ([VoiceResume.RESUME_DELAY_MS]): the

@@ -170,6 +170,10 @@ internal object FceWheelKeys {
 
     @Volatile internal var carSources: CarSources = BinderCarSources
 
+    /** The owner's requested source into the shared owner record (a fake in tests). */
+    @Volatile internal var sourceRequested: (app: Context, token: String, name: String) -> Unit =
+        { app, token, name -> com.carlink.core.connection.SharedOwner.get(app).setSource(token, name) }
+
     /** The car's source list once found, kept for the process (its files do not change while the unit runs); touched on [work] only. */
     private var sources: List<Map<String, String>>? = null
     /** When the last search found no list (elapsed time), so each connection does not search again; on [work] only. */
@@ -297,11 +301,53 @@ internal object FceWheelKeys {
             Engine.ANDROID_AUTO -> {
                 s.app.sendBroadcast(Intent(AaProtocol.ACTION_COMMAND).setClass(s.app, AaCommandReceiver::class.java)
                     .putExtra(AaProtocol.EXTRA_COMMAND, AaProtocol.COMMAND_KEY)
+                    .putExtra(AaProtocol.EXTRA_OWNER_TOKEN, s.ownerToken)
                     .putExtra(AaProtocol.EXTRA_KEY_CODE, KeyEvent.KEYCODE_MEDIA_PLAY))
                 true
             }
         }
         EventLog.add(TAG, "the music was playing before the call; play sent to ${s.engine}: ${if (sent) "ok" else "no session"}")
+    }
+
+    /**
+     * This process took over a running session from another CarLink process (SessionManager's
+     * adoption): the wheel keys listen here once, and the car is asked what its source is instead of
+     * being asked for it again ([adoptSource]). [recorded] is the source the previous owner asked for.
+     */
+    fun adopt(context: Context, engine: Engine, ownerToken: String?, recorded: String?) {
+        val app = context.applicationContext
+        val throughCarLink = runCatching { !UnifiedSettingsStore(app).load().soundThroughCarBluetooth }.getOrDefault(false)
+        val s = Session(app, engine, throughCarLink, ownerToken, adopted = true)
+        session = s
+        FceKeys.onKey = { event -> keys.execute { runCatching { onKey(s, event) } } }
+        FceKeys.start("$engine")
+        work.execute { runCatching { adoptSource(s, recorded) } }
+        watchSource(s)
+    }
+
+    /**
+     * Runs on [work]; internal for the tests. The source the previous owner asked for ([recorded], else
+     * the projection source this unit's list names) is still the car's: it is CarLink's to give back at
+     * the end, not asked for twice. Another source (the driver chose the radio): not taken back. The
+     * car's answer unreadable: nothing asked for and nothing given back.
+     */
+    internal fun adoptSource(s: Session, recorded: String?) {
+        if (!carSources.present()) return
+        if (!s.soundThroughCarLink) {
+            EventLog.add(TAG, "${s.engine} adopted: sound through the car's Bluetooth; the car keeps the wheel keys")
+            return
+        }
+        val expected = recorded?.takeIf { it.isNotBlank() }
+            ?: sourceToRequest(s.engine, true, null, sources?.let(::pickSource))
+        val now = currentSource()
+        when {
+            now == null -> EventLog.add(TAG, "${s.engine} adopted: the car's source could not be read; nothing asked for or given back")
+            expected != null && now.trim().equals(expected, ignoreCase = true) -> {
+                s.requested = expected
+                EventLog.add(TAG, "${s.engine} adopted: the car's source is already $now; not asked for again")
+            }
+            else -> EventLog.add(TAG, "${s.engine} adopted: the car's source is $now (expected ${expected ?: "none"}); not taken back")
+        }
     }
 
     /**
@@ -350,7 +396,11 @@ internal object FceWheelKeys {
         }
         val result = sourceCall(REQUEST_SOURCE, name)
         // The car's Bluetooth source stays after the session, as after a press of the wheel's Bluetooth key.
-        if (result == "ok" && name != BT_AUDIO) s.requested = name
+        if (result == "ok" && name != BT_AUDIO) {
+            s.requested = name
+            // For a process that may take the session over: it is not asked for twice.
+            s.ownerToken?.let { token -> runCatching { sourceRequested(s.app, token, name) } }
+        }
         Thread.sleep(SETTLE_MS)
         val after = currentSource()
         EventLog.add(TAG, "${s.engine}: asked the car for source $name: $result (source $before -> $after)")
@@ -381,6 +431,12 @@ internal object FceWheelKeys {
         val name = s.requested ?: return
         s.requested = null
         val now = currentSource()
+        // An adopted session gives the source back only while it is still CarLink's: the previous owner
+        // asked for it, and the driver may have chosen another one since.
+        if (s.adopted && (now == null || !now.trim().equals(name, ignoreCase = true))) {
+            EventLog.add(TAG, "${s.engine}: adopted session ended; source $name not given back (source ${now ?: "unreadable"})")
+            return
+        }
         EventLog.add(TAG, "${s.engine}: released source $name: ${sourceCall(RELEASE_SOURCE, name)} (source $now)")
     }
 
@@ -399,6 +455,7 @@ internal object FceWheelKeys {
             Engine.ANDROID_AUTO -> {
                 s.app.sendBroadcast(Intent(AaProtocol.ACTION_COMMAND).setClass(s.app, AaCommandReceiver::class.java)
                     .putExtra(AaProtocol.EXTRA_COMMAND, AaProtocol.COMMAND_KEY)
+                    .putExtra(AaProtocol.EXTRA_OWNER_TOKEN, s.ownerToken)
                     .putExtra(AaProtocol.EXTRA_KEY_CODE, key))
                 true
             }

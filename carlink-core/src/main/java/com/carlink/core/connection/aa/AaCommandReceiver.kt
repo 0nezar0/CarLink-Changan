@@ -53,8 +53,9 @@ class AaCommandReceiver : BroadcastReceiver() {
             AaProtocol.COMMAND_VOICE -> com.andrerinas.openheadunit.App.provide(app).commManager.sendToggleVoiceAssistant()
             AaProtocol.COMMAND_KEY -> intent.getIntExtra(AaProtocol.EXTRA_KEY_CODE, -1).takeIf { it > 0 }?.let { code ->
                 val comm = com.andrerinas.openheadunit.App.provide(app).commManager
-                comm.sendKey(code, true, null, "carlink-car-keys")
-                comm.sendKey(code, false, null, "carlink-car-keys")
+                val gate = AaKeyGate.shared ?: AaEngineHooks.keyGate(app)
+                gate.press(intent.getStringExtra(AaProtocol.EXTRA_OWNER_TOKEN)) { down -> comm.sendKey(code, down, null, "carlink-car-keys") }
+                    ?.let { why -> com.andrerinas.openheadunit.utils.AppLog.w("CarLink: key $code refused: $why ${com.carlink.core.diagnostics.ProcessTag.current}") }
             }
             AaProtocol.COMMAND_SET_SIZE -> AaEngineHooks.setSize(app, intent.getIntExtra(AaProtocol.EXTRA_SIZE_PERCENT, 100))
             AaProtocol.COMMAND_USB_PERMISSION ->

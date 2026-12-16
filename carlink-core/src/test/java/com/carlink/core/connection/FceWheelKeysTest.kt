@@ -172,6 +172,75 @@ class FceWheelKeysTest {
         return FceWheelKeys.Session(RuntimeEnvironment.getApplication(), engine, true).also { FceWheelKeys.setSession(it) }
     }
 
+    private fun adopted(car: FakeCar, engine: Engine = Engine.ANDROID_AUTO): FceWheelKeys.Session {
+        FceWheelKeys.forgetSourceList()
+        FceWheelKeys.carSources = car
+        return FceWheelKeys.Session(RuntimeEnvironment.getApplication(), engine, true, "token", adopted = true)
+            .also { FceWheelKeys.setSession(it) }
+    }
+
+    @Test fun anAdoptedSessionWithTheCarOnTheAppSourceDoesNotAskAgainAndGivesItBackOnce() {
+        val car = FakeCar("app", takes = setOf("app"), list = cs75)
+        val s = adopted(car)
+        FceWheelKeys.adoptSource(s, "app")
+        assertEquals("app", s.requested)
+        FceWheelKeys.end(s)
+        FceWheelKeys.end(s)
+        assertEquals(listOf("release app"), car.calls)
+    }
+
+    @Test fun anAdoptedSessionAfterTheDriverChoseTheRadioDoesNotTakeItBack() {
+        val car = FakeCar("radio", takes = setOf("app"), list = cs75)
+        val s = adopted(car)
+        FceWheelKeys.adoptSource(s, "app")
+        FceWheelKeys.end(s)
+        assertEquals(emptyList<String>(), car.calls)
+        assertEquals("radio", car.now)
+    }
+
+    @Test fun anAdoptedSessionsCleanupGivesNothingBackWhenTheSourceIsNoLongerApp() {
+        val car = FakeCar("app", takes = setOf("app"), list = cs75)
+        val s = adopted(car)
+        FceWheelKeys.adoptSource(s, "app")
+        assertEquals("app", s.requested)
+        car.now = "radio" // the driver chose the radio during the adopted session
+        FceWheelKeys.end(s)
+        assertEquals(emptyList<String>(), car.calls)
+    }
+
+    @Test fun anUnreadableSourceAtAdoptionOrCleanupAsksForAndGivesBackNothing() {
+        val car = FakeCar(null, takes = setOf("app"), list = cs75)
+        val s = adopted(car)
+        FceWheelKeys.adoptSource(s, "app")
+        assertNull(s.requested)
+        FceWheelKeys.end(s)
+        val again = adopted(FakeCar("app", takes = setOf("app"), list = cs75).also { car2 -> FceWheelKeys.carSources = car2 })
+        FceWheelKeys.adoptSource(again, "app")
+        (FceWheelKeys.carSources as FakeCar).now = null
+        FceWheelKeys.end(again)
+        assertEquals(emptyList<String>(), car.calls)
+        assertEquals(emptyList<String>(), (FceWheelKeys.carSources as FakeCar).calls)
+    }
+
+    @Test fun aNewConnectionStillAsksForTheSourceWhenTheReadIsNull() {
+        val car = FakeCar(null, takes = setOf("app"), list = cs75)
+        val s = session(car, Engine.ANDROID_AUTO)
+        FceWheelKeys.begin(s)
+        assertEquals("request app", car.calls.first())
+        FceWheelKeys.end(s)
+        assertEquals(1, car.calls.count { it == "release app" })
+    }
+
+    @Test fun aSessionThatLostOwnershipNeverGivesTheSourceBack() {
+        val car = FakeCar("avoff", takes = setOf("app"), list = cs75)
+        val s = session(car, Engine.ANDROID_AUTO)
+        FceWheelKeys.begin(s)
+        FceWheelKeys.detach()
+        FceWheelKeys.stop()
+        Thread.sleep(200) // stop() would release on the source thread
+        assertEquals(listOf("request app"), car.calls)
+    }
+
     @Test fun aSessionThatEndedDuringTheWaitAsksForNoBluetoothFallback() {
         // The phone is unplugged while the car is asked for "app", which it does not take.
         val car = FakeCar("avoff", takes = setOf("btaudio"), list = cs75, onRequest = { FceWheelKeys.setSession(null) })

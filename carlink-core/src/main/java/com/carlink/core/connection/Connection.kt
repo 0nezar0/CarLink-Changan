@@ -305,6 +305,9 @@ object Connection {
     /** This process took over a running session ([SessionManager]'s adoption): its watchers, once. */
     internal fun onAdopted(engine: com.carlink.core.core.Engine) {
         connectedWatchers(engine)
+        val app = appContext ?: return
+        val recorded = runCatching { SharedOwner.get(app).read().source }.getOrNull()
+        FceWheelKeys.adopt(app, engine, instance?.ownerToken, recorded)
     }
 
     /** Another process owns the session now: its wheel keys and car source stay with that process. */
