@@ -63,10 +63,10 @@ class SessionGuardTest {
         var paths = listOf(WirelessPath.CAR_HOTSPOT)
         val aa = FakeAdapter(Engine.ANDROID_AUTO, log).apply { if (projecting) { session = true; this.projecting = true } }
         val cp = FakeAdapter(Engine.CARPLAY, log)
-        val owners = SessionOwners(store, pid, { android.os.SystemClock.elapsedRealtime() + 1_000 }, { it in alive },
+        val owners: SessionOwners = SessionOwners(store, pid, { android.os.SystemClock.elapsedRealtime() + 1_000 }, { it in alive },
             // The content observer: every process looks at the record again.
             changed = { main.post { procs.forEach { it.m.onOwnerRecordChanged() } } })
-        val env = object : SessionManager.Environment {
+        val env: SessionManager.Environment = object : SessionManager.Environment {
             override val autoConnectUsb = true
             override val autoConnectBluetooth = true
             override var autoConnectPaused = false
@@ -81,7 +81,7 @@ class SessionGuardTest {
             override fun onOwnershipLost() { lost++ }
             override fun onAdopted(engine: Engine) { adopted++ }
         }
-        val m = SessionManager(mapOf(Engine.CARPLAY to cp, Engine.ANDROID_AUTO to aa), env, applySettings = {},
+        val m: SessionManager = SessionManager(mapOf(Engine.CARPLAY to cp, Engine.ANDROID_AUTO to aa), env, applySettings = {},
             worker = { it.run() }, owners = owners)
         val starts get() = log.count { it.contains(" start ") }
         init { procs += this }
