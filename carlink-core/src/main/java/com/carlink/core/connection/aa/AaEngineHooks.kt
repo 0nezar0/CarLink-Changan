@@ -92,6 +92,7 @@ object AaEngineHooks {
                 resume.scheduleAfterFirstPicture(prefs.getBoolean(AaSessionSettings.RESUME_MUSIC_KEY, false), { pressPlay(app) }, TAG)
             }
             AaEngineMonitor.shared.onEngineEvent(kind.name)
+            if (kind == HostIntegration.EngineEvent.LINK_PING) AaOwnerLink.onKeepalive(app)
             sendEvent(app, kind.name, detail)
             // The first frame also flips the state report's flag; send it so the two agree.
             if (kind == HostIntegration.EngineEvent.FIRST_VIDEO_FRAME) report(app)
@@ -100,6 +101,8 @@ object AaEngineHooks {
             App.provide(app).commManager.connectionState.collectLatest {
                 if (it is ConnectionState.Disconnected) { resume.onSessionEnded(); voice.onSessionEnded() }
                 report(app, it)
+                // The shared owner record: a live link here, whichever main process started it.
+                AaOwnerLink.onConnection(app, connectionName(it))
             }
         }
     }
@@ -193,6 +196,16 @@ object AaEngineHooks {
 
     internal fun report(context: Context) {
         report(context.applicationContext, App.provide(context).commManager.connectionState.value)
+    }
+
+    private fun connectionName(state: ConnectionState): String = when (state) {
+        is ConnectionState.Disconnected -> AaProtocol.CONNECTION_DISCONNECTED
+        ConnectionState.Connecting -> AaProtocol.CONNECTION_CONNECTING
+        ConnectionState.Connected -> AaProtocol.CONNECTION_CONNECTED
+        ConnectionState.StartingTransport -> AaProtocol.CONNECTION_STARTING_TRANSPORT
+        ConnectionState.HandshakeComplete -> AaProtocol.CONNECTION_HANDSHAKE_COMPLETE
+        ConnectionState.TransportStarted -> AaProtocol.CONNECTION_TRANSPORT_STARTED
+        is ConnectionState.Error -> AaProtocol.CONNECTION_ERROR
     }
 
     private fun report(context: Context, state: ConnectionState) {
