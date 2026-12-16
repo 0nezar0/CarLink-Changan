@@ -537,7 +537,7 @@ trial4 أضافت ping من الشاشة كل 5 ثوانٍ تقريباً، وا
 - أقصى زمن رد للـping ارتفع: 2474 ms، ثم 7610 ms عند 13:38.
 - 13:40:22: read timeout مع 3 pings بدون رد. الانقطاع هنا صحيح، لأن الهاتف راح.
 - بعدها CarLink حاول يعيد الاتصال على HEADUNIT_SERVER لمدة 90 ثانية وفشل، ثم 13:42 البلوتوث صار `enabled=false`.
-- **الأثر:** الفشل هذا صار والسيارة تطفي، لكنه انحسب على HEADUNIT_SERVER. الأرجح إنه هو اللي خلّى الإقلاع اللي بعده يبدأ بـWIFI_DIRECT (ترتيب المسارات ينسى أولوية الخادم بعد الفشل). لازم يتأكد من الكود.
+- **تصحيح بعد فحص الكود:** هالفشل ما نزّل أولوية الخادم. `PathMemory.headUnitServerMissed` ما يعدّ إلا مهلة «الخادم أولًا» (15 ثانية)، والسجل ما فيه سطر `did not answer in 15 s` ولا `missed 2 starts`.
 
 ## الإقلاع (16:06)
 - `process started pid=3585 proc=main uptime=28s boot=325 age=810ms`. هذا تشغيل بارد، مو إقلاع سريع.
@@ -570,3 +570,12 @@ trial4 أضافت ping من الشاشة كل 5 ثوانٍ تقريباً، وا
 
 ## الأزرار والمصدر
 - طلب المصدر `null -> app` نجح. مفاتيح السيارة تشتغل.
+
+## سبب البدء على WIFI_DIRECT (فرضية من الكود، ولازم تتأكد)
+- `DeviceEnvironment.wirelessPaths` ما يحط الخادم أول إلا إذا تحققت ثلاث شروط:
+  - `canProbeHeadUnitServer` = true. مع AUTOMATIC معناه `joinedNetworks > 0 || carHotspotOn == true`.
+  - `preflight(server)` فاضي.
+  - `lastWorking == HEADUNIT_SERVER`.
+- على Android 9، قراءة نقطة الاتصال ما تشتغل («unsupported Android 28»). و`CarHotspotTruth` ما يقول «شغالة» إلا مع اتصال حي، وهذا ما يكون موجود عند الإقلاع.
+- فالأرجح إن الشرط الأول طلع false. وقتها يرجع `candidates`، وهذي ما فيها HEADUNIT_SERVER، فيبدأ WIFI_DIRECT.
+- البرومبت: `docs/CS75_PLUS_PATH_ORDER_PROMPT_2026-12.md`. فيه خطوة تحقق أول، وسطر سجل `path choice` لو السبب ما تأكد من الكود.
