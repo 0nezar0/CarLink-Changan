@@ -49,6 +49,8 @@ object HostIntegration {
 
     /** CarLink: the Settings.System key of the car's headlight signal and the value that means day (default `car_mode`, 0). */
     @Volatile var carSignalKey: String = "car_mode" // CarLink
+    /** CarLink: why this engine must not re-initialise its Wi-Fi mode now (another live link), or null. */
+    @Volatile var wifiInitRefusal: (() -> String?)? = null // CarLink
     @Volatile var carSignalDayValue: Int = 0 // CarLink
 
     /**

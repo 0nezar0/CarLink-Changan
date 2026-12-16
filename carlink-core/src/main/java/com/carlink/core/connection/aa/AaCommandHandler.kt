@@ -51,13 +51,29 @@ internal class AaCommandHandler(
     private val ack: (token: Long, serviceStopped: Boolean, groupReleased: Boolean?) -> Unit,
     /** Sends the current CommManager state to the main process. */
     private val report: () -> Unit,
+    /**
+     * The shared owner record's verdict on a start from the owner token given ([SessionOwners.refusal]):
+     * why it is refused, or null to go ahead.
+     */
+    private val refusal: (ownerToken: String?) -> String? = { null },
+    /** carlink.log, for a refusal. */
+    private val logLine: (String) -> Unit = {},
 ) {
     /**
      * Wireless start (DA§11.2): host flags and poke targets for this session, then
      * `ACTION_START_WIRELESS` followed by `ACTION_NATIVE_AA_POKE(mac)`. The service is restarted only
      * when [WirelessStartPolicy] finds it wedged; a session that is connecting or up is left alone.
      */
-    fun startWireless(address: String?, profile: VehicleProfile) {
+    fun startWireless(address: String?, profile: VehicleProfile, ownerToken: String? = null) {
+        // Before anything is touched: another session's live link is never re-armed, restarted or poked
+        // (a second main process started one under a connected session, CS75 2026-12-16).
+        runCatching { refusal(ownerToken) }.getOrNull()?.let { why ->
+            Log.w(TAG, "start_wireless refused: $why")
+            logLine("start_wireless refused: $why")
+            emit(AaProtocol.KIND_START_REFUSED, "reason=${AaProtocol.REFUSED_LIVE_LINK};detail=$why")
+            report()
+            return
+        }
         engine.setKeepGroupOnStop(false)
         engine.setUsbOnlySession(false)
         engine.setClaimHiddenBottomStrip(profile == VehicleProfile.BYD_DILINK)

@@ -1672,6 +1672,7 @@ class AapService : Service(), UsbReceiver.Listener {
             AppLog.i("AapService: USB-only session; wireless bring-up skipped.")
             return
         }
+        com.andrerinas.openheadunit.HostIntegration.wifiInitRefusal?.invoke()?.let { AppLog.w("AapService: Wi-Fi mode re-init refused: $it"); return } // CarLink: another live link
         // Every automatic entry point lands here, including the Bluetooth auto-start that fires
         // when the phone comes into range — which on a looping unit would walk straight back into
         // the crash the guard was set to avoid. Explicit user actions release the pause first, so

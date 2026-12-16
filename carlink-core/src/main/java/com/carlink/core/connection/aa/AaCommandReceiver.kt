@@ -42,7 +42,7 @@ class AaCommandReceiver : BroadcastReceiver() {
             AaEngineHooks.refreshStream(app)
         }
         when (command) {
-            AaProtocol.COMMAND_START_WIRELESS -> handler.startWireless(address, profile)
+            AaProtocol.COMMAND_START_WIRELESS -> handler.startWireless(address, profile, intent.getStringExtra(AaProtocol.EXTRA_OWNER_TOKEN))
             AaProtocol.COMMAND_START_USB -> handler.startUsb(usbDevice(intent), address, profile)
             AaProtocol.COMMAND_START_SELF -> handler.startSelf(profile)
             AaProtocol.COMMAND_POKE -> address?.let { handler.poke(it) }
@@ -83,6 +83,8 @@ class AaCommandReceiver : BroadcastReceiver() {
                     .apply { if (groupReleased != null) putExtra(AaProtocol.EXTRA_GROUP_RELEASED, groupReleased) })
             },
             report = { AaEngineHooks.report(app) },
+            refusal = { token -> com.carlink.core.connection.SharedOwner.get(app).refusal(android.os.Process.myPid(), token) },
+            logLine = { com.carlink.core.diagnostics.EventLog.add("CarLink", com.carlink.core.diagnostics.ProcessTag.append(it)) },
         )
     }
 }

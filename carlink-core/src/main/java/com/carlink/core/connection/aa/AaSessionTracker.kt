@@ -219,7 +219,10 @@ internal class AaSessionTracker(
                 if (d["cause"] == "window-shape") "the projection window changed shape"
                 else "the screen turned ${d["screen"] ?: ""}".trimEnd())) else emptyList()
             EngineEvent.SESSION_ENDED.name -> endSession(d["userExit"] == "true", d["clean"] == "true", now)
-            AaProtocol.KIND_START_REFUSED -> fail(FailureReason.ENGINE, "Android did not let the Android Auto service start")
+            AaProtocol.KIND_START_REFUSED -> if (d["reason"] == AaProtocol.REFUSED_LIVE_LINK) {
+                terminal = true
+                listOf(AdapterEvent.Refused(d["detail"] ?: "a live link runs"))
+            } else fail(FailureReason.ENGINE, "Android did not let the Android Auto service start")
             AaProtocol.KIND_AOA_SWITCH_FAILED -> fail(FailureReason.USB, "the phone did not switch to Android Auto over USB")
             AaProtocol.KIND_AOA_STALE -> fail(FailureReason.USB, "unplug the phone and plug it in again")
             AaProtocol.KIND_USB_DEVICE_MISSING -> fail(FailureReason.USB, "the phone is no longer on USB")

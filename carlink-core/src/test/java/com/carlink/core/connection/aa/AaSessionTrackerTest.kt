@@ -266,6 +266,13 @@ class AaSessionTrackerTest {
         assertEquals(emptyList<AdapterEvent>(), wireless().event(EngineEvent.USB_PERMISSION_DENIED))
     }
 
+    @Test fun aStartRefusedForAnotherSessionsLiveLinkIsNotAFailure() {
+        val t = wireless()
+        val events = t.onEvent(P.KIND_START_REFUSED, "reason=live-link;detail=live link on CAR_HOTSPOT owned by pid=100 #s1", now)
+        assertEquals(AdapterEvent.Refused("live link on CAR_HOTSPOT owned by pid=100 #s1"), events.single())
+        assertTrue(t.terminal)
+    }
+
     @Test fun startRefusedAndProcessDeathAreEngineFailures() {
         assertEquals(FailureReason.ENGINE, wireless().onEvent(P.KIND_START_REFUSED, null, now).failure().reason)
         assertEquals(FailureReason.ENGINE, wireless().onProcessDied().failure().reason)

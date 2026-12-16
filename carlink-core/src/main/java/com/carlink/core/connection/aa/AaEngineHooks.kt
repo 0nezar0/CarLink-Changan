@@ -87,6 +87,10 @@ object AaEngineHooks {
                 }, VoiceResume.RESUME_DELAY_MS)
             }
         }
+        // A second engine instance never re-arms Wi-Fi under another engine's live link (shared owner record).
+        HostIntegration.wifiInitRefusal = {
+            runCatching { com.carlink.core.connection.SharedOwner.get(app).refusal(android.os.Process.myPid(), null) }.getOrNull()
+        }
         HostIntegration.onEngineEvent = { _, kind, detail ->
             if (kind == HostIntegration.EngineEvent.FIRST_VIDEO_FRAME) {
                 resume.scheduleAfterFirstPicture(prefs.getBoolean(AaSessionSettings.RESUME_MUSIC_KEY, false), { pressPlay(app) }, TAG)

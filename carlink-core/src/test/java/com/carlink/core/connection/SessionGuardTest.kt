@@ -205,6 +205,18 @@ class SessionGuardTest {
         assertTrue(first.notes.any { it.startsWith("session now belongs to pid=200 #s2") })
     }
 
+    @Test fun aStartTheEngineRefusesIsDroppedNotFailed() {
+        val p = Proc(100)
+        p.m.onBluetoothPhone("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        p.aa.emit(AdapterEvent.Refused("live link on CAR_HOTSPOT held by engine pid=900 #s7")); idle()
+        assertEquals(SessionState.Idle, p.m.state.value)
+        assertTrue(p.log.contains("ANDROID_AUTO forget"))
+        assertFalse(p.log.contains("ANDROID_AUTO stop"))
+        assertTrue(p.notes.any { it.startsWith("ANDROID_AUTO start refused by the engine: live link on CAR_HOTSPOT") })
+        assertEquals(OwnerPhase.IDLE, store.record.phase)
+        assertEquals(0, p.homes)
+    }
+
     @Test fun aRunningSessionWhoseOwnerIsGoneIsAdoptedOnce() {
         val first = Proc(100)
         connected(first)

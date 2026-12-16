@@ -236,6 +236,7 @@ class AndroidAutoAdapter internal constructor(
             Transport.WIRELESS -> send(AaProtocol.COMMAND_START_WIRELESS) {
                 putExtra(AaProtocol.EXTRA_ADDRESS, plan.pokeAddress)
                 putExtra(AaProtocol.EXTRA_VEHICLE_PROFILE, profile)
+                plan.ownerToken?.let { putExtra(AaProtocol.EXTRA_OWNER_TOKEN, it) }
             }
             Transport.USB -> send(AaProtocol.COMMAND_START_USB) {
                 putExtra(AaProtocol.EXTRA_ADDRESS, plan.phoneAddress)

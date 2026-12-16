@@ -96,6 +96,8 @@ data class SessionPlan(
     val attempt: Int = 1,
     /** Android Auto on this screen ([SessionRequest.selfMode]). */
     val selfMode: Boolean = false,
+    /** The session's token in the shared owner record ([SharedOwner]); the Android Auto engine refuses a start without the owner's. */
+    val ownerToken: String? = null,
 )
 
 /** What an engine reports during a session. */
@@ -135,6 +137,12 @@ sealed interface AdapterEvent {
      * to the first connection it accepts and stays deaf after a dropped handshake.
      */
     data object ViaHeadUnitServer : AdapterEvent
+
+    /**
+     * The engine refused the start: another session holds a live link there ([detail] says which).
+     * Not a failure: this start is dropped and the running session is left alone.
+     */
+    data class Refused(val detail: String) : AdapterEvent
 
     /** Terminal for this session: the engine stopped trying. */
     data class Failed(val reason: FailureReason, val detail: String? = null) : AdapterEvent

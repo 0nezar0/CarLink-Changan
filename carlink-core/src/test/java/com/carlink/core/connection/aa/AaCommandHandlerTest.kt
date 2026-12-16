@@ -127,6 +127,39 @@ class AaCommandHandlerTest {
         assertTrue(reports > 0)
     }
 
+    @Test fun theEngineRefusesAStartUnderAnotherOwnersLiveLinkAndAllowsItsOwnAndDeadOnes() {
+        var clockMs = 10_000L
+        val alive = mutableSetOf(100, 900)
+        val store = com.carlink.core.connection.MemoryOwnerStore()
+        fun owners(pid: Int) = com.carlink.core.connection.SessionOwners(store, pid, { clockMs }, { it in alive })
+        val owner = owners(100).claimUser("ANDROID_AUTO", "WIRELESS", null)
+        owners(100).publish(owner.token, com.carlink.core.connection.OwnerPhase.CONNECTED, "CAR_HOTSPOT")
+        owners(900).engineLink(900, up = true)
+        val lines = mutableListOf<String>()
+        val guarded = AaCommandHandler(engine, monitor, { k, d -> events += k to d }, { t, s, g -> acks += Triple(t, s, g) },
+            { reports++ }, refusal = { token -> owners(900).refusal(900, token) }, logLine = { lines += it })
+        // A process that does not own the session: nothing armed, restarted or poked.
+        guarded.startWireless(phone, VehicleProfile.GENERIC, "not-the-owner")
+        assertTrue(actions().isEmpty())
+        val refused = events.single { it.first == AaProtocol.KIND_START_REFUSED }.second!!
+        assertTrue(refused, refused.startsWith("reason=live-link;detail=live link on CAR_HOTSPOT owned by pid=100 #s1"))
+        assertTrue(lines.single().startsWith("start_wireless refused: live link on CAR_HOTSPOT"))
+        // The owner's own start (a retry, the next path): goes ahead.
+        guarded.startWireless(phone, VehicleProfile.GENERIC, owner.token)
+        assertEquals(listOf(AapService.ACTION_START_WIRELESS, AapService.ACTION_NATIVE_AA_POKE), actions())
+        // A second engine instance never starts under this engine's live link.
+        val second = AaCommandHandler(engine, monitor, { k, d -> events += k to d }, { _, _, _ -> }, {},
+            refusal = { token -> owners(901).refusal(901, token) })
+        engine.started.clear()
+        second.startWireless(phone, VehicleProfile.GENERIC, owner.token)
+        assertTrue(actions().isEmpty())
+        // Owner and engine gone: nothing blocks.
+        alive.clear()
+        second.startWireless(phone, VehicleProfile.GENERIC, "not-the-owner")
+        assertTrue(actions().isNotEmpty())
+        clockMs += 1
+    }
+
     @Test fun aStartInTheBackgroundBringsCarLinkToTheFrontFirst() {
         engine.front = false
         handler.startWireless(phone, VehicleProfile.GENERIC)

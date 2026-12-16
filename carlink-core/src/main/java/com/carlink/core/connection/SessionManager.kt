@@ -1087,7 +1087,7 @@ class SessionManager(
         // started the same blocked session again, several times a second (issue #20).
         if (warm) warmUp(request)
         val plan = SessionPlan(request.engine, request.transport, path, request.phoneAddress, request.phoneName,
-            request.usbAttach, attempt = index + 1, selfMode = request.selfMode)
+            request.usbAttach, attempt = index + 1, selfMode = request.selfMode, ownerToken = ownerToken)
         _state.value = SessionState.Active(request, path, index + 1, phase, notice)
         running = request.engine
         environment.onEngaged(request.engine)
@@ -1221,6 +1221,20 @@ class SessionManager(
                 // the driver's stop or the engine's own end alike (else: restart loop).
                 markDriverStop(current)
                 stop()
+            }
+            is AdapterEvent.Refused -> {
+                // Another session holds a live link in the engine: drop this start, leave that one alone.
+                note("${plan.engine} start refused by the engine: ${event.detail}; ignored, the running session stays")
+                clearAutomaticTimeout()
+                token++
+                endAttempt("refused by the engine")
+                running = null
+                adapters.getValue(plan.engine).forget()
+                _state.value = SessionState.Idle
+                ownerToken?.let { t -> runCatching { owners?.publish(t, OwnerPhase.IDLE, null) } }
+                ownerToken = null
+                lastPublished = null
+                main.removeCallbacks(ownerBeat)
             }
             is AdapterEvent.Failed -> {
                 val reason = a.failureWithServerGuidance(event.reason)
