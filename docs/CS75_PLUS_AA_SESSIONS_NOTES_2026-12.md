@@ -649,3 +649,21 @@ trial4 أضافت ping من الشاشة كل 5 ثوانٍ تقريباً، وا
 - `#s16` سجّلت «stopped» مرتين (3657 ms و1338 ms).
 - `#s12` انحظرت ثم «settings changed; checking the blocked request again»، وبدأت `#s13` جديدة. نفس نمط الجلسة اليتيمة.
 - CAR_HOTSPOT يشتغل على Android 9 إذا CarLink شغّل نقطة الاتصال بنفسه، بس أبطأ بكثير من HEADUNIT_SERVER (23.5 ثانية مقابل 3.7).
+
+---
+
+# سجل إقلاع 21:35 بنسخة 10134 (carlink-full-log-20261216183828.txt)
+## ليش سطر `listener probe` يضيع كل مرة
+- سطور المحرك (`AA`) في carlink.log عددها **400 بالضبط**: من 21:36:24.113 إلى 21:36:34.299 بس، يعني 10 ثواني.
+- في نفس العشر ثواني فيه 241 سطر من حلقة Wi-Fi Direct (`P2P enabled, auto-starting Native AA quiet host` ← `Removing old group` ← `state=1/2` ← `adopt-or-create decision abandoned` ← وتعيد من جديد، كل 200–400 ms).
+- فالحلقة تملأ الـ400 سطر، وتطرد كل اللي قبلها، ومنها الفحص اللي صار عند حوالي 21:35:45. وعند 21:36:25 كان المستمع بالمحاولة 4 من generation=6، يعني انفتح وسقط قبلها كذا مرة.
+- **علّتان:**
+  1. حد الـ400 سطر على سطور المحرك في التصدير. إصلاح 31641b8dc ما غطّاه.
+  2. حلقة quiet host في `WifiDirectManager`. هي نفسها تقلّب حالة P2P (شفناها قبل: 370 تغيير في 50 ثانية، سجل 130935).
+- **الحل المؤقت لقراءة الفحص:** نتيجة الفحص تنحفظ وتطلع في رأس السجل، أو الحد يرتفع.
+
+## الإقلاع
+- `process started pid=3671 proc=main uptime=31s`، و`process started pid=3946 proc=aa uptime=36s mainPresentAtAaStart=yes`. عملية main وحدة ومحرك واحد.
+- سطر BOOT_COMPLETED تاريخه 21:35:28، قبل `process started` (21:35:33، age=1816ms). الأرجح إن ساعة النظام تعدّلت وقت الإقلاع.
+- «phone Bluetooth connected; automatic start paused after the driver stopped». الإيقاف اليدوي قبل الإطفاء (`#s21` عند 21:34:49) بقى بعد الإقلاع، فما صار اتصال تلقائي. يحتاج قرار: هل الإيقاف لازم يرجع لوضعه الطبيعي بعد إطفاء السيارة؟
+- `#s22` و`#s23` (يدوي، WIFI_DIRECT) فشلوا: الهاتف ما رد خلال 24 ثانية. 5 سقوط للمستمع ظاهرة في السجل.
