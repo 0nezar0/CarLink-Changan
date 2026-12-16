@@ -48,6 +48,16 @@
 
 بعدها **وقّف وأبلغني**: وش يسبق كل `state=1`؟ نداء من المحرك، أو تغيّر من النظام، أو ولا شي.
 
+### إضافة بعد ملاحظة جلسة التنفيذ (إغلاق آخر Channel)
+- على Android 9، `removeGroup()` يشيل المجموعة بس. أما إغلاق آخر `Channel` فممكن يطفّي P2P نفسه. فلازم كل واحد منهم يتسجّل في سطر منفصل.
+- **حالة P2P عامة على الجهاز كله، مو خاصة بـ`:aa`.** أي `initialize()` أو `Channel.close()` في أي عملية يقدر يقلّبها. فسجّل فتح وإغلاق الـChannel في كل مكان، ومع كل سطر `pid` و`proc`:
+  - `:aa`: `WifiDirectManager` (`initialize`، وإعادة التهيئة في `startNativeAaQuietHost`).
+  - `carlink-core` `AaEngineAccess.withChannel` (سطر 171): يفتح Channel جديد ويسكّره مع **كل قراءة**. و`AaCommandHandler.releaseAndroidAutoGroup` يقرأ كل 200 ms لمدة تصل 4 ثواني عند الإيقاف (`POLL_MILLIS`، `GROUP_RELEASE_MILLIS`)، يعني ممكن 20 فتح وإغلاق. و`clearCarPlayLeftover` عند كل بدء.
+  - `carlink-core` `WifiDirectReset.removeGroup` (من `AndroidAutoAdapter:145`، و`CarLinkViewModel:683`، و`HomeActivity:156`).
+  - DiPlay `WifiP2pGroupManager` (سطر 215).
+- الصيغة: `p2p channel=open|close owner=<class> pid=… proc=… openChannelsThisProcess=…`.
+- هذا مرشّح مو استنتاج: سحب الـ200 ms يناسب بعض الدفعات وقت الإيقاف، لكنه ما يفسّر 370 تقلّب خلال جلسة متصلة (سجل 130935). السجل هو اللي يحسم.
+
 ### الخطوة 2: الإصلاح (بعد نتيجة الخطوة 1 بس)
 حسب السبب:
 - **لو نداء من المحرك هو اللي يطفّي P2P:** وقّف هالنداء أو أخّره على Android 9 في هذي الحالة.
