@@ -94,7 +94,12 @@ object AaEngineHooks {
         HostIntegration.wifiInitRefusal = {
             runCatching { com.carlink.core.connection.SharedOwner.get(app).refusal(android.os.Process.myPid(), null) }.getOrNull()
         }
-        HostIntegration.onEngineEvent = { _, kind, detail ->
+        HostIntegration.onEngineEvent = hook@{ _, kind, detail ->
+            if (kind == HostIntegration.EngineEvent.RFCOMM_LISTENER_PROBE) {
+                val captured = RfcommProbeSnapshot.capture(app, detail)
+                if (captured != null) scope.launch(Dispatchers.IO) { RfcommProbeSnapshot.save(app.filesDir, captured) }
+                return@hook
+            }
             if (kind == HostIntegration.EngineEvent.FIRST_VIDEO_FRAME) {
                 resume.scheduleAfterFirstPicture(prefs.getBoolean(AaSessionSettings.RESUME_MUSIC_KEY, false), { pressPlay(app) }, TAG)
             }

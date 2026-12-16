@@ -45,7 +45,11 @@ internal class ExportLogPrivacy(
             val withoutNumbers = phoneNumber.replace(withoutContacts) { it.groupValues[1] + FULL_LOG_MASK }
             val withoutCoordinates = coordinatePair.replace(withoutNumbers) { it.groupValues[1] + FULL_LOG_MASK }
             val withoutTextFields = freeTextField.replace(withoutCoordinates, ::maskField)
-            val withoutFields = session.replace(fields.replace(withoutTextFields, ::maskField), ::maskField)
+            val fieldsMasked = fields.replace(withoutTextFields, ::maskField)
+            val diagnosticSession = linkDiagnosticSession.find(fieldsMasked)?.groups?.get(1)?.range
+            val withoutFields = session.replace(fieldsMasked) {
+                if (it.range == diagnosticSession) it.value else maskField(it)
+            }
             val withoutTransport = usbTransport.replace(vehicleId.replace(appleDeviceId.replace(withoutFields, FULL_LOG_MASK), FULL_LOG_MASK)) {
                 it.groupValues[1] + FULL_LOG_MASK
             }
@@ -110,6 +114,10 @@ internal class ExportLogPrivacy(
         )
         val fields = Regex(
             """(?i)(\b(?:ssl[\s_.-]*session(?:[\s_.-]*id)?|passphrase|password|passwd|psk|pwd|seed|session[\s_-]*key|private[\s_-]*key|secret|token|mfi[\s_-]*(?:data|certificate|signature)|authorization|api[\s_-]*key|access[\s_-]*token|refresh[\s_-]*token|cookie|location|latitude|longitude|lat|lon|lng|altitude|speed|bearing|heading|coordinates|gps|phone[\s_-]*number|msisdn|telephone|mobile[\s_-]*number|(?:contact|subscriber|owner|account|user)[\s_-]*(?:name|id)|e[\s_-]*mail|message[\s_-]*(?:body|text)|track[\s_-]*title|song[\s_-]*name|album[\s_-]*title|artist[\s_-]*name|artwork|ssid|bssid|network[\s_-]*name|wifi[\s_-]*mac|mac[\s_-]*address|bt[\s_-]*address|addr(?:ess)?|hostname|host|device[\s_-]*name|phone[\s_-]*name|car[\s_-]*name|adapter[\s_-]*name|name|imei|imsi|meid|iccid|eid|vin|udid|bluetooth[\s_-]*id|client[\s_-]*uuid|(?:stream[\s_-]*)?connection[\s_-]*id|advertising[\s_-]*id|android[\s_-]*id|device[\s_-]*id|serial(?:[\s_-]*(?:no|number))?|session[\s_-]*id|rtsp[\s_.-]*session|airplay[\s_.-]*session)["']?\s*[=:]\s*)""" + VALUE,
+        )
+        // Exempt only the exact synthetic field immediately after the origin.
+        val linkDiagnosticSession = Regex(
+            """(?:^|\s)CarLink-AA2: link (?:start|live|trigger) origin=[a-z0-9-]{1,36} (session=(?:none|#s[1-9][0-9]{0,9}))(?=\s|$)"""
         )
         // A bare "session" is a field only as session=… or a quoted key. "CarLink-Session: start" (a
         // logcat tag) and "Route guidance this session: 0x5201=0" are prose; masking them hid the first word.

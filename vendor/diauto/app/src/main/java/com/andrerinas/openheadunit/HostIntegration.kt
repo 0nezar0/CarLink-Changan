@@ -152,6 +152,7 @@ object HostIntegration {
     @Volatile internal var diagnosticLastAutoStart: String? = null // CarLink: independent observation
 
     enum class EngineEvent {
+        RFCOMM_LISTENER_PROBE, // CarLink: sanitized result for the full-log header
         LINK_START, LINK_LIVE, LINK_TRIGGER, // CarLink: diagnostic-only immutable attempt snapshots
         /** The Wi-Fi radio is off, so the Wi-Fi Direct route cannot start (API 29+ cannot turn it on). */
         WIFI_OFF,

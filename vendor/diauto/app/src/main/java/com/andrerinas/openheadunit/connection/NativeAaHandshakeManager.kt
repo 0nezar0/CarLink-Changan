@@ -173,6 +173,8 @@ class NativeAaHandshakeManager(
         if (Build.VERSION.SDK_INT != 28 || Build.HARDWARE != "sun8iw17p1" || Build.BOARD != "exdroid") return
         if (generation != listenerGeneration || !listenerProbeRan.compareAndSet(false, true)) return
         val results = mutableListOf<String>()
+        val headerResults = mutableListOf<String>() // CarLink: do not persist raw Bluetooth exceptions.
+        val priorAaCount = primaryAaSockets.size
         AaRfcommListenerProbe.run(
             aaUuid = AA_UUID,
             randomUuid = UUID.randomUUID(),
@@ -185,7 +187,10 @@ class NativeAaHandshakeManager(
             observed = { label, result ->
                 val state = runCatching { adapter.state }.getOrNull()
                 val mode = runCatching { adapter.scanMode }.getOrNull()
-                results.add("$label=${result.summary()} adapterState=${if (state == BluetoothAdapter.STATE_ON) "ON" else state} scanMode=$mode")
+                val radio = "adapterState=${if (state == BluetoothAdapter.STATE_ON) "ON" else state} scanMode=$mode"
+                results.add("$label=${result.summary()} $radio")
+                val eof = if (result.error?.contains("read ret: -1") == true) " readRet=-1" else ""
+                headerResults.add("$label=${result.copy(error = null).summary()} $radio$eof") // CarLink
             },
             open = { uuid, secure ->
                 val socket = if (secure) adapter.listenUsingRfcommWithServiceRecord("CarLink RFCOMM probe", uuid)
@@ -199,6 +204,10 @@ class NativeAaHandshakeManager(
             },
         )
         AppLog.i("NativeAA: listener probe ${results.joinToString(" | ")} postCloseDelayMs=${AaRfcommListenerProbe.POST_CLOSE_DELAY_MS} scope=this-process priorAa=${primaryAaSockets.entries} lastAaClose=$lastPrimaryAaClose")
+        com.andrerinas.openheadunit.HostIntegration.engineEvent(context, // CarLink: survives diagnostic log rotation
+            com.andrerinas.openheadunit.HostIntegration.EngineEvent.RFCOMM_LISTENER_PROBE,
+            "postCloseDelayMs=${AaRfcommListenerProbe.POST_CLOSE_DELAY_MS} scope=this-process priorAaCount=$priorAaCount\n" +
+                headerResults.joinToString("\n"))
     }
 
     private fun closePrimaryAa(server: BluetoothServerSocket?, reason: String) {

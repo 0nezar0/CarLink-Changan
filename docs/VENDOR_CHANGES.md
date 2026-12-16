@@ -457,3 +457,9 @@ Logging and counters only: no socket, timing, route or retry behaviour changes. 
 | `AapService.kt:775–782, 2177–2182` | Nearby callback can carry a socket independently if helper discovery is actually running. | Host config uses Native wireless mode 3, not helper/Nearby mode 2. |
 | `AapService.kt:2211+, 2374+, 2485–2531` | AOA attach/USB check can connect if service and USB guards allow; normal phone AOA switch is owned by CarLink. | USB supported; vendor USB auto-start off and vendor USB activity not exported/no matching filter. |
 | `AapService.kt:3225–3232`, `main/NetworkListFragment.kt:179–181,333`, `main/AutomationActivity.kt:51`, `main/MainActivity.kt:799` | Self loopback and manual TCP are distinct direct callers. Legacy Self waits on the inbound listener rather than opening a TCP client. | Self auto-start off; explicit Self optional. Vendor home/manual automation is not the public CarLink entry. |
+
+## CarLink: keep the RFCOMM diagnostic result through busy Android Auto logs
+
+| Where | What | Why |
+|---|---|---|
+| DiAuto `NativeAaHandshakeManager.probePrimaryAaListener` and `HostIntegration.RFCOMM_LISTENER_PROBE` (`// CarLink`); host `RfcommProbeSnapshot` and `ConnectionLog.export` | Save the latest completed probe (outcomes, timings, radio state, close status; no raw exception strings or identifiers) independently of the engine journal. Export it beside the Bluetooth probe with capture time and boot; export up to 2,000 AA lines from the last 512 KiB per journal file; the on-screen cap remains 400. Keep only synthetic `#sN` and `none` in the structured link lines, not raw session IDs. | Rapid P2P logs pushed the diagnostic line out of the 400-line export. No change to P2P, Bluetooth, connection order, or ownership. |

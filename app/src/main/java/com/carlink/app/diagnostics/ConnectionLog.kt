@@ -2,6 +2,7 @@ package com.carlink.app.diagnostics
 
 import android.content.Context
 import com.carlink.core.detect.ExternalBluetoothProbe
+import com.carlink.core.connection.aa.RfcommProbeSnapshot
 import com.carlink.core.diagnostics.EventLog
 import com.carlink.core.diagnostics.LogMasking
 import com.carlink.core.diagnostics.ProcessTag
@@ -31,6 +32,8 @@ data class LogLine(val timeMillis: Long, val source: LogSource, val level: Char?
 object ConnectionLog {
     /** Lines kept per source; the screen shows the newest first. */
     const val LINES_PER_SOURCE = 400
+    internal const val AA_EXPORT_LINES = 2_000
+    private const val AA_EXPORT_TAIL_BYTES = 512 * 1024L
     private const val TAIL_BYTES = 192 * 1024L
 
     fun diAutoFiles(context: Context): List<File> =
@@ -48,6 +51,17 @@ object ConnectionLog {
         parseDiAuto(diAutoFiles(context).flatMap { tail(it) }).takeLast(LINES_PER_SOURCE),
         diPlayFiles(context).flatMap { file -> parseDiPlay(tail(file), file.lastModified()) }.takeLast(LINES_PER_SOURCE),
     )
+
+    /** More AA history only for the shared export. Keep the live Diagnostics cap and other sources. */
+    internal fun readForExport(context: Context, entries: List<EventLog.Entry> = EventLog.entries.value): List<LogLine> =
+        merge(
+            exportAa(diAutoFiles(context)),
+            diPlayFiles(context).flatMap { parseDiPlay(tail(it), it.lastModified()) }.takeLast(LINES_PER_SOURCE),
+            events(withSaved(context, entries)),
+        )
+
+    internal fun exportAa(files: List<File>): List<LogLine> =
+        parseDiAuto(files.flatMap { tail(it, AA_EXPORT_TAIL_BYTES) }).takeLast(AA_EXPORT_LINES)
 
     /** Like [read], without the per-source line cap, so an older session's lines are still found. */
     fun readAll(context: Context, entries: List<EventLog.Entry> = EventLog.entries.value): List<LogLine> =
@@ -169,11 +183,11 @@ object ConnectionLog {
     private val COUNTER_DELTA = Regex("[a-z0-9]+delta=-?\\d+")
 
     /** The last [TAIL_BYTES] of a file as lines (the first, likely partial, line dropped). */
-    internal fun tail(file: File): List<String> = runCatching {
+    internal fun tail(file: File, maxBytes: Long = TAIL_BYTES): List<String> = runCatching {
         if (!file.isFile) return emptyList()
         RandomAccessFile(file, "r").use { raf ->
             val length = raf.length()
-            val start = (length - TAIL_BYTES).coerceAtLeast(0)
+            val start = (length - maxBytes).coerceAtLeast(0)
             raf.seek(start)
             val bytes = ByteArray((length - start).toInt())
             raf.readFully(bytes)
@@ -233,7 +247,8 @@ object ConnectionLog {
         val privacy = ExportLogPrivacy(additionalPrivateValues + savedPasswords, savedNames)
         // The newest session of each engine: connection type, video standard and decoder, from the log lines.
         val facts = runCatching { SessionFactsSummary.summarize(readAll(context)) }.getOrElse { "" }
-        val combined = format(read(context), withFacts(withProbe(header, stereo), facts))
+        val combined = format(readForExport(context), withFacts(withProbe(withProbe(header, stereo),
+            RfcommProbeSnapshot.format(context)), facts))
         val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
             // Keep the original write/append path. Never write an unfiltered report to the cache.

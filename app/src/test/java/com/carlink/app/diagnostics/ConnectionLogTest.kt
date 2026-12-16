@@ -212,6 +212,49 @@ class ConnectionLogTest {
         }
     }
 
+    @Test fun aaExportKeepsOlderLinesWhileTheScreenStillShowsOnly400() {
+        val files = ConnectionLog.diAutoFiles(context)
+        files.first().parentFile!!.mkdirs()
+        try {
+            files.first().writeText((0 until 300).joinToString("\n", postfix = "\n") {
+                "${1760000000000L + it} [4] older-$it"
+            })
+            files.last().writeText((0 until 2200).joinToString("\n", postfix = "\n") {
+                "${1760000000300L + it} [4] current-$it"
+            })
+            val exported = ConnectionLog.exportAa(files)
+            assertEquals(2_000, exported.size)
+            assertEquals("current-200", exported.first().text)
+            assertEquals("current-2199", exported.last().text)
+            assertEquals(400, ConnectionLog.readEngines(context).first().size)
+        } finally {
+            files.forEach { it.delete() }
+        }
+    }
+
+    @Test fun rfcommProbeIsInExportHeaderEvenWithoutAnEngineLog() {
+        val saved = File(context.filesDir, "aa-rfcomm-probe.txt")
+        try {
+            saved.writeText("captured=test boot=unknown\nrandomSecure=ACCEPT_FAILED acceptMs=4")
+            val output = ConnectionLog.export(context, "header").readText()
+            assertTrue(output.indexOf("External Bluetooth probe:") < output.indexOf("RFCOMM listener probe (boot not verified):"))
+            assertTrue("randomSecure=ACCEPT_FAILED acceptMs=4" in output)
+            assertTrue(output.indexOf("RFCOMM listener probe") < output.indexOf("==== System log"))
+        } finally {
+            saved.delete()
+        }
+    }
+
+    @Test fun onlySyntheticLinkSessionIsKeptWhileOtherTokensStayMasked() {
+        val privacy = ExportLogPrivacy()
+        assertEquals("CL I  CarLink-AA2: link start origin=phone-inbound-5288 session=#s12 token=**** session=****",
+            privacy.redact("CL I  CarLink-AA2: link start origin=phone-inbound-5288 session=#s12 token=secret session=rawSession"))
+        assertEquals("CarLink-AA2: link live origin=usb session=none", privacy.redact("CarLink-AA2: link live origin=usb session=none"))
+        assertEquals("Other: session=****", privacy.redact("Other: session=#s12"))
+        assertEquals("CarLink-AA2: link live origin=usb session=****",
+            privacy.redact("CarLink-AA2: link live origin=usb session=realSessionToken"))
+    }
+
     @Test fun sessionFactsFollowTheHeaderAfterARealBlankLine() {
         val text = ConnectionLog.withFacts("header", "==== Last session facts ====")
         assertEquals("header\n\n==== Last session facts ====", text)
