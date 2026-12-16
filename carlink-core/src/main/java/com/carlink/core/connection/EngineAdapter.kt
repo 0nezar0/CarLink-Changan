@@ -98,6 +98,7 @@ data class SessionPlan(
     val selfMode: Boolean = false,
     /** The session's token in the shared owner record ([SharedOwner]); the Android Auto engine refuses a start without the owner's. */
     val ownerToken: String? = null,
+    val diagnosticSession: Int? = null,
 )
 
 /** What an engine reports during a session. */

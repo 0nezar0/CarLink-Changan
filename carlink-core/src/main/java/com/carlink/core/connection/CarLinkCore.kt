@@ -94,6 +94,8 @@ object CarLinkCore {
         com.carlink.core.settings.CoagentUnit.install(app) // Changan/Coagent units only (#99)
         ScreenIll.install(app) // units with SETTING_SCREEN_ILL only (#125)
         if (isAndroidAutoProcess(app)) {
+            EventLog.attachFile(java.io.File(app.filesDir, "logs"))
+            com.carlink.core.connection.aa.AaOriginLog.engineStarted(app)
             nameCarForPhone(app, config.accessoryName)
             // No sticky or self-restarting engine (DA§10.6.1), no BYD window claim off a BYD
             // (DA§12 #8), engine events and states to the main process.
@@ -106,6 +108,7 @@ object CarLinkCore {
                 uptimeMillis = android.os.SystemClock.elapsedRealtime(),
                 bootCount = runCatching { android.provider.Settings.Global.getInt(app.contentResolver, android.provider.Settings.Global.BOOT_COUNT) }.getOrDefault(-1),
             ))
+            com.carlink.core.connection.aa.AaOriginLog.installMain(app)
             com.carlink.core.detect.BluetoothDiagnostics.attach(app)
             // Before Home's automatic start reads a phone's type: old guessed types go (KnownPhones).
             val paths = PathMemory(app)

@@ -231,16 +231,21 @@ class AndroidAutoAdapter internal constructor(
         Log.i(TAG, "start transport=${plan.transport} path=${plan.path} phone=${plan.phoneAddress != null} attempt=${plan.attempt} self=${plan.selfMode}")
         deliver(s, tracker.begin(now))
         val profile = vehicleProfile().name
-        if (plan.selfMode) send(AaProtocol.COMMAND_START_SELF) { putExtra(AaProtocol.EXTRA_VEHICLE_PROFILE, profile) }
+        if (plan.selfMode) send(AaProtocol.COMMAND_START_SELF) {
+            putExtra(AaProtocol.EXTRA_VEHICLE_PROFILE, profile)
+            putExtra(AaProtocol.EXTRA_DIAGNOSTIC_SESSION, plan.diagnosticSession ?: 0)
+        }
         else when (plan.transport) {
             Transport.WIRELESS -> send(AaProtocol.COMMAND_START_WIRELESS) {
                 putExtra(AaProtocol.EXTRA_ADDRESS, plan.pokeAddress)
                 putExtra(AaProtocol.EXTRA_VEHICLE_PROFILE, profile)
+                putExtra(AaProtocol.EXTRA_DIAGNOSTIC_SESSION, plan.diagnosticSession ?: 0)
                 plan.ownerToken?.let { putExtra(AaProtocol.EXTRA_OWNER_TOKEN, it) }
             }
             Transport.USB -> send(AaProtocol.COMMAND_START_USB) {
                 putExtra(AaProtocol.EXTRA_ADDRESS, plan.phoneAddress)
                 putExtra(AaProtocol.EXTRA_VEHICLE_PROFILE, profile)
+                putExtra(AaProtocol.EXTRA_DIAGNOSTIC_SESSION, plan.diagnosticSession ?: 0)
                 plan.usbAttach?.let(::usbDevice)?.let { putExtra(AaProtocol.EXTRA_USB_DEVICE, it) }
             }
         }

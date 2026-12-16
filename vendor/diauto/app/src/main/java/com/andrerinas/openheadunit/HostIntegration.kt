@@ -146,7 +146,13 @@ object HostIntegration {
     var relayoutTurningScreen: (() -> Unit)? = null
 
     /** CarLink: what [onEngineEvent] reports. Detail strings are `key=value` pairs joined by `;`. */
+    // CarLink: only commands received in :aa, never derived from the current link owner.
+    @Volatile var diagnosticAaSession: Int? = null
+    @Volatile internal var diagnosticLastBtPokeMs: Long? = null // CarLink: actual dial attempt
+    @Volatile internal var diagnosticLastAutoStart: String? = null // CarLink: independent observation
+
     enum class EngineEvent {
+        LINK_START, LINK_LIVE, LINK_TRIGGER, // CarLink: diagnostic-only immutable attempt snapshots
         /** The Wi-Fi radio is off, so the Wi-Fi Direct route cannot start (API 29+ cannot turn it on). */
         WIFI_OFF,
         /** Another app owns the Wi-Fi Direct group; the engine stood down. */
@@ -232,6 +238,13 @@ object HostIntegration {
     /** CarLink: fires [onEngineEvent]; a failing host hook never reaches the engine. */
     @JvmStatic
     fun engineEvent(context: Context?, kind: EngineEvent, detail: String? = null) {
+        if (kind == EngineEvent.LINK_TRIGGER) { // CarLink: never use this to infer link origin.
+            when (detail) {
+                "origin=wifi-autostart" -> diagnosticLastAutoStart = "wifi-autostart"
+                "origin=bt-autostart" -> diagnosticLastAutoStart = "bt-autostart"
+                "origin=wake" -> diagnosticLastAutoStart = "wake"
+            }
+        }
         when (kind) { // CarLink: wireless timing (aap/WirelessTiming), whether or not a host listens
             EngineEvent.BT_CHANNEL_ACCEPTED -> com.andrerinas.openheadunit.aap.WirelessTiming.mark(
                 com.andrerinas.openheadunit.aap.WirelessTimeline.Phase.PHONE_RFCOMM)

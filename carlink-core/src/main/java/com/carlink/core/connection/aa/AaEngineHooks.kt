@@ -100,7 +100,7 @@ object AaEngineHooks {
             }
             AaEngineMonitor.shared.onEngineEvent(kind.name)
             if (kind == HostIntegration.EngineEvent.LINK_PING) AaOwnerLink.onKeepalive(app)
-            sendEvent(app, kind.name, detail)
+            if (!AaOriginLog.persistEngineEvent(app, kind, detail)) sendEvent(app, kind.name, detail)
             // The first frame also flips the state report's flag; send it so the two agree.
             if (kind == HostIntegration.EngineEvent.FIRST_VIDEO_FRAME) report(app)
         }

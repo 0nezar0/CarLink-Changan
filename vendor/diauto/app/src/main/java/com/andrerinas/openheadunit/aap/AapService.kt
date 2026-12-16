@@ -73,6 +73,7 @@ import android.media.AudioManager
 import com.andrerinas.openheadunit.utils.HotspotManager
 import com.andrerinas.openheadunit.utils.VpnControl
 import com.andrerinas.openheadunit.connection.CarKeyReceiver
+import com.andrerinas.openheadunit.connection.AaLinkOrigin // CarLink
 import com.andrerinas.openheadunit.connection.NativeAaHandshakeManager
 import com.andrerinas.openheadunit.connection.NearbyManager
 import com.andrerinas.openheadunit.connection.SoftApCredentialsProvider
@@ -642,11 +643,13 @@ class AapService : Service(), UsbReceiver.Listener {
         val settings = App.provide(this).settings
 
         if (settings.autoStartOnBoot) {
+            HostIntegration.engineEvent(this, HostIntegration.EngineEvent.LINK_TRIGGER, "origin=wake") // CarLink
             AppLog.i("WakeDetect: launching UI (trigger=$trigger)")
             launchMainActivityOnBoot()
         }
 
         if (settings.autoStartOnUsb) {
+            HostIntegration.engineEvent(this, HostIntegration.EngineEvent.LINK_TRIGGER, "origin=wake") // CarLink
             AppLog.i("WakeDetect: checking USB devices (trigger=$trigger)")
             checkAlreadyConnectedUsb(force = true)
         }
@@ -663,6 +666,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
         val settings = App.provide(this).settings
         if (settings.autoStartOnUsb) {
+            HostIntegration.engineEvent(this, HostIntegration.EngineEvent.LINK_TRIGGER, "origin=wake") // CarLink
             AppLog.i("WakeDetect: possible wake, checking USB (trigger=$trigger)")
             checkAlreadyConnectedUsb(force = true)
         }
@@ -713,6 +717,7 @@ class AapService : Service(), UsbReceiver.Listener {
         }
 
         // Not connected — launch UI (which triggers auto-connect via HomeFragment)
+        HostIntegration.engineEvent(this, HostIntegration.EngineEvent.LINK_TRIGGER, "origin=wake") // CarLink
         AppLog.i("WakeDetect: launching UI on screen on")
         launchMainActivityOnBoot()
 
@@ -778,7 +783,7 @@ class AapService : Service(), UsbReceiver.Listener {
                     val appSettings = App.provide(this).settings
                     appSettings.saveLastConnection(Settings.CONNECTION_TYPE_NEARBY)
                     serviceScope.launch(Dispatchers.IO) {
-                        commManager.connect(socket)
+                        commManager.connect(socket, AaLinkOrigin.NEARBY) // CarLink
                     }
                 }
             } catch (e: Exception) {
@@ -2086,6 +2091,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 kickHeadUnitServerProbe()
             }
             ACTION_START_WIRELESS_SCAN   -> {
+                HostIntegration.engineEvent(this, HostIntegration.EngineEvent.LINK_TRIGGER, "origin=wireless-scan") // CarLink
                 WirelessTiming.begin("start-wireless-scan", WirelessTiming.SAME_BRING_UP_MILLIS) // CarLink
                 val settings = App.provide(this).settings
                 val mode = settings.wifiConnectionMode
@@ -2118,6 +2124,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 val mac = intent?.getStringExtra(EXTRA_MAC)
                 if (mac != null) {
                     WirelessTiming.begin("poke", WirelessTiming.SAME_BRING_UP_MILLIS) // CarLink
+                    HostIntegration.engineEvent(this, HostIntegration.EngineEvent.LINK_TRIGGER, "origin=native-bt") // CarLink
                     AppLog.i("AapService: Received manual Native-AA poke request for $mac")
                     // [FIX] Reset exit flags so the subsequent connection is accepted
                     userExitedAA = false
@@ -2168,6 +2175,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 if (nativeAllowed && !sessionUp &&
                     nativeAaHandshakeManager?.isActive() != true &&
                     nativeAaHandshakeManager?.isAttemptInFlight() != true) {
+                    HostIntegration.engineEvent(this, HostIntegration.EngineEvent.LINK_TRIGGER, "origin=bt-autostart") // CarLink
                     AppLog.i("AapService: Bluetooth auto-start — Native AA handshake manager was stopped, re-arming.")
                     userExitedAA = false
                     userExitCooldownUntil = 0L
@@ -2831,9 +2839,9 @@ class AapService : Service(), UsbReceiver.Listener {
                             }
                             nativeAaHandshakeManager?.stop()
                             if (socket != null && socket.isConnected)
-                                commManager.connect(socket)
+                                commManager.connect(socket, AaLinkOrigin.HEAD_UNIT_SERVER) // CarLink
                             else
-                                commManager.connect(ip, 5277)
+                                commManager.connect(ip, 5277, AaLinkOrigin.HEAD_UNIT_SERVER) // CarLink
                         }
                     }
                     5289 -> {
@@ -3229,7 +3237,7 @@ class AapService : Service(), UsbReceiver.Listener {
             if (isAaVersion174OrHigher()) {
                 AppLog.i("SelfMode: AA 17.4+ detected. Connecting directly to Headunit Server on 127.0.0.1:5277...")
                 val success = withContext(Dispatchers.IO) {
-                    commManager.connect("127.0.0.1", 5277)
+                    commManager.connect("127.0.0.1", 5277, AaLinkOrigin.SELF) // CarLink
                     commManager.isConnected
                 }
                 if (!success && !commManager.isConnected) {
@@ -3488,7 +3496,7 @@ class AapService : Service(), UsbReceiver.Listener {
                             } else {
                                 AppLog.i("WirelessServer: Accepted client connection from ${clientSocket.inetAddress}. Passing to CommManager...")
                                 userExitedAA = false // Clear flag on genuine new connection
-                                commManager.connect(clientSocket)
+                                commManager.connect(clientSocket, AaLinkOrigin.PHONE_INBOUND) // CarLink
                             }
                         }
                     }

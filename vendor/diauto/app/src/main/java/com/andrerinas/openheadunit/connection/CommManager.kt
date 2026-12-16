@@ -166,6 +166,28 @@ class CommManager(
     var onUpdateUiConfigReplyReceived: (() -> Unit)? = null
     @Volatile private var _connection: AccessoryConnection? = null
 
+    // CarLink: keep metadata tied to the exact AccessoryConnection, never a later command.
+    @Volatile private var diagnosticAttempt: Pair<AccessoryConnection, AaLinkAttempt>? = null
+
+    private fun captureDiagnosticAttempt(origin: AaLinkOrigin, transport: String): AaLinkAttempt =
+        AaLinkAttempt(origin, com.andrerinas.openheadunit.HostIntegration.diagnosticAaSession,
+            transport, android.os.SystemClock.elapsedRealtime())
+
+    private fun diagnosticStart(connection: AccessoryConnection, attempt: AaLinkAttempt) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        com.andrerinas.openheadunit.HostIntegration.engineEvent(context,
+            com.andrerinas.openheadunit.HostIntegration.EngineEvent.LINK_START, attempt.startDetail(
+                System.identityHashCode(connection), Thread.currentThread().id, now,
+                com.andrerinas.openheadunit.HostIntegration.diagnosticLastBtPokeMs,
+                com.andrerinas.openheadunit.HostIntegration.diagnosticLastAutoStart))
+    }
+
+    private fun diagnosticLive(attempt: AaLinkAttempt?) {
+        if (attempt != null) com.andrerinas.openheadunit.HostIntegration.engineEvent(context,
+            com.andrerinas.openheadunit.HostIntegration.EngineEvent.LINK_LIVE,
+            attempt.liveDetail(android.os.SystemClock.elapsedRealtime()))
+    }
+
     /**
      * Tracks the most-recently-launched [doDisconnect] coroutine.
      * [connect] overloads join this job before opening a new connection, ensuring the previous
@@ -246,7 +268,7 @@ class CommManager(
      * On success emits [ConnectionState.Connected] and persists the device as the last-used
      * connection so it can be auto-reconnected on the next launch.
      */
-    suspend fun connect(device: UsbDevice) = withContext(Dispatchers.IO) {
+    suspend fun connect(device: UsbDevice, origin: AaLinkOrigin = AaLinkOrigin.USB) = withContext(Dispatchers.IO) {
         // Another caller already started the connection — do nothing.
         if (_connectionState.value is ConnectionState.Connecting)
             return@withContext
@@ -267,12 +289,14 @@ class CommManager(
 
         try {
             _connectionState.emit(ConnectionState.Connecting)
+            val linkAttempt = captureDiagnosticAttempt(origin, "usb") // CarLink
             _connection?.disconnect()
             _connection = if (settings.useLibusb) {
                 LibusbAccessoryConnection(usbManager, device)
             } else {
                 UsbAccessoryConnection(usbManager, device)
             }
+            diagnosticAttempt = _connection?.let { it to linkAttempt } // CarLink
 
             if (_connection?.connect() ?: false) {
                 settings.saveLastConnection(type = Settings.CONNECTION_TYPE_USB, usbDevice = UsbDeviceCompat.getUniqueName(device))
@@ -293,7 +317,7 @@ class CommManager(
      * The socket must already be connected; this overload skips the TCP handshake and only
      * sets up the AAP framing layer.
      */
-    suspend fun connect(socket: Socket) = withContext(Dispatchers.IO) {
+    suspend fun connect(socket: Socket, origin: AaLinkOrigin = AaLinkOrigin.UNKNOWN) = withContext(Dispatchers.IO) {
         // Another caller already started the connection — do nothing.
         if (_connectionState.value is ConnectionState.Connecting) {
             // [BUG_FIX] But close what we are refusing. A socket handed to connect() has no
@@ -318,8 +342,10 @@ class CommManager(
 
         try {
             _connectionState.emit(ConnectionState.Connecting)
+            val linkAttempt = captureDiagnosticAttempt(origin, if (origin == AaLinkOrigin.NEARBY) "nearby" else "tcp") // CarLink
             _connection?.disconnect()
             _connection = SocketAccessoryConnection(socket, context)
+            diagnosticAttempt = _connection?.let { it to linkAttempt } // CarLink
 
             if (_connection?.connect() ?: false) {
                 // [FIX] Don't overwrite NEARBY connection type with WIFI + localhost IP (::1)
@@ -341,7 +367,7 @@ class CommManager(
      *
      * Used by the manual IP entry flow and the NSD-discovered device list.
      */
-    suspend fun connect(ip: String, port: Int) = withContext(Dispatchers.IO) {
+    suspend fun connect(ip: String, port: Int, origin: AaLinkOrigin = AaLinkOrigin.UNKNOWN) = withContext(Dispatchers.IO) {
         // Another caller already started the connection — do nothing.
         if (_connectionState.value is ConnectionState.Connecting)
             return@withContext
@@ -352,8 +378,10 @@ class CommManager(
 
         try {
             _connectionState.emit(ConnectionState.Connecting)
+            val linkAttempt = captureDiagnosticAttempt(origin, "tcp") // CarLink
             _connection?.disconnect()
             _connection = SocketAccessoryConnection(ip, port, context)
+            diagnosticAttempt = _connection?.let { it to linkAttempt } // CarLink
 
             if (_connection?.connect() ?: false) {
                 settings.saveLastConnection(type = Settings.CONNECTION_TYPE_WIFI, ip = ip)
@@ -423,7 +451,12 @@ class CommManager(
                 // quitting nulls _transport before it returns — the failure reason would be
                 // unreachable by the time we came to report it.
                 val transport = _transport
-                if (transport?.startHandshake(_connection!!) == true) {
+                val connection = _connection // CarLink: provenance uses this exact connection.
+                val linkAttempt = diagnosticAttempt?.takeIf { it.first === connection }?.second
+                    ?: AaLinkAttempt(AaLinkOrigin.UNKNOWN, null, "none", android.os.SystemClock.elapsedRealtime())
+                if (connection != null && transport != null) diagnosticStart(connection, linkAttempt) // CarLink
+                if (transport?.startHandshake(connection!!) == true) {
+                    diagnosticLive(linkAttempt) // CarLink: handshake has succeeded; no reader/ping yet.
                     // A session that got this far had a working link to carry video on. See
                     // VideoStarvationPolicy for what it means when one ends without carrying any.
                     sessionReachedHandshake = true
@@ -911,6 +944,7 @@ class CommManager(
         val connection = _connection
         _transport = null
         _connection = null
+        diagnosticAttempt = null // CarLink
         keyStates.clear()
         btMediaLinkCached = null
         btMediaLinkCheckedAt = null

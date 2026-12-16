@@ -176,9 +176,9 @@ class NetworkListFragment : Fragment(), NetworkDiscovery.Listener {
                 )
                 lifecycleScope.launch(Dispatchers.IO) {
                     if (socket != null && socket.isConnected)
-                        App.provide(ctx).commManager.connect(socket)
+                        App.provide(ctx).commManager.connect(socket, com.andrerinas.openheadunit.connection.AaLinkOrigin.MANUAL_TCP)
                     else
-                        App.provide(ctx).commManager.connect(ip, 5277)
+                        App.provide(ctx).commManager.connect(ip, 5277, com.andrerinas.openheadunit.connection.AaLinkOrigin.MANUAL_TCP)
                     ContextCompat.startForegroundService(ctx, Intent(ctx, AapService::class.java).apply {
                         action = AapService.ACTION_CONNECT_SOCKET
                     })
@@ -330,7 +330,7 @@ class NetworkListFragment : Fragment(), NetworkDiscovery.Listener {
                 ContextCompat.startForegroundService(context, Intent(context, AapService::class.java).apply {
                     action = AapService.ACTION_CONNECT_SOCKET
                 })
-                scope.launch(Dispatchers.IO) { App.provide(context).commManager.connect(ip, 5277) }
+                scope.launch(Dispatchers.IO) { App.provide(context).commManager.connect(ip, 5277, com.andrerinas.openheadunit.connection.AaLinkOrigin.MANUAL_TCP) }
             } else {
                 this.removeAddress(v.getTag(R.integer.key_data) as String)
             }

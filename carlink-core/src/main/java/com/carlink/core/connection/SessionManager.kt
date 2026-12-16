@@ -1087,7 +1087,7 @@ class SessionManager(
         // started the same blocked session again, several times a second (issue #20).
         if (warm) warmUp(request)
         val plan = SessionPlan(request.engine, request.transport, path, request.phoneAddress, request.phoneName,
-            request.usbAttach, attempt = index + 1, selfMode = request.selfMode, ownerToken = ownerToken)
+            request.usbAttach, attempt = index + 1, selfMode = request.selfMode, ownerToken = ownerToken, diagnosticSession = sessionId)
         _state.value = SessionState.Active(request, path, index + 1, phase, notice)
         running = request.engine
         environment.onEngaged(request.engine)

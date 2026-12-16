@@ -1253,6 +1253,7 @@ class NativeAaHandshakeManager(
                     socket = device.createRfcommSocketToServiceRecord(uuid)
                     AppLog.i("NativeAA: Calling socket.connect() for ${device.name} via $profile ($uuid)...")
                     com.andrerinas.openheadunit.aap.WirelessTiming.mark(com.andrerinas.openheadunit.aap.WirelessTimeline.Phase.POKE_START, "profile=$profile credentials=${credentials != null}") // CarLink
+                    com.andrerinas.openheadunit.HostIntegration.diagnosticLastBtPokeMs = SystemClock.elapsedRealtime() // CarLink
                     socket.connect()
                     com.andrerinas.openheadunit.aap.WirelessTiming.mark(com.andrerinas.openheadunit.aap.WirelessTimeline.Phase.POKE_CONNECTED, "profile=$profile") // CarLink
                     // Named, not just the UUID: which record we ended up on is the first thing to
@@ -1943,6 +1944,8 @@ class NativeAaHandshakeManager(
                             return
                         } else {
                             sendWifiSecurityResponse(output, credSsid, credPsk, credBssid, transport)
+                            com.andrerinas.openheadunit.HostIntegration.engineEvent(context, // CarLink
+                                com.andrerinas.openheadunit.HostIntegration.EngineEvent.LINK_TRIGGER, "origin=native-bt")
                             // CarLink: only when they went out (DiAuto 0.3.12 skips them for a
                             // phone that already opened its session).
                             com.andrerinas.openheadunit.HostIntegration.engineEvent(context,

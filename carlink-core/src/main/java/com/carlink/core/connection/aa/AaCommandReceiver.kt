@@ -41,6 +41,17 @@ class AaCommandReceiver : BroadcastReceiver() {
             AaEngineHooks.refreshScreen(app)
             AaEngineHooks.refreshStream(app)
         }
+        // Diagnostic snapshot only: starts and stops use the same existing serial executor.
+        when (command) {
+            AaProtocol.COMMAND_START_WIRELESS, AaProtocol.COMMAND_START_USB, AaProtocol.COMMAND_START_SELF -> {
+                val hostSession = intent.getIntExtra(AaProtocol.EXTRA_DIAGNOSTIC_SESSION, 0).takeIf { it > 0 }
+                com.andrerinas.openheadunit.HostIntegration.diagnosticAaSession = hostSession
+                com.andrerinas.openheadunit.HostIntegration.engineEvent(app,
+                    com.andrerinas.openheadunit.HostIntegration.EngineEvent.LINK_TRIGGER,
+                    "origin=carlink-command;session=${hostSession?.let { "#s$it" } ?: "none"}")
+            }
+            AaProtocol.COMMAND_STOP -> com.andrerinas.openheadunit.HostIntegration.diagnosticAaSession = null
+        }
         when (command) {
             AaProtocol.COMMAND_START_WIRELESS -> handler.startWireless(address, profile, intent.getStringExtra(AaProtocol.EXTRA_OWNER_TOKEN))
             AaProtocol.COMMAND_START_USB -> handler.startUsb(usbDevice(intent), address, profile)

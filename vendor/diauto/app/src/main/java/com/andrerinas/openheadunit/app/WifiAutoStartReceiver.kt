@@ -64,6 +64,9 @@ class WifiAutoStartReceiver : BroadcastReceiver() {
                     return
                 }
 
+                // CarLink: this is a trigger, not proof of which AAP socket will connect.
+                com.andrerinas.openheadunit.HostIntegration.engineEvent(context,
+                    com.andrerinas.openheadunit.HostIntegration.EngineEvent.LINK_TRIGGER, "origin=wifi-autostart")
                 // Start the service
                 val serviceIntent = Intent(context, AapService::class.java)
                 try {
