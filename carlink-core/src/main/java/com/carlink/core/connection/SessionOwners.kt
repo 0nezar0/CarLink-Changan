@@ -21,7 +21,8 @@ enum class OwnerPhase {
  * - [seq] hands out the session numbers (#sN), so a number never repeats across processes.
  * - [token], [ownerPid], [phase], [beat]: the process that owns the current session and its last sign of life.
  * - [enginePid], [linkPath], [linkBeat]: the Android Auto engine (":aa") that holds a live link, written by that engine.
- * - [paused]: the driver's pause of automatic starts; null until written once (the stored preference counts then).
+ * - [pausedAt]: when the driver paused automatic starts (wall clock; 0 when not paused); null until
+ *   written once (the stored preference counts then). A pause ends by itself after [SessionOwners.PAUSE_MILLIS].
  * - [source]: the car source the owner asked for, so a process that adopts the session does not ask again.
  *
  * [phone] is the phone's address, for a process that adopts the session; it stays in this private
@@ -41,14 +42,14 @@ data class OwnerRecord(
     val enginePid: Int = 0,
     val linkPath: String = "",
     val linkBeat: Long = 0,
-    val paused: Boolean? = null,
+    val pausedAt: Long? = null,
     val source: String = "",
 ) {
     fun encode(): String = buildList {
         add("seq=$seq"); add("session=$session"); add("token=$token"); add("ownerPid=$ownerPid")
         add("engine=$engine"); add("transport=$transport"); add("path=$path"); add("phone=$phone")
         add("phase=${phase.name}"); add("beat=$beat"); add("enginePid=$enginePid"); add("linkPath=$linkPath")
-        add("linkBeat=$linkBeat"); paused?.let { add("paused=$it") }; add("source=$source")
+        add("linkBeat=$linkBeat"); pausedAt?.let { add("pausedAt=$it") }; add("source=$source")
     }.joinToString("\n", postfix = "\n")
 
     /** Where the session is, for the log: "connected on CAR_HOTSPOT". */
@@ -69,7 +70,7 @@ data class OwnerRecord(
                 engine = str("engine"), transport = str("transport"), path = str("path"), phone = str("phone"),
                 phase = runCatching { OwnerPhase.valueOf(v["phase"].orEmpty()) }.getOrDefault(OwnerPhase.IDLE),
                 beat = long("beat"), enginePid = int("enginePid"), linkPath = str("linkPath"), linkBeat = long("linkBeat"),
-                paused = when (v["paused"]) { "true" -> true; "false" -> false; else -> null }, source = str("source"),
+                pausedAt = v["pausedAt"]?.toLongOrNull(), source = str("source"),
             )
         }
     }
@@ -138,6 +139,8 @@ class SessionOwners(
     private val clock: () -> Long,
     private val pidAlive: (Int) -> Boolean,
     private val changed: () -> Unit = {},
+    /** Wall-clock time for the driver's pause, which ends after [PAUSE_MILLIS] like the stored preference. */
+    private val wallClock: () -> Long = System::currentTimeMillis,
 ) {
     /** What an automatic start may do. */
     sealed interface Claim {
@@ -181,7 +184,7 @@ class SessionOwners(
         val now = clock()
         val mine = r.ownerPid == pid && !linkLive(r, now)
         when {
-            r.paused == true -> r to Claim.Paused
+            paused(r) == true -> r to Claim.Paused
             !mine && (r.phase.running || linkLive(r, now)) && live(r, now) -> r to Claim.Ignored(r)
             !mine && r.phase == OwnerPhase.STOPPING && live(r, now) -> r to Claim.Deferred(r)
             else -> started(r, now, engine, transport, phone)
@@ -246,11 +249,14 @@ class SessionOwners(
         store.update { r -> if (r.token != token || token.isEmpty()) r to Unit else r.copy(source = source.orEmpty()) to Unit }
     }
 
-    /** The driver's pause as recorded, or null when never written here. */
-    fun paused(): Boolean? = read().paused
+    /** The driver's pause as recorded (ended after [PAUSE_MILLIS]), or null when never written here. */
+    fun paused(): Boolean? = paused(read())
 
+    private fun paused(r: OwnerRecord): Boolean? = r.pausedAt?.let { at -> at > 0 && wallClock() - at in 0 until PAUSE_MILLIS }
+
+    /** The driver paused automatic starts (true) or connected again (false); seen by every process at once. */
     fun setPaused(value: Boolean) {
-        store.update { r -> r.copy(paused = value) to Unit }
+        store.update { r -> r.copy(pausedAt = if (value) wallClock() else 0L) to Unit }
     }
 
     // --- The Android Auto engine (":aa") ---------------------------------------------------------
@@ -306,6 +312,8 @@ class SessionOwners(
         /** A session gives a sign of life every minute; two and a half missed minutes mean its owner is gone. */
         const val STALE_MILLIS = 150_000L
         const val BEAT_MILLIS = 60_000L
+        /** As CarLinkPreferences.PAUSE_MILLIS: a driver's pause ends by itself after ten minutes. */
+        const val PAUSE_MILLIS = 10 * 60_000L
         /** Under the app's files directory. */
         const val FILE = "locks/session-owner"
     }

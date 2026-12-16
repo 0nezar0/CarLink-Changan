@@ -18,10 +18,11 @@ class SessionOwnersTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private var now = 100_000L
+    private var wall = 1_700_000_000_000L
     private val alive = mutableSetOf(100, 200, 300, 900)
     private val store = MemoryOwnerStore()
 
-    private fun owners(pid: Int, s: OwnerStore = store) = SessionOwners(s, pid, { now }, { it in alive })
+    private fun owners(pid: Int, s: OwnerStore = store) = SessionOwners(s, pid, { now }, { it in alive }, {}, { wall })
 
     @Test fun threeConcurrentAutomaticRequestsStartOneSession() {
         listOf(store, FileOwnerStore(tmp.newFolder().resolve(SessionOwners.FILE))).forEach { s ->
@@ -74,6 +75,16 @@ class SessionOwnersTest {
         assertTrue(b.claimUser("ANDROID_AUTO", "WIRELESS", null).session > 0)
         b.setPaused(false)
         assertEquals(false, a.paused())
+        assertTrue(a.claimAutomatic("ANDROID_AUTO", "WIRELESS", null) is SessionOwners.Claim.Started)
+    }
+
+    @Test fun pauseEndsByItselfAfterTenMinutesAndIsUnknownUntilWritten() {
+        val a = owners(100)
+        assertEquals(null, a.paused())
+        a.setPaused(true)
+        wall += SessionOwners.PAUSE_MILLIS
+        assertEquals(false, a.paused())
+        assertTrue(owners(200).claimAutomatic("ANDROID_AUTO", "WIRELESS", null) is SessionOwners.Claim.Started)
     }
 
     @Test fun deadOrStaleOwnerDoesNotBlock() {
@@ -165,7 +176,7 @@ class SessionOwnersTest {
     @Test fun recordSurvivesEncodeAndUnreadableFilesAreEmpty() {
         val r = OwnerRecord(seq = 4, session = 3, token = "t", ownerPid = 100, engine = "ANDROID_AUTO", transport = "WIRELESS",
             path = "CAR_HOTSPOT", phone = "x", phase = OwnerPhase.CONNECTED, beat = 5, enginePid = 900, linkPath = "CAR_HOTSPOT",
-            linkBeat = 6, paused = true, source = "app")
+            linkBeat = 6, pausedAt = 7, source = "app")
         assertEquals(r, OwnerRecord.decode(r.encode()))
         assertEquals(OwnerRecord(), OwnerRecord.decode("garbage\n=\nphase=NOPE"))
         val file = tmp.newFolder().resolve(SessionOwners.FILE)
@@ -176,7 +187,7 @@ class SessionOwnersTest {
 
     @Test fun changesAreAnnouncedOnlyForOwnerAndPhase() {
         var told = 0
-        val o = SessionOwners(store, 100, { now }, { it in alive }) { told++ }
+        val o = SessionOwners(store, 100, { now }, { it in alive }, { told++ })
         val s = o.claimAutomatic("ANDROID_AUTO", "WIRELESS", null) as SessionOwners.Claim.Started
         assertEquals(1, told)
         o.beat(s.token)

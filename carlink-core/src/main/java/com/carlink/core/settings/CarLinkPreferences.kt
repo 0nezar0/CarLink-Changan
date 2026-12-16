@@ -7,7 +7,8 @@ import android.content.Context
  * preferences (CarLink's are `ui.UiPreferences`) live in the host.
  */
 class CarLinkPreferences(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** Start the right engine when a phone is plugged in. */
     var autoConnectUsb: Boolean
@@ -73,12 +74,20 @@ class CarLinkPreferences(context: Context) {
      * stopped, without leaving a "paused · Resume" state behind (user feedback, 2026-10-09).
      */
     var autoConnectPaused: Boolean
-        get() {
-            if (!prefs.getBoolean(KEY_PAUSED, false)) return false
-            val at = prefs.getLong(KEY_PAUSED_AT, 0L)
-            return System.currentTimeMillis() - at in 0 until PAUSE_MILLIS
+        // Every CarLink process reads the same value from the shared owner record (each process kept its own
+        // copy of these preferences: a pause set in one did not reach another, CS75 2026-12-16); the stored
+        // preference counts until the record has one.
+        get() = runCatching { com.carlink.core.connection.SharedOwner.get(app).paused() }.getOrNull() ?: storedPause()
+        set(value) {
+            prefs.edit().putBoolean(KEY_PAUSED, value).putLong(KEY_PAUSED_AT, System.currentTimeMillis()).apply()
+            runCatching { com.carlink.core.connection.SharedOwner.get(app).setPaused(value) }
         }
-        set(value) = prefs.edit().putBoolean(KEY_PAUSED, value).putLong(KEY_PAUSED_AT, System.currentTimeMillis()).apply()
+
+    private fun storedPause(): Boolean {
+        if (!prefs.getBoolean(KEY_PAUSED, false)) return false
+        val at = prefs.getLong(KEY_PAUSED_AT, 0L)
+        return System.currentTimeMillis() - at in 0 until PAUSE_MILLIS
+    }
 
     companion object {
         private const val PREFS = "carlink"

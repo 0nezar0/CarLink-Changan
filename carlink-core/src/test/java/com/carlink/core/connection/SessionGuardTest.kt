@@ -63,10 +63,9 @@ class SessionGuardTest {
         var paths = listOf(WirelessPath.CAR_HOTSPOT)
         val aa = FakeAdapter(Engine.ANDROID_AUTO, log).apply { if (projecting) { session = true; this.projecting = true } }
         val cp = FakeAdapter(Engine.CARPLAY, log)
-        val owners = SessionOwners(store, pid, { android.os.SystemClock.elapsedRealtime() + 1_000 }, { it in alive }) {
+        val owners = SessionOwners(store, pid, { android.os.SystemClock.elapsedRealtime() + 1_000 }, { it in alive },
             // The content observer: every process looks at the record again.
-            main.post { procs.forEach { it.m.onOwnerRecordChanged() } }
-        }
+            changed = { main.post { procs.forEach { it.m.onOwnerRecordChanged() } } })
         val env = object : SessionManager.Environment {
             override val autoConnectUsb = true
             override val autoConnectBluetooth = true
@@ -135,6 +134,20 @@ class SessionGuardTest {
         assertEquals(0, second.starts)
         assertFalse(second.notes.any { it.contains("#s") && !it.contains("ignored") })
         assertEquals(1, store.record.seq)
+    }
+
+    @Test fun thePauseSetInOneProcessBlocksEveryAutomaticStartAndNotTheDriver() {
+        val first = Proc(100)
+        first.owners.setPaused(true)
+        val second = Proc(200)
+        second.m.onHomeShown("AA:BB", PhoneKind.ANDROID, "Pixel", "boot"); idle()
+        second.m.onCarStarted() // ACC on clears Home's cooldown, as on the car
+        second.m.onHomeShown("AA:BB", PhoneKind.ANDROID, "Pixel", "acc"); idle()
+        second.m.onBluetoothPhone("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        assertEquals(0, procs.sumOf { it.starts })
+        assertEquals(3, second.notes.count { it.startsWith("start ANDROID_AUTO ignored: automatic starts are paused by the driver") })
+        second.m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        assertEquals(1, second.starts)
     }
 
     @Test fun sessionNumbersAreUniqueAcrossProcessesAfterADisconnect() {
