@@ -18,4 +18,14 @@ class ProcessTagTest {
     )
 
     @Test fun noTagLeavesTheLine() = assertEquals("stopped in 5 ms #s2", ProcessTag.append("stopped in 5 ms #s2", ""))
+
+    @Test fun startLineSaysUptimeBootAndAge() = assertEquals(
+        "process started pid=3632 proc=main uptime=95s boot=12 age=310ms",
+        ProcessTag.startLine("pid=3632 proc=main", processAgeMillis = 310, uptimeMillis = 95_400, bootCount = 12),
+    )
+
+    @Test fun startLineWithoutATagStillReads() = assertEquals(
+        "process started pid=? proc=? uptime=0s boot=-1 age=0ms",
+        ProcessTag.startLine("", processAgeMillis = -5, uptimeMillis = 10, bootCount = -1),
+    )
 }

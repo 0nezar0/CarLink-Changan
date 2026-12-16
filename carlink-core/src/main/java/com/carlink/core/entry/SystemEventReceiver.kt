@@ -22,6 +22,7 @@ import com.carlink.core.connection.CarLinkCore
 import com.carlink.core.connection.CarLinkHost
 import com.carlink.core.connection.Connection
 import com.carlink.core.diagnostics.EventLog
+import com.carlink.core.diagnostics.ProcessTag
 import com.carlink.core.settings.CarLinkPreferences
 
 /**
@@ -38,8 +39,8 @@ class SystemEventReceiver : BroadcastReceiver() {
                 // dimmed): Home must not cover the picture then.
                 val running = on && runCatching { Connection.get(context).state.value.isActive }.getOrDefault(false)
                 // #23: a report must show whether this stereo sends any wake broadcast at all.
-                EventLog.add("CarLink", "wake broadcast ${intent.action}; start with the car " +
-                    when { !on -> "off"; running -> "on: a session is running, Home stays behind"; else -> "on: opening Home" })
+                EventLog.add("CarLink", ProcessTag.append("wake broadcast ${intent.action}; start with the car " +
+                    when { !on -> "off"; running -> "on: a session is running, Home stays behind"; else -> "on: opening Home" }))
                 if (on && !running) CarLinkCore.config.host.openHome(context, CarLinkHost.OpenReason.BOOT)
             }
             BluetoothDevice.ACTION_ACL_CONNECTED -> onPhoneLink(context, intent, sdpDone = false)
@@ -55,7 +56,7 @@ class SystemEventReceiver : BroadcastReceiver() {
         if (!preferences.autoConnectBluetooth) return
         if (preferences.autoConnectPaused) {
             // Shown in the report: a phone that connects and nothing happens is otherwise a mystery.
-            EventLog.add("CarLink", "phone Bluetooth connected; automatic start paused after the driver stopped")
+            EventLog.add("CarLink", ProcessTag.append("phone Bluetooth connected; automatic start paused after the driver stopped"))
             return
         }
         if (!hasBluetoothPermission(context)) {
@@ -93,6 +94,7 @@ class SystemEventReceiver : BroadcastReceiver() {
         val running = Connection.get(context).state.value
         if (running.isActive) {
             Log.i(TAG, "Bluetooth $kind link during a ${running.engine} session; Home stays in the background")
+            EventLog.add("CarLink", ProcessTag.append("phone Bluetooth connected ($kind) during a ${running.engine} session; Home stays behind"))
             // Another phone: SessionManager offers a switch (the floating switcher shows it); the
             // session's own phone reconnecting its profiles is ignored there.
             Connection.get(context).onBluetoothPhone(address, kind, runCatching { device.name }.getOrNull())
@@ -102,7 +104,7 @@ class SystemEventReceiver : BroadcastReceiver() {
             Log.i(TAG, "Bluetooth $kind link debounced")
             return
         }
-        EventLog.add("CarLink", "phone Bluetooth connected ($kind); opening Home")
+        EventLog.add("CarLink", ProcessTag.append("phone Bluetooth connected ($kind); opening Home"))
         CarLinkCore.config.host.openHome(context, CarLinkHost.OpenReason.PHONE, address, kind, runCatching { device.name }.getOrNull())
     }
 

@@ -30,6 +30,14 @@ object ProcessTag {
         return "pid=$pid proc=$short"
     }
 
+    /**
+     * The first carlink.log line of a main process: a quick boot that keeps the old process writes
+     * none, a new process does. [uptimeMillis] counts deep sleep (elapsedRealtime) and [bootCount]
+     * (Settings.Global.BOOT_COUNT, -1 when unreadable) stays the same over a quick boot.
+     */
+    fun startLine(tag: String, processAgeMillis: Long, uptimeMillis: Long, bootCount: Int): String =
+        "process started ${tag.ifEmpty { "pid=? proc=?" }} uptime=${uptimeMillis / 1000}s boot=$bootCount age=${processAgeMillis.coerceAtLeast(0)}ms"
+
     /** [line] followed by [tag] (after any `#s<n>`, so session parsers read the line as before). */
     fun append(line: String, tag: String = current): String = if (tag.isEmpty()) line else "$line $tag"
 }
