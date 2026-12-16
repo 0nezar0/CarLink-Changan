@@ -4,6 +4,7 @@ import android.content.Context
 import com.carlink.core.detect.ExternalBluetoothProbe
 import com.carlink.core.diagnostics.EventLog
 import com.carlink.core.diagnostics.LogMasking
+import com.carlink.core.diagnostics.ProcessTag
 import com.carlink.core.settings.UnifiedSettingsStore
 import com.carlink.core.settings.WifiEnvironmentReader
 import java.io.File
@@ -227,15 +228,36 @@ object ConnectionLog {
             // Keep the original write/append path. Never write an unfiltered report to the cache.
             writeText(sanitized)
             appendText("\n\n==== System log (CarLink processes) ====\n")
+            appendText(systemLogNote(ProcessTag.current, liveProcesses(context), context.packageName) + "\n")
             appendText(appLogcat(privacy::redact))
             appendText("\n\n==== Wheel and media keys (system log, as far back as it goes) ====\n")
             appendText(keyLogcat(privacy::redact))
         }
     }
 
+    /**
+     * What the system log section holds and how to read its pids: Android hands an app every line of
+     * its own user id, so lines of CarLink processes that already ended are there too, but on a busy
+     * stereo it keeps about the last minute and may drop lines (Android 9's logd), so a missing line
+     * proves nothing. carlink.log's own `pid=… proc=…` tags (ProcessTag) are the record that lasts.
+     */
+    fun systemLogNote(exporter: String, live: List<Pair<Int, String>>, packageName: String): String {
+        val alive = if (live.isEmpty()) "unknown" else live.sortedBy { it.first }.joinToString(", ") { (pid, name) -> ProcessTag.format(pid, name, packageName) }
+        return "(every line of this app's user id, from live and ended CarLink processes, as far back as Android keeps it; " +
+            "a missing line proves nothing) exported by ${exporter.ifEmpty { "pid=? proc=?" }}; alive at export: $alive"
+    }
+
+    /** This app's own processes alive now (pid, process name); empty when unreadable. */
+    private fun liveProcesses(context: Context): List<Pair<Int, String>> = runCatching {
+        context.getSystemService(android.app.ActivityManager::class.java)?.runningAppProcesses.orEmpty()
+            .map { it.pid to it.processName }
+    }.getOrDefault(emptyList())
+
     /** The newest [LOGCAT_LINES] lines of this app's own system log, masked like the engine logs; never throws. */
-    fun appLogcat(redact: (String) -> String = ::maskLogcat): String =
-        logcat(listOf("logcat", "-d", "-v", "threadtime", "-t", LOGCAT_LINES.toString()), redact)
+    fun appLogcat(redact: (String) -> String = ::maskLogcat): String = logcat(appLogcatCommand(), redact)
+
+    /** No --pid filter: Android already limits an app to its own user id, and a pid filter would drop ended processes. */
+    fun appLogcatCommand(): List<String> = listOf("logcat", "-d", "-v", "threadtime", "-t", LOGCAT_LINES.toString())
 
     /**
      * The wheel and media keys DiPlay saw ([KEY_TAGS]), read only at export: the system log keeps these few
