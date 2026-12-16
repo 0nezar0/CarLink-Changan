@@ -48,6 +48,7 @@ class NativeAaHandshakeManager(
 ) {
     companion object {
         private val AA_UUID = UUID.fromString("4de17a00-52cb-11e6-bdf4-0800200c9a66")
+        private val listenerProbeRan = java.util.concurrent.atomic.AtomicBoolean() // CarLink: diagnostic build
         private val HFP_UUID = UUID.fromString("0000111e-0000-1000-8000-00805f9b34fb")
         // The phone-wake targets, and the rules for when a poke may run at all, live in
         // BluetoothWakePolicy — one of those records is also the one a phone call rides on.
@@ -162,6 +163,59 @@ class NativeAaHandshakeManager(
     // old loop's exception can arrive after the new listeners are already open.
     @Volatile private var listenerGeneration = 0
     private val listenerLock = Any()
+    // CarLink: only the primary AA listener, not HFP or vendor-owned sockets.
+    private val primaryAaOpenLock = Any()
+    private val primaryAaSockets = java.util.concurrent.ConcurrentHashMap<Int, String>()
+    @Volatile private var lastPrimaryAaClose = "none"
+
+    @SuppressLint("MissingPermission") // Native AA start already checks the adapter and permission.
+    private fun probePrimaryAaListener(adapter: BluetoothAdapter, generation: Int) {
+        if (Build.VERSION.SDK_INT != 28 || Build.HARDWARE != "sun8iw17p1" || Build.BOARD != "exdroid") return
+        if (generation != listenerGeneration || !listenerProbeRan.compareAndSet(false, true)) return
+        val results = mutableListOf<String>()
+        AaRfcommListenerProbe.run(
+            aaUuid = AA_UUID,
+            randomUuid = UUID.randomUUID(),
+            now = SystemClock::elapsedRealtime,
+            canOpen = {
+                generation == listenerGeneration && primaryAaSockets.isEmpty() &&
+                    runCatching { adapter.state == BluetoothAdapter.STATE_ON }.getOrDefault(false)
+            },
+            observed = { label, result ->
+                val state = runCatching { adapter.state }.getOrNull()
+                val mode = runCatching { adapter.scanMode }.getOrNull()
+                results.add("$label=${result.summary()} adapterState=${if (state == BluetoothAdapter.STATE_ON) "ON" else state} scanMode=$mode")
+            },
+            open = { uuid, secure ->
+                val socket = if (secure) adapter.listenUsingRfcommWithServiceRecord("CarLink RFCOMM probe", uuid)
+                else adapter.listenUsingInsecureRfcommWithServiceRecord("CarLink RFCOMM probe", uuid)
+                object : AaRfcommListenerProbe.Socket {
+                    override fun acceptAndClosePeer(timeoutMs: Int) {
+                        socket.accept(timeoutMs)?.let { peer -> runCatching { peer.close() } }
+                    }
+                    override fun close() = socket.close()
+                }
+            },
+        )
+        AppLog.i("NativeAA: listener probe ${results.joinToString(" | ")} priorAa=${primaryAaSockets.entries} lastAaClose=$lastPrimaryAaClose")
+    }
+
+    private fun closePrimaryAa(server: BluetoothServerSocket?, reason: String) {
+        if (server == null) return
+        val id = System.identityHashCode(server)
+        primaryAaSockets[id] = "closing"
+        AppLog.i("NativeAA: listener trace close called id=$id reason=$reason")
+        val result = try {
+            server.close()
+            primaryAaSockets.remove(id)
+            "$id:ok:$reason"
+        } catch (e: Exception) {
+            primaryAaSockets[id] = "close-failed"
+            "$id:failed:$reason"
+        }
+        lastPrimaryAaClose = result
+        AppLog.i("NativeAA: listener trace close result=$result")
+    }
 
     /**
      * The radio coming back is the event lost listeners are really waiting for once the reopen
@@ -490,10 +544,19 @@ class NativeAaHandshakeManager(
         scope.launch(Dispatchers.IO + CoroutineName("NativeAa-RfcommServer")) {
             var server: BluetoothServerSocket? = null
             try {
-                server = adapter.listenUsingRfcommWithServiceRecord("AA BT Listener", AA_UUID)
+                server = synchronized(primaryAaOpenLock) { // CarLink: serialise the one-time probe with primary AA binds.
+                    probePrimaryAaListener(adapter, generation)
+                    if (generation != listenerGeneration) return@launch
+                    AppLog.i("NativeAA: listener trace open generation=$generation priorAa=${primaryAaSockets.entries} lastAaClose=$lastPrimaryAaClose")
+                    adapter.listenUsingRfcommWithServiceRecord("AA BT Listener", AA_UUID).also {
+                        val id = System.identityHashCode(it)
+                        primaryAaSockets[id] = "opened"
+                        AppLog.i("NativeAA: listener trace opened id=$id generation=$generation")
+                    }
+                }
                 if (generation != listenerGeneration) {
                     // Stopped or restarted while the listener was opening: not ours to serve.
-                    try { server?.close() } catch (e: Exception) {}
+                    closePrimaryAa(server, "stale-open") // CarLink
                     return@launch
                 }
                 aaServerSocket = server
@@ -573,7 +636,8 @@ class NativeAaHandshakeManager(
      */
     private fun onListenerLost(server: BluetoothServerSocket?, androidAuto: Boolean) {
         // The dead socket still holds its channel and service record until it is closed.
-        try { server?.close() } catch (e: Exception) {}
+        if (androidAuto) closePrimaryAa(server, "accept-failed") // CarLink
+        else try { server?.close() } catch (e: Exception) {}
         synchronized(listenerLock) {
             if (androidAuto) {
                 if (aaListenerLost) return
@@ -747,7 +811,7 @@ class NativeAaHandshakeManager(
         // A session is up, so a primary listener lost earlier (the phone came in on a secondary
         // radio) is no longer waited for: the next start() opens it with everything else.
         aaListenerLost = false
-        try { aaServerSocket?.close() } catch (e: Exception) {}
+        closePrimaryAa(aaServerSocket, "handoff") // CarLink
         hfpServerSocket?.let { // CarLink (PR #1029)
             AppLog.i("NativeAA: session is live, so the stand-in hands-free record is withdrawn until it ends.")
             try { it.close() } catch (e: Exception) {}
@@ -2464,7 +2528,7 @@ class NativeAaHandshakeManager(
         unregisterBtStateReceiver()
         moduleCarrier?.close() // CarLink: unblocks the carrier's pump or reader
         moduleCarrier = null
-        try { aaServerSocket?.close() } catch (e: Exception) {}
+        closePrimaryAa(aaServerSocket, "stop") // CarLink
         try { hfpServerSocket?.close() } catch (e: Exception) {}
         synchronized(extraAaServerSockets) {
             extraAaServerSockets.forEach { try { it.close() } catch (e: Exception) {} }
