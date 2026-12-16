@@ -236,7 +236,8 @@ class DeviceEnvironment(
 
     override fun returnHome() = CarLinkCore.config.host.openHome(app, CarLinkHost.OpenReason.UNPLUGGED)
 
-    override fun log(message: String) = EventLog.add("CarLink", message)
+    // pid and process name on every session line: two processes writing carlink.log must show (ProcessTag).
+    override fun log(message: String) = EventLog.add("CarLink", com.carlink.core.diagnostics.ProcessTag.append(message))
 
     companion object {
         private const val TAG = "CarLink-Session"
