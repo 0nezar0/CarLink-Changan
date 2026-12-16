@@ -1,0 +1,305 @@
+package com.carlink.core.connection
+
+import java.io.File
+import java.io.RandomAccessFile
+import java.util.UUID
+
+/** Where the session recorded in [OwnerRecord] is. */
+enum class OwnerPhase {
+    IDLE, STARTING, CONNECTING, CONNECTED, STOPPING;
+
+    /** Starting, connecting or connected: an automatic start is ignored then. */
+    val running: Boolean get() = this == STARTING || this == CONNECTING || this == CONNECTED
+}
+
+/**
+ * The one session of this install, shared by every CarLink process (same uid) through a small file
+ * under a kernel lock ([FileOwnerStore]). A CS75 log (2026-12-16) showed a second main process after
+ * a quick boot starting its own session (#s1) while the first one's Android Auto (#s2) was connected
+ * on the car hotspot; each process only knew its own state.
+ *
+ * - [seq] hands out the session numbers (#sN), so a number never repeats across processes.
+ * - [token], [ownerPid], [phase], [beat]: the process that owns the current session and its last sign of life.
+ * - [enginePid], [linkPath], [linkBeat]: the Android Auto engine (":aa") that holds a live link, written by that engine.
+ * - [paused]: the driver's pause of automatic starts; null until written once (the stored preference counts then).
+ * - [source]: the car source the owner asked for, so a process that adopts the session does not ask again.
+ *
+ * [phone] is the phone's address, for a process that adopts the session; it stays in this private
+ * file and is never logged.
+ */
+data class OwnerRecord(
+    val seq: Int = 0,
+    val session: Int = 0,
+    val token: String = "",
+    val ownerPid: Int = 0,
+    val engine: String = "",
+    val transport: String = "",
+    val path: String = "",
+    val phone: String = "",
+    val phase: OwnerPhase = OwnerPhase.IDLE,
+    val beat: Long = 0,
+    val enginePid: Int = 0,
+    val linkPath: String = "",
+    val linkBeat: Long = 0,
+    val paused: Boolean? = null,
+    val source: String = "",
+) {
+    fun encode(): String = buildList {
+        add("seq=$seq"); add("session=$session"); add("token=$token"); add("ownerPid=$ownerPid")
+        add("engine=$engine"); add("transport=$transport"); add("path=$path"); add("phone=$phone")
+        add("phase=${phase.name}"); add("beat=$beat"); add("enginePid=$enginePid"); add("linkPath=$linkPath")
+        add("linkBeat=$linkBeat"); paused?.let { add("paused=$it") }; add("source=$source")
+    }.joinToString("\n", postfix = "\n")
+
+    /** Where the session is, for the log: "connected on CAR_HOTSPOT". */
+    fun describe(): String = "${phase.name.lowercase()} on ${path.ifEmpty { linkPath.ifEmpty { "an unknown path" } }}"
+
+    companion object {
+        /** Lenient: a missing, unreadable or half-written file reads as an empty record (never a crash). */
+        fun decode(text: String): OwnerRecord {
+            val v = text.lineSequence().mapNotNull { line ->
+                val i = line.indexOf('=')
+                if (i <= 0) null else line.substring(0, i).trim() to line.substring(i + 1).trim()
+            }.toMap()
+            fun int(key: String) = v[key]?.toIntOrNull() ?: 0
+            fun long(key: String) = v[key]?.toLongOrNull() ?: 0L
+            fun str(key: String) = v[key].orEmpty()
+            return OwnerRecord(
+                seq = int("seq"), session = int("session"), token = str("token"), ownerPid = int("ownerPid"),
+                engine = str("engine"), transport = str("transport"), path = str("path"), phone = str("phone"),
+                phase = runCatching { OwnerPhase.valueOf(v["phase"].orEmpty()) }.getOrDefault(OwnerPhase.IDLE),
+                beat = long("beat"), enginePid = int("enginePid"), linkPath = str("linkPath"), linkBeat = long("linkBeat"),
+                paused = when (v["paused"]) { "true" -> true; "false" -> false; else -> null }, source = str("source"),
+            )
+        }
+    }
+}
+
+/** Reads, decides and writes [OwnerRecord] as one step that no other thread or process can split. */
+interface OwnerStore {
+    /** [block] gets the record and returns the record to keep (the same one: nothing written) and a result. */
+    fun <T> update(block: (OwnerRecord) -> Pair<OwnerRecord, T>): T
+}
+
+/**
+ * The record in [file] under FileChannel.lock: the kernel's lock holds across every process of
+ * this uid, two processes with the same name included. Threads of one process wait on [LOCK] first
+ * (a JVM holds one lock per file).
+ */
+class FileOwnerStore(private val file: File) : OwnerStore {
+    override fun <T> update(block: (OwnerRecord) -> Pair<OwnerRecord, T>): T = synchronized(LOCK) {
+        file.parentFile?.mkdirs()
+        RandomAccessFile(file, "rw").use { raf ->
+            val lock = raf.channel.lock()
+            try {
+                val bytes = ByteArray(raf.length().toInt().coerceIn(0, MAX_BYTES))
+                raf.seek(0)
+                raf.readFully(bytes)
+                val old = OwnerRecord.decode(String(bytes, Charsets.UTF_8))
+                val (new, result) = block(old)
+                if (new != old) {
+                    val out = new.encode().toByteArray(Charsets.UTF_8)
+                    raf.seek(0)
+                    raf.write(out)
+                    raf.setLength(out.size.toLong())
+                    raf.channel.force(false)
+                }
+                result
+            } finally {
+                lock.release()
+            }
+        }
+    }
+
+    private companion object {
+        val LOCK = Any()
+        const val MAX_BYTES = 4096
+    }
+}
+
+/** In memory, for tests: two [SessionOwners] on one store behave like two processes. */
+class MemoryOwnerStore(@Volatile var record: OwnerRecord = OwnerRecord()) : OwnerStore {
+    override fun <T> update(block: (OwnerRecord) -> Pair<OwnerRecord, T>): T = synchronized(this) {
+        val (new, result) = block(record)
+        record = new
+        result
+    }
+}
+
+/**
+ * One process's view of [OwnerRecord]: who may start a session, and the session's phase for the
+ * others. [pid] is this process, [clock] is the time since boot (the same in every process),
+ * [pidAlive] says whether a process still exists, and [changed] tells the other processes that
+ * the owner or the phase changed (a content observer, no broadcast).
+ */
+class SessionOwners(
+    private val store: OwnerStore,
+    val pid: Int,
+    private val clock: () -> Long,
+    private val pidAlive: (Int) -> Boolean,
+    private val changed: () -> Unit = {},
+) {
+    /** What an automatic start may do. */
+    sealed interface Claim {
+        /** Go ahead as session [session] with [token]; the record says "starting". */
+        data class Started(val session: Int, val token: String) : Claim
+        /** A session is starting, connecting or connected (here or in another process): nothing starts. */
+        data class Ignored(val record: OwnerRecord) : Claim
+        /** The session is stopping: start once it has stopped. */
+        data class Deferred(val record: OwnerRecord) : Claim
+        /** The driver paused automatic starts. */
+        data object Paused : Claim
+    }
+
+    fun read(): OwnerRecord = store.update { it to it }
+
+    /** The owner or the engine is alive and gave a sign of life within [STALE_MILLIS]. */
+    fun live(r: OwnerRecord, now: Long = clock()): Boolean =
+        linkLive(r, now) || (r.phase != OwnerPhase.IDLE && r.ownerPid > 0 && fresh(r.beat, now) && pidAlive(r.ownerPid))
+
+    /** An Android Auto engine holds a live link (its process exists and it gave a sign of life recently). */
+    fun linkLive(r: OwnerRecord, now: Long = clock()): Boolean =
+        r.enginePid > 0 && fresh(r.linkBeat, now) && pidAlive(r.enginePid)
+
+    /** The live session, or null. */
+    fun liveSession(): OwnerRecord? = read().takeIf { r -> (r.phase.running || linkLive(r)) && live(r) }
+
+    /** An engine holds a live link on [path] now (the car hotspot is then on, whatever a reading says). */
+    fun liveLinkOn(path: String): Boolean = read().let { r -> linkLive(r) && r.linkPath == path }
+
+    /**
+     * An automatic start (boot, Home, Bluetooth, ACC): read, decide and write "starting" in one
+     * locked step, so three requests a second apart start one session. A record left by this very
+     * process ([pid]) with no live link is its own session, already stopped: callers only ask while
+     * they run nothing.
+     */
+    fun claimAutomatic(engine: String, transport: String, phone: String?): Claim = store.update { r ->
+        val now = clock()
+        val mine = r.ownerPid == pid && !linkLive(r, now)
+        when {
+            r.paused == true -> r to Claim.Paused
+            !mine && (r.phase.running || linkLive(r, now)) && live(r, now) -> r to Claim.Ignored(r)
+            !mine && r.phase == OwnerPhase.STOPPING && live(r, now) -> r to Claim.Deferred(r)
+            else -> started(r, now, engine, transport, phone)
+        }
+    }.also { if (it is Claim.Started) changed() }
+
+    /** The driver asked: always goes through, clears the pause and replaces whatever owned the session. */
+    fun claimUser(engine: String, transport: String, phone: String?): Claim.Started =
+        store.update { r -> started(r.copy(paused = false), clock(), engine, transport, phone) }.also { changed() }
+
+    private fun started(r: OwnerRecord, now: Long, engine: String, transport: String, phone: String?): Pair<OwnerRecord, Claim.Started> {
+        val n = r.seq + 1
+        val token = UUID.randomUUID().toString()
+        return r.copy(seq = n, session = n, token = token, ownerPid = pid, engine = engine, transport = transport,
+            path = "", phone = phone.orEmpty(), phase = OwnerPhase.STARTING, beat = now, source = "") to Claim.Started(n, token)
+    }
+
+    /**
+     * The owner's session moved on: [phase] on [path]. Only while [token] still owns the record; IDLE
+     * gives the session up. Returns false when another process owns the session now.
+     */
+    fun publish(token: String, phase: OwnerPhase, path: String?): Boolean {
+        var notify = false
+        val owned = store.update { r ->
+            if (r.token != token || token.isEmpty()) return@update r to false
+            val now = clock()
+            val next = if (phase == OwnerPhase.IDLE) {
+                r.copy(token = "", ownerPid = 0, phase = OwnerPhase.IDLE, beat = now, source = "")
+            } else {
+                r.copy(phase = phase, path = path ?: r.path, beat = now, ownerPid = pid)
+            }
+            notify = next.phase != r.phase || next.path != r.path || next.token != r.token
+            next to true
+        }
+        if (notify) changed()
+        return owned
+    }
+
+    /** The owner is alive (every minute while a session runs). */
+    fun beat(token: String): Boolean = store.update { r ->
+        if (r.token != token || token.isEmpty()) r to false else r.copy(beat = clock()) to true
+    }
+
+    /**
+     * This process takes over the live session (its owner process is gone, or none was recorded):
+     * the same #sN, a new token, this [pid]. Null when nothing runs.
+     */
+    fun adopt(engine: String): OwnerRecord? = store.update { r ->
+        val now = clock()
+        if (!linkLive(r, now) && !(r.phase.running && live(r, now))) return@update r to null
+        val n = if (r.session > 0) r.session else r.seq + 1
+        val next = r.copy(seq = maxOf(r.seq, n), session = n, token = UUID.randomUUID().toString(), ownerPid = pid,
+            engine = r.engine.ifEmpty { engine }, path = r.path.ifEmpty { r.linkPath }, phase = OwnerPhase.CONNECTED, beat = now)
+        next to next
+    }?.also { changed() }
+
+    /** The car source the owner asked for ([token]'s session). */
+    fun setSource(token: String, source: String?) {
+        store.update { r -> if (r.token != token || token.isEmpty()) r to Unit else r.copy(source = source.orEmpty()) to Unit }
+    }
+
+    /** The driver's pause as recorded, or null when never written here. */
+    fun paused(): Boolean? = read().paused
+
+    fun setPaused(value: Boolean) {
+        store.update { r -> r.copy(paused = value) to Unit }
+    }
+
+    // --- The Android Auto engine (":aa") ---------------------------------------------------------
+
+    /**
+     * The engine in process [enginePid] has a live link ([up]) or lost it. A link nobody owns (its
+     * main process gone) still counts as a connected session, so no automatic start takes the radio.
+     */
+    fun engineLink(enginePid: Int, up: Boolean) {
+        var notify = false
+        store.update { r ->
+            val now = clock()
+            val next = if (up) {
+                val base = r.copy(enginePid = enginePid, linkPath = r.path.ifEmpty { r.linkPath }, linkBeat = now)
+                if (r.phase == OwnerPhase.IDLE) base.copy(phase = OwnerPhase.CONNECTED, beat = now) else base
+            } else if (r.enginePid != enginePid) {
+                r
+            } else {
+                r.copy(enginePid = 0, linkPath = "", linkBeat = 0, phase = if (r.token.isEmpty()) OwnerPhase.IDLE else r.phase)
+            }
+            notify = next.enginePid != r.enginePid || next.phase != r.phase
+            next to Unit
+        }
+        if (notify) changed()
+    }
+
+    /** The engine's link is alive (each keepalive summary). */
+    fun engineBeat(enginePid: Int) {
+        store.update { r -> if (r.enginePid != enginePid) r to Unit else r.copy(linkBeat = clock()) to Unit }
+    }
+
+    /**
+     * The engine's own check before a wireless start or a Wi-Fi re-init: the reason it refuses when
+     * another live engine holds the link, or when the session is connected and [token] is not its
+     * owner's (a process that lost the session). The session's own token always passes, so its
+     * retries, next path and fallbacks work; a dead or stale owner never blocks. Null: go ahead.
+     */
+    fun refusal(enginePid: Int, token: String?): String? {
+        val r = read()
+        val now = clock()
+        return when {
+            linkLive(r, now) && r.enginePid != enginePid ->
+                "live link on ${r.linkPath.ifEmpty { "an unknown path" }} held by engine pid=${r.enginePid} #s${r.session}"
+            token != null && r.token.isNotEmpty() && token != r.token && r.phase == OwnerPhase.CONNECTED && live(r, now) ->
+                "live link on ${r.path.ifEmpty { "an unknown path" }} owned by pid=${r.ownerPid} #s${r.session}"
+            else -> null
+        }
+    }
+
+    private fun fresh(beat: Long, now: Long) = beat in 1..now && now - beat <= STALE_MILLIS
+
+    companion object {
+        /** A session gives a sign of life every minute; two and a half missed minutes mean its owner is gone. */
+        const val STALE_MILLIS = 150_000L
+        const val BEAT_MILLIS = 60_000L
+        /** Under the app's files directory. */
+        const val FILE = "locks/session-owner"
+    }
+}
