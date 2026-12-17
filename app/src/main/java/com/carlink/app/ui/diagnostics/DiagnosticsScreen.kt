@@ -67,7 +67,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.carlink.app.R
 import com.carlink.core.core.Engine
-import com.carlink.core.settings.WirelessPath
 import com.carlink.core.core.LinkStage
 import com.carlink.core.core.LinkState
 import com.carlink.core.core.Transport
@@ -81,6 +80,7 @@ import com.carlink.app.diagnostics.CheckStatus
 import com.carlink.app.diagnostics.Checks
 import com.carlink.app.diagnostics.ConnectionLog
 import com.carlink.app.diagnostics.ConnectionStatusCollector
+import com.carlink.app.diagnostics.ConnectionStatusTiles
 import com.carlink.app.ui.premium.wirelessPathName
 import com.carlink.core.diagnostics.AudioStreamKind
 import com.carlink.core.diagnostics.ConnectionStatus
@@ -519,8 +519,7 @@ private fun connectionStatusTiles(ui: DiagnosticsUi): List<SessionTile> {
     }
     val streams = streamNames.joinToString(stringResource(R.string.carlink_status_list_separator))
         .ifEmpty { missing }
-    val androidAuto = link.engine == Engine.ANDROID_AUTO
-    val stopped = status?.staleReadingAgeMs != null
+    val shown = ConnectionStatusTiles.visibility(link.engine, link.transport, status?.wirelessPath)
     val paused = stringResource(R.string.carlink_status_picture_background)
     return buildList {
         add(SessionTile(stringResource(R.string.carlink_status_resolution),
@@ -528,7 +527,7 @@ private fun connectionStatusTiles(ui: DiagnosticsUi): List<SessionTile> {
         add(SessionTile(stringResource(R.string.carlink_status_fps),
             video?.configuredFps?.let { stringResource(R.string.carlink_status_fps_value, it) } ?: missing))
         add(SessionTile(stringResource(R.string.carlink_status_incoming_fps),
-            if (stopped) paused else video?.incomingFps?.let { stringResource(R.string.carlink_status_fps_value, it) } ?: missing))
+            if (ConnectionStatusTiles.ratesStopped(status?.staleReadingAgeMs)) paused else video?.incomingFps?.let { stringResource(R.string.carlink_status_fps_value, it) } ?: missing))
         add(SessionTile(stringResource(R.string.carlink_status_codec), video?.codec ?: missing))
         add(SessionTile(stringResource(R.string.carlink_status_decoder), decoder, labelLines = 2))
         add(SessionTile(stringResource(R.string.carlink_status_dropped),
@@ -536,12 +535,12 @@ private fun connectionStatusTiles(ui: DiagnosticsUi): List<SessionTile> {
         add(SessionTile(stringResource(R.string.carlink_status_late),
             video?.lateFrames?.toString() ?: missing))
         // Android Auto publishes no decode time (decodeNanos=0), so the tile has no source there.
-        if (!androidAuto) add(SessionTile(stringResource(R.string.carlink_status_decode_latency),
+        if (shown.decodeLatency) add(SessionTile(stringResource(R.string.carlink_status_decode_latency),
             video?.decodeLatencyMs?.let { stringResource(R.string.carlink_status_latency_value, it) } ?: missing))
         add(SessionTile(stringResource(R.string.carlink_status_bitrate),
-            if (stopped) paused else video?.bitrateKbps?.let { stringResource(R.string.carlink_status_bitrate_value, it) } ?: missing))
+            if (ConnectionStatusTiles.ratesStopped(status?.staleReadingAgeMs)) paused else video?.bitrateKbps?.let { stringResource(R.string.carlink_status_bitrate_value, it) } ?: missing))
         // Android Auto publishes no audio figures, so these tiles have no source there.
-        if (!androidAuto) {
+        if (shown.audio) {
             add(SessionTile(stringResource(R.string.carlink_status_audio), streams, maxLines = 3))
             add(SessionTile(stringResource(R.string.carlink_status_sample_rate),
                 audio?.sampleRateHz?.let { stringResource(R.string.carlink_status_sample_rate_value, it) } ?: missing))
@@ -549,7 +548,7 @@ private fun connectionStatusTiles(ui: DiagnosticsUi): List<SessionTile> {
                 audio?.bufferFillMs?.let { stringResource(R.string.carlink_status_buffer_value, it) } ?: missing))
         }
         // On the car hotspot this screen is the access point, not a Wi-Fi client: no band, speed or signal.
-        if (link.transport == Transport.WIRELESS && status?.wirelessPath != WirelessPath.CAR_HOTSPOT) {
+        if (shown.wifi) {
             add(SessionTile(stringResource(R.string.carlink_status_wifi_band),
                 when (wifi?.band) {
                     WifiBand.GHZ_2_4 -> stringResource(R.string.carlink_status_band_24)
