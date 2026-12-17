@@ -35,7 +35,7 @@ class AaRfcommListenerProbeTest {
         assertEquals(listOf("OPEN_AT_DEADLINE", "OPEN_AT_DEADLINE", "ACCEPT_FAILED", "ACCEPT_FAILED"), results.map { it.outcome.name })
         assertEquals(4L, results.last().acceptMs)
         assertEquals(listOf(6, 6, -1, -1), results.map { it.channel })
-        assertTrue(results.last().summary().endsWith("channel=-1"))
+        assertTrue(results.last().summary().contains(" channel=-1 error=("))
         assertTrue(AaRfcommListenerProbe.Result(AaRfcommListenerProbe.Outcome.SKIPPED).summary().endsWith("channel=unreadable"))
     }
 
