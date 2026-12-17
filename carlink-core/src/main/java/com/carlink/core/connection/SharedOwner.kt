@@ -39,5 +39,10 @@ object SharedOwner {
         clock = SystemClock::elapsedRealtime,
         pidAlive = { pid -> pid > 0 && File("/proc/$pid").exists() },
         changed = { runCatching { app.contentResolver.notifyChange(uri(app), null, false) } },
+        bootCount = {
+            runCatching { android.provider.Settings.Global.getInt(app.contentResolver, android.provider.Settings.Global.BOOT_COUNT) }
+                .getOrDefault(-1)
+        },
+        log = { com.carlink.core.diagnostics.EventLog.add("CarLink", it) },
     )
 }

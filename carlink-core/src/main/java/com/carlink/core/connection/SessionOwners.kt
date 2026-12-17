@@ -45,6 +45,10 @@ data class OwnerRecord(
     val pausedAt: Long? = null,
     val source: String = "",
     val lastReleasedPid: Int = 0,
+    /** The boot (Settings.Global.BOOT_COUNT, -1 when unreadable) the driver's pause was made in; null when not stamped. */
+    val pausedBoot: Int? = null,
+    /** The time since boot (elapsedRealtime) when the driver's pause was made; used when the boot count cannot be read. */
+    val pausedElapsed: Long? = null,
 ) {
     fun encode(): String = buildList {
         add("seq=$seq"); add("session=$session"); add("token=$token"); add("ownerPid=$ownerPid")
@@ -52,6 +56,7 @@ data class OwnerRecord(
         add("phase=${phase.name}"); add("beat=$beat"); add("enginePid=$enginePid"); add("linkPath=$linkPath")
         add("linkBeat=$linkBeat"); pausedAt?.let { add("pausedAt=$it") }; add("source=$source")
         if (lastReleasedPid != 0) add("lastReleasedPid=$lastReleasedPid")
+        pausedBoot?.let { add("pausedBoot=$it") }; pausedElapsed?.let { add("pausedElapsed=$it") }
     }.joinToString("\n", postfix = "\n")
 
     /** Where the session is, for the log: "connected on CAR_HOTSPOT". */
@@ -74,6 +79,7 @@ data class OwnerRecord(
                 beat = long("beat"), enginePid = int("enginePid"), linkPath = str("linkPath"), linkBeat = long("linkBeat"),
                 pausedAt = v["pausedAt"]?.toLongOrNull(), source = str("source"),
                 lastReleasedPid = int("lastReleasedPid"),
+                pausedBoot = v["pausedBoot"]?.toIntOrNull(), pausedElapsed = v["pausedElapsed"]?.toLongOrNull(),
             )
         }
     }
@@ -144,6 +150,10 @@ class SessionOwners(
     private val changed: () -> Unit = {},
     /** Wall-clock time for the driver's pause, which ends after [PAUSE_MILLIS] like the stored preference. */
     private val wallClock: () -> Long = System::currentTimeMillis,
+    /** Settings.Global.BOOT_COUNT now, -1 when unreadable: the driver's pause ends with a new boot. */
+    private val bootCount: () -> Int = { -1 },
+    /** Writes the one "driver pause cleared: new boot" line. */
+    private val log: (String) -> Unit = {},
 ) {
     /** What an automatic start may do. */
     sealed interface Claim {
@@ -183,7 +193,12 @@ class SessionOwners(
      * process ([pid]) with no live link is its own session, already stopped: callers only ask while
      * they run nothing.
      */
-    fun claimAutomatic(engine: String, transport: String, phone: String?, resumeSession: Int? = null): Claim = store.update { r ->
+    fun claimAutomatic(engine: String, transport: String, phone: String?, resumeSession: Int? = null): Claim {
+        var cleared: String? = null
+        val claim = store.update { r ->
+        val (kept, line) = endPauseOfEarlierBoot(r)
+        cleared = line
+        val r = kept
         val now = clock()
         val mine = r.ownerPid == pid && !linkLive(r, now)
         when {
@@ -192,7 +207,10 @@ class SessionOwners(
             !mine && r.phase == OwnerPhase.STOPPING && live(r, now) -> r to Claim.Deferred(r)
             else -> started(r, now, engine, transport, phone, resumeSession)
         }
-    }.also { if (it is Claim.Started) changed() }
+        }
+        cleared?.let(log)
+        claim.also { if (it is Claim.Started) changed() }
+    }
 
     /**
      * The driver asked (or plugged in a phone): always goes through and replaces whatever owned the
@@ -258,14 +276,37 @@ class SessionOwners(
         store.update { r -> if (r.token != token || token.isEmpty()) r to Unit else r.copy(source = source.orEmpty()) to Unit }
     }
 
-    /** The driver's pause as recorded (ended after [PAUSE_MILLIS]), or null when never written here. */
-    fun paused(): Boolean? = paused(read())
+    /**
+     * The driver's pause as recorded (ended after [PAUSE_MILLIS], or with a new boot), or null when
+     * never written here. A pause from an earlier boot is cleared here, once, with its log line.
+     */
+    fun paused(): Boolean? {
+        var cleared: String? = null
+        val result = store.update { r ->
+            val (kept, line) = endPauseOfEarlierBoot(r)
+            cleared = line
+            kept to paused(kept)
+        }
+        cleared?.let(log)
+        return result
+    }
+
+    /** [r] with a pause made in an earlier boot ended (pausedAt 0), and the line to log; else [r] unchanged. */
+    private fun endPauseOfEarlierBoot(r: OwnerRecord): Pair<OwnerRecord, String?> {
+        if (paused(r) != true) return r to null
+        val boot = bootCount()
+        if (!DriverPauseBoot.newBoot(r.pausedBoot, r.pausedElapsed, boot, clock())) return r to null
+        return r.copy(pausedAt = 0L, pausedBoot = null, pausedElapsed = null) to DriverPauseBoot.clearedLine(r.pausedBoot, boot)
+    }
 
     private fun paused(r: OwnerRecord): Boolean? = r.pausedAt?.let { at -> at > 0 && wallClock() - at in 0 until PAUSE_MILLIS }
 
     /** The driver paused automatic starts (true) or connected again (false); seen by every process at once. */
     fun setPaused(value: Boolean) {
-        store.update { r -> r.copy(pausedAt = if (value) wallClock() else 0L) to Unit }
+        store.update { r ->
+            if (value) r.copy(pausedAt = wallClock(), pausedBoot = bootCount(), pausedElapsed = clock()) to Unit
+            else r.copy(pausedAt = 0L, pausedBoot = null, pausedElapsed = null) to Unit
+        }
     }
 
     // --- The Android Auto engine (":aa") ---------------------------------------------------------

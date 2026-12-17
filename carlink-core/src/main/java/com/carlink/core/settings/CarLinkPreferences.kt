@@ -77,16 +77,42 @@ class CarLinkPreferences(context: Context) {
         // Every CarLink process reads the same value from the shared owner record (each process kept its own
         // copy of these preferences: a pause set in one did not reach another, CS75 2026-12-16); the stored
         // preference counts until the record has one.
-        get() = runCatching { com.carlink.core.connection.SharedOwner.get(app).paused() }.getOrNull() ?: storedPause()
+        get() {
+            val shared = runCatching { com.carlink.core.connection.SharedOwner.get(app).paused() }.getOrNull()
+            if (shared != null) {
+                // The shared record ended a pause from an earlier boot: the stored copy ends with it.
+                if (!shared && prefs.getBoolean(KEY_PAUSED, false)) prefs.edit().putBoolean(KEY_PAUSED, false).apply()
+                return shared
+            }
+            return storedPause()
+        }
         set(value) {
-            prefs.edit().putBoolean(KEY_PAUSED, value).putLong(KEY_PAUSED_AT, System.currentTimeMillis()).apply()
+            val edit = prefs.edit().putBoolean(KEY_PAUSED, value).putLong(KEY_PAUSED_AT, System.currentTimeMillis())
+            if (value) edit.putInt(KEY_PAUSED_BOOT, bootCount()).putLong(KEY_PAUSED_ELAPSED, android.os.SystemClock.elapsedRealtime())
+            else edit.remove(KEY_PAUSED_BOOT).remove(KEY_PAUSED_ELAPSED)
+            edit.apply()
             runCatching { com.carlink.core.connection.SharedOwner.get(app).setPaused(value) }
         }
+
+    private fun bootCount(): Int =
+        runCatching { android.provider.Settings.Global.getInt(app.contentResolver, android.provider.Settings.Global.BOOT_COUNT) }
+            .getOrDefault(-1)
 
     private fun storedPause(): Boolean {
         if (!prefs.getBoolean(KEY_PAUSED, false)) return false
         val at = prefs.getLong(KEY_PAUSED_AT, 0L)
-        return System.currentTimeMillis() - at in 0 until PAUSE_MILLIS
+        if (System.currentTimeMillis() - at !in 0 until PAUSE_MILLIS) return false
+        // The driver's pause lasts for the car start it was made in (DriverPauseBoot).
+        val pausedBoot = if (prefs.contains(KEY_PAUSED_BOOT)) prefs.getInt(KEY_PAUSED_BOOT, -1) else null
+        val pausedElapsed = if (prefs.contains(KEY_PAUSED_ELAPSED)) prefs.getLong(KEY_PAUSED_ELAPSED, -1L) else null
+        val boot = bootCount()
+        if (com.carlink.core.connection.DriverPauseBoot.newBoot(pausedBoot, pausedElapsed, boot, android.os.SystemClock.elapsedRealtime())) {
+            prefs.edit().putBoolean(KEY_PAUSED, false).remove(KEY_PAUSED_BOOT).remove(KEY_PAUSED_ELAPSED).apply()
+            com.carlink.core.diagnostics.EventLog.add("CarLink",
+                com.carlink.core.connection.DriverPauseBoot.clearedLine(pausedBoot, boot))
+            return false
+        }
+        return true
     }
 
     companion object {
@@ -102,5 +128,7 @@ class CarLinkPreferences(context: Context) {
         private const val KEY_PAUSED_AT = "auto_connect_paused_at"
         const val PAUSE_MILLIS = 10 * 60_000L
         private const val KEY_PAUSED = "auto_connect_paused"
+        private const val KEY_PAUSED_BOOT = "auto_connect_paused_boot"
+        private const val KEY_PAUSED_ELAPSED = "auto_connect_paused_elapsed"
     }
 }
