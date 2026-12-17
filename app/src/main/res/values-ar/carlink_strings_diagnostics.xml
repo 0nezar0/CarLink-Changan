@@ -397,4 +397,7 @@
     <string name="carlink_advanced_diagnostics_description">يسجّل فحوصات إضافية من محاولة الاتصال الجاية. قد يبطّئ الاتصال قليلًا.</string>
     <string name="carlink_status_picture_background">متوقف (الصورة في الخلفية)</string>
     <string name="carlink_status_last_reading_background">آخر قراءة قبل %1$d ثانية: صورة Android Auto في الخلفية</string>
+    <string name="carlink_diag_hotspot_phone_server_body">هذه الشاشة متصلة بنقطة اتصال %1$s. على هذه الشاشة هذا هو طريق Android Auto عبر خادم الهاتف، فخلّها.</string>
+    <string name="carlink_diag_hotspot_iphone">هذه الشاشة على نقطة اتصال iPhone</string>
+    <string name="carlink_diag_hotspot_iphone_body">شبكة Wi-Fi في هذه الشاشة متصلة بـ %1$s. CarPlay لا يعرض الصورة عبر نقطة اتصال الـiPhone نفسه. استخدم نقطة اتصال السيارة، أو شبكة Wi-Fi مشتركة بينهما.</string>
 </resources>

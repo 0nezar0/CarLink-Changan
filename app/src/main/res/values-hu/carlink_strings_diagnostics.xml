@@ -357,4 +357,7 @@
     <string name="carlink_advanced_diagnostics_description">A következő csatlakozási kísérlettől további ellenőrzéseket futtat. Kissé lassíthatja a csatlakozást.</string>
     <string name="carlink_status_picture_background">Leállítva (a kép a háttérben)</string>
     <string name="carlink_status_last_reading_background">Utolsó mérés %1$d másodperce: az Android Auto képe a háttérben van</string>
+    <string name="carlink_diag_hotspot_phone_server_body">Ez a képernyő a(z) %1$s hotspotjához csatlakozik. Ezen a kijelzőn az Android Auto így kapcsolódik, a telefon fejegység-szerverén keresztül. Hagyd így.</string>
+    <string name="carlink_diag_hotspot_iphone">Ez a képernyő egy iPhone hotspotján van</string>
+    <string name="carlink_diag_hotspot_iphone_body">A képernyő Wi-Fije ehhez csatlakozik: %1$s. A CarPlay nem jeleníti meg a képét az iPhone saját hotspotján keresztül. Használd az autó hotspotját, vagy egy közös Wi-Fi hálózatot.</string>
 </resources>

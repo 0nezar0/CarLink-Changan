@@ -110,7 +110,12 @@ data class CheckResult(
     val overridden: Boolean = false,
     /** [CheckId.COMPETING_APPS]: the enabled competing apps' labels. */
     val apps: List<String> = emptyList(),
+    /** [CheckId.PHONE_HOTSPOT]: which wording the row uses. */
+    val hotspotNotice: PhoneHotspotNotice = PhoneHotspotNotice.DEFAULT,
 )
+
+/** [CheckId.PHONE_HOTSPOT]: the old warning, the iPhone wording, or the note for Android Auto through the phone's server. */
+enum class PhoneHotspotNotice { DEFAULT, IPHONE, ANDROID_PHONE_SERVER }
 
 /** What the checks need from CarLink's own state (from CarLinkViewModel.home / .connection). */
 data class CheckInputs(
@@ -183,8 +188,13 @@ object Checks {
         results += storage(runCatching { android.os.StatFs(app.filesDir.path).availableBytes }.getOrDefault(Long.MAX_VALUE))
         results += otherVpn(app)
         unisocUsb(android.os.Build.HARDWARE.orEmpty())?.let { results += it }
-        results += phoneHotspot(joinedSsid(app), inputs.phones.map { it.name } +
-            com.carlink.core.detect.KnownPhones(app).let { k -> k.all().keys.mapNotNull(k::nameOf) })
+        // Names with their kinds; if reading the kinds fails, names only, which keeps the old warning.
+        val hotspotPhones = runCatching {
+            val known = com.carlink.core.detect.KnownPhones(app)
+            inputs.phones.map { it.name to it.kind } + known.all().map { (address, kind) -> known.nameOf(address).orEmpty() to kind }
+        }.getOrElse { inputs.phones.map { it.name to null } }
+        val phoneServerOnly = runCatching { com.carlink.core.connection.HeadUnitQuirks.aaNativeBluetoothRefused() }.getOrDefault(false)
+        results += phoneHotspot(joinedSsid(app), hotspotPhones, phoneServerOnly)
         return results
     }
 
@@ -237,11 +247,29 @@ object Checks {
      * A phone's hotspot is named after the phone ("Ayush's iPhone"): joined to it, the stereo's Wi-Fi
      * drops when wireless CarPlay or Android Auto turns that hotspot off, and the session loops.
      */
-    fun phoneHotspot(joinedSsid: String?, phoneNames: List<String>): CheckResult {
+    fun phoneHotspot(joinedSsid: String?, phoneNames: List<String>): CheckResult =
+        phoneHotspot(joinedSsid, phoneNames.map { it to null }, phoneServerOnly = false)
+
+    /**
+     * [phones] are (name, kind) pairs. On a head unit where Android Auto only connects through the
+     * phone's head unit server ([phoneServerOnly]), being on a known Android phone's hotspot is how
+     * Android Auto connects: INFO, no fix. An iPhone's hotspot stays a warning, with its own wording.
+     * An unknown kind, or a name shared by phones of different kinds, keeps the old warning.
+     */
+    fun phoneHotspot(joinedSsid: String?, phones: List<Pair<String, PhoneKind?>>, phoneServerOnly: Boolean): CheckResult {
         val ssid = joinedSsid?.trim()?.removeSurrounding("\"")?.takeIf { it.isNotEmpty() && it != "<unknown ssid>" }
-        val onPhone = ssid != null && phoneNames.any { it.isNotBlank() && it.trim().equals(ssid, ignoreCase = true) }
-        return CheckResult(CheckId.PHONE_HOTSPOT, if (onPhone) CheckStatus.WARN else CheckStatus.PASS,
-            fix = CheckFix.OpenWifiSettings.takeIf { onPhone }, apps = listOfNotNull(ssid.takeIf { onPhone }))
+        val matched = if (ssid == null) emptyList() else phones.filter { it.first.isNotBlank() && it.first.trim().equals(ssid, ignoreCase = true) }
+        if (matched.isEmpty()) return CheckResult(CheckId.PHONE_HOTSPOT, CheckStatus.PASS)
+        val kinds = matched.map { it.second }.toSet()
+        val kind = kinds.singleOrNull()
+        val notice = when {
+            kind == PhoneKind.IPHONE -> PhoneHotspotNotice.IPHONE
+            kind == PhoneKind.ANDROID && phoneServerOnly -> PhoneHotspotNotice.ANDROID_PHONE_SERVER
+            else -> PhoneHotspotNotice.DEFAULT
+        }
+        val info = notice == PhoneHotspotNotice.ANDROID_PHONE_SERVER
+        return CheckResult(CheckId.PHONE_HOTSPOT, if (info) CheckStatus.INFO else CheckStatus.WARN,
+            fix = CheckFix.OpenWifiSettings.takeUnless { info }, apps = listOf(ssid!!), hotspotNotice = notice)
     }
 
     @Suppress("DEPRECATION") // connectionInfo: the only pre-API-31 way, and enough for a name match

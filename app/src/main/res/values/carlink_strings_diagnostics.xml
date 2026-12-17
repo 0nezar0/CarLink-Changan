@@ -439,4 +439,7 @@
     <string name="carlink_advanced_diagnostics_description">Runs extra checks from the next connection attempt. May slow the connection slightly.</string>
     <string name="carlink_status_picture_background">Stopped (picture in background)</string>
     <string name="carlink_status_last_reading_background">Last reading %1$d seconds ago: Android Auto picture is in the background</string>
+    <string name="carlink_diag_hotspot_phone_server_body">This screen is on %1$s’s hotspot. On this head unit that is how Android Auto connects, through the phone’s head unit server. Keep it.</string>
+    <string name="carlink_diag_hotspot_iphone">This screen is on an iPhone hotspot</string>
+    <string name="carlink_diag_hotspot_iphone_body">This screen’s Wi-Fi is joined to %1$s. CarPlay does not show its picture over the iPhone’s own hotspot. Use the car’s hotspot, or a Wi-Fi network both share.</string>
 </resources>

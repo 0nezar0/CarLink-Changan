@@ -357,4 +357,7 @@
     <string name="carlink_advanced_diagnostics_description">Menjalankan pemeriksaan tambahan bermula dari percubaan sambungan seterusnya. Mungkin melambatkan sambungan sedikit.</string>
     <string name="carlink_status_picture_background">Berhenti (gambar di latar belakang)</string>
     <string name="carlink_status_last_reading_background">Bacaan terakhir %1$d saat lalu: gambar Android Auto berada di latar belakang</string>
+    <string name="carlink_diag_hotspot_phone_server_body">Skrin ini disambungkan ke hotspot %1$s. Pada skrin ini, begitulah Android Auto bersambung, melalui pelayan unit kepala telefon. Biarkan ia.</string>
+    <string name="carlink_diag_hotspot_iphone">Skrin ini pada hotspot iPhone</string>
+    <string name="carlink_diag_hotspot_iphone_body">Wi-Fi skrin ini disertai dengan %1$s. CarPlay tidak memaparkan gambarnya melalui hotspot iPhone itu sendiri. Guna hotspot kereta, atau rangkaian Wi-Fi yang dikongsi kedua-duanya.</string>
 </resources>

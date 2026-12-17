@@ -357,4 +357,7 @@
     <string name="carlink_advanced_diagnostics_description">Lance des vérifications supplémentaires à partir de la prochaine tentative de connexion. Peut ralentir légèrement la connexion.</string>
     <string name="carlink_status_picture_background">Arrêté (image en arrière-plan)</string>
     <string name="carlink_status_last_reading_background">Dernière lecture il y a %1$d secondes : l’image Android Auto est en arrière-plan</string>
+    <string name="carlink_diag_hotspot_phone_server_body">Cet écran est connecté au point d’accès de %1$s. Sur cet écran, c’est ainsi qu’Android Auto se connecte, via le serveur d’unité principale du téléphone. Gardez-le.</string>
+    <string name="carlink_diag_hotspot_iphone">Cet écran est sur le point d’accès d’un iPhone</string>
+    <string name="carlink_diag_hotspot_iphone_body">Le Wi-Fi de cet écran est associé à %1$s. CarPlay n’affiche pas son image via le propre point d’accès de l’iPhone. Utilisez le point d’accès de la voiture ou un réseau Wi-Fi commun aux deux.</string>
 </resources>

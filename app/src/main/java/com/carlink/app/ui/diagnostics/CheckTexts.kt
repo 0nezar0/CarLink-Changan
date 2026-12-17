@@ -9,6 +9,7 @@ import com.carlink.app.diagnostics.CheckFix
 import com.carlink.app.diagnostics.CheckId
 import com.carlink.app.diagnostics.CheckResult
 import com.carlink.app.diagnostics.CheckStatus
+import com.carlink.app.diagnostics.PhoneHotspotNotice
 import com.carlink.app.diagnostics.DecoderInfo
 import com.carlink.app.ui.components.ltr
 import com.carlink.core.detect.StereoBluetooth
@@ -82,9 +83,15 @@ fun checkText(result: CheckResult): CheckText {
             else CheckText(s(R.string.carlink_diag_p2p_missing), s(R.string.carlink_diag_p2p_missing_body))
         CheckId.H264_DECODER -> if (ok) CheckText(s(R.string.carlink_diag_avc_ok), decoderDetail(result.decoder))
             else CheckText(s(R.string.carlink_diag_avc_missing), s(R.string.carlink_diag_avc_missing_body))
-        CheckId.PHONE_HOTSPOT -> if (ok) CheckText(s(R.string.carlink_diag_hotspot_ok))
-            else CheckText(s(R.string.carlink_diag_hotspot_on_phone),
+        CheckId.PHONE_HOTSPOT -> when {
+            ok -> CheckText(s(R.string.carlink_diag_hotspot_ok))
+            result.hotspotNotice == PhoneHotspotNotice.ANDROID_PHONE_SERVER -> CheckText(s(R.string.carlink_diag_hotspot_on_phone),
+                stringResource(R.string.carlink_diag_hotspot_phone_server_body, result.apps.firstOrNull() ?: ""))
+            result.hotspotNotice == PhoneHotspotNotice.IPHONE -> CheckText(s(R.string.carlink_diag_hotspot_iphone),
+                stringResource(R.string.carlink_diag_hotspot_iphone_body, result.apps.firstOrNull() ?: ""))
+            else -> CheckText(s(R.string.carlink_diag_hotspot_on_phone),
                 stringResource(R.string.carlink_diag_hotspot_body, result.apps.firstOrNull() ?: ""))
+        }
         CheckId.UNISOC_USB -> CheckText(s(R.string.carlink_diag_unisoc_usb), s(R.string.carlink_diag_unisoc_usb_body))
         CheckId.CLOCK -> if (ok) CheckText(s(R.string.carlink_diag_clock_ok))
             else CheckText(s(R.string.carlink_diag_clock_wrong), s(R.string.carlink_diag_clock_body))
