@@ -49,6 +49,8 @@ data class OwnerRecord(
     val pausedBoot: Int? = null,
     /** The time since boot (elapsedRealtime) when the driver's pause was made; used when the boot count cannot be read. */
     val pausedElapsed: Long? = null,
+    /** The boot (/proc/sys/kernel/random/boot_id) the record was last written in; empty in a record from before this field. */
+    val bootId: String = "",
 ) {
     fun encode(): String = buildList {
         add("seq=$seq"); add("session=$session"); add("token=$token"); add("ownerPid=$ownerPid")
@@ -57,6 +59,7 @@ data class OwnerRecord(
         add("linkBeat=$linkBeat"); pausedAt?.let { add("pausedAt=$it") }; add("source=$source")
         if (lastReleasedPid != 0) add("lastReleasedPid=$lastReleasedPid")
         pausedBoot?.let { add("pausedBoot=$it") }; pausedElapsed?.let { add("pausedElapsed=$it") }
+        if (bootId.isNotEmpty()) add("bootId=$bootId")
     }.joinToString("\n", postfix = "\n")
 
     /** Where the session is, for the log: "connected on CAR_HOTSPOT". */
@@ -80,6 +83,7 @@ data class OwnerRecord(
                 pausedAt = v["pausedAt"]?.toLongOrNull(), source = str("source"),
                 lastReleasedPid = int("lastReleasedPid"),
                 pausedBoot = v["pausedBoot"]?.toIntOrNull(), pausedElapsed = v["pausedElapsed"]?.toLongOrNull(),
+                bootId = str("bootId"),
             )
         }
     }
@@ -154,7 +158,44 @@ class SessionOwners(
     private val bootCount: () -> Int = { -1 },
     /** Writes the one "driver pause cleared: new boot" line. */
     private val log: (String) -> Unit = {},
+    /**
+     * This boot's id, the same in every process and different after every kernel boot; empty when it
+     * cannot be read (then a record from an earlier boot is treated as today).
+     */
+    private val bootId: () -> String = { "" },
 ) {
+    /** This boot's id, read once per process. */
+    private val currentBoot: String by lazy { runCatching(bootId).getOrDefault("") }
+
+    /**
+     * Every locked read-decide-write goes through here. A record written in an earlier boot (or before
+     * the boot id existed: installing kills every process) still names its engine and owner pids and
+     * their beats, counted from that boot. Once the new boot's elapsedRealtime passes the old beat,
+     * that old link or owner looks alive for [STALE_MILLIS], and its pid may have been reused
+     * (CS75 log 2026-12-17, build 10139: 22 refusals "live link on HEADUNIT_SERVER held by engine
+     * pid=3898", an engine of the previous boot). Such a record loses its session state here; the
+     * session counter, the session number and the driver's pause stay (the pause follows its own
+     * new-boot rule).
+     */
+    private fun <T> update(block: (OwnerRecord) -> Pair<OwnerRecord, T>): T {
+        var cleared: String? = null
+        val current = currentBoot
+        val result = store.update { raw ->
+            val r = if (current.isNotEmpty() && raw.bootId != current) {
+                if (raw.ownerPid > 0 || raw.enginePid > 0 || raw.token.isNotEmpty() || raw.phase != OwnerPhase.IDLE) {
+                    cleared = "owner record from an earlier boot cleared (was: " + raw.describe() +
+                        ", engine pid=" + raw.enginePid + ", owner pid=" + raw.ownerPid + ", #s" + raw.session + ")"
+                }
+                raw.copy(bootId = current, token = "", ownerPid = 0, phase = OwnerPhase.IDLE, beat = 0,
+                    enginePid = 0, linkPath = "", linkBeat = 0, source = "", lastReleasedPid = 0)
+            } else raw
+            val (next, t) = block(r)
+            (if (current.isNotEmpty() && next.bootId != current) next.copy(bootId = current) else next) to t
+        }
+        cleared?.let(log)
+        return result
+    }
+
     /** What an automatic start may do. */
     sealed interface Claim {
         /** Go ahead as session [session] with [token]; the record says "starting". */
@@ -167,7 +208,7 @@ class SessionOwners(
         data object Paused : Claim
     }
 
-    fun read(): OwnerRecord = store.update { it to it }
+    fun read(): OwnerRecord = update { it to it }
 
     /** The owner or the engine is alive and gave a sign of life within [STALE_MILLIS]. */
     fun live(r: OwnerRecord, now: Long = clock()): Boolean =
@@ -195,7 +236,7 @@ class SessionOwners(
      */
     fun claimAutomatic(engine: String, transport: String, phone: String?, resumeSession: Int? = null): Claim {
         var cleared: String? = null
-        val claim = store.update { r ->
+        val claim = update { r ->
         val (kept, line) = endPauseOfEarlierBoot(r)
         cleared = line
         val r = kept
@@ -218,7 +259,7 @@ class SessionOwners(
      * session. The pause is the caller's business (a USB start does not clear it).
      */
     fun claimUser(engine: String, transport: String, phone: String?, resumeSession: Int? = null): Claim.Started =
-        store.update { r -> started(r, clock(), engine, transport, phone, resumeSession) }.also { changed() }
+        update { r -> started(r, clock(), engine, transport, phone, resumeSession) }.also { changed() }
 
     private fun started(
         r: OwnerRecord, now: Long, engine: String, transport: String, phone: String?, resumeSession: Int?,
@@ -239,7 +280,7 @@ class SessionOwners(
      */
     fun publish(token: String, phase: OwnerPhase, path: String?): Boolean {
         var notify = false
-        val owned = store.update { r ->
+        val owned = update { r ->
             if (r.token != token || token.isEmpty()) return@update r to false
             val now = clock()
             val next = if (phase == OwnerPhase.IDLE) {
@@ -255,7 +296,7 @@ class SessionOwners(
     }
 
     /** The owner is alive (every minute while a session runs). */
-    fun beat(token: String): Boolean = store.update { r ->
+    fun beat(token: String): Boolean = update { r ->
         if (r.token != token || token.isEmpty()) r to false else r.copy(beat = clock()) to true
     }
 
@@ -263,7 +304,7 @@ class SessionOwners(
      * This process takes over the live session (its owner process is gone, or none was recorded):
      * the same #sN, a new token, this [pid]. Null when nothing runs.
      */
-    fun adopt(engine: String): OwnerRecord? = store.update { r ->
+    fun adopt(engine: String): OwnerRecord? = update { r ->
         val now = clock()
         if (!linkLive(r, now) && !(r.phase.running && live(r, now))) return@update r to null
         val n = if (r.session > 0) r.session else r.seq + 1
@@ -274,7 +315,7 @@ class SessionOwners(
 
     /** The car source the owner asked for ([token]'s session). */
     fun setSource(token: String, source: String?) {
-        store.update { r -> if (r.token != token || token.isEmpty()) r to Unit else r.copy(source = source.orEmpty()) to Unit }
+        update { r -> if (r.token != token || token.isEmpty()) r to Unit else r.copy(source = source.orEmpty()) to Unit }
     }
 
     /**
@@ -283,7 +324,7 @@ class SessionOwners(
      */
     fun paused(): Boolean? {
         var cleared: String? = null
-        val result = store.update { r ->
+        val result = update { r ->
             val (kept, line) = endPauseOfEarlierBoot(r)
             cleared = line
             kept to paused(kept)
@@ -304,7 +345,7 @@ class SessionOwners(
 
     /** The driver paused automatic starts (true) or connected again (false); seen by every process at once. */
     fun setPaused(value: Boolean) {
-        store.update { r ->
+        update { r ->
             if (value) r.copy(pausedAt = wallClock(), pausedBoot = bootCount(), pausedElapsed = clock()) to Unit
             else r.copy(pausedAt = 0L, pausedBoot = null, pausedElapsed = null) to Unit
         }
@@ -318,7 +359,7 @@ class SessionOwners(
      */
     fun engineLink(enginePid: Int, up: Boolean) {
         var notify = false
-        store.update { r ->
+        update { r ->
             val now = clock()
             val next = if (up) {
                 val base = r.copy(enginePid = enginePid, linkPath = r.path.ifEmpty { r.linkPath }, linkBeat = now)
@@ -336,7 +377,7 @@ class SessionOwners(
 
     /** The engine's link is alive (each keepalive summary). */
     fun engineBeat(enginePid: Int) {
-        store.update { r -> if (r.enginePid != enginePid) r to Unit else r.copy(linkBeat = clock()) to Unit }
+        update { r -> if (r.enginePid != enginePid) r to Unit else r.copy(linkBeat = clock()) to Unit }
     }
 
     /**

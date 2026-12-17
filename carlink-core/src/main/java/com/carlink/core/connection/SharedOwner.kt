@@ -33,6 +33,16 @@ object SharedOwner {
         }.onFailure { com.carlink.core.diagnostics.EventLog.add("CarLink", "session owner: could not watch the record (${it.javaClass.simpleName})") }
     }
 
+    /** The kernel's boot id; else "count:<BOOT_COUNT>"; else empty (records from earlier boots stay as today). */
+    private fun bootId(app: Context): String {
+        val kernel = runCatching { java.io.File("/proc/sys/kernel/random/boot_id").readText().trim() }.getOrDefault("")
+        if (kernel.isNotEmpty()) return kernel
+        val count = runCatching {
+            android.provider.Settings.Global.getInt(app.contentResolver, android.provider.Settings.Global.BOOT_COUNT)
+        }.getOrDefault(-1)
+        return if (count >= 0) "count:$count" else ""
+    }
+
     private fun create(app: Context): SessionOwners = SessionOwners(
         store = FileOwnerStore(File(app.filesDir, SessionOwners.FILE)),
         pid = android.os.Process.myPid(),
@@ -44,5 +54,6 @@ object SharedOwner {
                 .getOrDefault(-1)
         },
         log = { com.carlink.core.diagnostics.EventLog.add("CarLink", it) },
+        bootId = { bootId(app) },
     )
 }
