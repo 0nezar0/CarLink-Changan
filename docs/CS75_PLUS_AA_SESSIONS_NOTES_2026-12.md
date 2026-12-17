@@ -1110,4 +1110,4 @@ primary AA listeners: channel=3 every time, then drop (11 drops in this log)
 ### 🔴 خلل عرض صغير: الدقة مقلوبة بالعربي
 - الخانة تطلع `1080×1920`، والصحيح `1920×1080` (AA تفاوض على 1920x1080 في السجل).
 - السبب من الكود: `DiagnosticsScreen.kt` (حوالي سطر 533) يبني النص `"${video.width}×${video.height}"` بدون عزل اتجاه، فالعربي (RTL) يقلب ترتيب الرقمين. `CheckTexts.kt:143` نفس النص بس ملفوف بـ`ltr(...)` وما ينقلب.
-- الإصلاح سطر واحد: `ltr("${video.width}×${video.height}")`. عرض بس.
+- الإصلاح سطر واحد: `ltr("${video.width}×${video.height}")`. عرض بس. **البرومبت: المهمة 9** (`docs/CS75_PLUS_RESOLUTION_TILE_RTL_PROMPT_2026-12.md`).
