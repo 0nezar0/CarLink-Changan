@@ -1,13 +1,16 @@
 package com.carlink.core.settings
 
+import android.app.Application
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29], application = Application::class)
 class AdvancedDiagnosticsStoreTest {
     @get:Rule val folder = TemporaryFolder()
 
