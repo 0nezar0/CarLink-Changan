@@ -1,14 +1,18 @@
 package com.carlink.core.connection
 
 import com.carlink.core.core.Engine
+import com.carlink.core.core.Transport
 import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.settings.UnifiedSettings
 import com.carlink.core.settings.WifiDetails
 import com.carlink.core.settings.WifiEnvironment
 import com.carlink.core.settings.WirelessPath.CAR_HOTSPOT
+import com.carlink.core.settings.WirelessPath.HEADUNIT_SERVER
 import com.carlink.core.settings.WirelessPath.SAME_WIFI
 import com.carlink.core.settings.WirelessPath.WIFI_DIRECT
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WirelessPolicyTest {
@@ -19,6 +23,47 @@ class WirelessPolicyTest {
     private fun paths(engine: Engine, settings: UnifiedSettings, wifi: WifiEnvironment = onHome, headUnit: Boolean = false,
                       last: com.carlink.core.settings.WirelessPath? = null) =
         WirelessPolicy.candidates(WirelessPolicy.Inputs(engine, settings, wifi, headUnit, last))
+
+    @Test fun cs75KeepsPhoneServerFirstEvenWhenThePathWasForgottenAndBootCannotProbe() {
+        val request = SessionRequest(Engine.ANDROID_AUTO, Transport.WIRELESS, null, null)
+        val wifi = onHome.copy(joinedNetworks = 0, joinedSsid = null, carHotspotOn = false)
+        for (last in listOf(null, HEADUNIT_SERVER, WIFI_DIRECT)) {
+            val inputs = WirelessPolicy.Inputs(Engine.ANDROID_AUTO, UnifiedSettings(), wifi, headUnit = true, lastWorking = last)
+            val preferred = WirelessPolicy.cs75AaChoice(request, inputs, WirelessPolicy.candidates(inputs),
+                HeadUnitQuirks.aaNativeBluetoothRefused(28, "sun8iw17p1", "exdroid")) { true }!!
+            assertEquals(listOf(HEADUNIT_SERVER, CAR_HOTSPOT, WIFI_DIRECT), preferred.paths)
+            assertEquals("path choice order=[HEADUNIT_SERVER, CAR_HOTSPOT, WIFI_DIRECT] reason=cs75-aa-native-bt-refused lastWorking=${last ?: "none"} canProbe=false",
+                preferred.fixedOrderNote)
+        }
+    }
+
+    @Test fun cs75PriorityPreservesOtherCandidatesInTheirOriginalOrder() {
+        val request = SessionRequest(Engine.ANDROID_AUTO, Transport.WIRELESS, null, null)
+        val inputs = WirelessPolicy.Inputs(Engine.ANDROID_AUTO, UnifiedSettings(), onHome, headUnit = true)
+        val preferred = WirelessPolicy.cs75AaChoice(request, inputs, listOf(SAME_WIFI, WIFI_DIRECT, CAR_HOTSPOT),
+            fingerprintMatches = true) { true }!!
+        assertEquals(listOf(HEADUNIT_SERVER, CAR_HOTSPOT, SAME_WIFI, WIFI_DIRECT), preferred.paths)
+        assertTrue(preferred.fixedOrderNote!!.endsWith("canProbe=true"))
+    }
+
+    @Test fun cs75PriorityDoesNotOverrideManualCarPlayUsbOrRealBlockers() {
+        val aa = SessionRequest(Engine.ANDROID_AUTO, Transport.WIRELESS, null, null)
+        val inputs = WirelessPolicy.Inputs(Engine.ANDROID_AUTO, UnifiedSettings(), onHome, headUnit = true)
+        for ((sdk, hw, board) in listOf(Triple(29, "sun8iw17p1", "exdroid"),
+            Triple(28, "sun8iw17p2", "exdroid"), Triple(28, "sun8iw17p1", "other"))) {
+            assertNull(WirelessPolicy.cs75AaChoice(aa, inputs, listOf(WIFI_DIRECT),
+                HeadUnitQuirks.aaNativeBluetoothRefused(sdk, hw, board)) { error("irrelevant preflight") })
+        }
+        for (method in listOf(ConnectionMethod.CAR_HOTSPOT, ConnectionMethod.SAME_WIFI, ConnectionMethod.WIFI_DIRECT)) {
+            assertNull(WirelessPolicy.cs75AaChoice(aa, inputs.copy(settings = UnifiedSettings(connectionMethod = method)),
+                listOf(WIFI_DIRECT), true) { error("manual preflight must not change") })
+        }
+        assertNull(WirelessPolicy.cs75AaChoice(aa.copy(engine = Engine.CARPLAY), inputs.copy(engine = Engine.CARPLAY),
+            listOf(SAME_WIFI), true) { error("CarPlay preflight must not change") })
+        assertNull(WirelessPolicy.cs75AaChoice(aa.copy(transport = Transport.USB), inputs, listOf(WIFI_DIRECT), true) { true })
+        assertNull(WirelessPolicy.cs75AaChoice(aa.copy(selfMode = true), inputs, listOf(WIFI_DIRECT), true) { true })
+        assertNull(WirelessPolicy.cs75AaChoice(aa, inputs, listOf(WIFI_DIRECT), true) { false })
+    }
 
     @Test fun automaticNeverPicksTheSharedRouterForAndroidAuto() {
         // Even with the router saved and joined: Same Wi-Fi is the driver's explicit choice only.

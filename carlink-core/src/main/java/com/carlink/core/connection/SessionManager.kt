@@ -194,6 +194,7 @@ class SessionManager(
         fun preflight(request: SessionRequest, path: WirelessPath?): List<Problem>
         /** Wireless paths to try for [request], in order (see [WirelessPolicy]). */
         fun wirelessPaths(request: SessionRequest): List<WirelessPath>
+        fun wirelessPathChoice(request: SessionRequest): WirelessPathChoice = WirelessPathChoice(wirelessPaths(request))
         /** A CarPlay attempt that never showed a picture is given up in the picture step ([CarPlayHevcMemory]). */
         fun carPlayPictureNeverCame() {}
         /** A CarPlay attempt showed its first picture ([CarPlayHevcMemory]). */
@@ -1037,6 +1038,7 @@ class SessionManager(
         everConnected = false
         quickRetries = 0
         serverStuckRetries = 0
+        fixedWirelessOrderNote = null
         // Before any engine, warm-up or path: a wireless start cannot work on this stereo.
         if (request.transport == Transport.WIRELESS && !request.selfMode && environment.wirelessUnavailable(request.engine)) {
             note("${request.engine} blocked: wireless is not available on this stereo (external Bluetooth module)")
@@ -1048,8 +1050,11 @@ class SessionManager(
             return
         }
         val paths = if (request.transport == Transport.WIRELESS && !request.selfMode) {
-            val policy = environment.wirelessPaths(request)
-            profiles.rankPaths(request, policy).also {
+            val choice = environment.wirelessPathChoice(request)
+            val policy = choice.paths
+            fixedWirelessOrderNote = choice.fixedOrderNote
+            if (choice.fixedOrderNote != null) policy
+            else profiles.rankPaths(request, policy).also {
                 if (it != policy) note("wireless paths $policy re-ordered by this phone's record: $it")
             }
         } else listOf(null)
@@ -1059,6 +1064,9 @@ class SessionManager(
         }
         begin(request, paths, index = 0, token, warm = true)
     }
+
+    /** Fixed route diagnostics for the current request, retained across its fallback attempts. */
+    private var fixedWirelessOrderNote: String? = null
 
     /**
      * Pages an iPhone over Bluetooth from the moment wireless CarPlay is chosen (RELIABILITY_AUDIT
@@ -1130,6 +1138,7 @@ class SessionManager(
                     automaticTransitionFrom = null
                     attempt = a
                     automaticStartedAt?.let { note("automatic attempt ${a.id} preparation took ${a.startedAt - it} ms from start") }
+                    fixedWirelessOrderNote?.let { note(it) }
                     note("${plan.engine} starting on ${where(path, plan.selfMode)} (attempt ${plan.attempt})")
                     adapters.getValue(plan.engine).start(plan) { event -> main.post { onEvent(a, event) } }
                     armWatchdog()

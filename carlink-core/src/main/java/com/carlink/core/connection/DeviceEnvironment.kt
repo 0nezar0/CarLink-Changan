@@ -90,37 +90,44 @@ class DeviceEnvironment(
         return (DevicePreflight.check(request, path, facts, settings, wifi, viaModule) + engine).distinct()
     }
 
-    override fun wirelessPaths(request: SessionRequest): List<WirelessPath> {
+    override fun wirelessPaths(request: SessionRequest): List<WirelessPath> = wirelessPathChoice(request).paths
+
+    override fun wirelessPathChoice(request: SessionRequest): WirelessPathChoice {
         val settings = unified.load()
         val wifi = WifiEnvironmentReader.read(app, settings)
         val lastWorking = request.phoneAddress?.let { paths.lastWorking(request.engine, it) }
-        val candidates = WirelessPolicy.candidates(WirelessPolicy.Inputs(
+        val inputs = WirelessPolicy.Inputs(
             engine = request.engine,
             settings = settings,
             wifi = wifi,
             headUnit = HeadUnitDetector.looksLikeCarDisplay(app),
             lastWorking = lastWorking,
             wifiDirect = WifiDirectSupport.supported(app),
-        ))
-        if (settings.connectionMethod == com.carlink.core.settings.ConnectionMethod.AUTOMATIC &&
+        )
+        val candidates = WirelessPolicy.candidates(inputs)
+        val serverReady by lazy { preflight(request, WirelessPath.HEADUNIT_SERVER).isEmpty() }
+        WirelessPolicy.cs75AaChoice(request, inputs, candidates, HeadUnitQuirks.aaNativeBluetoothRefused()) {
+            serverReady
+        }?.let { return it }
+        if (settings.connectionMethod == ConnectionMethod.AUTOMATIC &&
             WirelessPolicy.iphoneHotspotSkipsSameWifi(request.engine, wifi)) {
             EventLog.add("CarLink", "this screen is on an iPhone Personal Hotspot: Same Wi-Fi is not tried, Wi-Fi Direct is")
         }
         if (request.engine != Engine.ANDROID_AUTO || !WirelessPolicy.canProbeHeadUnitServer(settings, wifi)) {
-            return candidates
+            return WirelessPathChoice(candidates)
         }
         // A usable native path already probes 5277 while receiving the native handshake on 5288.
         // Use one TCP-only attempt when the native route cannot start; never run two probes in parallel.
         val nativeBlocked = wirelessBlocked(effectiveStereo(app), preferences.wirelessOnExternalBluetooth, request.engine) ||
             preflight(request, candidates.first()).isNotEmpty()
         val server = WirelessPath.HEADUNIT_SERVER
-        if (preflight(request, server).isNotEmpty()) return candidates
-        if (nativeBlocked) return listOf(server)
+        if (!serverReady) return WirelessPathChoice(candidates)
+        if (nativeBlocked) return WirelessPathChoice(listOf(server))
         // CarLink CS75: the stereo's Bluetooth cannot start native wireless Android Auto, so the
         // phone always answered on its head unit server (over its hotspot) while Wi-Fi Direct ran
         // for nothing, flapping P2P on and off (a CS75 log, 2026-12-09). The server goes first,
         // alone; SessionManager moves on to the usual paths when it does not answer.
-        return if (lastWorking == server) listOf(server) + candidates else candidates
+        return WirelessPathChoice(if (lastWorking == server) listOf(server) + candidates else candidates)
     }
 
     override fun onIphoneHotspot(): Boolean =
