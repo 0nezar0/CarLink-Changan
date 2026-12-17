@@ -209,7 +209,8 @@ class SessionOwners(
         }
         }
         cleared?.let(log)
-        claim.also { if (it is Claim.Started) changed() }
+        if (claim is Claim.Started) changed()
+        return claim
     }
 
     /**

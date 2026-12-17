@@ -109,7 +109,7 @@ class DeviceEnvironment(
         WirelessPolicy.cs75AaChoice(request, inputs, candidates, HeadUnitQuirks.aaNativeBluetoothRefused()) {
             serverReady
         }?.let { return it }
-        if (settings.connectionMethod == ConnectionMethod.AUTOMATIC &&
+        if (settings.connectionMethod == com.carlink.core.settings.ConnectionMethod.AUTOMATIC &&
             WirelessPolicy.iphoneHotspotSkipsSameWifi(request.engine, wifi)) {
             EventLog.add("CarLink", "this screen is on an iPhone Personal Hotspot: Same Wi-Fi is not tried, Wi-Fi Direct is")
         }

@@ -253,5 +253,5 @@
     <string name="carlink_repair_confirm">Forget and re-pair</string>
     <string name="carlink_repair_settings_detail">When wireless keeps getting stuck: start over with one phone</string>
     <string name="carlink_home_error_iphone_hotspot_body">Connect the iPhone and the car to another network, such as a router or another phone</string>
-    <string name="carlink_cs75_aa_server_only_body">This head unit connects Android Auto only through the phone's head unit server; its Bluetooth refuses Android Auto's wireless service. Check that the head unit server is running on the phone and that the phone is on the car's hotspot or the same Wi-Fi.</string>
+    <string name="carlink_cs75_aa_server_only_body">This head unit connects Android Auto only through the phone\'s head unit server; its Bluetooth refuses Android Auto\'s wireless service. Check that the head unit server is running on the phone and that the phone is on the car\'s hotspot or the same Wi-Fi.</string>
 </resources>
