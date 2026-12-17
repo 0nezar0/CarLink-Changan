@@ -11,6 +11,11 @@ import org.junit.rules.TemporaryFolder
 class RfcommProbeSnapshotTest {
     @get:Rule val temporary = TemporaryFolder()
 
+    @Test fun noResultExplainsThatDiagnosticsAreOff() {
+        assertEquals("RFCOMM listener probe:\n(advanced diagnostics off: not run)", RfcommProbeSnapshot.missingResult(false))
+        assertEquals("RFCOMM listener probe: no saved result", RfcommProbeSnapshot.missingResult(true))
+    }
+
     @Test fun latestCompleteSnapshotSurvivesWithoutAnEngineLog() {
         val dir = temporary.root
         assertNull(RfcommProbeSnapshot.read(dir))

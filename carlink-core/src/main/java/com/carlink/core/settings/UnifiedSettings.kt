@@ -77,6 +77,7 @@ data class UnifiedSettings(
     val appLanguage: String = AppLanguage.SYSTEM,
     /** Lite mode for a weak CPU ([LiteMode]), off unless the driver turns it on: fewer frames, never a lower resolution; from the next connection. */
     val liteMode: LiteMode = LiteMode.OFF,
+    val advancedDiagnostics: AdvancedDiagnostics = AdvancedDiagnostics(),
 ) {
 }
 
@@ -113,6 +114,10 @@ enum class AudioDelay { LOW, NORMAL, HIGH }
 class UnifiedSettingsStore(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private val diagnostics = AdvancedDiagnosticsStore(appContext.filesDir)
+
+    fun setAdvancedDiagnostics(enabled: Boolean): AdvancedDiagnostics? = diagnostics.setEnabled(enabled)
 
     fun load(): UnifiedSettings {
         dropRemovedMarginPrefs()
@@ -156,6 +161,7 @@ class UnifiedSettingsStore(context: Context) {
         liteMode = enumOr(prefs.getString("lite_mode", null), LiteMode.OFF),
         customSizePercent = prefs.getInt("custom_size_percent", 100),
         androidAutoBack = prefs.getBoolean("android_auto_back", true),
+        advancedDiagnostics = diagnostics.load(),
     )
 
     /** The stored language alone (cheap; read at startup to refresh [AppLanguage]'s copy). */

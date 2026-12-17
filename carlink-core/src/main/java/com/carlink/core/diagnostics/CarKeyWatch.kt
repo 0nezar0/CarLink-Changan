@@ -85,7 +85,6 @@ object CarKeyWatch {
                 app = ctx
                 val coagent = com.carlink.core.settings.CoagentUnit.present(ctx)
                 EventLog.add(TAG, "$what: watching the head unit's wheel-key broadcasts (watch only) coagent=$coagent")
-                FceProbe.runOnce(ctx)
             }
         }
     }

@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -132,11 +133,13 @@ internal data class DiagnosticsUi(
     val health: List<com.carlink.core.connection.PhoneHealth> = emptyList(),
     /** Live picture, sound and link figures; refreshed about once a second while a session is up. */
     val status: ConnectionStatus? = null,
+    val advancedDiagnostics: Boolean = false,
 )
 
 internal interface DiagnosticsActions {
     fun fix(fix: CheckFix) {}
     fun openSettings(category: SettingsCategory) {}
+    fun setAdvancedDiagnostics(enabled: Boolean) {}
     fun shareLog() {}
     fun copyLog() {}
     /** "QR for the full log" ([rememberFullLogOnPhone]). */
@@ -161,6 +164,7 @@ internal enum class LogFilter(val source: LogSource?) { ALL(null), CARPLAY(LogSo
 fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (SettingsCategory) -> Unit) {
     val context = LocalContext.current
     val home by vm.home.collectAsStateWithLifecycle()
+    val unified by vm.unified.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
     val attemptStartedAt by vm.attemptStartedAt.collectAsStateWithLifecycle()
     val health by vm.health.collectAsStateWithLifecycle()
@@ -239,6 +243,7 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
                     }
             }
             override fun openSettings(category: SettingsCategory) = openSettings(category)
+            override fun setAdvancedDiagnostics(enabled: Boolean) = vm.setAdvancedDiagnostics(enabled)
             override fun shareLog() {
                 scope.launch { shareConnectionLog(context) }
             }
@@ -250,7 +255,8 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
             override fun back() = onBack()
         }
     }
-    DiagnosticsContent(DiagnosticsUi(home.link, home.connectedSince, attemptStartedAt, checks, log, health, status), actions)
+    DiagnosticsContent(DiagnosticsUi(home.link, home.connectedSince, attemptStartedAt, checks, log, health, status,
+        unified.advancedDiagnostics.enabled), actions)
 }
 
 /**
@@ -299,6 +305,7 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
                     Summary(ui.checks)
+                    AdvancedDiagnosticsCard(ui.advancedDiagnostics, actions::setAdvancedDiagnostics)
                     if (checksFirst) ChecksCard(ui.checks, actions)
                     SessionCard(ui)
                     PhonesHealthCard(ui.health)
@@ -318,6 +325,7 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
                     Summary(ui.checks)
+                    AdvancedDiagnosticsCard(ui.advancedDiagnostics, actions::setAdvancedDiagnostics)
                     if (compact || checksFirst) {
                         ChecksCard(ui.checks, actions); SessionCard(ui); PhonesHealthCard(ui.health)
                     } else {
@@ -327,6 +335,23 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                     LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::fullLogQr, actions::reportProblem, Modifier.fillMaxWidth().height(logHeight))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AdvancedDiagnosticsCard(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val label = stringResource(R.string.carlink_advanced_diagnostics)
+    GlassGroup(header = { GroupHeader(label, icon = R.drawable.carlink_ic_monitor_heart) }) {
+        Row(
+            Modifier.fillMaxWidth().padding(rowPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.carlink_advanced_diagnostics_description),
+                Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Switch(checked = enabled, onCheckedChange = onChange,
+                modifier = Modifier.semantics { contentDescription = label })
         }
     }
 }

@@ -63,6 +63,7 @@ object AaSessionSettings {
             // Native wireless Android Auto, the only no-companion route; a stray mode 1/2 makes
             // every wireless start a no-op (DA§10.4).
             put("wifi-connection-mode", 3)
+            put(ADVANCED_DIAGNOSTICS_ACTIVATION_KEY, settings.advancedDiagnostics.activation)
             // DiAuto 0.3.12 keeps every wireless transport down when its connection types leave
             // WiFi out (WirelessScopePolicy). CarLink decides USB or wireless per session
             // (usbOnlySession), so the engine's own filter always allows both.
@@ -339,6 +340,8 @@ object AaSessionSettings {
 
     /** DiAuto's HeadUnitServerProbePolicy.SETTING_KEY: Native AA also probes for a head unit server. */
     const val HEADUNIT_SERVER_PROBE_KEY = "carlink-headunit-server-probe"
+
+    const val ADVANCED_DIAGNOSTICS_ACTIVATION_KEY = "carlink-advanced-diagnostics-activation"
 
     private const val MIN_WIDTH_DP = 748
     private const val MIN_HEIGHT_DP = 450

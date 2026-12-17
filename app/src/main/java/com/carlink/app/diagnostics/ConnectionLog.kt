@@ -254,10 +254,11 @@ object ConnectionLog {
         val privacy = ExportLogPrivacy(additionalPrivateValues + savedPasswords, savedNames)
         // The newest session of each engine: connection type, video standard and decoder, from the log lines.
         val facts = runCatching { SessionFactsSummary.summarize(readAll(context)) }.getOrElse { "" }
-        val bluetooth = if (android.os.Build.VERSION.SDK_INT == 28 &&
+        val diagnostics = savedSettings?.advancedDiagnostics ?: com.carlink.core.settings.AdvancedDiagnostics()
+        val bluetooth = if (diagnostics.enabled && android.os.Build.VERSION.SDK_INT == 28 &&
             android.os.Build.HARDWARE == "sun8iw17p1" && android.os.Build.BOARD == "exdroid") readBluetoothLog(context, privacy::redact) else null
-        val rfcomm = RfcommProbeSnapshot.format(context) + (bluetooth?.let { "\n${it.status}" } ?: "")
-        val combined = format(readForExport(context), withFacts(withProbe(withProbe(header, stereo), rfcomm), facts))
+        val rfcomm = RfcommProbeSnapshot.format(context, diagnostics.enabled) + (bluetooth?.let { "\n${it.status}" } ?: "")
+        val combined = format(readForExport(context), withFacts(withProbe(withProbe("$header\n${diagnostics.header()}", stereo), rfcomm), facts))
         val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
             // Keep the original write/append path. Never write an unfiltered report to the cache.
