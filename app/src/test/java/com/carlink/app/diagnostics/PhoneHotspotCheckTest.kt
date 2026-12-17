@@ -64,4 +64,39 @@ class PhoneHotspotCheckTest {
     @Test fun namesOnlyKeepTheOldWarning() {
         assertEquals(CheckStatus.WARN, Checks.phoneHotspot("Pixel", listOf("Pixel")).status)
     }
+
+    // Task 8: a live Android Auto session through the phone's head unit server.
+
+    @Test fun cs75WithAndroidAutoOnThePhoneServerShowsTheNoteEvenWhenTheNameMatchesAnIphone() {
+        val r = Checks.phoneHotspot("car", listOf("car" to PhoneKind.IPHONE), phoneServerOnly = true, androidAutoOnPhoneServer = true)
+        assertEquals(CheckStatus.INFO, r.status)
+        assertNull(r.fix)
+        assertEquals(PhoneHotspotNotice.ANDROID_PHONE_SERVER, r.hotspotNotice)
+    }
+
+    @Test fun cs75WithoutThatSessionKeepsTheIphoneWarning() {
+        val r = Checks.phoneHotspot("car", listOf("car" to PhoneKind.IPHONE), phoneServerOnly = true, androidAutoOnPhoneServer = false)
+        assertEquals(CheckStatus.WARN, r.status)
+        assertEquals(CheckFix.OpenWifiSettings, r.fix)
+        assertEquals(PhoneHotspotNotice.IPHONE, r.hotspotNotice)
+    }
+
+    @Test fun anotherScreenKeepsTheIphoneWarningEvenWithThatSession() {
+        val r = Checks.phoneHotspot("car", listOf("car" to PhoneKind.IPHONE), phoneServerOnly = false, androidAutoOnPhoneServer = true)
+        assertEquals(CheckStatus.WARN, r.status)
+        assertEquals(PhoneHotspotNotice.IPHONE, r.hotspotNotice)
+    }
+
+    @Test fun cs75WithThatSessionStillPassesWhenTheNameMatchesNoPhone() {
+        assertEquals(CheckStatus.PASS, Checks.phoneHotspot("HomeWifi", listOf("car" to PhoneKind.IPHONE),
+            phoneServerOnly = true, androidAutoOnPhoneServer = true).status)
+    }
+
+    @Test fun cs75WithThatSessionShowsTheNoteForANameSharedByTwoKinds() {
+        val both = listOf("car" to PhoneKind.ANDROID, "car" to PhoneKind.IPHONE)
+        val r = Checks.phoneHotspot("car", both, phoneServerOnly = true, androidAutoOnPhoneServer = true)
+        assertEquals(CheckStatus.INFO, r.status)
+        assertNull(r.fix)
+        assertEquals(PhoneHotspotNotice.ANDROID_PHONE_SERVER, r.hotspotNotice)
+    }
 }

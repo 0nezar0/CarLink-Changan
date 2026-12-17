@@ -125,6 +125,8 @@ data class CheckInputs(
     val autoConnectEnabled: Boolean,
     /** "Wireless through the stereo's Bluetooth module (experimental)" is on. */
     val wirelessOnExternalBluetooth: Boolean = false,
+    /** Android Auto is connected right now through the phone's head unit server. */
+    val androidAutoOnPhoneServer: Boolean = false,
 )
 
 /**
@@ -199,7 +201,7 @@ object Checks {
             }.getOrDefault(emptyList()).map { it to null }
         }
         val phoneServerOnly = runCatching { com.carlink.core.connection.HeadUnitQuirks.aaNativeBluetoothRefused() }.getOrDefault(false)
-        results += phoneHotspot(joinedSsid(app), hotspotPhones, phoneServerOnly)
+        results += phoneHotspot(joinedSsid(app), hotspotPhones, phoneServerOnly, inputs.androidAutoOnPhoneServer)
         return results
     }
 
@@ -260,14 +262,23 @@ object Checks {
      * phone's head unit server ([phoneServerOnly]), being on a known Android phone's hotspot is how
      * Android Auto connects: INFO, no fix. An iPhone's hotspot stays a warning, with its own wording.
      * An unknown kind, or a name shared by phones of different kinds, keeps the old warning.
+     * A live Android Auto session through the phone's head unit server proves the joined hotspot is
+     * an Android phone's, even when its name matches an iPhone (CS75 field log, 2026-12-17: both
+     * hotspots named after the iPhone).
      */
-    fun phoneHotspot(joinedSsid: String?, phones: List<Pair<String, PhoneKind?>>, phoneServerOnly: Boolean): CheckResult {
+    fun phoneHotspot(
+        joinedSsid: String?,
+        phones: List<Pair<String, PhoneKind?>>,
+        phoneServerOnly: Boolean,
+        androidAutoOnPhoneServer: Boolean = false,
+    ): CheckResult {
         val ssid = joinedSsid?.trim()?.removeSurrounding("\"")?.takeIf { it.isNotEmpty() && it != "<unknown ssid>" }
         val matched = if (ssid == null) emptyList() else phones.filter { it.first.isNotBlank() && it.first.trim().equals(ssid, ignoreCase = true) }
         if (matched.isEmpty()) return CheckResult(CheckId.PHONE_HOTSPOT, CheckStatus.PASS)
         val kinds = matched.map { it.second }.toSet()
         val kind = kinds.singleOrNull()
         val notice = when {
+            phoneServerOnly && androidAutoOnPhoneServer -> PhoneHotspotNotice.ANDROID_PHONE_SERVER
             kind == PhoneKind.IPHONE -> PhoneHotspotNotice.IPHONE
             kind == PhoneKind.ANDROID && phoneServerOnly -> PhoneHotspotNotice.ANDROID_PHONE_SERVER
             else -> PhoneHotspotNotice.DEFAULT

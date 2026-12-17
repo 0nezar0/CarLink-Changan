@@ -91,6 +91,8 @@ import com.carlink.app.diagnostics.LogLine
 import com.carlink.app.diagnostics.LogSource
 import com.carlink.app.diagnostics.SystemScreens
 import com.carlink.core.settings.SettingsCategory
+import com.carlink.core.connection.SessionState
+import com.carlink.core.settings.WirelessPath
 import com.carlink.app.ui.CarLinkViewModel
 import com.carlink.app.ui.components.StatGrid
 import com.carlink.app.ui.components.engineName
@@ -197,6 +199,11 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
         autoConnectPaused = connection.autoConnectPaused,
         autoConnectEnabled = connection.autoConnectUsb || connection.autoConnectBluetooth,
         wirelessOnExternalBluetooth = connection.wirelessOnExternalBluetooth,
+        androidAutoOnPhoneServer = (session as? SessionState.Active)?.let {
+            it.phase == SessionState.Phase.Connected &&
+                it.engine == Engine.ANDROID_AUTO &&
+                it.path == WirelessPath.HEADUNIT_SERVER
+        } ?: false,
     )
     val checks by produceState<List<CheckResult>?>(null, inputs, resumes) {
         value = withContext(Dispatchers.Default) { Checks.sorted(Checks.evaluate(context, inputs)) }
