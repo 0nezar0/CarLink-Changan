@@ -192,7 +192,12 @@ object Checks {
         val hotspotPhones = runCatching {
             val known = com.carlink.core.detect.KnownPhones(app)
             inputs.phones.map { it.name to it.kind } + known.all().map { (address, kind) -> known.nameOf(address).orEmpty() to kind }
-        }.getOrElse { inputs.phones.map { it.name to null } }
+        }.getOrElse {
+            // Kinds unreadable: the same names as before, without kinds, which keeps the old warning.
+            inputs.phones.map { it.name to null } + runCatching {
+                com.carlink.core.detect.KnownPhones(app).let { k -> k.all().keys.mapNotNull(k::nameOf) }
+            }.getOrDefault(emptyList()).map { it to null }
+        }
         val phoneServerOnly = runCatching { com.carlink.core.connection.HeadUnitQuirks.aaNativeBluetoothRefused() }.getOrDefault(false)
         results += phoneHotspot(joinedSsid(app), hotspotPhones, phoneServerOnly)
         return results
