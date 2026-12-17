@@ -126,6 +126,8 @@ class ConnectionLogTest {
         val file = ConnectionLog.export(context, "CarLink connection log")
         val text = file.readText()
         assertTrue(text.startsWith("CarLink connection log\n\nExternal Bluetooth probe: classification="))
+        assertTrue("advancedDiagnostics=off since=none\nRFCOMM listener probe:" in text)
+        assertTrue("(advanced diagnostics off: not run)" in text)
         for (part in listOf("diauto.evidence=", "prop sys.fyt.bluetooth_type=", "node /dev/auto_serial=", "port ****",
             "packages=", "adapter present=", "bonded=", "knownPhones=")) {
             assertTrue("missing $part", part in text)

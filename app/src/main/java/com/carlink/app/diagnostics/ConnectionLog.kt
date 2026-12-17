@@ -258,7 +258,8 @@ object ConnectionLog {
         val bluetooth = if (diagnostics.enabled && android.os.Build.VERSION.SDK_INT == 28 &&
             android.os.Build.HARDWARE == "sun8iw17p1" && android.os.Build.BOARD == "exdroid") readBluetoothLog(context, privacy::redact) else null
         val rfcomm = RfcommProbeSnapshot.format(context, diagnostics.enabled) + (bluetooth?.let { "\n${it.status}" } ?: "")
-        val combined = format(readForExport(context), withFacts(withProbe(withProbe("$header\n${diagnostics.header()}", stereo), rfcomm), facts))
+        val probe = "${diagnostics.header()}\n$rfcomm"
+        val combined = format(readForExport(context), withFacts(withProbe(withProbe(header, stereo), probe), facts))
         val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
             // Keep the original write/append path. Never write an unfiltered report to the cache.
