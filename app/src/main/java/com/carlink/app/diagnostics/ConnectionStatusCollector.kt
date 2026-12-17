@@ -21,12 +21,15 @@ class ConnectionStatusCollector(
     private val nanoTime: () -> Long = System::nanoTime,
     private val carPlaySnapshot: () -> LiveMediaSnapshot? = { CarPlayHostIntegration.liveMediaSnapshot() },
     private val aaSnapshot: () -> MediaLinkCounters? = { null },
+    /** Android Auto's last snapshot with its age, even when older than 3 s; null keeps [aaSnapshot]. */
+    private val aaLastReading: ((Long?) -> AaMediaSnapshotStore.LastReading?)? = null,
     private val wifiReading: () -> WifiLinkReading? = { null },
 ) {
     constructor(context: Context) : this(
         clock = android.os.SystemClock::elapsedRealtime,
         carPlaySnapshot = { CarPlayHostIntegration.liveMediaSnapshot() },
         aaSnapshot = { AaMediaSnapshotStore.read(context) },
+        aaLastReading = { since -> runCatching { AaMediaSnapshotStore.readLast(context, since) }.getOrNull() },
         wifiReading = { readWifi(context) },
     )
 
@@ -45,12 +48,16 @@ class ConnectionStatusCollector(
             rates.reset()
             lastEngine = engine
         }
+        val last = if (engine == Engine.ANDROID_AUTO) aaLastReading?.invoke(connectedSince) else null
+        val stale = last?.stale == true
         val counters = when (engine) {
             Engine.CARPLAY -> carPlaySnapshot()?.toCounters(nanoTime())
-            Engine.ANDROID_AUTO -> aaSnapshot()
+            Engine.ANDROID_AUTO -> if (aaLastReading != null) last?.counters else aaSnapshot()
             null -> null
         }
-        val videoRates = rates.update(counters)
+        // A picture in the background sends nothing: no rate is computed from an old snapshot.
+        val videoRates = if (stale) null else rates.update(counters)
+        if (stale) rates.reset()
         val wifi = if (link.transport == Transport.WIRELESS) wifiReading() else null
         val uptime = connectedSince?.let { (now - it).coerceAtLeast(0) }
         return ConnectionStatus(
@@ -60,6 +67,7 @@ class ConnectionStatusCollector(
             audio = ConnectionStatusMapping.audio(counters),
             wifi = wifi,
             uptimeMs = uptime,
+            staleReadingAgeMs = if (stale) last?.ageMs else null,
         )
     }
 

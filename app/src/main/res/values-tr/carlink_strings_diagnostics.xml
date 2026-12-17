@@ -355,4 +355,6 @@
     <string name="carlink_ipfamily_forced_note">Zorunlu, seçilmedi. Ayarlanacak bir şey yok.</string>
     <string name="carlink_advanced_diagnostics">Gelişmiş tanılama</string>
     <string name="carlink_advanced_diagnostics_description">Sonraki bağlantı denemesinden itibaren ek denetimler çalıştırır. Bağlantıyı biraz yavaşlatabilir.</string>
+    <string name="carlink_status_picture_background">Durduruldu (görüntü arka planda)</string>
+    <string name="carlink_status_last_reading_background">Son okuma %1$d saniye önce: Android Auto görüntüsü arka planda</string>
 </resources>

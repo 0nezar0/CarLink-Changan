@@ -83,6 +83,43 @@ object AaMediaSnapshotStore {
         )
     }
 
+    /** The last snapshot and its age, even when older than [STALE_NS]. */
+    data class LastReading(val counters: MediaLinkCounters, val ageMs: Long) {
+        val stale: Boolean get() = ageMs > STALE_NS / 1_000_000L
+    }
+
+    /**
+     * The last snapshot of the current connection, however old. Diagnostics covers the Android Auto
+     * picture, which stops decoding, so the file is not rewritten while Diagnostics is open and
+     * [read] returns null after 3 s. A file written before [connectedSinceMs] (elapsedRealtime) is
+     * from an earlier connection and is ignored. The file's modification time is wall-clock time, so
+     * the connection start is mapped to wall-clock time; a clock change can only make this ignore a
+     * file or accept one, and the fields then read as before.
+     */
+    fun readLast(
+        context: Context,
+        connectedSinceMs: Long?,
+        nowNanos: Long = System.nanoTime(),
+        nowElapsedMs: Long = android.os.SystemClock.elapsedRealtime(),
+        nowWallMs: Long = System.currentTimeMillis(),
+    ): LastReading? = readLast(file(context), connectedSinceMs, nowNanos, nowElapsedMs, nowWallMs)
+
+    fun readLast(file: File, connectedSinceMs: Long?, nowNanos: Long, nowElapsedMs: Long, nowWallMs: Long): LastReading? {
+        if (!file.isFile) return null
+        // Without the current connection's start, an old file cannot be told from this connection's.
+        if (connectedSinceMs == null) return read(file, nowNanos)?.let { LastReading(it, 0L) }
+        if (connectedSinceMs != null) {
+            val connectedSinceWall = nowWallMs - (nowElapsedMs - connectedSinceMs)
+            val written = file.lastModified()
+            if (written <= 0L || written < connectedSinceWall - CLOCK_SLACK_MS) return null
+        }
+        val counters = read(file, nowNanos = 0L) ?: return null
+        val ageMs = if (nowNanos > 0 && counters.atNanos > 0) ((nowNanos - counters.atNanos) / 1_000_000L).coerceAtLeast(0) else 0L
+        return LastReading(counters, ageMs)
+    }
+
+    private const val CLOCK_SLACK_MS = 1_000L
+
     fun clear(context: Context) {
         file(context).delete()
     }

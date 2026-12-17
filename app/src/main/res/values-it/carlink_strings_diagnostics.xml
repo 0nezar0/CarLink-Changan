@@ -355,4 +355,6 @@
     <string name="carlink_ipfamily_forced_note">Forzato, non scelto. Niente da impostare.</string>
     <string name="carlink_advanced_diagnostics">Diagnostica avanzata</string>
     <string name="carlink_advanced_diagnostics_description">Esegue controlli aggiuntivi dal prossimo tentativo di connessione. Può rallentare leggermente la connessione.</string>
+    <string name="carlink_status_picture_background">Fermo (immagine in background)</string>
+    <string name="carlink_status_last_reading_background">Ultima lettura %1$d secondi fa: l’immagine di Android Auto è in background</string>
 </resources>

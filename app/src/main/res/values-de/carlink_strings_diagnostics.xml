@@ -355,4 +355,6 @@
     <string name="carlink_ipfamily_forced_note">Erzwungen, nicht gewählt. Nichts einzustellen.</string>
     <string name="carlink_advanced_diagnostics">Erweiterte Diagnose</string>
     <string name="carlink_advanced_diagnostics_description">Führt ab dem nächsten Verbindungsversuch zusätzliche Prüfungen aus. Kann die Verbindung etwas verlangsamen.</string>
+    <string name="carlink_status_picture_background">Angehalten (Bild im Hintergrund)</string>
+    <string name="carlink_status_last_reading_background">Letzte Messung vor %1$d Sekunden: Das Android Auto-Bild ist im Hintergrund</string>
 </resources>

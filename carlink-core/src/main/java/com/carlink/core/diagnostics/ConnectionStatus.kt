@@ -17,6 +17,8 @@ data class ConnectionStatus(
     val wifi: WifiLinkReading? = null,
     val uptimeMs: Long? = null,
     val reconnectCount: Int? = null,
+    /** Android Auto: age of the last decoder snapshot when it is older than 3 s (picture in the background). */
+    val staleReadingAgeMs: Long? = null,
 )
 
 data class VideoLinkStatus(

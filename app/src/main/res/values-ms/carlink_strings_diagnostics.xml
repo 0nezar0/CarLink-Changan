@@ -355,4 +355,6 @@
     <string name="carlink_ipfamily_forced_note">Dipaksa, bukan dipilih. Tiada apa-apa untuk ditetapkan.</string>
     <string name="carlink_advanced_diagnostics">Diagnostik lanjutan</string>
     <string name="carlink_advanced_diagnostics_description">Menjalankan pemeriksaan tambahan bermula dari percubaan sambungan seterusnya. Mungkin melambatkan sambungan sedikit.</string>
+    <string name="carlink_status_picture_background">Berhenti (gambar di latar belakang)</string>
+    <string name="carlink_status_last_reading_background">Bacaan terakhir %1$d saat lalu: gambar Android Auto berada di latar belakang</string>
 </resources>
