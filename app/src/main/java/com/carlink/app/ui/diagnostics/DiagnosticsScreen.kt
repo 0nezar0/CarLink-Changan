@@ -530,7 +530,7 @@ private fun connectionStatusTiles(ui: DiagnosticsUi): List<SessionTile> {
     val paused = stringResource(R.string.carlink_status_picture_background)
     return buildList {
         add(SessionTile(stringResource(R.string.carlink_status_resolution),
-            if (video?.width != null && video.height != null) "${video.width}×${video.height}" else missing))
+            if (video?.width != null && video.height != null) ltr("${video.width}×${video.height}") else missing))
         add(SessionTile(stringResource(R.string.carlink_status_fps),
             video?.configuredFps?.let { stringResource(R.string.carlink_status_fps_value, it) } ?: missing))
         add(SessionTile(stringResource(R.string.carlink_status_incoming_fps),
