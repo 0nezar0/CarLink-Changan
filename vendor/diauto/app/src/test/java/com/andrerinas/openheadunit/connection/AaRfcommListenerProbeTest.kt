@@ -27,12 +27,16 @@ class AaRfcommListenerProbeTest {
                     time += timeoutMs
                     throw SocketTimeoutException("window elapsed")
                 }
+                override fun channel() = if (uuid == aa) -1 else 6
                 override fun close() { trace.add("close") }
             }
         }
-        assertEquals(listOf("open:true:true", "close", "open:true:false", "close", "open:false:false", "close"), trace)
-        assertEquals(listOf("OPEN_AT_DEADLINE", "OPEN_AT_DEADLINE", "ACCEPT_FAILED"), results.map { it.outcome.name })
+        assertEquals(listOf("open:true:true", "close", "open:true:false", "close", "open:false:false", "close", "open:false:true", "close"), trace)
+        assertEquals(listOf("OPEN_AT_DEADLINE", "OPEN_AT_DEADLINE", "ACCEPT_FAILED", "ACCEPT_FAILED"), results.map { it.outcome.name })
         assertEquals(4L, results.last().acceptMs)
+        assertEquals(listOf(6, 6, -1, -1), results.map { it.channel })
+        assertTrue(results.last().summary().endsWith("channel=-1"))
+        assertTrue(AaRfcommListenerProbe.Result(AaRfcommListenerProbe.Outcome.SKIPPED).summary().endsWith("channel=unreadable"))
     }
 
     @Test fun waitsOneSecondAfterEveryCloseIncludingBeforeThePrimaryBind() {
@@ -54,9 +58,21 @@ class AaRfcommListenerProbeTest {
         }
         trace.add("primary@$time")
         assertEquals(
-            listOf("open@0", "close@250", "open@1250", "close@1500", "open@2500", "close@2750", "primary@3750"),
+            listOf("open@0", "close@250", "open@1250", "close@1500", "open@2500", "close@2750", "open@3750", "close@4000", "primary@5000"),
             trace,
         )
+    }
+
+    @Test fun localUuidVisibilityDoesNotTreatAnUnchangedListAsEvidenceOfAbsence() {
+        assertEquals("uuid holder before-open aaListed=no count=0 uuids=[]",
+            RfcommHolderDiagnostics.uuidLine("before-open", aa, emptyList()))
+        assertEquals("uuid holder after-drop aaListed=unreadable count=0 uuids=[]",
+            RfcommHolderDiagnostics.uuidLine("after-drop", aa, null))
+        assertEquals("uuid holder after-drop aaListed=yes count=1 uuids=[$aa]",
+            RfcommHolderDiagnostics.uuidLine("after-drop", aa, listOf(aa.toString())))
+        assertEquals("app-registration-not-observed", RfcommHolderDiagnostics.visibility(emptyList(), emptyList(), random))
+        assertEquals("reflects-app-registration",
+            RfcommHolderDiagnostics.visibility(emptyList(), listOf(random.toString()), random))
     }
 
     @Test fun android9NativeTimeoutIsNotConfusedWithImmediateAcceptFailure() {
@@ -79,7 +95,7 @@ class AaRfcommListenerProbeTest {
             }
         }
         assertEquals(1, opens)
-        assertEquals(listOf("ACCEPT_FAILED", "SKIPPED", "SKIPPED"), outcomes.map { it.name })
+        assertEquals(listOf("ACCEPT_FAILED", "SKIPPED", "SKIPPED", "SKIPPED"), outcomes.map { it.name })
     }
 
     @Test fun doesNotBindWhileThePrimaryListenerIsAlreadyPresent() {
@@ -87,6 +103,6 @@ class AaRfcommListenerProbeTest {
         AaRfcommListenerProbe.run(aa, random, { 0L }, { false }, {}, { _, result -> outcomes.add(result.outcome) }) { _, _ ->
             error("must not open")
         }
-        assertEquals(List(3) { "SKIPPED" }, outcomes.map { it.name })
+        assertEquals(List(4) { "SKIPPED" }, outcomes.map { it.name })
     }
 }

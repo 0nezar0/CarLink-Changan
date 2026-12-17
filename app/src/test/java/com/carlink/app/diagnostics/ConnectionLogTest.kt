@@ -22,6 +22,18 @@ class ConnectionLogTest {
 
     @After fun clearEvents() = EventLog.clear()
 
+    @Test fun bluetoothStackSectionRequiresKnownStackPidAndMasksAddresses() {
+        val own = "12-17 07:51:30.637  3951  4300 I BluetoothSocket: app line"
+        val vendor = "12-17 07:51:30.638   777   788 V bt_sdp: AA:BB:CC:DD:EE:FF"
+        val unknown = "12-17 07:51:30.639   777   788 V OtherTag: irrelevant"
+        val output = sequenceOf("--------- beginning of main", own, vendor, unknown)
+        val view = ConnectionLog.bluetoothLogView(output, setOf(777), ConnectionLog::maskLogcat)
+        assertEquals("Bluetooth stack log: readable=yes lines=1 reason=stack-pid-matched", view.status)
+        assertTrue(view.lines.single().contains("[address]"))
+        assertTrue(ConnectionLog.bluetoothLogView(sequenceOf(own), setOf(777), ConnectionLog::maskLogcat)
+            .status.contains("readable=no lines=0"))
+    }
+
     @Test fun masksBluetoothAddressesLikeDiAuto() {
         assertEquals("Phone [address] connected", LogMasking.mask("Phone AA:bb:01:23:45:67 connected"))
         assertEquals("id [address]", LogMasking.mask("id aa-bb-cc-dd-ee-ff"))

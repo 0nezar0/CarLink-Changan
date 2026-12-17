@@ -15,11 +15,11 @@ class RfcommProbeSnapshotTest {
         val dir = temporary.root
         assertNull(RfcommProbeSnapshot.read(dir))
         val first = "captured=test boot=7\nrandomSecure=OPEN_AT_DEADLINE"
-        val latest = "captured=test boot=8\nrandomSecure=ACCEPT_FAILED acceptMs=4"
+        val latest = "captured=test boot=8\nrandomSecure=OPEN_AT_DEADLINE channel=6\naaSecure=ACCEPT_FAILED acceptMs=4 channel=-1\nuuid holder after-drop aaListed=no count=0 uuids=[]"
         assertTrue(RfcommProbeSnapshot.save(dir, first))
         assertTrue(RfcommProbeSnapshot.save(dir, latest))
         assertEquals(latest, RfcommProbeSnapshot.read(dir))
-        assertFalse(RfcommProbeSnapshot.save(dir, "x".repeat(4097)))
+        assertFalse(RfcommProbeSnapshot.save(dir, "x".repeat(32 * 1024 + 1)))
         assertEquals(latest, RfcommProbeSnapshot.read(dir))
     }
 }

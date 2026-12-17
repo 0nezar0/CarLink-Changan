@@ -254,8 +254,10 @@ object ConnectionLog {
         val privacy = ExportLogPrivacy(additionalPrivateValues + savedPasswords, savedNames)
         // The newest session of each engine: connection type, video standard and decoder, from the log lines.
         val facts = runCatching { SessionFactsSummary.summarize(readAll(context)) }.getOrElse { "" }
-        val combined = format(readForExport(context), withFacts(withProbe(withProbe(header, stereo),
-            RfcommProbeSnapshot.format(context)), facts))
+        val bluetooth = if (android.os.Build.VERSION.SDK_INT == 28 &&
+            android.os.Build.HARDWARE == "sun8iw17p1" && android.os.Build.BOARD == "exdroid") readBluetoothLog(context, privacy::redact) else null
+        val rfcomm = RfcommProbeSnapshot.format(context) + (bluetooth?.let { "\n${it.status}" } ?: "")
+        val combined = format(readForExport(context), withFacts(withProbe(withProbe(header, stereo), rfcomm), facts))
         val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
             // Keep the original write/append path. Never write an unfiltered report to the cache.
@@ -265,6 +267,10 @@ object ConnectionLog {
             appendText(appLogcat(privacy::redact))
             appendText("\n\n==== Wheel and media keys (system log, as far back as it goes) ====\n")
             appendText(keyLogcat(privacy::redact))
+            bluetooth?.let {
+                appendText("\n\n==== Bluetooth stack log (Android-authorized view) ====\n${it.status}\n")
+                if (it.lines.isNotEmpty()) appendText(it.lines.joinToString("\n", postfix = "\n"))
+            }
         }
     }
 
@@ -303,6 +309,49 @@ object ConnectionLog {
     /** `logcat -s` with only [KEY_TAGS], newest [KEY_LINES]. */
     fun keyLogcatCommand(): List<String> =
         listOf("logcat", "-d", "-v", "threadtime", "-t", KEY_LINES.toString(), "-s") + KEY_TAGS.map { "$it:V" }
+
+    internal data class BluetoothLog(val lines: List<String>, val reason: String) {
+        val status: String get() = "Bluetooth stack log: readable=${if (lines.isEmpty()) "no" else "yes"} " +
+            "lines=${lines.size} reason=$reason"
+    }
+
+    private val BLUETOOTH_TAGS = listOf("bt_btif_sock", "bt_rfcomm", "bt_sdp", "bt_btif", "BluetoothSocket", "BtGatt", "nfore")
+    internal fun bluetoothLogCommand() =
+        listOf("logcat", "-d", "-v", "threadtime", "-t", "2000", "-s") + BLUETOOTH_TAGS.map { "$it:V" }
+
+    private val BLUETOOTH_LINE = Regex(
+        """^\d\d-\d\d\s+\d\d:\d\d:\d\d\.\d+\s+(\d+)\s+\d+\s+[VDIWEAF]\s+([^:]+):.*$""",
+    )
+
+    internal fun bluetoothLogView(output: Sequence<String>, bluetoothPids: Set<Int>, redact: (String) -> String): BluetoothLog {
+        // The app's own BluetoothSocket lines don't prove that the vendor process is readable.
+        val visible = output.mapNotNull { line ->
+            val match = BLUETOOTH_LINE.matchEntire(line) ?: return@mapNotNull null
+            if (match.groupValues[1].toIntOrNull() !in bluetoothPids || match.groupValues[2].trim() !in BLUETOOTH_TAGS)
+                return@mapNotNull null
+            redact(line)
+        }.toList()
+        return BluetoothLog(visible, if (visible.isEmpty()) "no-confirmed-stack-lines" else "stack-pid-matched")
+    }
+
+    private fun readBluetoothLog(context: Context, redact: (String) -> String): BluetoothLog = runCatching {
+        val names = setOf("com.android.bluetooth", "com.nforetek.bt")
+        val pids = liveProcesses(context).filter { (_, name) -> name.substringBefore(':') in names }.map { it.first }.toSet()
+        val process = ProcessBuilder(bluetoothLogCommand()).redirectErrorStream(true).start()
+        try {
+            val task = java.util.concurrent.FutureTask {
+                process.inputStream.bufferedReader().useLines { bluetoothLogView(it.take(2_050), pids, redact) }
+            }
+            Thread(task, "carlink-bt-log-export").apply { isDaemon = true }.start()
+            if (!process.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) BluetoothLog(emptyList(), "timeout")
+            else if (process.exitValue() != 0) BluetoothLog(emptyList(), "logcat-unavailable")
+            else task.get(1, java.util.concurrent.TimeUnit.SECONDS).let {
+                if (pids.isEmpty()) BluetoothLog(emptyList(), "stack-pid-not-visible") else it
+            }
+        } finally {
+            if (process.isAlive) process.destroyForcibly()
+        }
+    }.getOrElse { BluetoothLog(emptyList(), "logcat-unavailable") }
 
     private fun logcat(command: List<String>, redact: (String) -> String): String = runCatching {
         val process = ProcessBuilder(command)

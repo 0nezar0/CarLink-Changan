@@ -495,3 +495,11 @@ The state log reports broadcast delivery order, not a causal attribution. `downP
 | Where | What | Why |
 |---|---|---|
 | DiAuto `P2pDiagnostics` / `WifiDirectManager`, DiPlay `WifiP2pGroupManager` / `DiPlayActivity` / `PlatformCompat` (`// CarLink`); CarLink `AaEngineAccess`, `AaCommandHandler`, `WifiDirectReset`, `P2pChannelLog` | Record successful and failed Channel opens/closes and separate actual removeGroup submissions in the shared journal. Tag shutdown probes, CarPlay-leftover checks and the three reset callers individually. Include PID, process, and monotonic time (also on P2P state). Preserve up to 1,200 trace events separately from the ordinary export tail. | Framework P2P state is device-wide. Temporary channels and DiPlay can precede a disable even when the DiAuto manager made no call. Counts cover observed live Channel objects in that PID only; they do not claim framework-wide client counts. Logging does not retain Channel objects, change the 200 ms poll, add a close, or change recovery. |
+
+## RFCOMM UUID and channel diagnostics (10138)
+
+| Hook | CarLink-only behavior | Connection policy |
+| --- | --- | --- |
+| `NativeAaHandshakeManager`, `AaRfcommListenerProbe`, `RfcommHolderDiagnostics` | On CS75 T7/API 28 only: adds the AA secure sample, reads local UUIDs and assigned channels, reads the dualinteractive binder descriptor only, and saves the first primary accept failure snapshot alongside the probe. | Unchanged; the extra probe adds up to roughly 1.25 s nominal diagnostic wait during the first eligible start. No HFP, radio settings, or permissions changed. |
+
+The local UUID list and Binder descriptor cannot identify an SDP record owner by themselves. If the random UUID does not appear while open, an absent AA UUID is not evidence that AA is unregistered. Vendor stack log export uses only normally visible lines attributable to the Bluetooth process; restricted or empty views are reported without escalation.

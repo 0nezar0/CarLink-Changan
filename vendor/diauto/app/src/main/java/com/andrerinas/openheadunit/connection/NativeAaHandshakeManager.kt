@@ -168,16 +168,36 @@ class NativeAaHandshakeManager(
     private val primaryAaSockets = java.util.concurrent.ConcurrentHashMap<Int, String>()
     @Volatile private var lastPrimaryAaClose = "none"
 
+    // CarLink: the saved header is refreshed once after the first primary accept failure.
+    @Volatile private var rfcommProbeDetail: String? = null
+    private val rfcommDropCaptured = java.util.concurrent.atomic.AtomicBoolean()
+
+    private fun isRfcommDiagnosticUnit() =
+        Build.VERSION.SDK_INT == 28 && Build.HARDWARE == "sun8iw17p1" && Build.BOARD == "exdroid"
+
+    private fun saveRfcommProbe(detail: String) {
+        com.andrerinas.openheadunit.HostIntegration.engineEvent(context,
+            com.andrerinas.openheadunit.HostIntegration.EngineEvent.RFCOMM_LISTENER_PROBE, detail)
+    }
+
     @SuppressLint("MissingPermission") // Native AA start already checks the adapter and permission.
     private fun probePrimaryAaListener(adapter: BluetoothAdapter, generation: Int) {
-        if (Build.VERSION.SDK_INT != 28 || Build.HARDWARE != "sun8iw17p1" || Build.BOARD != "exdroid") return
+        if (!isRfcommDiagnosticUnit()) return
         if (generation != listenerGeneration || !listenerProbeRan.compareAndSet(false, true)) return
         val results = mutableListOf<String>()
         val headerResults = mutableListOf<String>() // CarLink: do not persist raw Bluetooth exceptions.
         val priorAaCount = primaryAaSockets.size
+        val reference = UUID.randomUUID()
+        val before = RfcommHolderDiagnostics.localUuids(adapter)
+        var during: List<String>? = null
+        var sampledDuring = false
+        val beforeLine = RfcommHolderDiagnostics.uuidLine("before-open", AA_UUID, before)
+        val descriptor = RfcommHolderDiagnostics.dualInteractiveDescriptor()
+        AppLog.i("NativeAA: $beforeLine")
+        AppLog.i("NativeAA: dualinteractive descriptor=$descriptor")
         AaRfcommListenerProbe.run(
             aaUuid = AA_UUID,
-            randomUuid = UUID.randomUUID(),
+            randomUuid = reference,
             now = SystemClock::elapsedRealtime,
             canOpen = {
                 generation == listenerGeneration && primaryAaSockets.isEmpty() &&
@@ -195,7 +215,12 @@ class NativeAaHandshakeManager(
             open = { uuid, secure ->
                 val socket = if (secure) adapter.listenUsingRfcommWithServiceRecord("CarLink RFCOMM probe", uuid)
                 else adapter.listenUsingInsecureRfcommWithServiceRecord("CarLink RFCOMM probe", uuid)
+                if (uuid == reference && !sampledDuring) {
+                    sampledDuring = true
+                    during = RfcommHolderDiagnostics.localUuids(adapter)
+                }
                 object : AaRfcommListenerProbe.Socket {
+                    override fun channel() = RfcommHolderDiagnostics.channel(socket)
                     override fun acceptAndClosePeer(timeoutMs: Int) {
                         socket.accept(timeoutMs)?.let { peer -> runCatching { peer.close() } }
                     }
@@ -204,10 +229,13 @@ class NativeAaHandshakeManager(
             },
         )
         AppLog.i("NativeAA: listener probe ${results.joinToString(" | ")} postCloseDelayMs=${AaRfcommListenerProbe.POST_CLOSE_DELAY_MS} scope=this-process priorAa=${primaryAaSockets.entries} lastAaClose=$lastPrimaryAaClose")
-        com.andrerinas.openheadunit.HostIntegration.engineEvent(context, // CarLink: survives diagnostic log rotation
-            com.andrerinas.openheadunit.HostIntegration.EngineEvent.RFCOMM_LISTENER_PROBE,
-            "postCloseDelayMs=${AaRfcommListenerProbe.POST_CLOSE_DELAY_MS} scope=this-process priorAaCount=$priorAaCount\n" +
-                headerResults.joinToString("\n"))
+        val duringLine = RfcommHolderDiagnostics.uuidLine("while-random-open", AA_UUID, during) +
+            " sampled=${if (sampledDuring) "yes" else "no"} localUuidView=${RfcommHolderDiagnostics.visibility(before, during, reference)}"
+        AppLog.i("NativeAA: $duringLine")
+        val detail = "postCloseDelayMs=${AaRfcommListenerProbe.POST_CLOSE_DELAY_MS} scope=this-process priorAaCount=$priorAaCount\n" +
+            headerResults.joinToString("\n") + "\n$beforeLine\n$duringLine\ndualinteractive descriptor=$descriptor"
+        rfcommProbeDetail = detail
+        saveRfcommProbe(detail + "\nuuid holder after-drop aaListed=unreadable count=0 uuids=[] sampled=no")
     }
 
     private fun closePrimaryAa(server: BluetoothServerSocket?, reason: String) {
@@ -553,6 +581,7 @@ class NativeAaHandshakeManager(
         val generation = listenerGeneration
         scope.launch(Dispatchers.IO + CoroutineName("NativeAa-RfcommServer")) {
             var server: BluetoothServerSocket? = null
+            var primaryChannel: Int? = null
             try {
                 server = synchronized(primaryAaOpenLock) { // CarLink: serialise the one-time probe with primary AA binds.
                     probePrimaryAaListener(adapter, generation)
@@ -561,7 +590,9 @@ class NativeAaHandshakeManager(
                     adapter.listenUsingRfcommWithServiceRecord("AA BT Listener", AA_UUID).also {
                         val id = System.identityHashCode(it)
                         primaryAaSockets[id] = "opened"
-                        AppLog.i("NativeAA: listener trace opened id=$id generation=$generation")
+                        if (isRfcommDiagnosticUnit()) primaryChannel = RfcommHolderDiagnostics.channel(it)
+                        val channel = if (isRfcommDiagnosticUnit()) " channel=${primaryChannel ?: "unreadable"}" else ""
+                        AppLog.i("NativeAA: listener trace opened id=$id generation=$generation$channel")
                     }
                 }
                 if (generation != listenerGeneration) {
@@ -594,6 +625,13 @@ class NativeAaHandshakeManager(
                         AppLog.d("NativeAA: AA Server socket closed cleanly.")
                     AaListenerRecoveryPolicy.Exit.FAILED -> {
                         AppLog.e("NativeAA: AA Server socket error: ${e.message}", e)
+                        val detail = rfcommProbeDetail
+                        if (server != null && detail != null && rfcommDropCaptured.compareAndSet(false, true)) {
+                            val after = RfcommHolderDiagnostics.uuidLine("after-drop", AA_UUID, RfcommHolderDiagnostics.localUuids(adapter))
+                            val line = "$after sampled=yes primaryChannel=${primaryChannel ?: "unreadable"}"
+                            AppLog.i("NativeAA: $line")
+                            saveRfcommProbe("$detail\n$line")
+                        }
                         onListenerLost(server, androidAuto = true)
                     }
                 }

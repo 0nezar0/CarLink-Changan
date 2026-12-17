@@ -31,6 +31,12 @@ import kotlinx.coroutines.launch
 object AaEngineHooks {
     private const val TAG = "CarLink-AA2"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // CarLink: serialize the probe header and the later first-drop update.
+    private val rfcommSnapshotWriter by lazy {
+        java.util.concurrent.Executors.newSingleThreadExecutor { task ->
+            Thread(task, "carlink-rfcomm-snapshot").apply { isDaemon = true }
+        }
+    }
     @Volatile private var installed = false
 
     fun install(context: Context) {
@@ -97,7 +103,7 @@ object AaEngineHooks {
         HostIntegration.onEngineEvent = hook@{ _, kind, detail ->
             if (kind == HostIntegration.EngineEvent.RFCOMM_LISTENER_PROBE) {
                 val captured = RfcommProbeSnapshot.capture(app, detail)
-                if (captured != null) scope.launch(Dispatchers.IO) { RfcommProbeSnapshot.save(app.filesDir, captured) }
+                if (captured != null) rfcommSnapshotWriter.execute { RfcommProbeSnapshot.save(app.filesDir, captured) }
                 return@hook
             }
             if (kind == HostIntegration.EngineEvent.FIRST_VIDEO_FRAME) {

@@ -17,8 +17,9 @@ internal object AaRfcommListenerProbe {
         val acceptMs: Long = 0,
         val error: String? = null,
         val close: String = "not-opened",
+        val channel: Int? = null,
     ) {
-        fun summary() = "${outcome.name} openMs=$openMs acceptMs=$acceptMs close=$close" +
+        fun summary() = "${outcome.name} openMs=$openMs acceptMs=$acceptMs close=$close channel=${channel ?: "unreadable"}" +
             (error?.let { " error=($it)" } ?: "")
     }
 
@@ -37,6 +38,7 @@ internal object AaRfcommListenerProbe {
             Triple("randomSecure", randomUuid, true),
             Triple("randomInsecure", randomUuid, false),
             Triple("aaInsecure", aaUuid, false),
+            Triple("aaSecure", aaUuid, true),
         )) {
             val result = when {
                 previousCloseFailed -> Result(Outcome.SKIPPED, error = "previous close failed")
@@ -51,6 +53,7 @@ internal object AaRfcommListenerProbe {
     }
 
     interface Socket {
+        fun channel(): Int? = null
         /** Accepts for a short fixed window. Any accepted peer is closed without reading/writing. */
         fun acceptAndClosePeer(timeoutMs: Int)
         fun close()
@@ -64,14 +67,16 @@ internal object AaRfcommListenerProbe {
             return Result(Outcome.OPEN_FAILED, openMs = now() - opening, error = describe(e))
         }
         val opened = now()
+        val channel = runCatching { socket.channel() }.getOrNull()
+        val accepting = now()
         var result: Result
         var closeResult = "ok"
         var closeError: String? = null
         try {
             socket.acceptAndClosePeer(WAIT_MS)
-            result = Result(Outcome.ACCEPTED, opened - opening, now() - opened)
+            result = Result(Outcome.ACCEPTED, opened - opening, now() - accepting)
         } catch (e: Exception) {
-            val waited = now() - opened
+            val waited = now() - accepting
             // CarLink: Android 9 LocalSocket can report SO_RCVTIMEO as a plain IOException/EAGAIN.
             // Do not treat the generic Bluetooth "closed or timeout, read ret: -1" text as a timeout.
             val outcome = if (isAcceptDeadline(e, waited)) Outcome.OPEN_AT_DEADLINE else Outcome.ACCEPT_FAILED
@@ -86,6 +91,7 @@ internal object AaRfcommListenerProbe {
         }
         return result.copy(
             close = closeResult,
+            channel = channel,
             error = listOfNotNull(result.error, closeError).joinToString("; ").ifEmpty { null },
         )
     }

@@ -10,7 +10,7 @@ import java.util.Locale
 /** Latest completed RFCOMM probe, independent of DiAuto rotation and process lifetime. */
 object RfcommProbeSnapshot {
     private const val FILE = "aa-rfcomm-probe.txt"
-    private const val MAX_BYTES = 4096
+    private const val MAX_BYTES = 32 * 1024
 
     internal fun capture(context: Context, detail: String?): String? {
         if (detail.isNullOrBlank() || detail.length > MAX_BYTES / 2) return null
