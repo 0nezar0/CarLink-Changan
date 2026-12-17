@@ -93,6 +93,8 @@ class SessionManagerTest {
         override fun recheckStereo(engine: Engine, changed: () -> Unit) { stereoChanged = changed }
         override fun preflight(request: SessionRequest, path: WirelessPath?) = problems(request, path)
         override fun wirelessPaths(request: SessionRequest) = paths
+        var fixedWirelessChoice: WirelessPathChoice? = null
+        override fun wirelessPathChoice(request: SessionRequest) = fixedWirelessChoice ?: WirelessPathChoice(paths)
         var noPictures = 0
         override fun carPlayPictureNeverCame() { noPictures++ }
         override fun rememberWorkingPath(engine: Engine, phoneAddress: String, path: WirelessPath) { remembered += phoneAddress to path }
@@ -1260,6 +1262,36 @@ class SessionManagerTest {
         assertEquals("the server is what works for this phone", listOf("AA:BB" to WirelessPath.HEADUNIT_SERVER), remembered)
         assertEquals("AA:BB" to PhoneKind.ANDROID, rememberedKinds.last())
         assertTrue(notes.any { "P2P not verified" in it })
+    }
+
+    @Test fun cs75ServerOrderSurvivesProfileRankingAndFallsBackToHotspotAfterFifteenSeconds() {
+        val order = listOf(WirelessPath.HEADUNIT_SERVER, WirelessPath.CAR_HOTSPOT, WirelessPath.WIFI_DIRECT)
+        val reason = "path choice order=$order reason=cs75-aa-native-bt-refused lastWorking=none canProbe=false"
+        env.fixedWirelessChoice = WirelessPathChoice(order, reason)
+        env.hotspotAvailable = true
+        var hotspotOn = false
+        problems = { _, path ->
+            if (path == WirelessPath.CAR_HOTSPOT && !hotspotOn) listOf(Problem.CAR_HOTSPOT_OFF) else emptyList()
+        }
+        val request = SessionRequest(Engine.ANDROID_AUTO, Transport.WIRELESS, "AA:BB", "Pixel")
+        repeat(2) { profiles.recordSuccess(request, WirelessPath.WIFI_DIRECT, 3_000) }
+        assertEquals(WirelessPath.WIFI_DIRECT, profiles.rankPaths(request, order).first())
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        assertEquals(WirelessPath.HEADUNIT_SERVER, androidAuto.plan!!.path)
+        assertEquals(1, notes.count { it.startsWith(reason) })
+        advance(14_999)
+        assertEquals(1, starts.size)
+        assertEquals(0, env.hotspotTries)
+        advance(2)
+        assertEquals(1, env.hotspotTries)
+        hotspotOn = true
+        env.hotspotDone!!(true); idle()
+        assertEquals(WirelessPath.CAR_HOTSPOT, androidAuto.plan!!.path)
+        assertEquals(2, notes.count { it.startsWith(reason) })
+        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
     }
 
     @Test fun aRememberedServerThatDoesNotAnswerGivesWayToTheUsualPaths() {

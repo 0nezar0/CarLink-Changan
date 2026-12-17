@@ -1,6 +1,7 @@
 package com.carlink.core.connection
 
 import com.carlink.core.core.Engine
+import com.carlink.core.core.Transport
 import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.settings.UnifiedSettings
 import com.carlink.core.settings.WifiEnvironment
@@ -45,6 +46,27 @@ object WirelessPolicy {
             ConnectionMethod.WIFI_DIRECT -> listOf(WirelessPath.WIFI_DIRECT)
             ConnectionMethod.AUTOMATIC -> automatic(inputs)
         }
+    }
+
+    /** A final device-specific order; generic per-phone ranking must not reorder it. */
+    internal fun cs75AaChoice(
+        request: SessionRequest,
+        inputs: Inputs,
+        candidates: List<WirelessPath>,
+        fingerprintMatches: Boolean,
+        serverReady: () -> Boolean,
+    ): WirelessPathChoice? {
+        if (!fingerprintMatches || request.engine != Engine.ANDROID_AUTO ||
+            request.transport != Transport.WIRELESS || request.selfMode ||
+            inputs.settings.connectionMethod != ConnectionMethod.AUTOMATIC ||
+            !serverReady()
+        ) return null
+        val priority = listOf(WirelessPath.HEADUNIT_SERVER, WirelessPath.CAR_HOTSPOT)
+        val order = priority + candidates.filterNot { it in priority }
+        val detail = "path choice order=$order reason=cs75-aa-native-bt-refused" +
+            " lastWorking=${inputs.lastWorking ?: "none"}" +
+            " canProbe=${canProbeHeadUnitServer(inputs.settings, inputs.wifi)}"
+        return WirelessPathChoice(order, detail)
     }
 
     /** CarPlay on the shared network in Automatic: this screen is on the saved network and no iPhone failed on it. */
@@ -109,3 +131,6 @@ object WirelessPolicy {
         (settings.carHotspot.isValid() && settings.carHotspot.password.isNotEmpty() && wifi.carHotspotOn != false) ||
             (wifi.systemHotspot != null && wifi.carHotspotOn == true)
 }
+
+/** A non-null [fixedOrderNote] pins the complete order and explains each started attempt. */
+data class WirelessPathChoice(val paths: List<WirelessPath>, val fixedOrderNote: String? = null)
