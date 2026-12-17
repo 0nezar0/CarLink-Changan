@@ -353,4 +353,6 @@
     <!-- CarLink v1.7.8: IPv4 forced on the car hotspot, an iPhone hotspot and Same Wi-Fi -->
     <string name="carlink_ipfamily_r_forced">Kényszerítve: csak IPv4 az autó hotspotján, az iPhone hotspotján és ugyanazon a Wi-Fin, minden kijelzőn</string>
     <string name="carlink_ipfamily_forced_note">Kényszerítve, nem választott. Nincs mit beállítani.</string>
+    <string name="carlink_advanced_diagnostics">Speciális diagnosztika</string>
+    <string name="carlink_advanced_diagnostics_description">A következő csatlakozási kísérlettől további ellenőrzéseket futtat. Kissé lassíthatja a csatlakozást.</string>
 </resources>

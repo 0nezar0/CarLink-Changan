@@ -35,14 +35,21 @@ object RfcommProbeSnapshot {
         if (file.length() !in 1L..MAX_BYTES.toLong()) null else file.readText().takeIf { it.isNotBlank() }
     }.getOrNull()
 
-    fun format(context: Context): String {
-        val saved = read(context.filesDir) ?: return "RFCOMM listener probe: no saved result"
+    fun format(context: Context, advancedEnabled: Boolean = true): String {
+        val saved = read(context.filesDir) ?: return missingResult(advancedEnabled)
         val capturedBoot = saved.lineSequence().first().substringAfter("boot=", "").toIntOrNull()
         val currentBoot = bootCount(context)
         val whenSaved = if (capturedBoot == null || currentBoot == null) "boot not verified"
             else if (capturedBoot == currentBoot) "this boot" else "earlier boot"
-        return "RFCOMM listener probe ($whenSaved):\n$saved"
+        val savedBlock = "RFCOMM listener probe ($whenSaved):\n$saved"
+        return if (!advancedEnabled && whenSaved != "this boot") {
+            missingResult(advancedEnabled = false) + "\n\n" + savedBlock
+        } else savedBlock
     }
+
+    internal fun missingResult(advancedEnabled: Boolean): String = if (advancedEnabled) {
+        "RFCOMM listener probe: no saved result"
+    } else "RFCOMM listener probe:\n(advanced diagnostics off: not run)"
 
     private fun bootCount(context: Context): Int? = runCatching {
         Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 }

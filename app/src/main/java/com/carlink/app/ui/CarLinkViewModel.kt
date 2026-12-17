@@ -583,6 +583,16 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
      * Saves a change to the unified settings and writes it into both engines. A blocked start
      * checks again, so a password or connection type the driver just gave takes effect at once.
      */
+    fun setAdvancedDiagnostics(enabled: Boolean) {
+        // Unlike connection preferences, this only affects the next attempt.
+        viewModelScope.launch {
+            val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                unifiedStore.setAdvancedDiagnostics(enabled)
+            }
+            if (saved != null) _unified.value = _unified.value.copy(advancedDiagnostics = saved)
+        }
+    }
+
     fun updateSettings(change: (UnifiedSettings) -> UnifiedSettings) {
         val changed = change(_unified.value)
         val next = changed.copy(homeWifi = changed.homeWifi.matchedTo(_network.value?.joinedSsid))

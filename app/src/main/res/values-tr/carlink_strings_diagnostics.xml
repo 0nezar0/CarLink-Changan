@@ -353,4 +353,6 @@
     <!-- CarLink v1.7.8: IPv4 forced on the car hotspot, an iPhone hotspot and Same Wi-Fi -->
     <string name="carlink_ipfamily_r_forced">Zorunlu: aracın erişim noktasında, iPhone erişim noktasında ve aynı Wi-Fi\'de, her ekranda yalnızca IPv4</string>
     <string name="carlink_ipfamily_forced_note">Zorunlu, seçilmedi. Ayarlanacak bir şey yok.</string>
+    <string name="carlink_advanced_diagnostics">Gelişmiş tanılama</string>
+    <string name="carlink_advanced_diagnostics_description">Sonraki bağlantı denemesinden itibaren ek denetimler çalıştırır. Bağlantıyı biraz yavaşlatabilir.</string>
 </resources>

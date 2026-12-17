@@ -353,4 +353,6 @@
     <!-- CarLink v1.7.8: IPv4 forced on the car hotspot, an iPhone hotspot and Same Wi-Fi -->
     <string name="carlink_ipfamily_r_forced">强制：车机热点、iPhone 热点和同一 Wi-Fi 在所有屏幕上都仅使用 IPv4</string>
     <string name="carlink_ipfamily_forced_note">强制使用，而非自动选择，无需设置。</string>
+    <string name="carlink_advanced_diagnostics">高级诊断</string>
+    <string name="carlink_advanced_diagnostics_description">从下一次连接尝试开始记录额外检查。可能会稍微减慢连接速度。</string>
 </resources>

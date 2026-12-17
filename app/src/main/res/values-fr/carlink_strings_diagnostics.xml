@@ -353,4 +353,6 @@
     <!-- CarLink v1.7.8: IPv4 forced on the car hotspot, an iPhone hotspot and Same Wi-Fi -->
     <string name="carlink_ipfamily_r_forced">Forcé : IPv4 uniquement sur le point d\'accès de la voiture, celui d\'un iPhone et le même Wi-Fi, sur tous les écrans</string>
     <string name="carlink_ipfamily_forced_note">Forcé, pas choisi. Rien à régler.</string>
+    <string name="carlink_advanced_diagnostics">Diagnostic avancé</string>
+    <string name="carlink_advanced_diagnostics_description">Lance des vérifications supplémentaires à partir de la prochaine tentative de connexion. Peut ralentir légèrement la connexion.</string>
 </resources>

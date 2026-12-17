@@ -148,6 +148,7 @@ object HostIntegration {
     /** CarLink: what [onEngineEvent] reports. Detail strings are `key=value` pairs joined by `;`. */
     // CarLink: only commands received in :aa, never derived from the current link owner.
     @Volatile var diagnosticAaSession: Int? = null
+    @Volatile var claimAdvancedRfcommProbe: (() -> Boolean)? = null // CarLink: attempt-scoped opt-in
     @Volatile internal var diagnosticLastBtPokeMs: Long? = null // CarLink: actual dial attempt
     @Volatile internal var diagnosticLastAutoStart: String? = null // CarLink: independent observation
 

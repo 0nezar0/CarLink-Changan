@@ -55,6 +55,12 @@ object AaEngineHooks {
         refreshScreen(app)
         if (HostIntegration.turningScreen) Thread({ highResDecoder(app) }, "carlink-aa-decoder-probe").start()
         val prefs = app.getSharedPreferences(com.andrerinas.openheadunit.utils.Settings.PREFS_NAME, Context.MODE_PRIVATE)
+        HostIntegration.claimAdvancedRfcommProbe = {
+            val activation = prefs.getString(AaSessionSettings.ADVANCED_DIAGNOSTICS_ACTIVATION_KEY, "").orEmpty()
+            com.carlink.core.settings.AdvancedDiagnosticsStore(app.filesDir).claim(
+                com.carlink.core.settings.AdvancedDiagnosticsStore.Probe.RFCOMM, activation,
+            )
+        }
         HostIntegration.automaticDensityDpi = { dpi, w, h ->
             // Asked once per session (service discovery): the density the phone keeps until it reconnects.
             // A turning screen connects at the smallest size and shows the chosen one by its region

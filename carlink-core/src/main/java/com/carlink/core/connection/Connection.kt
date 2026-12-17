@@ -242,6 +242,7 @@ object Connection {
 
     // Process-lifetime scope, like the Connection singleton itself. Diagnostics only.
     private val diagScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Volatile private var diagnosticsActivationAtAttempt: Pair<Engine, String>? = null
 
     private fun watchSessionForDiagnostics(manager: SessionManager) {
         runCatching {
@@ -276,6 +277,8 @@ object Connection {
         if (isConnected && !wasConnected && !current.request.adopted && manager.ownsSession()) {
             BluetoothDiagnostics.onSessionConnected("${current.request.engine}")
             connectedWatchers(current.request.engine)
+            val activation = diagnosticsActivationAtAttempt?.takeIf { it.first == current.request.engine }?.second
+            if (!activation.isNullOrEmpty()) appContext?.let { com.carlink.core.diagnostics.FceProbe.runOnce(it, activation) }
             appContext?.let { FceWheelKeys.start(it, current.request.engine, manager.ownerToken) }
         }
         if (wasConnected && !isConnected) {
@@ -357,6 +360,7 @@ object Connection {
 
     private fun writeSession(app: Context, plan: SessionPlan) {
         val stored = UnifiedSettingsStore(app).load()
+        diagnosticsActivationAtAttempt = plan.engine to stored.advancedDiagnostics.activation
         val wifi = WifiEnvironmentReader.read(app, stored)
         val settings = effectiveSettings(stored, wifi)
         val profile = vehicleProfile(app)

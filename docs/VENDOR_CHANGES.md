@@ -503,3 +503,10 @@ The state log reports broadcast delivery order, not a causal attribution. `downP
 | `NativeAaHandshakeManager`, `AaRfcommListenerProbe`, `RfcommHolderDiagnostics` | On CS75 T7/API 28 only: adds the AA secure sample, reads local UUIDs and assigned channels, reads the dualinteractive binder descriptor only, and saves the first primary accept failure snapshot alongside the probe. | Unchanged; the extra probe adds up to roughly 1.25 s nominal diagnostic wait during the first eligible start. No HFP, radio settings, or permissions changed. |
 
 The local UUID list and Binder descriptor cannot identify an SDP record owner by themselves. If the random UUID does not appear while open, an absent AA UUID is not evidence that AA is unregistered. Vendor stack log export uses only normally visible lines attributable to the Bluetooth process; restricted or empty views are reported without escalation.
+
+
+### Advanced diagnostics (trial 7)
+
+- The CarLink Diagnostics switch is off by default. The main host writes the current opt-in token alongside the next Android Auto attempt's settings; DiAuto's primary listener calls the optional `HostIntegration.claimAdvancedRfcommProbe` hook before starting any diagnostic sockets or waits. The host claims that activation durably at most once. A standalone DiAuto host leaves it unconfigured.
+- The normal listener open/close/recovery trace is unchanged. Additional local UUIDs, channel inspection and the post-failure sample are collected only for the armed diagnostic run.
+- The opt-in also controls the connection-time FCE inspection and the dedicated Android-authorized Bluetooth stack section of exported logs. The wheel-key watch, ordinary logs and existing export redaction are unchanged. Previous RFCOMM findings are retained with their boot attribution.

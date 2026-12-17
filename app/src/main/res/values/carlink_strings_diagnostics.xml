@@ -435,4 +435,6 @@
     <string name="carlink_fulllog_page_download">Download</string>
     <string name="carlink_fulllog_page_loading">Loading the log…</string>
     <string name="carlink_fulllog_page_load_failed">Could not reach the car screen. Check that the phone is still on the same network, then reload.</string>
+    <string name="carlink_advanced_diagnostics">Advanced diagnostics</string>
+    <string name="carlink_advanced_diagnostics_description">Runs extra checks from the next connection attempt. May slow the connection slightly.</string>
 </resources>

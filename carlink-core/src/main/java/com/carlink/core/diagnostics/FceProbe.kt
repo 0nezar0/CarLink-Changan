@@ -2,7 +2,7 @@ package com.carlink.core.diagnostics
 
 import android.content.Context
 import android.net.Uri
-import java.util.concurrent.atomic.AtomicBoolean
+import com.carlink.core.settings.AdvancedDiagnosticsStore
 
 /**
  * A one-time description of the head unit's FCE firmware, as [EventLog] lines tagged "FCE". Read only:
@@ -46,12 +46,10 @@ object FceProbe {
         return "$kind: $shown$more"
     }
 
-    private val ran = AtomicBoolean(false)
-
-    /** Once per process, on its own thread. */
-    fun runOnce(context: Context) {
-        if (!ran.compareAndSet(false, true)) return
+    /** Once per activation, for an attempt that started with the option enabled. */
+    fun runOnce(context: Context, activation: String) {
         val app = context.applicationContext
+        if (!AdvancedDiagnosticsStore(app.filesDir).claim(AdvancedDiagnosticsStore.Probe.FCE, activation)) return
         Thread({ runCatching { report(app) } }, "carlink-fce-probe").apply {
             priority = Thread.MIN_PRIORITY
             isDaemon = true
