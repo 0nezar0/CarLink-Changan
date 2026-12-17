@@ -238,4 +238,5 @@ A vezeték nélküli kapcsolathoz a telefonnak ennek a képernyőnek a Bluetooth
     <string name="carlink_repair_confirm">Elfelejtés és újrapárosítás</string>
     <string name="carlink_repair_settings_detail">Ha a vezeték nélküli kapcsolat elakad: kezdje újra egy telefonnal</string>
     <string name="carlink_home_error_iphone_hotspot_body">Csatlakoztasd az iPhone-t és az autót egy másik hálózathoz, például egy routerhez vagy egy másik telefonhoz</string>
+    <string name="carlink_cs75_aa_server_only_body">Ez a kijelző csak a telefon fejegység-szerverén keresztül csatlakoztatja az Android Autót; a Bluetoothja elutasítja az Android Auto vezeték nélküli szolgáltatását. Ellenőrizze, hogy a fejegység-szerver fut-e a telefonon, és hogy a telefon az autó hotspotjához vagy ugyanahhoz a Wi-Fi-hez csatlakozik-e.</string>
 </resources>

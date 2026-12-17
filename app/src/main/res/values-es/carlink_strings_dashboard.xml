@@ -238,4 +238,5 @@ La conexión inalámbrica necesita que el teléfono hable con el Bluetooth de es
     <string name="carlink_repair_confirm">Olvidar y volver a emparejar</string>
     <string name="carlink_repair_settings_detail">Si la conexión inalámbrica se queda atascada: empieza de nuevo con un teléfono</string>
     <string name="carlink_home_error_iphone_hotspot_body">Conecta el iPhone y el coche a otra red, como un router u otro teléfono</string>
+    <string name="carlink_cs75_aa_server_only_body">Esta pantalla conecta Android Auto solo mediante el servidor de la unidad principal del teléfono; su Bluetooth rechaza el servicio inalámbrico de Android Auto. Comprueba que el servidor de la unidad principal esté funcionando en el teléfono y que el teléfono esté conectado al punto de acceso del coche o a la misma red Wi-Fi.</string>
 </resources>

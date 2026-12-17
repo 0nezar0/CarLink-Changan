@@ -2,7 +2,7 @@ package com.carlink.core.connection
 
 import android.os.Build
 
-internal object HeadUnitQuirks {
+object HeadUnitQuirks {
     /**
      * CS75 Plus 2023 field logs from boots 337 and 341: the Android Auto UUID's
      * listeners closed immediately while random-ID listeners stayed open. Working

@@ -238,4 +238,5 @@
     <string name="carlink_repair_confirm">忘记并重新配对</string>
     <string name="carlink_repair_settings_detail">如果无线连接反复卡住：用一部手机重新开始</string>
     <string name="carlink_home_error_iphone_hotspot_body">请将 iPhone 和汽车连接到其他网络，例如路由器或另一部手机</string>
+    <string name="carlink_cs75_aa_server_only_body">此屏幕只能通过手机的车机服务器连接 Android Auto，因为其蓝牙拒绝 Android Auto 的无线服务。请确认手机上的车机服务器正在运行，并且手机已连接到汽车热点或同一 Wi-Fi。</string>
 </resources>

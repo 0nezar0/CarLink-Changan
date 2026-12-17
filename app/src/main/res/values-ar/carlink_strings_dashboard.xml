@@ -239,4 +239,5 @@
     <string name="carlink_repair_confirm">نسيان وإعادة الإقران</string>
     <string name="carlink_repair_settings_detail">عندما يتكرر تعثّر الاتصال اللاسلكي: ابدأ من جديد مع جوال واحد</string>
     <string name="carlink_home_error_iphone_hotspot_body">وصّل الآيفون والسيارة على شبكة ثانية، مثل راوتر أو جوال آخر</string>
+    <string name="carlink_cs75_aa_server_only_body">هذه الشاشة توصل Android Auto عبر خادم الهاتف فقط، لأن بلوتوثها يرفض خدمة Android Auto اللاسلكية. تأكد إن خادم الهاتف شغّال على الهاتف، وإن الهاتف متصل بنقطة اتصال السيارة أو بنفس الواي فاي.</string>
 </resources>

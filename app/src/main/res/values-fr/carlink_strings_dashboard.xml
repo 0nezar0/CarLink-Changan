@@ -238,4 +238,5 @@ Le sans-fil exige que votre téléphone dialogue avec le Bluetooth de cet écran
     <string name="carlink_repair_confirm">Oublier et associer à nouveau</string>
     <string name="carlink_repair_settings_detail">Si le sans-fil reste bloqué : recommencez avec un téléphone</string>
     <string name="carlink_home_error_iphone_hotspot_body">Connectez l\'iPhone et la voiture à un autre réseau, comme un routeur ou un autre téléphone</string>
+    <string name="carlink_cs75_aa_server_only_body">Cet écran connecte Android Auto uniquement via le serveur d’unité principale du téléphone ; son Bluetooth refuse le service sans fil d’Android Auto. Vérifiez que le serveur d’unité principale fonctionne sur le téléphone et que le téléphone est connecté au point d’accès de la voiture ou au même Wi-Fi.</string>
 </resources>

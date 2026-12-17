@@ -847,7 +847,12 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
  * Home's headline and sentence for a failure, as string resources (the issue report quotes them
  * too). The engine sentence takes the engine's name as its argument.
  */
-internal fun failureCopyRes(problem: LinkProblem?, nativeAndroidAuto: Boolean = false): Pair<Int, Int> = when (problem) {
+internal fun failureCopyRes(
+    problem: LinkProblem?,
+    nativeAndroidAuto: Boolean = false,
+    /** Wireless Android Auto on the CS75, whose Bluetooth refuses Android Auto ([cs75AaServerOnly]). */
+    cs75AaServerOnly: Boolean = false,
+): Pair<Int, Int> = when (problem) {
     LinkProblem.CARPLAY_AUTH_MISSING -> R.string.carlink_home_error_auth_title to R.string.carlink_home_error_auth_body
     LinkProblem.NO_IPHONE_SELECTED -> R.string.carlink_home_error_iphone_title to R.string.carlink_home_error_iphone_body
     LinkProblem.CAR_HOTSPOT_DETAILS_MISSING -> R.string.carlink_home_error_hotspot_details_title to R.string.carlink_home_error_hotspot_details_body
@@ -867,7 +872,8 @@ internal fun failureCopyRes(problem: LinkProblem?, nativeAndroidAuto: Boolean = 
     LinkProblem.PHONE_WIFI_OFF -> R.string.carlink_home_error_wifi_phone_off_title to R.string.carlink_home_error_wifi_phone_off_body
     LinkProblem.LINK_TOO_WEAK -> R.string.carlink_home_error_weak_title to R.string.carlink_home_error_weak_body
     LinkProblem.IDLE_TIMEOUT -> R.string.carlink_home_error_idle_title to R.string.carlink_home_error_idle_body
-    LinkProblem.PHONE_DID_NOT_ANSWER -> R.string.carlink_home_error_no_answer_title to R.string.carlink_home_error_no_answer_body
+    LinkProblem.PHONE_DID_NOT_ANSWER -> R.string.carlink_home_error_no_answer_title to
+        (if (cs75AaServerOnly) R.string.carlink_cs75_aa_server_only_body else R.string.carlink_home_error_no_answer_body)
     LinkProblem.BLUETOOTH -> R.string.carlink_home_error_bluetooth_title to R.string.carlink_home_error_bluetooth_body
     LinkProblem.USB -> R.string.carlink_home_error_usb_title to R.string.carlink_home_error_usb_body
     LinkProblem.EXTERNAL_BLUETOOTH -> R.string.carlink_home_error_external_bt_title to R.string.carlink_home_error_external_bt_body
@@ -881,7 +887,7 @@ internal fun failureCopyRes(problem: LinkProblem?, nativeAndroidAuto: Boolean = 
 
 @Composable
 internal fun failureCopy(link: LinkState, nativeAndroidAuto: Boolean = false): Pair<String, String> {
-    val (title, copyBody) = failureCopyRes(link.problem, nativeAndroidAuto)
+    val (title, copyBody) = failureCopyRes(link.problem, nativeAndroidAuto, cs75AaServerOnly(link))
     // A screen with no Wi-Fi Direct (#11): don't offer Wi-Fi Direct in the advice.
     val body = if (iphoneHotspotAdvice(link, onIphoneHotspot(link))) R.string.carlink_home_error_iphone_hotspot_body
     else if (wifiDirectHere()) copyBody else when (link.problem) {

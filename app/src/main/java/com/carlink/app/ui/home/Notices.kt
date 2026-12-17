@@ -64,7 +64,10 @@ internal fun noticeText(link: LinkState): String? {
             LinkRecovery.REPLUG -> stringResource(R.string.carlink_notice_replug, phone)
         }
         LinkNoticeKind.RETRYING -> when (notice.reason) {
-            LinkProblem.BLUETOOTH, LinkProblem.PHONE_DID_NOT_ANSWER -> stringResource(R.string.carlink_notice_retry_bluetooth, phone)
+            LinkProblem.PHONE_DID_NOT_ANSWER ->
+                if (cs75AaServerOnly(link)) stringResource(R.string.carlink_cs75_aa_server_only_body)
+                else stringResource(R.string.carlink_notice_retry_bluetooth, phone)
+            LinkProblem.BLUETOOTH -> stringResource(R.string.carlink_notice_retry_bluetooth, phone)
             LinkProblem.PHONE_REFUSED_WIFI -> stringResource(R.string.carlink_notice_retry_refused, phone)
             LinkProblem.PHONE_NEVER_REACHED_CAR -> stringResource(R.string.carlink_notice_retry_unreached, phone)
             LinkProblem.LINK_TOO_WEAK -> stringResource(R.string.carlink_notice_retry_dropped)

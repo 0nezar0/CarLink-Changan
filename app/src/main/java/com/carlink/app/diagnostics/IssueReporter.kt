@@ -9,6 +9,7 @@ import android.util.DisplayMetrics
 import com.carlink.app.R
 import com.carlink.app.ui.nativeAndroidAutoOn
 import com.carlink.app.ui.home.failureCopyRes
+import com.carlink.app.ui.home.cs75AaServerOnly
 import com.carlink.core.connection.DeviceCapabilities
 import com.carlink.core.connection.FailureReason
 import com.carlink.core.connection.PhoneHealth
@@ -48,7 +49,8 @@ object IssueReporter {
             withPhone(context, numbered, log, start?.timeMillis)
         }
         val session = sessions.firstOrNull()
-        val (titleRes, bodyRes) = failureCopyRes(session?.problem, nativeAndroidAutoOn(context))
+        val (titleRes, bodyRes) = failureCopyRes(session?.problem, nativeAndroidAutoOn(context),
+            session != null && cs75AaServerOnly(session.engine, session.transport, session.problem))
         val engineName = session?.engine?.let {
             context.getString(if (it == Engine.CARPLAY) R.string.carlink_engine_carplay else R.string.carlink_engine_android_auto)
         } ?: ""

@@ -125,13 +125,24 @@ object StallPlaybook {
     }
 
     /** The failure a phase ends in when the playbook gives up. */
-    fun failure(engine: Engine, transport: Transport, stage: ProgressStage?, waitedMillis: Long): Pair<FailureReason, String> {
+    fun failure(
+        engine: Engine,
+        transport: Transport,
+        stage: ProgressStage?,
+        waitedMillis: Long,
+        /** This head unit closes the Android Auto Bluetooth listener ([HeadUnitQuirks.aaNativeBluetoothRefused]). */
+        cs75AaBluetoothRefused: Boolean = HeadUnitQuirks.aaNativeBluetoothRefused(),
+    ): Pair<FailureReason, String> {
         val s = waitedMillis / 1000
         val phone = if (engine == Engine.CARPLAY) "iPhone" else "phone"
         return when (stage) {
             ProgressStage.WAITING_FOR_PHONE, ProgressStage.PHONE_NOT_ANSWERING ->
                 if (transport == Transport.USB) FailureReason.USB to "the $phone did not answer over USB in $s s: unlock it and accept the prompt, or unplug it and plug it in again"
-                else FailureReason.PHONE_DID_NOT_ANSWER to "the $phone did not answer in $s s: unlock it and check that its Bluetooth is on"
+                else FailureReason.PHONE_DID_NOT_ANSWER to if (cs75AaBluetoothRefused && engine == Engine.ANDROID_AUTO) {
+                    // On the CS75 the Bluetooth advice is wrong: the head unit's stack closes the Android
+                    // Auto listener, and Android Auto connects only through the phone's head unit server.
+                    "the $phone did not answer in $s s: this unit connects Android Auto only through the phone's head unit server"
+                } else "the $phone did not answer in $s s: unlock it and check that its Bluetooth is on"
             ProgressStage.HANDSHAKE ->
                 if (transport == Transport.USB) FailureReason.USB to "the $phone stopped answering during the handshake ($s s)"
                 else FailureReason.BLUETOOTH to "the $phone stopped answering during the handshake ($s s)"

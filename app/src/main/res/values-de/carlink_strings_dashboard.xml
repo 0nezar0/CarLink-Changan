@@ -238,4 +238,5 @@ Kabellos braucht, dass Ihr Telefon mit dem Bluetooth dieses Bildschirms spricht.
     <string name="carlink_repair_confirm">Vergessen und erneut koppeln</string>
     <string name="carlink_repair_settings_detail">Wenn die kabellose Verbindung hängen bleibt: mit einem Telefon neu beginnen</string>
     <string name="carlink_home_error_iphone_hotspot_body">Verbinden Sie das iPhone und das Auto mit einem anderen Netzwerk, zum Beispiel einem Router oder einem anderen Telefon</string>
+    <string name="carlink_cs75_aa_server_only_body">Dieses Display verbindet Android Auto nur über den Head-Unit-Server des Telefons; sein Bluetooth lehnt den drahtlosen Dienst von Android Auto ab. Prüfen Sie, ob der Head-Unit-Server auf dem Telefon läuft und ob das Telefon mit dem Hotspot des Fahrzeugs oder demselben WLAN verbunden ist.</string>
 </resources>

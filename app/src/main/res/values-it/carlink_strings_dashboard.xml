@@ -238,4 +238,5 @@ Il wireless richiede che il telefono dialoghi con il Bluetooth di questo schermo
     <string name="carlink_repair_confirm">Dimentica e associa di nuovo</string>
     <string name="carlink_repair_settings_detail">Se il wireless continua a bloccarsi: ricomincia con un telefono</string>
     <string name="carlink_home_error_iphone_hotspot_body">Collega l\'iPhone e l\'auto a un\'altra rete, ad esempio un router o un altro telefono</string>
+    <string name="carlink_cs75_aa_server_only_body">Questo schermo collega Android Auto solo tramite il server head unit del telefono; il suo Bluetooth rifiuta il servizio wireless di Android Auto. Controlla che il server head unit sia in esecuzione sul telefono e che il telefono sia connesso all’hotspot dell’auto o alla stessa rete Wi-Fi.</string>
 </resources>

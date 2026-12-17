@@ -238,4 +238,5 @@ Kablosuz için telefonunuzun bu ekranın Bluetooth’uyla konuşması gerekir. B
     <string name="carlink_repair_confirm">Unut ve yeniden eşleştir</string>
     <string name="carlink_repair_settings_detail">Kablosuz takılıp kalırsa: bir telefonla baştan başlayın</string>
     <string name="carlink_home_error_iphone_hotspot_body">iPhone\'u ve arabayı yönlendirici ya da başka bir telefon gibi başka bir ağa bağlayın</string>
+    <string name="carlink_cs75_aa_server_only_body">Bu ekran Android Auto’yu yalnızca telefonun ana ünite sunucusu üzerinden bağlar; Bluetooth’u Android Auto’nun kablosuz hizmetini reddeder. Ana ünite sunucusunun telefonda çalıştığını ve telefonun aracın hotspot’una veya aynı Wi-Fi ağına bağlı olduğunu kontrol edin.</string>
 </resources>
