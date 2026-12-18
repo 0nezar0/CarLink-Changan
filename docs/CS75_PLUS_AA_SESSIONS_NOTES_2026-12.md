@@ -1455,3 +1455,18 @@ primary AA listeners: channel=3 every time, then drop (11 drops in this log)
   2. نص السجل LTR.
   3. أرقام `VideoStats` بـ`Locale.US`، بهوك `// CarLink`.
 - المالك وافق: البرومبت `docs/CS75_PLUS_CONNECTION_LOG_VIEW_PROMPT_2026-12.md`، وانضاف لملف المهام كالمهمة 16.
+
+### مراجعة المهمتين 15 و16 (`a2b958aa`، و`e39cd989`، و`95051588`، و`c644da46`)
+- **15 (`a2b958aa`):** `MediaButtonGate` في `CarPlayController.sendMediaButton`.
+  - نفس الـindex خلال 400 ms ما ينرسل ويرجع true. الإعادة ما تمدّد النافذة.
+  - التطبيق والنافذة يستخدمون **نفس** الـcontroller (`CarPlayHostActivity` ياخذ `snapshot.controller`)، فالبوابة تشوف الطريقين.
+  - السطر انكتب بـ`debugLog`، مو `WheelKeyLog`. المالك يقول إن `WheelKeyLog` في `common` و`shared` ما يوصل له. `debugLog` يكتب `Log.i` و`onDebugLog`، فيطلع في السجل. مقبول.
+  - 5 اختبارات. والهولد والهاتف ما تغيّروا.
+- **16:**
+  - `e39cd989`: `ZERO_ERROR_COUNTER`. `writeErrors=0` و`lastWriteError=none` تنشال. `writeErrors=3` و«connect failed» يبقون E.
+  - `95051588`: `ltr(line.text)` + `TextDirection.Ltr` + `TextAlign.Left` + `fillMaxWidth` + `absolutePadding(left)`. ملاحظة شكلية: بالعربي النقطة والوقت يمين، والنص يبدأ يسار. مقبول.
+  - `c644da46`: `VideoStats` بـ`Locale.US`، مع اختبار.
+  - الصورة اللي أرسلها المالك من المعرض، مو من السيارة.
+- `git diff --check` نظيف، وجدول `VENDOR_CHANGES` فيه السطرين.
+- **ما فيه بناء للحين:** `versionCode` للحين 10147. يحتاج كوميت رقم النسخة (trial16، 10148).
+- ما انجرب في السيارة.
