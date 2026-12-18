@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -146,22 +145,38 @@ private fun navBarEntry(name: String, locale: String?) = GalleryEntry("switcher"
     // Cs75NavigationOverlay. In a right-to-left language the layout direction is mirrored, so the
     // physical right edge is the "start" side there; the real buttons then mirror their arrow too.
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    // The open bar is a pill: half-circle ends, and the same gap below the top and above the bottom of the
+    // screen, taken from the system's status bar height, as in Cs75NavigationOverlay.
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    val density = resources.displayMetrics.density
+    val statusBarId = resources.getIdentifier("status_bar_height", "dimen", "android")
+    val statusBarHeight = if (statusBarId > 0) resources.getDimensionPixelSize(statusBarId) else 0
+    val localDensity = androidx.compose.ui.platform.LocalDensity.current
+    val gapPx = com.carlink.app.switcher.NavigationBarPill.gap(statusBarHeight, density)
     FakeProjection {
-        androidx.compose.ui.viewinterop.AndroidView(
-            modifier = Modifier.align(if (rtl) Alignment.CenterStart else Alignment.CenterEnd).fillMaxHeight()
-                .aspectRatio(0.115f, matchHeightConstraintsFirst = true),
-            factory = { context ->
-                android.widget.LinearLayout(context).apply {
-                    orientation = android.widget.LinearLayout.VERTICAL
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(android.graphics.Color.BLACK)
-                        cornerRadius = 12 * context.resources.displayMetrics.density
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            val screenHeight = constraints.maxHeight
+            val width = kotlin.math.round(screenHeight * 0.115f).toInt()
+            val height = com.carlink.app.switcher.NavigationBarPill.height(screenHeight, gapPx, width)
+            androidx.compose.ui.viewinterop.AndroidView(
+                modifier = Modifier.align(if (rtl) Alignment.CenterStart else Alignment.CenterEnd)
+                    .size(
+                        width = with(localDensity) { width.toDp() },
+                        height = with(localDensity) { height.toDp() },
+                    ),
+                factory = { context ->
+                    android.widget.LinearLayout(context).apply {
+                        orientation = android.widget.LinearLayout.VERTICAL
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            setColor(android.graphics.Color.BLACK)
+                            cornerRadius = com.carlink.app.switcher.NavigationBarPill.radius(width)
+                        }
+                        val pad = com.carlink.app.switcher.NavigationBarPill.endPadding(width, kotlin.math.round(4 * density).toInt())
+                        setPadding(0, pad, 0, pad)
+                        com.carlink.app.switcher.NavigationBarButtons.populate(this, context, {}, {}, {}, {}, {})
                     }
-                    val pad = (4 * context.resources.displayMetrics.density).toInt()
-                    setPadding(0, pad, 0, pad)
-                    com.carlink.app.switcher.NavigationBarButtons.populate(this, context, {}, {}, {}, {}, {})
-                }
-            },
-        )
+                },
+            )
+        }
     }
 }

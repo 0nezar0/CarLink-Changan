@@ -205,25 +205,38 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
             onReplay = { plan -> replay(manager, view, params, plan) },
         )
         if (expanded) {
+            val width = (service.resources.displayMetrics.heightPixels * 0.115f).roundToInt()
             view.background = GradientDrawable().apply {
                 setColor(Color.BLACK)
-                cornerRadius = dp(12).toFloat()
+                cornerRadius = NavigationBarPill.radius(width) // CarLink: half-circle ends.
             }
-            view.setPadding(0, dp(4), 0, dp(4))
+            // CarLink: keep the buttons off the rounded ends.
+            val endPadding = NavigationBarPill.endPadding(width, dp(4))
+            view.setPadding(0, endPadding, 0, endPadding)
             addNavigationButtons(view)
         } else {
             view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        params = WindowManager.LayoutParams(
-            if (expanded) (service.resources.displayMetrics.heightPixels * 0.115f).roundToInt() else dp(6),
+        val width = if (expanded) (service.resources.displayMetrics.heightPixels * 0.115f).roundToInt() else dp(6)
+        // CarLink: the open bar spans the real screen less the same gap above and below, instead of the full height.
+        val height = if (expanded) {
+            NavigationBarPill.height(realScreenHeight(manager), NavigationBarPill.gap(statusBarHeight(), density()), width)
+        } else {
             NavigationBarReplay.stripHeight(
-                expanded = expanded,
+                expanded = false,
                 projectionInFront = projectionInFront,
-                realScreenHeight = if (!expanded && projectionInFront) realScreenHeight(manager) else 0,
+                realScreenHeight = if (projectionInFront) realScreenHeight(manager) else 0,
                 fraction = PROJECTION_EDGE_HEIGHT_FRACTION,
-            ),
+            )
+        }
+        // CarLink: the open bar is laid out on the whole screen, so centring leaves equal gaps above and below.
+        val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            if (expanded) WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN else 0
+        params = WindowManager.LayoutParams(
+            width,
+            height,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            flags,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.CENTER_VERTICAL or if (onRight) Gravity.RIGHT else Gravity.LEFT
@@ -359,7 +372,15 @@ internal class Cs75NavigationOverlay(private val service: AccessibilityService) 
         roots.clear()
     }
 
-    private fun dp(value: Int): Int = (value * service.resources.displayMetrics.density).roundToInt()
+    private fun dp(value: Int): Int = (value * density()).roundToInt()
+
+    private fun density(): Float = service.resources.displayMetrics.density
+
+    /** The status bar height registered in the system; it stays the same while the status bar is hidden. */
+    private fun statusBarHeight(): Int {
+        val id = service.resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (id > 0) service.resources.getDimensionPixelSize(id) else 0
+    }
 
     /**
      * One edge. Closed ([passThrough]): an inward horizontal swipe toggles the bar and anything
