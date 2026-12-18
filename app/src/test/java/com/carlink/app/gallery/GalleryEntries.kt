@@ -241,6 +241,25 @@ private fun homeEntries(): List<GalleryEntry> = with(HomeFakes) { listOf(
 ) }
 
 private fun diagnosticsEntries(): List<GalleryEntry> = listOf(
+    // Diagnostics > connection log in Arabic: long audio stats lines and video stats lines that were
+    // written with Arabic-Indic digits by an older build. Every line starts at the left and is whole.
+    GalleryEntry("diagnostics", "connection-log-lines-ar", configs = setOf("car-landscape", "cs75-1920x720"), locale = "ar") {
+        val now = remember { System.currentTimeMillis() }
+        val stats = "audio stats audioType=media channel=MEDIA routeType=21 codec=AAC_LC trackState=1 playState=3 " +
+            "sampleRate=48000 trackBufferFrames=24000 rx=234 dropped=0 reordered=0 lateDropped=0 underruns=+0 queue=0 " +
+            "playing=true maxGapMs=392 sinceRxMs=320 maxWriteMs=249 writtenFrames=239616 writeErrors=0 lastWriteError=none"
+        val video = "video stats rx=\u0662\u0668\u066b\u0668fps shown=\u0662\u0668\u066b\u0668fps maxGap=\u0664\u0662ms " +
+            "kbps=\u0661\u0661\u0663\u0662\u0664 recoveries=\u0660 decode p50=\u0661\u0663\u0660ms p90=\u0662\u0662\u0660ms late=\u0660"
+        val log = listOf(
+            com.carlink.app.diagnostics.LogLine(now - 1_000, com.carlink.app.diagnostics.LogSource.CARPLAY,
+                com.carlink.app.diagnostics.ConnectionLog.diPlayLevel(stats), stats),
+            com.carlink.app.diagnostics.LogLine(now - 3_000, com.carlink.app.diagnostics.LogSource.CARPLAY, null, video),
+            com.carlink.app.diagnostics.LogLine(now - 5_000, com.carlink.app.diagnostics.LogSource.CARPLAY,
+                com.carlink.app.diagnostics.ConnectionLog.diPlayLevel(stats), stats),
+            com.carlink.app.diagnostics.LogLine(now - 7_000, com.carlink.app.diagnostics.LogSource.CARPLAY, 'E', "Video start failed"),
+        )
+        DiagnosticsContent(DiagnosticsUi(previewLink, null, now - 60_000, previewChecks, log), GalleryDiagnosticsActions)
+    },
     GalleryEntry("diagnostics", "idle") {
         DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
     },

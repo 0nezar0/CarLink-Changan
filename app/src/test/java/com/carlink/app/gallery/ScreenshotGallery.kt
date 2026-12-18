@@ -75,6 +75,8 @@ val galleryConfigs = listOf(
     // 1440×810dp canvas at 1.5× (2160×1215px).
     GalleryConfig("car-landscape", UiProfile.CAR, "w1440dp-h810dp-land-hdpi",
         themes = listOf(ThemeMode.DARK, ThemeMode.LIGHT)),
+    // The CS75 Plus 2023 panel: 1920×720px at 160dpi (mdpi), so 1920×720dp.
+    GalleryConfig("cs75-1920x720", UiProfile.CAR, "w1920dp-h720dp-land-mdpi", optIn = true),
     // A 1920×1080px head unit that reports 240dpi; the car canvas must still be 1440×810dp.
     GalleryConfig("car-1080p", UiProfile.CAR, "w1280dp-h720dp-land-hdpi"),
     // BYD ⅓ split: 640×1080px window on a 1920×1080px panel → 480×810dp.

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -833,8 +834,15 @@ private fun LogRow(line: LogLine, time: String, mono: TextStyle) {
             }
         }
         Spacer(Modifier.height(2.dp))
-        Text(line.text, style = mono, color = textColor, maxLines = 6, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = if (isCar) 22.dp else 15.dp))
+        // Log lines are technical English: always left to right and left aligned, whatever the UI language.
+        Text(ltr(line.text),
+            style = mono.merge(TextStyle(
+                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Left,
+            )),
+            color = textColor, maxLines = 6, overflow = TextOverflow.Ellipsis,
+            // Absolute left padding: in Arabic, "start" is the right side.
+            modifier = Modifier.fillMaxWidth().absolutePadding(left = if (isCar) 22.dp else 15.dp))
     }
 }
 
