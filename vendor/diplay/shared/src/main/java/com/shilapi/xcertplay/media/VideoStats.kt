@@ -1,6 +1,7 @@
 package com.shilapi.xcertplay.media
 
 import android.util.Log
+import java.util.Locale
 
 /** Five-second video counters that separate network/iPhone gaps from decoder throughput. */
 internal class VideoStats(
@@ -57,8 +58,9 @@ internal class VideoStats(
         if (decodeSamples == 0) return ""
         val sorted = decodeMicros.copyOf(decodeSamples).also { it.sort() }
         fun percentileMs(p: Int) = sorted[(decodeSamples - 1) * p / 100] / 1000
-        val delay = if (pacingDelayNanos > 0) " delay=%dms".format(pacingDelayNanos / 1_000_000) else ""
-        return " decode p50=%dms p90=%dms late=%d".format(percentileMs(50), percentileMs(90), late) + delay
+        // CarLink: Locale.US, so an Arabic device does not write Arabic-Indic digits into the log.
+        val delay = if (pacingDelayNanos > 0) " delay=%dms".format(Locale.US, pacingDelayNanos / 1_000_000) else ""
+        return " decode p50=%dms p90=%dms late=%d".format(Locale.US, percentileMs(50), percentileMs(90), late) + delay
     }
 
     @Synchronized fun logIfDue(): String? {
@@ -70,6 +72,7 @@ internal class VideoStats(
         val touchAvgMs = if (touchSamples == 0) -1 else touchLatencySumNs / touchSamples / 1_000_000
         val line = ("video stats$label rx=%.1ffps shown=%.1ffps maxGap=%dms kbps=%d recoveries=%d " +
             "touch2frame avg=%dms max=%dms n=%d touchSendMax=%dms").format(
+            Locale.US, // CarLink: Western digits whatever the device language.
             received / seconds, rendered / seconds, maxArrivalGapNs / 1_000_000,
             (bytes * 8 / 1000 / seconds).toLong(), recoveries,
             touchAvgMs, maxTouchLatencyNs / 1_000_000, touchSamples, TouchLatencyProbe.maxSendNs / 1_000_000,

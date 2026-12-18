@@ -515,3 +515,9 @@ The local UUID list and Binder descriptor cannot identify an SDP record owner by
 | Hook | CarLink-only behavior | Unchanged |
 | --- | --- | --- |
 | DiPlay `CarPlayController.sendMediaButton` (`// CarLink`), new `orchestration/MediaButtonGate.kt` | Before the button is queued, the same button index sent less than 400 ms ago is not sent again, and the call returns true, so the press counts as served. One line is logged: `media button <index> already sent <n> ms ago; not sent again`. | One CS75 wheel press could reach CarPlay twice, through CarLink's key service and through the CarPlay window or DiPlay's media keys, and skip two tracks. Hold and release for seeking, telephony buttons, and different buttons one after another are unchanged. |
+
+### CarPlay video stats in Western digits (Task 16)
+
+| Hook | CarLink-only behavior | Unchanged |
+| --- | --- | --- |
+| DiPlay `VideoStats.logIfDue` and `decodeSummary` (`// CarLink`) | The `video stats` line and its decode summary format their numbers with `Locale.US`. | With an Arabic device language, `String.format` wrote Arabic-Indic digits (`rx=٢٨٫٨fps`), which scrambled the line in the Arabic connection log and broke searches in the log. The counters themselves are unchanged. |
