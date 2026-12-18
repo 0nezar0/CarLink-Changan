@@ -1401,3 +1401,27 @@ primary AA listeners: channel=3 every time, then drop (11 drops in this log)
 - مو ملغاة: انحطت في قائمة «ممكن يصير». مو في ملف المهام.
 - البرومبت محفوظ في تاريخ الفرع (كوميت `27b2a3a0`، الملف `docs/CS75_PLUS_HOTSPOT_DETAILS_RECHECK_PROMPT_2026-12.md`).
 - نرجع لها لو ظهر `[CAR_HOTSPOT_DETAILS]` بعد تشغيل النقطة **والبيانات محفوظة** (مو بعد تثبيت جديد).
+
+### سجل 20261218205507 (10147، إقلاع 363، تشغيل ثم تبديل لـCarPlay)
+- **`#s4` (AA، الإقلاع):**
+  - start 23:40:02.001 (من Home بعد BOOT_COMPLETED 23:40:01).
+  - HEADUNIT_SERVER ما رد في 15 ث، فانحظرت على `[CAR_HOTSPOT_OFF]`، وCarLink شغّل النقطة (23:40:40).
+  - «starting again» على CAR_HOTSPOT على طول، بدون `[CAR_HOTSPOT_DETAILS]` لأن البيانات محفوظة الحين. يوافق تصحيح المهمة 14.
+  - الجوال انضم للنقطة بعد 20 ث (NUDGE مرتين)، واتصل 23:41:08. أول صورة بعد 66 ث من start.
+  - **✅ المهمة 13 مرة ثانية في السيارة:** `ANDROID_AUTO: asked the car for source app: ok` (23:41:12).
+- **`#s5` (CarPlay، 23:43:57):**
+  - AA حرّر المصدر (`released source app: ok`).
+  - CarPlay بدأ على CAR_HOTSPOT، واتصل في 8.8 ث.
+  - `CARPLAY: asked the car for source app: ok`. أزرار التالي والسابق اشتغلت.
+  - الصوت AAC مستمر لين 23:54 بدون فقد (`inputDroppedTotal=0`).
+- **فجوة الإقلاع تكررت، المرة الثانية: 22 ث** (الأولى 19 ث في `#s51`).
+  - بين `start` (23:40:02.001) وكتابة الإعدادات (23:40:24.03) ما فيه ولا سطر من CarLink.
+  - «preparation took 5519 ms from start» يعني `automaticStartedAt` انضبط حوالي 23:40:19.2، يعني **حوالي 17 ث داخل `SessionManager.start()` قبل ما يوصل لـ`automaticStartedAt = clock()`**.
+  - الكود هناك كله متزامن على الـmain thread:
+    - `claimAutomatic`، و`stopInternal`.
+    - `environment.wirelessUnavailable()`، ويقرأ `WifiEnvironmentReader.read`.
+    - `wirelessPathChoice()`، ويقرأ `WifiEnvironmentReader.read`، و`HeadUnitDetector`، و`WifiDirectSupport.supported`، ومرتين `preflight()`، وفيها `facts` و`enginePreflight`.
+  - الأرجح نداء binder لخدمة نظام بطيء وقت الإقلاع (uptime حوالي 48 ث). السجل ما يقول أي خطوة.
+  - الباقي، حوالي 5 ث، بين `automaticStartedAt` وكتابة الإعدادات: `preflight` في `begin`، ثم `whenEnginesStopped`.
+  - **المقترح:** مهمة تشخيص بس، بدون تغيير سلوك. سطر توقيت لكل خطوة في `start()` و`wirelessPathChoice()` تاخذ أكثر من 500 ms، فالمرة الجاية نعرف الخطوة بالضبط قبل أي إصلاح. تنتظر قرار المالك.
+  - لو انشالت الفجوة، الإقلاع ينزل من 66 ث لحوالي 44 ث.
