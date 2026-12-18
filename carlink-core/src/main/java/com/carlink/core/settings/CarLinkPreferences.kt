@@ -1,6 +1,8 @@
 package com.carlink.core.settings
 
 import android.content.Context
+import android.os.SystemClock
+import com.carlink.core.connection.DriverPauseBoot
 
 /**
  * How and when phones connect. Engine settings stay in each engine; a host's own screen
@@ -106,7 +108,7 @@ class CarLinkPreferences(context: Context) {
         val pausedBoot = if (prefs.contains(KEY_PAUSED_BOOT)) prefs.getInt(KEY_PAUSED_BOOT, -1) else null
         val pausedElapsed = if (prefs.contains(KEY_PAUSED_ELAPSED)) prefs.getLong(KEY_PAUSED_ELAPSED, -1L) else null
         val boot = bootCount()
-        if (com.carlink.core.connection.DriverPauseBoot.newBoot(pausedBoot, pausedElapsed, boot, android.os.SystemClock.elapsedRealtime())) {
+        if (DriverPauseBoot.newBoot(pausedBoot, pausedElapsed, boot, SystemClock.elapsedRealtime())) {
             prefs.edit().putBoolean(KEY_PAUSED, false).remove(KEY_PAUSED_BOOT).remove(KEY_PAUSED_ELAPSED).apply()
             com.carlink.core.diagnostics.EventLog.add("CarLink",
                 com.carlink.core.connection.DriverPauseBoot.clearedLine(pausedBoot, boot))

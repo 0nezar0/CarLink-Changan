@@ -273,7 +273,9 @@ object Checks {
         androidAutoOnPhoneServer: Boolean = false,
     ): CheckResult {
         val ssid = joinedSsid?.trim()?.removeSurrounding("\"")?.takeIf { it.isNotEmpty() && it != "<unknown ssid>" }
-        val matched = if (ssid == null) emptyList() else phones.filter { it.first.isNotBlank() && it.first.trim().equals(ssid, ignoreCase = true) }
+        val matched = if (ssid == null) emptyList() else phones.filter {
+            it.first.isNotBlank() && it.first.trim().equals(ssid, ignoreCase = true)
+        }
         if (matched.isEmpty()) return CheckResult(CheckId.PHONE_HOTSPOT, CheckStatus.PASS)
         val kinds = matched.map { it.second }.toSet()
         val kind = kinds.singleOrNull()

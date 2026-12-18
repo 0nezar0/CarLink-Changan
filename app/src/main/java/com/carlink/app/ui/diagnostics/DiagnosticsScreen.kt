@@ -534,7 +534,8 @@ private fun connectionStatusTiles(ui: DiagnosticsUi): List<SessionTile> {
         add(SessionTile(stringResource(R.string.carlink_status_fps),
             video?.configuredFps?.let { stringResource(R.string.carlink_status_fps_value, it) } ?: missing))
         add(SessionTile(stringResource(R.string.carlink_status_incoming_fps),
-            if (ConnectionStatusTiles.ratesStopped(status?.staleReadingAgeMs)) paused else video?.incomingFps?.let { stringResource(R.string.carlink_status_fps_value, it) } ?: missing))
+            if (ConnectionStatusTiles.ratesStopped(status?.staleReadingAgeMs)) paused
+            else video?.incomingFps?.let { stringResource(R.string.carlink_status_fps_value, it) } ?: missing))
         add(SessionTile(stringResource(R.string.carlink_status_codec), video?.codec ?: missing))
         add(SessionTile(stringResource(R.string.carlink_status_decoder), decoder, labelLines = 2))
         add(SessionTile(stringResource(R.string.carlink_status_dropped),
@@ -545,7 +546,8 @@ private fun connectionStatusTiles(ui: DiagnosticsUi): List<SessionTile> {
         if (shown.decodeLatency) add(SessionTile(stringResource(R.string.carlink_status_decode_latency),
             video?.decodeLatencyMs?.let { stringResource(R.string.carlink_status_latency_value, it) } ?: missing))
         add(SessionTile(stringResource(R.string.carlink_status_bitrate),
-            if (ConnectionStatusTiles.ratesStopped(status?.staleReadingAgeMs)) paused else video?.bitrateKbps?.let { stringResource(R.string.carlink_status_bitrate_value, it) } ?: missing))
+            if (ConnectionStatusTiles.ratesStopped(status?.staleReadingAgeMs)) paused
+            else video?.bitrateKbps?.let { stringResource(R.string.carlink_status_bitrate_value, it) } ?: missing))
         // Android Auto publishes no audio figures, so these tiles have no source there.
         if (shown.audio) {
             add(SessionTile(stringResource(R.string.carlink_status_audio), streams, maxLines = 3))
