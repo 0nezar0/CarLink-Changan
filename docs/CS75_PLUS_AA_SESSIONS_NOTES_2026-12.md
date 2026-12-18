@@ -1443,3 +1443,15 @@ primary AA listeners: channel=3 every time, then drop (11 drops in this log)
 - قبل 00:18:41 مرة وحدة. فـ«أحياناً» يعني لما السيارة توصّل الزر للنافذة كمان.
 - **المهمة 15:** بوابة في `CarPlayController.sendMediaButton`، تمنع نفس الزر خلال 400 ms. وتغطّي ارتداد السيارة (00:20:20). البرومبت: `docs/CS75_PLUS_CARPLAY_MEDIA_KEY_DOUBLE_PROMPT_2026-12.md`، وانضاف لملف المهام.
 - ما انجرب في السيارة.
+
+### صور شاشة «سجل الاتصال» (21:29 و21:30): الأحمر مو خطأ
+- الأسطر الحمراء هي `audio stats` من DiPlay، كل 5 ث. الصوت سليم فيها: `dropped=0`، و`underruns=+0`، و`playing=true`.
+- `ConnectionLog` يعتبر أي سطر فيه «error» أو «failed» أو «exception» خطأ (E). سطر `audio stats` فيه `writeErrors=0 lastWriteError=none`، فينصبغ أحمر وينحسب مشكلة. 51 سطر في سجل 20261218212158.
+- ملاحظتين ثانيتين في نفس الشاشة:
+  - نص السجل الإنجليزي ينعرض من اليمين ومقصوص من اليسار. `LogRow` يلف الوقت بـ`ltr()` بس، مو `line.text`.
+  - سطر `video stats` فيه أرقام عربية (`rx=٢٨٫٨fps`)، لأن `VideoStats.kt` يستخدم `String.format` بلغة الجهاز. فالترتيب يتلخبط في العرض (الصورة الأولى)، وتنكسر أي قراءة آلية للسجل.
+- مقترح «المهمة 16»، شكل بس، بدون تغيير اتصال:
+  1. `=0` و`=none` بعد كلمة error ما يخليها خطأ.
+  2. نص السجل LTR.
+  3. أرقام `VideoStats` بـ`Locale.US`، بهوك `// CarLink`.
+- تنتظر قرار المالك.
