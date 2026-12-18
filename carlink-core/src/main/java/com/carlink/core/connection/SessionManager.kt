@@ -296,6 +296,7 @@ class SessionManager(
             s is SessionState.Active && s.phase == SessionState.Phase.Starting -> OwnerPhase.STARTING
             s is SessionState.Active -> OwnerPhase.CONNECTING
             running != null || stopping > 0 -> OwnerPhase.STOPPING
+            s is SessionState.Blocked && hotspotResumePending -> OwnerPhase.CONNECTING
             else -> OwnerPhase.IDLE
         }
         val path = (s as? SessionState.Active)?.path?.name
@@ -387,6 +388,7 @@ class SessionManager(
             clearAutomaticTimeout()
             offeredThisSession.clear()
             token++
+            hotspotResumePending = false
             endAttempt("another process owns the session")
             if (r.session == claimSessionId) traceOpen = false // An ownership handoff, not an ended link.
             else endTrace("ownership transferred to #s${r.session}")
@@ -427,6 +429,13 @@ class SessionManager(
     private var token = 0
     /** The request that already tried to switch the car hotspot on: once per start, not per re-check. */
     private var hotspotTriedFor: SessionRequest? = null
+    /**
+     * The session is blocked on the car hotspot being off and waits for CarLink to switch it on.
+     * It is still live then, so the shared record must not go idle and drop [ownerToken] when the
+     * previous engine finishes stopping (CS75 2026-12-18: after the hotspot came on, the session
+     * connected without owning itself, so the car's source and the wheel keys never followed).
+     */
+    private var hotspotResumePending = false
     private var running: Engine? = null
     private var stopping = 0
     private val afterStop = ArrayDeque<() -> Unit>()
@@ -973,6 +982,7 @@ class SessionManager(
         if (_pendingSwitch.value?.transport != Transport.USB) _pendingSwitch.value = null
         offeredThisSession.clear()
         token++
+        hotspotResumePending = false
         endAttempt("stopped")
         main.removeCallbacks(usbGoneCheck)
         val engine = running
@@ -1106,12 +1116,16 @@ class SessionManager(
                 hotspotTriedFor = request
                 val trying = environment.turnOnCarHotspot { on ->
                     main.post {
-                        if (sessionToken != token || _state.value !is SessionState.Blocked) return@post
+                        if (sessionToken != token) return@post
+                        hotspotResumePending = false
+                        if (_state.value !is SessionState.Blocked) return@post
                         note(if (on) "car hotspot is on; starting again" else "could not switch the car hotspot on")
                         if (on) begin(request, paths, index, sessionToken, phase, notice, warm)
+                        else publishOwner() // Not waiting any more: idle, as before.
                     }
                 }
                 if (trying) {
+                    hotspotResumePending = true
                     note("switching the car hotspot on")
                     return
                 }
@@ -1264,6 +1278,7 @@ class SessionManager(
                 note("${plan.engine} start refused by the engine: ${event.detail}; ignored, the running session stays")
                 clearAutomaticTimeout()
                 token++
+                hotspotResumePending = false
                 endTrace("refused by the engine")
                 endAttempt("refused by the engine")
                 running = null
@@ -1558,6 +1573,7 @@ class SessionManager(
         // session over and over while the failure ("unplug and plug in again") is on screen.
         markDriverStop(_state.value)
         token++
+        hotspotResumePending = false
         endTrace("failed ($reason)")
         endAttempt("failed")
         running = null

@@ -1365,4 +1365,68 @@ class SessionManagerTest {
         assertEquals("USB", where(null, selfMode = false))
         assertEquals("HEADUNIT_SERVER", where(WirelessPath.HEADUNIT_SERVER, selfMode = false))
     }
+
+    /** CS75 2026-12-18 #s8: the head unit server did not answer, the car hotspot was off and got switched on. */
+    private fun startUntilHotspotWait(owners: SessionOwners, hotspotOn: BooleanArray): SessionManager {
+        val order = listOf(WirelessPath.HEADUNIT_SERVER, WirelessPath.CAR_HOTSPOT, WirelessPath.WIFI_DIRECT)
+        env.fixedWirelessChoice = WirelessPathChoice(order, "order=$order reason=cs75-aa-native-bt-refused")
+        env.hotspotAvailable = true
+        problems = { _, path ->
+            if (path == WirelessPath.CAR_HOTSPOT && !hotspotOn[0]) listOf(Problem.CAR_HOTSPOT_OFF) else emptyList()
+        }
+        val m = manager(owners)
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        assertEquals(WirelessPath.HEADUNIT_SERVER, androidAuto.plan!!.path)
+        // The engine stops slowly, so it is still stopping when the hotspot wait begins.
+        androidAuto.stopsAtOnce = false
+        advance(SessionManager.SERVER_FIRST_MILLIS + 1)
+        assertEquals(1, env.hotspotTries)
+        assertTrue(m.state.value is SessionState.Blocked)
+        // The engine finishes stopping while the session waits for the hotspot.
+        androidAuto.completeStop(); idle()
+        return m
+    }
+
+    @Test fun aSessionThatWaitsForTheCarHotspotKeepsOwningItselfAndConnectsAsOwner() {
+        val owners = SessionOwners(MemoryOwnerStore(), 100, { 10_000L }, { true }, {})
+        val hotspotOn = booleanArrayOf(false)
+        val m = startUntilHotspotWait(owners, hotspotOn)
+        assertTrue("still the owner while waiting for the hotspot", m.ownsSession())
+        assertEquals(OwnerPhase.CONNECTING, owners.read().phase)
+        val token = m.ownerToken
+        hotspotOn[0] = true
+        env.hotspotDone!!(true); idle()
+        assertEquals(WirelessPath.CAR_HOTSPOT, androidAuto.plan!!.path)
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
+        assertTrue(m.ownsSession())
+        assertEquals(token, m.ownerToken)
+        assertEquals(OwnerPhase.CONNECTED, owners.read().phase)
+    }
+
+    @Test fun aSessionWhoseCarHotspotStaysOffGoesIdleAsBefore() {
+        val owners = SessionOwners(MemoryOwnerStore(), 100, { 10_000L }, { true }, {})
+        val m = startUntilHotspotWait(owners, booleanArrayOf(false))
+        env.hotspotDone!!(false); idle()
+        assertTrue(m.state.value is SessionState.Blocked)
+        assertEquals(OwnerPhase.IDLE, owners.read().phase)
+        assertFalse(m.ownsSession())
+    }
+
+    @Test fun aDriverStopWhileWaitingForTheCarHotspotGoesIdleAndDoesNotResume() {
+        val owners = SessionOwners(MemoryOwnerStore(), 100, { 10_000L }, { true }, {})
+        val hotspotOn = booleanArrayOf(false)
+        val m = startUntilHotspotWait(owners, hotspotOn)
+        m.stop(); idle()
+        androidAuto.completeStop(); idle()
+        assertEquals(SessionState.Idle, m.state.value)
+        assertEquals(OwnerPhase.IDLE, owners.read().phase)
+        assertFalse(m.ownsSession())
+        val startsBefore = starts.size
+        hotspotOn[0] = true
+        env.hotspotDone!!(true); idle()
+        assertEquals(SessionState.Idle, m.state.value)
+        assertEquals(startsBefore, starts.size)
+        assertEquals(OwnerPhase.IDLE, owners.read().phase)
+    }
 }
