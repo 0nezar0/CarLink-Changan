@@ -722,7 +722,7 @@ if (video?.width != null && video.height != null) ltr("${video.width}×${video.h
 3. **ملاصق لحافة الشاشة** مثل الحين.
 4. **المسافة تنحسب آلياً** من النظام، بدون رقم ثابت يخص هذه الشاشة.
 
-وافق على محاكاة مرسومة لهذا الشكل. هذا طلب شكل من صاحب المشروع، وما وراه عطل في سجل.
+وافق على محاكاة مرسومة لهذا الشكل: `docs/images/cs75-nav-bar-pill-mock.png` (المقاسات فيها تقريبية). هذا طلب شكل من صاحب المشروع، وما وراه عطل في سجل.
 
 ## الوضع الحين (الكود)
 في `app/src/main/java/com/carlink/app/switcher/Cs75NavigationOverlay.kt`، الدالة `addEdge`، لما `expanded` صح:
