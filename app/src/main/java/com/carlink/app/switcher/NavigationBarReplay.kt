@@ -134,3 +134,24 @@ internal object NavigationBarReplay {
     fun stripHeight(expanded: Boolean, projectionInFront: Boolean, realScreenHeight: Int, fraction: Float): Int =
         if (!expanded && projectionInFront) (realScreenHeight * fraction).roundToInt() else MATCH_PARENT
 }
+
+/**
+ * The open navigation bar's shape: a pill whose ends are half circles, placed the same distance
+ * below the top of the screen and above the bottom. The distance is the system's status bar
+ * height, so the bar starts right under the status bar even while that bar is hidden.
+ */
+internal object NavigationBarPill {
+    /** Top and bottom gap of the open bar: the system's status bar height, or 24 dp when it has none. */
+    fun gap(statusBarHeight: Int, density: Float): Int =
+        if (statusBarHeight > 0) statusBarHeight else (24 * density).roundToInt()
+
+    /** The open bar's height: the real screen height less the same gap above and below, never below its width. */
+    fun height(realScreenHeight: Int, gap: Int, width: Int): Int =
+        maxOf(width, realScreenHeight - 2 * gap)
+
+    /** Half the width, so each end is a half circle. */
+    fun radius(width: Int): Float = width / 2f
+
+    /** Inner padding above the first button and below the last, so no icon sits on the curve. */
+    fun endPadding(width: Int, minimum: Int): Int = maxOf(minimum, (width / 4f).roundToInt())
+}
