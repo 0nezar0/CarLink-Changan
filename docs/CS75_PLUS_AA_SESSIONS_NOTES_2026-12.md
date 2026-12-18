@@ -1353,3 +1353,10 @@ primary AA listeners: channel=3 every time, then drop (11 drops in this log)
 - `git diff --check` نظيف.
 - **ثغرة باقية:** العلامة تنرفع بعد `_state.value = Blocked`، والـsetter ينشر فوراً. لو ما فيه محرك يتوقف (CarPlay أول مساره CAR_HOTSPOT والنقطة مطفية)، ينشر IDLE ويمسح الـtoken قبل العلامة. الكود يبيّن إنه بيصير، فكتبنا **المهمة 13ب**: رفع العلامة قبل الـBlocked، مع اختبار CarPlay بـ`stopsAtOnce = true`.
 - ما فيه بناء. 10146 باقي، والبناء بعد 13ب يكون 10147 (trial15).
+
+### مراجعة المهمة 13ب (`376ebf3c`)
+- `willTryHotspot` ينحسب قبل `Blocked`، والعلامة تنرفع قبل تعيين الحالة. لو `trying` = false: العلامة false ثم `publishOwner()`، فتصير IDLE مثل قبل.
+- السطور، و`heldByLink`، و`hotspotTriedFor`، والـcallback ما تغيّرت.
+- اختباران لـCarPlay أول مساره CAR_HOTSPOT بـ`stopsAtOnce = true`: واحد للنقطة اللي اشتغلت (حسب المالك يفشل بدون التعديل)، وواحد للنقطة اللي ما تقدر تشتغل.
+- `git diff --check` نظيف. الكود يطابق البرومبت.
+- **ما فيه بناء:** للحين 10146. المطلوب «ابني»، ويطلع 10147 (trial15). وما انجرب في السيارة.
