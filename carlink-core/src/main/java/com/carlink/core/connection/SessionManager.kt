@@ -1106,13 +1106,17 @@ class SessionManager(
         val problems = if (request.selfMode) emptyList() else environment.preflight(request, path)
         if (problems.isNotEmpty()) {
             note("${request.engine} blocked on ${where(path, request.selfMode)}: $problems")
-            _state.value = SessionState.Blocked(request, problems)
             // The hotspot was the only thing missing: switch it on and start again (once per start).
             // The CS75 (Android 9) read the hotspot "off" under a connected session on it, and switching
             // tethering on again could cut that link (2026-12-16).
             val heldByLink = Problem.CAR_HOTSPOT_OFF in problems && environment.liveLinkOnCarHotspot()
+            val willTryHotspot = problems == listOf(Problem.CAR_HOTSPOT_OFF) && hotspotTriedFor !== request && !heldByLink
+            // Setting Blocked publishes the owner record at once. With no engine running or stopping it
+            // would go idle and drop the token before the hotspot try starts, so the wait is marked first.
+            if (willTryHotspot) hotspotResumePending = true
+            _state.value = SessionState.Blocked(request, problems)
             if (heldByLink) note("car hotspot reads off, but a live link runs on it; not switching it on")
-            if (problems == listOf(Problem.CAR_HOTSPOT_OFF) && hotspotTriedFor !== request && !heldByLink) {
+            if (willTryHotspot) {
                 hotspotTriedFor = request
                 val trying = environment.turnOnCarHotspot { on ->
                     main.post {
@@ -1129,6 +1133,9 @@ class SessionManager(
                     note("switching the car hotspot on")
                     return
                 }
+                // The device cannot switch the hotspot on: not waiting, so idle as before.
+                hotspotResumePending = false
+                publishOwner()
             }
             clearAutomaticTimeout()
             return

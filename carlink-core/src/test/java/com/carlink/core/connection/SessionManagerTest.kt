@@ -1429,4 +1429,48 @@ class SessionManagerTest {
         assertEquals(startsBefore, starts.size)
         assertEquals(OwnerPhase.IDLE, owners.read().phase)
     }
+
+    /** Task 13b: CarPlay starts with the car hotspot as its first path, the hotspot is off, and no engine is stopping. */
+    private fun startCarPlayOnHotspotOff(owners: SessionOwners, hotspotOn: BooleanArray): SessionManager {
+        val order = listOf(WirelessPath.CAR_HOTSPOT, WirelessPath.WIFI_DIRECT)
+        env.fixedWirelessChoice = WirelessPathChoice(order, "order=$order reason=test")
+        problems = { _, path ->
+            if (path == WirelessPath.CAR_HOTSPOT && !hotspotOn[0]) listOf(Problem.CAR_HOTSPOT_OFF) else emptyList()
+        }
+        carPlay.stopsAtOnce = true
+        val m = manager(owners)
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        assertTrue(m.state.value is SessionState.Blocked)
+        assertTrue(starts.isEmpty())
+        return m
+    }
+
+    @Test fun aCarPlayStartBlockedOnTheCarHotspotWithNothingStoppingKeepsOwningItself() {
+        env.hotspotAvailable = true
+        val owners = SessionOwners(MemoryOwnerStore(), 100, { 10_000L }, { true }, {})
+        val hotspotOn = booleanArrayOf(false)
+        val m = startCarPlayOnHotspotOff(owners, hotspotOn)
+        assertEquals(1, env.hotspotTries)
+        assertTrue("still the owner while waiting for the hotspot", m.ownsSession())
+        assertEquals(OwnerPhase.CONNECTING, owners.read().phase)
+        val token = m.ownerToken
+        hotspotOn[0] = true
+        env.hotspotDone!!(true); idle()
+        assertEquals(WirelessPath.CAR_HOTSPOT, carPlay.plan!!.path)
+        carPlay.emit(AdapterEvent.Connected); idle()
+        assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
+        assertTrue(m.ownsSession())
+        assertEquals(token, m.ownerToken)
+        assertEquals(OwnerPhase.CONNECTED, owners.read().phase)
+    }
+
+    @Test fun aCarPlayStartBlockedOnTheCarHotspotThatCannotBeSwitchedOnGoesIdleAsBefore() {
+        env.hotspotAvailable = false
+        val owners = SessionOwners(MemoryOwnerStore(), 100, { 10_000L }, { true }, {})
+        val m = startCarPlayOnHotspotOff(owners, booleanArrayOf(false))
+        assertEquals(0, env.hotspotTries)
+        assertTrue(m.state.value is SessionState.Blocked)
+        assertEquals(OwnerPhase.IDLE, owners.read().phase)
+        assertFalse(m.ownsSession())
+    }
 }
