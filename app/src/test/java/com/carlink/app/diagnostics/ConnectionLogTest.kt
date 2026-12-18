@@ -295,4 +295,27 @@ class ConnectionLogTest {
         assertTrue(!text.contains("\\n"))
         assertEquals("header", ConnectionLog.withFacts("header", ""))
     }
+
+    @Test fun audioStatsWithZeroWriteErrorsAreNotAProblem() {
+        val stats = "audio stats audioType=media channel=MEDIA routeType=21 codec=AAC_LC trackState=1 playState=3 " +
+            "sampleRate=48000 trackBufferFrames=24000 rx=234 dropped=0 reordered=0 lateDropped=0 underruns=+0 queue=0 " +
+            "playing=true maxGapMs=392 sinceRxMs=320 maxWriteMs=249 writtenFrames=239616 totalWrittenFrames=16863232 " +
+            "playbackHeadFrames=16846428 playbackAdvanceFrames=241163 estimatedQueuedFrames=16804 writeErrors=0 " +
+            "lastWriteError=none zeroWrites=0 partialWrites=0 decoderDroppedTotal=0 outputBuffersTotal=16459 rebuffers=0 " +
+            "playbackRate=47909 ended=false"
+        assertEquals(null, ConnectionLog.diPlayLevel(stats))
+        assertEquals('E', ConnectionLog.diPlayLevel(stats.replace("writeErrors=0", "writeErrors=3")))
+        assertEquals('E', ConnectionLog.diPlayLevel(stats.replace("lastWriteError=none", "lastWriteError=dead object")))
+    }
+
+    @Test fun zeroFailureAndErrorCountersAreNotProblems() {
+        assertEquals(null, ConnectionLog.diPlayLevel("pairing summary authFailures=0"))
+        assertEquals(null, ConnectionLog.diPlayLevel("decoder stats decoderErrors=+0"))
+        assertEquals('E', ConnectionLog.diPlayLevel("pairing summary authFailures=0 writeErrors=2"))
+    }
+
+    @Test fun aPlainFailedWordIsStillAnError() {
+        assertEquals('E', ConnectionLog.diPlayLevel("connect failed"))
+        assertEquals('E', ConnectionLog.diPlayLevel("writeErrors=0, then the stream failed"))
+    }
 }

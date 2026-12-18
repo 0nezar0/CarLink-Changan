@@ -173,6 +173,9 @@ object ConnectionLog {
             val failures = lower.split("failureclass=").drop(1)
             if (sdk >= 29 && failures.isNotEmpty() && failures.all { it.startsWith("filenotfoundexception") }) return null
         }
+        // A counter named after an error whose value is zero or none is no error
+        // (audio stats: "writeErrors=0 lastWriteError=none").
+        lower = lower.replace(ZERO_ERROR_COUNTER, "")
         return when {
             // DiPlay's 10 s wired io summary: an idle iAP2 control read times out every 100 ms in a
             // healthy session (issue #5 reports were all such lines). Only a failure or end is a problem.
@@ -188,6 +191,7 @@ object ConnectionLog {
     }
 
     private val COUNTER_DELTA = Regex("[a-z0-9]+delta=-?\\d+")
+    private val ZERO_ERROR_COUNTER = Regex("[a-z0-9]*(error|errors|failed|failures|exception)s?=(\\+?0|none)\\b")
 
     /** The last [TAIL_BYTES] of a file as lines (the first, likely partial, line dropped). */
     internal fun tail(file: File, maxBytes: Long = TAIL_BYTES): List<String> = runCatching {
