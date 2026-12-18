@@ -360,4 +360,5 @@
     <string name="carlink_diag_hotspot_phone_server_body">此屏幕已连接到 %1$s 的热点。在此屏幕上，Android Auto 正是通过手机的车机服务器这样连接的。请保持连接。</string>
     <string name="carlink_diag_hotspot_iphone">此屏幕已连接到 iPhone 热点</string>
     <string name="carlink_diag_hotspot_iphone_body">此屏幕的 Wi-Fi 已加入 %1$s。CarPlay 无法通过 iPhone 自身的热点显示画面。请使用车辆热点，或两者共用的 Wi-Fi 网络。</string>
+    <string name="carlink_diag_transport_self">在本设备上 · 自运行模式</string>
 </resources>

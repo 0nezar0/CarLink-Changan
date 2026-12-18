@@ -360,4 +360,5 @@
     <string name="carlink_diag_hotspot_phone_server_body">Este ecrã está ligado ao hotspot de %1$s. Neste ecrã, é assim que o Android Auto se liga, através do servidor de unidade principal do telemóvel. Mantenha-o.</string>
     <string name="carlink_diag_hotspot_iphone">Este ecrã está no hotspot de um iPhone</string>
     <string name="carlink_diag_hotspot_iphone_body">O Wi-Fi deste ecrã está ligado a %1$s. O CarPlay não mostra a imagem através do hotspot do próprio iPhone. Use o hotspot do carro ou uma rede Wi-Fi partilhada por ambos.</string>
+    <string name="carlink_diag_transport_self">Neste dispositivo · Modo autónomo</string>
 </resources>

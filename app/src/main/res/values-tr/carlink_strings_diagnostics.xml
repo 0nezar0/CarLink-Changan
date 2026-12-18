@@ -360,4 +360,5 @@
     <string name="carlink_diag_hotspot_phone_server_body">Bu ekran %1$s erişim noktasına bağlı. Bu ekranda Android Auto bu şekilde, telefonun ana ünite sunucusu üzerinden bağlanır. Böyle bırakın.</string>
     <string name="carlink_diag_hotspot_iphone">Bu ekran bir iPhone erişim noktasında</string>
     <string name="carlink_diag_hotspot_iphone_body">Bu ekranın Wi-Fi’si %1$s ağına bağlı. CarPlay, iPhone’un kendi erişim noktası üzerinden görüntüsünü göstermez. Aracın erişim noktasını veya ikisinin paylaştığı bir Wi-Fi ağını kullanın.</string>
+    <string name="carlink_diag_transport_self">Bu cihazda · Kendi kendine mod</string>
 </resources>

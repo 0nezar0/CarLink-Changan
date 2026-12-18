@@ -360,4 +360,5 @@
     <string name="carlink_diag_hotspot_phone_server_body">Skrin ini disambungkan ke hotspot %1$s. Pada skrin ini, begitulah Android Auto bersambung, melalui pelayan unit kepala telefon. Biarkan ia.</string>
     <string name="carlink_diag_hotspot_iphone">Skrin ini pada hotspot iPhone</string>
     <string name="carlink_diag_hotspot_iphone_body">Wi-Fi skrin ini disertai dengan %1$s. CarPlay tidak memaparkan gambarnya melalui hotspot iPhone itu sendiri. Guna hotspot kereta, atau rangkaian Wi-Fi yang dikongsi kedua-duanya.</string>
+    <string name="carlink_diag_transport_self">Pada peranti ini · Mod kendiri</string>
 </resources>

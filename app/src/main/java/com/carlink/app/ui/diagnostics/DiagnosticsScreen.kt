@@ -137,6 +137,8 @@ internal data class DiagnosticsUi(
     /** Live picture, sound and link figures; refreshed about once a second while a session is up. */
     val status: ConnectionStatus? = null,
     val advancedDiagnostics: Boolean = false,
+    /** Android Auto shown on this same device (no cable, no wireless link). */
+    val selfMode: Boolean = false,
 )
 
 internal interface DiagnosticsActions {
@@ -263,8 +265,14 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
             override fun back() = onBack()
         }
     }
+    val selfMode = when (val s = session) {
+        is SessionState.Active -> s.request.selfMode
+        is SessionState.Blocked -> s.request.selfMode
+        is SessionState.Failed -> s.request.selfMode
+        else -> false
+    }
     DiagnosticsContent(DiagnosticsUi(home.link, home.connectedSince, attemptStartedAt, checks, log, health, status,
-        unified.advancedDiagnostics.enabled), actions)
+        unified.advancedDiagnostics.enabled, selfMode), actions)
 }
 
 /**
@@ -476,7 +484,7 @@ private fun ActiveSession(ui: DiagnosticsUi) {
                 val name = transportName(t)
                 val path = ui.status?.wirelessPath
                 if (path != null) stringResource(R.string.carlink_transport_with_path, name, wirelessPathName(path)) else name
-            } ?: unknown))
+            } ?: if (ui.selfMode) stringResource(R.string.carlink_diag_transport_self) else unknown))
         if (link.stepCount > 0 && (link.stage == LinkStage.WAITING || link.stage == LinkStage.CONNECTING)) {
             add(SessionTile(stringResource(R.string.carlink_diag_tile_step),
                 stringResource(R.string.carlink_diag_step_value, link.step.coerceIn(1, link.stepCount), link.stepCount)))
