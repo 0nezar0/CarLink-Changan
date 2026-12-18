@@ -1454,4 +1454,4 @@ primary AA listeners: channel=3 every time, then drop (11 drops in this log)
   1. `=0` و`=none` بعد كلمة error ما يخليها خطأ.
   2. نص السجل LTR.
   3. أرقام `VideoStats` بـ`Locale.US`، بهوك `// CarLink`.
-- تنتظر قرار المالك.
+- المالك وافق: البرومبت `docs/CS75_PLUS_CONNECTION_LOG_VIEW_PROMPT_2026-12.md`، وانضاف لملف المهام كالمهمة 16.
