@@ -504,7 +504,6 @@ The state log reports broadcast delivery order, not a causal attribution. `downP
 
 The local UUID list and Binder descriptor cannot identify an SDP record owner by themselves. If the random UUID does not appear while open, an absent AA UUID is not evidence that AA is unregistered. Vendor stack log export uses only normally visible lines attributable to the Bluetooth process; restricted or empty views are reported without escalation.
 
-
 ### Advanced diagnostics (trial 7)
 
 - The CarLink Diagnostics switch is off by default. The main host writes the current opt-in token alongside the next Android Auto attempt's settings; DiAuto's primary listener calls the optional `HostIntegration.claimAdvancedRfcommProbe` hook before starting any diagnostic sockets or waits. The host claims that activation durably at most once. A standalone DiAuto host leaves it unconfigured.
