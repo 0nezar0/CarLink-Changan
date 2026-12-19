@@ -46,7 +46,7 @@ class AutoKitUsbTransport(private val usb: UsbManager, private val device: UsbDe
     }
 
     fun recvBlocking(buf: ByteArray, size: Int, timeout: Int, unused: Boolean): Int =
-        connection?.bulkTransfer(input, buf, size, if (timeout == 0) 500 else timeout) ?: -1
+        connection?.bulkTransfer(input, buf, size, if (timeout == 0) 100 else timeout) ?: -1
 
     fun sendBlocking(buf: ByteArray, size: Int, timeout: Int): Int {
         val c = connection ?: return -1

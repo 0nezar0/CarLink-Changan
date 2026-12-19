@@ -8,7 +8,7 @@ import android.view.Surface
 import com.carlink.core.diagnostics.EventLog
 
 interface BoxVideoSink {
-    fun format(width: Int, height: Int)
+    fun format(width: Int, height: Int, codecType: AutoKitVideoCodec)
     fun resetPicture()
     fun decode(buf: ByteArray, off: Int, len: Int)
     fun hookKeyframeRequests(request: (String) -> Unit)
@@ -28,13 +28,14 @@ interface BoxMic {
 
 /** Uses a separate Android codec; doesn't publish or alter DiAuto/DiPlay decoder state. */
 class AutoKitVideo(private val surface: Surface, private val onPicture: () -> Unit) : BoxVideoSink {
+    private var streamCodec = AutoKitVideoCodec.AVC
     private var width = 0
     private var height = 0
-    @Synchronized override fun format(width: Int, height: Int) {
-        if (ended || (this.width == width && this.height == height)) return
+    @Synchronized override fun format(width: Int, height: Int, codecType: AutoKitVideoCodec) {
+        if (ended || (this.width == width && this.height == height && streamCodec == codecType)) return
         release()
-        this.width = width; this.height = height; first = true
-        EventLog.add("AutoKit", "decoder configured for source ${width}x$height")
+        this.width = width; this.height = height; streamCodec = codecType; first = true
+        EventLog.add("AutoKit", "decoder configured for source ${width}x$height codec=$streamCodec")
     }
     private var codec: MediaCodec? = null
     private var ended = false
@@ -48,9 +49,9 @@ class AutoKitVideo(private val surface: Surface, private val onPicture: () -> Un
     @Synchronized override fun decode(buf: ByteArray, off: Int, len: Int) {
         if (ended || !surface.isValid || width <= 0 || height <= 0) return
         try {
-            val c = codec ?: MediaCodec.createDecoderByType("video/avc").also {
+            val c = codec ?: MediaCodec.createDecoderByType(streamCodec.mime).also {
                 try {
-                    it.configure(MediaFormat.createVideoFormat("video/avc", width, height), surface, null, 0)
+                    it.configure(MediaFormat.createVideoFormat(streamCodec.mime, width, height), surface, null, 0)
                     it.start()
                     codec = it
                 } catch (e: Exception) { runCatching { it.release() }; throw e }

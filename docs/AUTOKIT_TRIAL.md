@@ -15,3 +15,7 @@ The 10145 physical test showed eight AutoKit sessions, seven first video frames,
 
 ## 10147 rollback
 Customer reported that 10144 no longer recognized the AI Box. Restore all 10144 connection/keepalive changes and their tests to the exact 10143 baseline, except retain the isolated AutoKit projection gate introduced in 10145. Keep 10146 AutoKit recovery, aspect fit and actual video dimensions unchanged. No edits to the existing 10143 USB permission/ADB helper. Physical validation on the customer device is pending.
+
+
+## 10148 video codec and touch
+Private direct iPhone CarPlay prefers hardware HEVC across wired and wireless paths; H.264 remains the fallback with the existing no-picture memory, including CS75. Android Auto policy is unchanged. AutoKit retains its verified Open message (no undocumented forced codec setting). Detect AVC SPS or HEVC VPS in the actual Annex-B stream and select the matching decoder, preserving H.264 compatibility. An adapter firmware that only sends AVC cannot be forced to output HEVC by the host decoder. Touch is mapped within the fitted view, tracks the primary pointer, coalesces pending moves, and uses fair USB writes with microphone frames yielding to queued control traffic, plus a shorter idle USB read wait. Test on the actual dongle for video codec, touch latency and call audio; the latter can drop microphone frames during contention. All original 10143 AI Box transport/permission files remain unchanged.

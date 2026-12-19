@@ -35,7 +35,8 @@ class CarPlayBoxManager(
 
     private val lifecycleLock = Any()
     private val reducerLock = Any()
-    private val writeLock = Any()
+    private val writeLock = java.util.concurrent.locks.ReentrantLock(true)
+    private val skippedMic = java.util.concurrent.atomic.AtomicInteger()
 
     @Volatile private var connection: AutoKitUsbTransport? = null
     @Volatile private var live = false
@@ -47,6 +48,7 @@ class CarPlayBoxManager(
     @Volatile private var micOn = false
     private var encryptedLogged = false
     private var lastVideoSize: Pair<Int, Int>? = null
+    private var streamCodec = AutoKitVideoCodec.AVC
     @Volatile private var touchFlags = 2
     @Volatile private var keyframeReason = "requested"
     private var readerThread: Thread? = null
@@ -240,13 +242,15 @@ class CarPlayBoxManager(
         if (!AutoKitRecovery.validVideoSize(header.width, header.height)) return
         touchFlags = header.touchFlags
         val size = header.width to header.height
-        if (size != lastVideoSize) {
-            videoSink.format(header.width, header.height)
+        val len = payload.size - CarPlayBoxMessages.VIDEO_HEADER_SIZE
+        val codecType = AutoKitVideoCodec.detect(payload, CarPlayBoxMessages.VIDEO_HEADER_SIZE, len) ?: streamCodec
+        if (size != lastVideoSize || codecType != streamCodec) {
+            streamCodec = codecType
+            videoSink.format(header.width, header.height, streamCodec)
             lastVideoSize = size
             videoSizeFlow.value = size
-            log("CarPlayBox: video ${header.width}x${header.height}")
+            log("CarPlayBox: video ${header.width}x${header.height} codec=$streamCodec")
         }
-        val len = payload.size - CarPlayBoxMessages.VIDEO_HEADER_SIZE
         if (len > 0) videoSink.decode(payload, CarPlayBoxMessages.VIDEO_HEADER_SIZE, len)
     }
 
@@ -295,7 +299,7 @@ class CarPlayBoxManager(
             Action.MicOn -> if (!micOn) {
                 micOn = true
                 log("CarPlayBox: microphone on")
-                mic.start { buf, len -> send(CarPlayBoxMessages.micAudio(buf, len)) }
+                mic.start { buf, len -> send(CarPlayBoxMessages.micAudio(buf, len), lowPriority = true) }
             }
             Action.MicOff -> if (micOn) {
                 micOn = false
@@ -311,9 +315,17 @@ class CarPlayBoxManager(
         }
     }
 
-    private fun send(frame: ByteArray) {
+    private fun send(frame: ByteArray, lowPriority: Boolean = false) {
         val conn = connection ?: return
-        synchronized(writeLock) {
+        if (lowPriority) {
+            val locked = try { writeLock.tryLock(0, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { false }
+            if (!locked) {
+                val count = skippedMic.incrementAndGet()
+                if (count % 100 == 1) log("AutoKit: microphone frames skipped for control traffic count=" + count)
+                return
+            }
+        } else writeLock.lock()
+        try {
             if (!live || connection !== conn || failureScheduled) return
             for (chunk in CarPlayBoxFrameCodec.chunks(frame)) {
                 if (conn.sendBlocking(chunk, chunk.size, WRITE_TIMEOUT_MS) != chunk.size) {
@@ -323,7 +335,7 @@ class CarPlayBoxManager(
                     return
                 }
             }
-        }
+        } finally { writeLock.unlock() }
     }
 
     private fun log(message: String) = EventLog.add("AutoKit", message)

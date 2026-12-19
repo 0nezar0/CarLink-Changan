@@ -45,4 +45,12 @@ class AutoKitProtocolTest {
         assertFalse(AutoKitRecovery.canRetry(100, 1000, 4))
         assertFalse(AutoKitRecovery.canRetry(1000, 1000, 0))
     }
+    @Test fun detectActualVideoCodecWithAnnexBParameterSets() {
+        val avc = byteArrayOf(0,0,0,1,0x67,0x42,0x01)
+        val hevc = byteArrayOf(0,0,1,0x40,0x01,0x0c)
+        assertEquals(AutoKitVideoCodec.AVC, AutoKitVideoCodec.detect(avc, 0, avc.size))
+        assertEquals(AutoKitVideoCodec.HEVC, AutoKitVideoCodec.detect(hevc, 0, hevc.size))
+        val unknown = byteArrayOf(0,0,0,1,0x65,0x11,0x22)
+        assertNull(AutoKitVideoCodec.detect(unknown, 0, unknown.size))
+    }
 }

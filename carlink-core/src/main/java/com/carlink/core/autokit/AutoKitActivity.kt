@@ -72,6 +72,9 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val inputQueue = java.util.concurrent.LinkedBlockingQueue<Runnable>(64)
     private val input = java.util.concurrent.ThreadPoolExecutor(1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, inputQueue)
+    private class PendingMove(private val send: Runnable) : Runnable { override fun run() = send.run() }
+    private var activePointer = -1
+    private var lastTouch = CarPlayBoxTouchScaler.BoxTouch(0, 0)
     private lateinit var usb: UsbManager
     private lateinit var device: UsbDevice
     private lateinit var view: SurfaceView
@@ -136,18 +139,33 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         view.holder.addCallback(this)
         view.setOnTouchListener { _, e ->
             val box = manager ?: return@setOnTouchListener false
+            if (!box.isLive || view.width <= 0 || view.height <= 0) return@setOnTouchListener false
             val action = when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> CarPlayBoxTouchScaler.ACTION_DOWN
-                MotionEvent.ACTION_MOVE -> CarPlayBoxTouchScaler.ACTION_MOVE
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> CarPlayBoxTouchScaler.ACTION_UP
+                MotionEvent.ACTION_DOWN -> {
+                    activePointer = e.getPointerId(0)
+                    CarPlayBoxTouchScaler.ACTION_DOWN
+                }
+                MotionEvent.ACTION_MOVE -> if (activePointer >= 0) CarPlayBoxTouchScaler.ACTION_MOVE else return@setOnTouchListener true
+                MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP -> {
+                    if (activePointer != e.getPointerId(e.actionIndex)) return@setOnTouchListener true
+                    CarPlayBoxTouchScaler.ACTION_UP
+                }
+                MotionEvent.ACTION_CANCEL -> if (activePointer >= 0) CarPlayBoxTouchScaler.ACTION_UP else return@setOnTouchListener true
                 else -> return@setOnTouchListener true
             }
-            val touch = CarPlayBoxTouchScaler.scale(e.x, e.y, view.width, view.height)
-            // USB writes must never block the UI thread.
+            val index = e.findPointerIndex(activePointer)
+            val touch = if (index >= 0) CarPlayBoxTouchScaler.scale(e.getX(index), e.getY(index), view.width, view.height) else lastTouch
+            lastTouch = touch
+            if (action == CarPlayBoxTouchScaler.ACTION_UP) activePointer = -1
+            // Coalesce pending moves, never queue a long trail of obsolete coordinates.
+            // Down/up remain ordered and release uses the newest location.
             if (!input.isShutdown) {
-                if (action != CarPlayBoxTouchScaler.ACTION_MOVE || inputQueue.size < 2) {
-                    runCatching { input.execute { box.sendTouch(action, touch) } }
+                inputQueue.removeIf { it is PendingMove }
+                val task = Runnable {
+                    if (box.isLive) box.sendTouch(action, touch)
                 }
+                if (action == CarPlayBoxTouchScaler.ACTION_MOVE) runCatching { input.execute(PendingMove(task)) }
+                else runCatching { input.execute(task) }.onFailure { EventLog.add("AutoKit", "touch control queue full") }
             }
             true
         }
@@ -227,6 +245,8 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
             AutoKitVideo(target) { scope.launch { if (manager === box) { status.visibility = View.GONE; shownAt = SystemClock.elapsedRealtime() } } }, AutoKitAudio(this), AutoKitMic(this),
             { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi })
         manager = box
+        activePointer = -1
+        inputQueue.clear()
         stopping = false
         val id = "%04x:%04x".format(device.vendorId, device.productId)
         if (!box.start(id, AutoKitUsbTransport(usb, device))) { manager = null; finish(); return }
