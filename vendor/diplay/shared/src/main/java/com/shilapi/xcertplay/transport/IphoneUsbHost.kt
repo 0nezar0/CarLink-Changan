@@ -52,12 +52,17 @@ class IphoneUsbMatcher private constructor(
     companion object {
         // CarLink: USB strings may be missing before permission. Require USBMUX bulk IN/OUT, CDC NCM
         // and Apple Ethernet in the same configuration; do not guess from a brand, VID/PID or NCM alone.
-        fun isExperimentalAiBox(device: UsbDevice): Boolean = runCatching {
+        fun isExperimentalAiBox(device: UsbDevice): Boolean = isAiBoxIdentity(device.vendorId, runCatching {
             (0 until device.configurationCount).map(device::getConfiguration).any { config ->
                 IphoneCarPlayConfiguration.isCarPlayMode(config) &&
                     IphoneCarPlayConfiguration.usbMuxInterface(config)?.let { IphoneCarPlayConfiguration.usbMuxEndpoints(it) != null } == true
             }
-        }.getOrDefault(false)
+        }.getOrDefault(false))
+
+        // CarLink: a real iPhone in CarPlay mode has the same descriptor signature; only non-Apple hardware
+        // is the box (VENDOR_CHANGES trial 10141), so direct iPhones keep the mode-switch and video defaults.
+        internal fun isAiBoxIdentity(vendorId: Int, carPlaySignature: Boolean): Boolean =
+            vendorId != APPLE_VENDOR_ID && carPlaySignature
 
         /** Apple VID used by LIVI commit 0a3dcaa0bf30d5319506d0e47c7b0d46bc942ec3. */
         const val APPLE_VENDOR_ID = 0x05ac

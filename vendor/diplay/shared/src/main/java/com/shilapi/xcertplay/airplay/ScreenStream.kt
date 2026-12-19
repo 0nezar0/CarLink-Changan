@@ -47,6 +47,7 @@ class ScreenStream(
     private var boxLengthSize = 4
     private var boxWaitingForKeyframe = false
     private var boxRejected = 0
+    private val boxMeter = AiBoxVideoMeter() // CarLink: AI Box summary counters
     private var server: ServerSocket? = null
     private var socket: Socket? = null
     private var thread: Thread? = null
@@ -131,6 +132,7 @@ class ScreenStream(
                     val normalized = AiBoxAccessUnits.normalize(payload, codec, boxLengthSize)
                     if (normalized == null) {
                         boxRejected++
+                        boxMeter.rejected(arrivalNanos, resync = !boxWaitingForKeyframe)
                         if (!boxWaitingForKeyframe) {
                             boxWaitingForKeyframe = true
                             onDiagnostic("AIBox video invalid access unit bytes=${payload.size} codec=$codec rejected=$boxRejected; resync")
@@ -139,10 +141,12 @@ class ScreenStream(
                         }
                         return
                     }
+                    val keyframe = AiBoxAccessUnits.randomAccess(normalized, codec)
+                    boxMeter.frame(arrivalNanos, ScreenCodec.senderNanos(header), keyframe)?.let(onDiagnostic)
                     if (boxWaitingForKeyframe) {
-                        if (!AiBoxAccessUnits.randomAccess(normalized, codec)) return
+                        if (!keyframe) return
                         boxWaitingForKeyframe = false
-                        onDiagnostic("AIBox video reference chain restored rejected=$boxRejected")
+                        onDiagnostic("AIBox video reference chain restored rejected=$boxRejected waitedMs=${boxMeter.restored(arrivalNanos)}")
                     }
                     normalized
                 } else ScreenCodec.lengthPrefixedToAnnexB(payload)

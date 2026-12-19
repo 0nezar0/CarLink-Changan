@@ -555,3 +555,8 @@ The local UUID list and Binder descriptor cannot identify an SDP record owner by
 
 ### Isolated AI Box trial 10147
 - Restored 10143 AA USB/permission handling, automatic USB switching and wireless-only head-unit ping policy after a customer reported failed recognition with 10144. AutoKit has its independent 10146 recovery and aspect-ratio fixes; the current private package and signing identity are retained.
+
+### AI Box trial review on 10154 (branch claude/aibox-review-10154, not tried in the car)
+- DiPlay `IphoneUsbHost.kt`: `isExperimentalAiBox` also requires a non-Apple VID (`isAiBoxIdentity`). Without it a direct iPhone in CarPlay mode has the same USBMUX + NCM + Apple Ethernet signature, so `CarPlayController` forced `USE` (skipping the #335 `REQUEST_TRANSITION`) and the private build applied the AI Box video profile to it. Matches the 10141 intent ("non-Apple USB hardware"); Apple discovery is unchanged (`matches()` runs first). Test: `IphoneUsbAiBoxIdentityTest`.
+- DiPlay `AiBoxAccessUnits.kt` / `ScreenStream.kt`: `AiBoxVideoMeter`, one AI Box main-screen line per 30 s (frames, keyframes, max keyframe gap, max sender-time gap, rejected, resyncs) and `waitedMs` on restore. Diagnostic only; the keyframe check is now computed once per AI Box frame. Test: `AiBoxVideoMeterTest`.
+- DiPlay `AiBoxVideoProfile.kt` / `CarPlayController.kt`: the AI Box profile line also logs the first hardware HEVC decoder and whether it reports the session size and FPS. Diagnostic only; the HEVC offer is unchanged.

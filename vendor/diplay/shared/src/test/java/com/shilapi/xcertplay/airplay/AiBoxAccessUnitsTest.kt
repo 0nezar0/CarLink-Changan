@@ -27,3 +27,25 @@ class AiBoxAccessUnitsTest {
         assertTrue(AiBoxAccessUnits.randomAccess(normalized, VideoCodec.H265))
     }
 }
+
+class AiBoxVideoMeterTest {
+    private val ms = 1_000_000L
+
+    @Test fun reportsOnceAWindowWithKeyframeAndSenderGaps() {
+        val meter = AiBoxVideoMeter(windowNs = 1_000 * ms)
+        assertNull(meter.frame(1 * ms, 100 * ms, keyframe = true))
+        assertNull(meter.frame(34 * ms, 133 * ms, keyframe = false))
+        meter.rejected(40 * ms, resync = true)
+        meter.rejected(50 * ms, resync = false)
+        assertEquals(60L, meter.restored(100 * ms))
+        assertNull(meter.frame(100 * ms, 433 * ms, keyframe = true))
+        val line = meter.frame(1_001 * ms, 466 * ms, keyframe = false)!!
+        assertTrue(line, line.contains("frames=4 keyframes=2 maxKeyframeGapMs=99 sinceKeyframeMs=901 maxSenderGapMs=300 rejected=2 resyncs=1"))
+        // The next window starts empty.
+        assertNull(meter.frame(1_002 * ms, 499 * ms, keyframe = false))
+    }
+
+    @Test fun noResyncMeansNoRestoreTime() {
+        assertEquals(-1L, AiBoxVideoMeter().restored(5 * ms))
+    }
+}

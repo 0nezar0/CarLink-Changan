@@ -35,6 +35,22 @@ object AiBoxVideoProfile {
         }
     }.getOrDefault(false)
 
+    /**
+     * CarLink: diagnostic only. Whether the first hardware HEVC decoder reports the AI Box's actual size and
+     * frame rate; offering HEVC is not proof that the box uses it or that this decoder carries it.
+     */
+    fun hevcCapability(width: Int, height: Int, fps: Int): String = runCatching {
+        val info = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull { info ->
+            !info.isEncoder && info.supportedTypes.any { it.equals("video/hevc", true) } &&
+                if (Build.VERSION.SDK_INT >= 29) info.isHardwareAccelerated
+                else !info.name.startsWith("OMX.google.", true) && !info.name.startsWith("c2.android.", true)
+        } ?: return@runCatching "hevcDecoder=none"
+        val video = info.getCapabilitiesForType("video/hevc").videoCapabilities
+        val size = video?.isSizeSupported(width, height) == true
+        val rate = size && video?.areSizeAndRateSupported(width, height, fps.toDouble()) == true
+        "hevcDecoder=${info.name} size=${width}x$height sizeSupported=$size fps=$fps rateSupported=$rate"
+    }.getOrElse { "hevcDecoder=query-failed:${it.javaClass.simpleName}" }
+
     /** Never change display geometry, audio, authentication, routing or global preferences. */
     fun apply(context: Context, base: AirPlayConfig): AirPlayConfig {
         val offer = when (codec(context)) {

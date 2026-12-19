@@ -78,3 +78,51 @@ internal object AiBoxAccessUnits {
 
     fun randomAccess(bytes: ByteArray, codec: VideoCodec): Boolean = MediaCodecSupport.isRandomAccess(bytes, codec)
 }
+
+/**
+ * CarLink: AI Box main-screen counters, one line per window instead of one per frame. They tell
+ * apart a box that sends keyframes rarely or skips frames during a swipe (sender-time gaps) from
+ * framing errors on this side (rejected) before any video fix is chosen. Diagnostic only.
+ */
+internal class AiBoxVideoMeter(private val windowNs: Long = 30_000_000_000L) {
+    private var windowStartNs = 0L
+    private var frames = 0
+    private var keyframes = 0
+    private var lastKeyframeNs = 0L
+    private var maxKeyframeGapNs = 0L
+    private var lastSenderNs = 0L
+    private var maxSenderGapNs = 0L
+    private var rejected = 0
+    private var resyncs = 0
+    private var resyncAtNs = 0L
+
+    fun rejected(nowNs: Long, resync: Boolean) {
+        rejected++
+        if (resync) { resyncs++; resyncAtNs = nowNs }
+    }
+
+    /** Milliseconds from the last resync to this restore, or -1 without one. */
+    fun restored(nowNs: Long): Long = if (resyncAtNs == 0L) -1L else (nowNs - resyncAtNs) / 1_000_000L
+
+    fun frame(nowNs: Long, senderNs: Long, keyframe: Boolean): String? {
+        if (windowStartNs == 0L) windowStartNs = nowNs
+        frames++
+        if (senderNs > 0L && lastSenderNs > 0L && senderNs > lastSenderNs) {
+            maxSenderGapNs = maxOf(maxSenderGapNs, senderNs - lastSenderNs)
+        }
+        if (senderNs > 0L) lastSenderNs = senderNs
+        if (keyframe) {
+            keyframes++
+            if (lastKeyframeNs != 0L) maxKeyframeGapNs = maxOf(maxKeyframeGapNs, nowNs - lastKeyframeNs)
+            lastKeyframeNs = nowNs
+        }
+        if (nowNs - windowStartNs < windowNs) return null
+        val line = "AIBox video window=${(nowNs - windowStartNs) / 1_000_000L}ms frames=$frames keyframes=$keyframes " +
+            "maxKeyframeGapMs=${maxKeyframeGapNs / 1_000_000L} " +
+            "sinceKeyframeMs=${if (lastKeyframeNs == 0L) -1 else (nowNs - lastKeyframeNs) / 1_000_000L} " +
+            "maxSenderGapMs=${maxSenderGapNs / 1_000_000L} rejected=$rejected resyncs=$resyncs"
+        windowStartNs = nowNs
+        frames = 0; keyframes = 0; maxKeyframeGapNs = 0L; maxSenderGapNs = 0L; rejected = 0; resyncs = 0
+        return line
+    }
+}
