@@ -510,3 +510,11 @@ The local UUID list and Binder descriptor cannot identify an SDP record owner by
 - The CarLink Diagnostics switch is off by default. The main host writes the current opt-in token alongside the next Android Auto attempt's settings; DiAuto's primary listener calls the optional `HostIntegration.claimAdvancedRfcommProbe` hook before starting any diagnostic sockets or waits. The host claims that activation durably at most once. A standalone DiAuto host leaves it unconfigured.
 - The normal listener open/close/recovery trace is unchanged. Additional local UUIDs, channel inspection and the post-failure sample are collected only for the armed diagnostic run.
 - The opt-in also controls the connection-time FCE inspection and the dedicated Android-authorized Bluetooth stack section of exported logs. The wheel-key watch, ordinary logs and existing export redaction are unchanged. Previous RFCOMM findings are retained with their boot attribution.
+
+
+## Isolated AI Box trial 10141 (not intended for main)
+
+| Vendor path | Trial-only hook |
+|---|---|
+| `shared/.../transport/IphoneUsbHost.kt` | CarLink: match non-Apple USB hardware only if its manufacturer/product identifies a Carlinkit-family AI Box and a full native CarPlay configuration exposes USBMUX bulk IN/OUT, CDC NCM and Apple Ethernet. Keep ordinary Apple matching. |
+| `shared/.../orchestration/CarPlayController.kt` | CarLink: use that existing full CarPlay configuration directly rather than sending the iPhone-specific mode switch. |

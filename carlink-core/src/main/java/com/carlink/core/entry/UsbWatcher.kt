@@ -31,6 +31,22 @@ class UsbWatcher private constructor(context: Context) {
     private val handled = mutableSetOf<String>()
     private var registered = false
     private val handler = Handler(Looper.getMainLooper())
+    private var lastUsbFingerprint = ""
+    private val boxScan = object : Runnable {
+        override fun run() {
+            if (!registered) return
+            runCatching {
+                val present = usb?.deviceList?.values.orEmpty()
+                val fingerprint = present.map { "${it.deviceName}:${it.vendorId}:${it.productId}:${usb?.hasPermission(it)}" }.sorted().joinToString("|")
+                if (fingerprint != lastUsbFingerprint) {
+                    lastUsbFingerprint = fingerprint
+                    com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "inventory changed count=${present.size}")
+                    present.forEach { AiBoxUsbTrace.record(app, it, "inventory", AiBoxUsbTrace.classify(it)) }
+                }
+            }
+            handler.postDelayed(this, 2_000L)
+        }
+    }
     private val appleScan = object : Runnable {
         override fun run() {
             usb?.deviceList?.values.orEmpty().filter { it.vendorId == PhoneClassifier.APPLE_VENDOR_ID }.forEach(::route)
@@ -44,6 +60,7 @@ class UsbWatcher private constructor(context: Context) {
             when (intent.action) {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> route(device)
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
+                    AiBoxUsbTrace.record(app, device, "detach", AiBoxUsbTrace.classify(device))
                     handled -= device.deviceName
                     Connection.get(app).onUsbDetached()
                 }
@@ -65,6 +82,7 @@ class UsbWatcher private constructor(context: Context) {
             }
             ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
             if (HeadUnitDetector.isFyt) handler.postDelayed(appleScan, APPLE_SCAN_MS)
+            handler.post(boxScan)
         }
         val present = usb?.deviceList?.values.orEmpty()
         handled.retainAll(present.map { it.deviceName }.toSet())
@@ -75,6 +93,7 @@ class UsbWatcher private constructor(context: Context) {
         if (!registered) return
         registered = false
         handler.removeCallbacks(appleScan)
+        handler.removeCallbacks(boxScan)
         runCatching { app.unregisterReceiver(receiver) }
     }
 
@@ -88,7 +107,8 @@ class UsbWatcher private constructor(context: Context) {
     private fun route(device: UsbDevice) {
         if (!claim(device)) return
         val info = UsbRouterActivity.describe(device)
-        val kind = PhoneClassifier.classifyUsb(info)
+        val kind = AiBoxUsbTrace.classify(device)
+        AiBoxUsbTrace.record(app, device, "route", kind)
         if (PhoneClassifier.isAppleNonPhone(info)) {
             android.widget.Toast.makeText(app, com.carlink.core.R.string.carlink_core_ipad_no_carplay, android.widget.Toast.LENGTH_LONG).show()
         }

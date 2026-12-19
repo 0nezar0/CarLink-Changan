@@ -33,7 +33,8 @@ class UsbRouterActivity : Activity() {
     private fun route(intent: Intent) {
         if (intent.action != UsbManager.ACTION_USB_DEVICE_ATTACHED) return
         val device = usbDevice(intent) ?: return
-        val kind = PhoneClassifier.classifyUsb(describe(device))
+        val kind = AiBoxUsbTrace.classify(device)
+        AiBoxUsbTrace.record(this, device, "system-attach", kind)
         Log.i(TAG, "USB ${"%04x:%04x".format(device.vendorId, device.productId)} -> $kind")
         com.carlink.core.diagnostics.EventLog.add("USB", "${"%04x:%04x".format(device.vendorId, device.productId)} -> $kind")
         if (kind == PhoneKind.UNKNOWN) return

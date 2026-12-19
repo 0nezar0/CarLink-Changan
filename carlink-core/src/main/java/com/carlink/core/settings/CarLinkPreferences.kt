@@ -17,7 +17,7 @@ class CarLinkPreferences(context: Context) {
 
     /** Start wireless projection when a paired phone's Bluetooth connects to the car. */
     var autoConnectBluetooth: Boolean
-        get() = prefs.getBoolean(KEY_AUTO_BLUETOOTH, true)
+        get() = prefs.getBoolean(KEY_AUTO_BLUETOOTH, false)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_BLUETOOTH, value).apply()
 
     /**
@@ -25,7 +25,7 @@ class CarLinkPreferences(context: Context) {
      * On by default since 1.0.3 (a head unit is the car's screen; the driver can turn it off).
      */
     var startOnBoot: Boolean
-        get() = prefs.getBoolean(KEY_START_ON_BOOT, true)
+        get() = prefs.getBoolean(KEY_START_ON_BOOT, false)
         set(value) = prefs.edit().putBoolean(KEY_START_ON_BOOT, value).apply()
 
     /**

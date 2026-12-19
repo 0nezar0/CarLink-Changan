@@ -45,7 +45,21 @@ class IphoneUsbMatcher private constructor(
         if (allowAnyAppleProduct) vendorId == APPLE_VENDOR_ID
         else UsbDeviceId(vendorId, productId) in allowedDevices.orEmpty()
 
+    // CarLink: this isolated trial accepts a named AI Box only with the full CarPlay descriptor signature.
+    fun matchesDevice(device: UsbDevice): Boolean = matches(device.vendorId, device.productId) ||
+        (allowAnyAppleProduct && isExperimentalAiBox(device))
+
     companion object {
+        // CarLink: no blind VID/PID allowlist. Require the box brand and USBMUX bulk IN/OUT, CDC NCM and Apple Ethernet.
+        fun isExperimentalAiBox(device: UsbDevice): Boolean = runCatching {
+            val label = listOfNotNull(device.manufacturerName, device.productName).joinToString(" ").lowercase(java.util.Locale.ROOT)
+            val named = listOf("carlinkit", "carlin kit", "tbox", "t-box", "autokit").any { it in label }
+            named && (0 until device.configurationCount).map(device::getConfiguration).any { config ->
+                IphoneCarPlayConfiguration.isCarPlayMode(config) &&
+                    IphoneCarPlayConfiguration.usbMuxInterface(config)?.let { IphoneCarPlayConfiguration.usbMuxEndpoints(it) != null } == true
+            }
+        }.getOrDefault(false)
+
         /** Apple VID used by LIVI commit 0a3dcaa0bf30d5319506d0e47c7b0d46bc942ec3. */
         const val APPLE_VENDOR_ID = 0x05ac
 
@@ -99,7 +113,7 @@ class IphoneUsbHost(
     }
 
     fun discover(): List<UsbDevice> =
-        usbManager.deviceList.values.filter { matcher.matches(it.vendorId, it.productId) }
+        usbManager.deviceList.values.filter { matcher.matchesDevice(it) }
 
     /** CarLink: whether access is already granted (e.g. by Android's default-app grant on attach). */
     fun hasPermission(device: UsbDevice): Boolean = runCatching { usbManager.hasPermission(device) }.getOrDefault(false)
@@ -139,7 +153,7 @@ class IphoneUsbHost(
     fun parsePermissionResult(intent: Intent): PermissionResult? {
         if (intent.action != permissionAction) return null
         val device = intent.usbDevice() ?: return null
-        if (!matcher.matches(device.vendorId, device.productId)) return null
+        if (!matcher.matchesDevice(device)) return null
         return if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
             PermissionResult.Granted(device)
         } else {
@@ -151,7 +165,7 @@ class IphoneUsbHost(
     fun parseAttachedDevice(intent: Intent): UsbDevice? {
         if (intent.action != UsbManager.ACTION_USB_DEVICE_ATTACHED) return null
         val device = intent.usbDevice() ?: return null
-        return device.takeIf { matcher.matches(it.vendorId, it.productId) }
+        return device.takeIf { matcher.matchesDevice(it) }
     }
 
     /** Register once for this host instance and close the returned handle to unregister it. */
@@ -168,7 +182,7 @@ class IphoneUsbHost(
     fun parseDetachedDevice(intent: Intent): UsbDevice? {
         if (intent.action != UsbManager.ACTION_USB_DEVICE_DETACHED) return null
         val device = intent.usbDevice() ?: return null
-        return device.takeIf { matcher.matches(it.vendorId, it.productId) }
+        return device.takeIf { matcher.matchesDevice(it) }
     }
 
     /** Register once for this host instance and close the returned handle to unregister it. */
@@ -370,7 +384,7 @@ class IphoneUsbHost(
     }
 
     private fun requireConfiguredDevice(device: UsbDevice) {
-        if (!matcher.matches(device.vendorId, device.productId)) {
+        if (!matcher.matchesDevice(device)) {
             throw IphoneUsbException.DeviceUnavailable("USB device is not a configured iPhone identity")
         }
     }

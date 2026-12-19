@@ -32,8 +32,8 @@ data class LogLine(val timeMillis: Long, val source: LogSource, val level: Char?
 object ConnectionLog {
     /** Lines kept per source; the screen shows the newest first. */
     const val LINES_PER_SOURCE = 400
-    internal const val AA_EXPORT_LINES = 2_000
-    private const val AA_EXPORT_TAIL_BYTES = 512 * 1024L
+    internal const val AA_EXPORT_LINES = 8_000
+    private const val AA_EXPORT_TAIL_BYTES = 1024 * 1024L
     private const val TAIL_BYTES = 192 * 1024L
 
     fun diAutoFiles(context: Context): List<File> =
@@ -56,7 +56,7 @@ object ConnectionLog {
     internal fun readForExport(context: Context, entries: List<EventLog.Entry> = EventLog.entries.value): List<LogLine> =
         merge(
             exportAa(diAutoFiles(context)),
-            diPlayFiles(context).flatMap { parseDiPlay(tail(it), it.lastModified()) }.takeLast(LINES_PER_SOURCE),
+            diPlayFiles(context).flatMap { parseDiPlay(tail(it, AA_EXPORT_TAIL_BYTES), it.lastModified()) }.takeLast(8_000),
             exportEvents(withSaved(context, entries, AA_EXPORT_TAIL_BYTES)),
         )
 
@@ -65,7 +65,8 @@ object ConnectionLog {
 
     /** Preserve the chronological cross-process P2P trace separately from ordinary CarLink events. */
     internal fun exportEvents(entries: List<EventLog.Entry>): List<LogLine> =
-        (events(entries.filterNot { it.tag == "CarLink-P2P" }) +
+        (events(entries.filterNot { it.tag == "CarLink-P2P" || it.tag == "AIBox-USB" }) +
+            entries.filter { it.tag == "AIBox-USB" }.takeLast(4_000).map { LogLine(it.timeMillis, LogSource.CARLINK, null, "${it.tag}: ${it.message}") } +
             entries.filter { it.tag == "CarLink-P2P" }.takeLast(1200).map {
                 LogLine(it.timeMillis, LogSource.CARLINK, null, "${it.tag}: ${it.message}")
             }).sortedBy { it.timeMillis }
@@ -259,7 +260,8 @@ object ConnectionLog {
             android.os.Build.HARDWARE == "sun8iw17p1" && android.os.Build.BOARD == "exdroid") readBluetoothLog(context, privacy::redact) else null
         val rfcomm = RfcommProbeSnapshot.format(context, diagnostics.enabled) + (bluetooth?.let { "\n${it.status}" } ?: "")
         val probe = "${diagnostics.header()}\n$rfcomm"
-        val combined = format(readForExport(context), withFacts(withProbe(withProbe(header, stereo), probe), facts))
+        val usbInventory = com.carlink.core.entry.AiBoxUsbTrace.inventory(context)
+        val combined = format(readForExport(context), withFacts(withProbe(withProbe(withProbe(header, stereo), probe), usbInventory), facts))
         val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
             // Keep the original write/append path. Never write an unfiltered report to the cache.

@@ -2504,7 +2504,9 @@ class CarPlayController(
                             runCatching { result.device.serialNumber }.getOrNull()?.takeIf { it.isNotBlank() }
                         } else null
                         val reuseRemembered = reuseSerial != null && WiredReuseMemory.knows(appContext, reuseSerial)
-                        val action = WiredConfigurationAction.choose(
+                        // CarLink: the experimental box already advertises full CarPlay; do not send an iPhone mode-switch command.
+                        val action = if (carPlayMode && IphoneUsbMatcher.isExperimentalAiBox(result.device)) WiredConfigurationAction.USE
+                        else WiredConfigurationAction.choose(
                             found = configuration != null,
                             carPlayMode = carPlayMode,
                             transitionsTried = reenumerationAttempts,
