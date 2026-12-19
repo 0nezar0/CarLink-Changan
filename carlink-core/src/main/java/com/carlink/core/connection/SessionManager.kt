@@ -1028,6 +1028,8 @@ class SessionManager(
         by: String = if (request.automatic) "auto" else "driver",
         traceToResume: Int? = null,
     ) {
+        // Keep the separate AutoKit screen isolated without changing the original AI Box route.
+        if (com.carlink.core.autokit.AutoKitRoute.holdsSession()) return ignoredStart(request, by, "AutoKit screen owns the projection; close it first", null)
         val resume = traceOpen && traceToResume == sessionId &&
             (_state.value as? SessionState.Blocked)?.request === request
         val previousClaim = claimSessionId.takeIf { resume }

@@ -272,7 +272,10 @@ object CarPlaySettingsPolicy {
         values.fps?.let { AirPlayPersistence.saveFps(context, it) }
         // CS75 Plus: on unless the driver chose Off, whatever the picture policy or a fallback says.
         val cs75Hevc = Cs75ProjectionDefaults.hevcOverride(context)
-        if (cs75Hevc != null) {
+        if (context.packageName == "com.carlink.app.aiboxtest" && values.hevc != null) {
+            AirPlayPersistence.saveHevcEnabled(context, values.hevc)
+            com.carlink.core.diagnostics.EventLog.add("CarLink", "Private iPhone HEVC advertised=" + values.hevc)
+        } else if (cs75Hevc != null) {
             AirPlayPersistence.saveHevcEnabled(context, cs75Hevc)
         } else values.hevc?.let {
             if (!Cs75ProjectionDefaults.shouldSuppressHevcWrite(context, it)) {

@@ -61,6 +61,8 @@
     </queries>
 
     <application>
+        <activity android:name="com.carlink.core.autokit.AutoKitActivity"
+            android:exported="false" android:screenOrientation="landscape" />
 
         <!-- ============================== Backend ============================== -->
 

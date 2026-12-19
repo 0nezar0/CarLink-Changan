@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.carlink.core.diagnostics.EventLog
 import com.carlink.core.core.Engine
 import com.carlink.core.settings.WifiEnvironmentReader
 import com.carlink.core.settings.UnifiedSettings
@@ -365,8 +366,15 @@ object Connection {
         val settings = effectiveSettings(stored, wifi)
         val profile = vehicleProfile(app)
         // Every start, so the HEVC fallback knows whether this attempt sends HEVC (presets: never).
-        val picture = VideoSurfaceMemory.reconcile(app, CarPlayHevcMemory(app).apply(automaticPicture(app, settings),
-            exempt = carBrand(app)?.isChanganCs75Plus == true), settings.picture)
+        val privateIphone = app.packageName == "com.carlink.app.aiboxtest" && plan.engine == Engine.CARPLAY
+        val initialPicture = automaticPicture(app, settings)
+        val preferredPicture = if (privateIphone) {
+            val supported = runCatching { DeviceCapabilities.read(app).hardwareHevc }.getOrDefault(false)
+            EventLog.add("CarLink", "Private iPhone codec: prefer HEVC hardware=" + supported)
+            initialPicture.copy(carPlayHevc = supported)
+        } else initialPicture
+        val picture = VideoSurfaceMemory.reconcile(app, CarPlayHevcMemory(app).apply(preferredPicture,
+            exempt = !privateIphone && carBrand(app)?.isChanganCs75Plus == true), settings.picture)
         when (plan.engine) {
             Engine.CARPLAY -> {
                 // CarLink: wireless CarPlay's iAP2 link through the stereo's module (opt-in).
@@ -388,7 +396,9 @@ object Connection {
                 com.shilapi.xcertplay.CarPlayHostIntegration.carButtonIcon = CarPlayCarButton.icon(carBrand(app))
                 val fineLocation = app.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 CarPlaySettingsPolicy.apply(app, CarPlaySettingsPolicy.map(settings, plan.path, profile, fineLocation,
-                    brandName = CarLinkCore.config.accessoryName, picture = picture, audioStreams = QzdHeadUnit.audioStreams(app)))
+                    brandName = CarLinkCore.config.accessoryName, picture = picture, audioStreams = QzdHeadUnit.audioStreams(app)).let {
+                    if (privateIphone) it.copy(hevc = picture.carPlayHevc) else it
+                })
                 VideoSurfaceMemory.written(app, Engine.CARPLAY, picture, settings.picture)
             }
             Engine.ANDROID_AUTO -> {

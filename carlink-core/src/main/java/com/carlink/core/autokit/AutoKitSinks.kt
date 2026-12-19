@@ -1,0 +1,146 @@
+package com.carlink.core.autokit
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.media.*
+import android.view.Surface
+import com.carlink.core.diagnostics.EventLog
+
+interface BoxVideoSink {
+    fun format(width: Int, height: Int, codecType: AutoKitVideoCodec)
+    fun resetPicture()
+    fun decode(buf: ByteArray, off: Int, len: Int)
+    fun hookKeyframeRequests(request: (String) -> Unit)
+    fun unhookKeyframeRequests()
+    fun stop(reason: String)
+}
+interface BoxAudioSink {
+    fun open()
+    fun configure(channel: Int, format: CarPlayBoxAudioFormat.Format)
+    fun write(channel: Int, buf: ByteArray, off: Int, len: Int)
+    fun close()
+}
+interface BoxMic {
+    fun start(onData: (ByteArray, Int) -> Unit)
+    fun stop()
+}
+
+/** Uses a separate Android codec; doesn't publish or alter DiAuto/DiPlay decoder state. */
+class AutoKitVideo(private val surface: Surface, private val onPicture: () -> Unit) : BoxVideoSink {
+    private var streamCodec = AutoKitVideoCodec.AVC
+    private var width = 0
+    private var height = 0
+    @Synchronized override fun format(width: Int, height: Int, codecType: AutoKitVideoCodec) {
+        if (ended || (this.width == width && this.height == height && streamCodec == codecType)) return
+        release()
+        this.width = width; this.height = height; streamCodec = codecType; first = true
+        EventLog.add("AutoKit", "decoder configured for source ${width}x$height codec=$streamCodec")
+    }
+    private var codec: MediaCodec? = null
+    private var ended = false
+    private var keyframe: ((String) -> Unit)? = null
+    private var lastAsk = 0L
+    private var first = true
+    private val info = MediaCodec.BufferInfo()
+    override fun hookKeyframeRequests(request: (String) -> Unit) { keyframe = request }
+    override fun unhookKeyframeRequests() { keyframe = null }
+    @Synchronized override fun resetPicture() { if (!ended) { release(); first = true } }
+    @Synchronized override fun decode(buf: ByteArray, off: Int, len: Int) {
+        if (ended || !surface.isValid || width <= 0 || height <= 0) return
+        try {
+            val c = codec ?: MediaCodec.createDecoderByType(streamCodec.mime).also {
+                try {
+                    it.configure(MediaFormat.createVideoFormat(streamCodec.mime, width, height), surface, null, 0)
+                    it.start()
+                    codec = it
+                } catch (e: Exception) { runCatching { it.release() }; throw e }
+            }
+            drain(c)
+            val index = c.dequeueInputBuffer(5_000)
+            if (index < 0) { ask("input busy"); return }
+            val b = c.getInputBuffer(index)
+            if (b == null || len > b.capacity()) {
+                c.queueInputBuffer(index, 0, 0, 0, 0); ask("input too large"); return
+            }
+            b.clear(); b.put(buf, off, len)
+            c.queueInputBuffer(index, 0, len, System.nanoTime() / 1000, 0)
+            drain(c)
+        } catch (e: Exception) {
+            EventLog.add("AutoKit", "decoder error: "+e.javaClass.simpleName)
+            release(); ask("decoder error")
+        }
+    }
+    private fun drain(c: MediaCodec) {
+        repeat(8) {
+            val n = c.dequeueOutputBuffer(info, 0)
+            if (n >= 0) {
+                c.releaseOutputBuffer(n, true)
+                if (first) { first = false; EventLog.add("AutoKit", "first video frame rendered"); onPicture() }
+            } else if (n != MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) return
+        }
+    }
+    private fun ask(reason: String) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastAsk > 1000) { lastAsk = now; keyframe?.invoke(reason) }
+    }
+    private fun release() {
+        codec?.let { runCatching { it.stop() }; runCatching { it.release() } }; codec = null
+    }
+    @Synchronized override fun stop(reason: String) { ended = true; release() }
+}
+
+class AutoKitAudio(context: Context) : BoxAudioSink {
+    private val manager = context.getSystemService(AudioManager::class.java)
+    private val listener = AudioManager.OnAudioFocusChangeListener { }
+    private val tracks = mutableMapOf<Int, AudioTrack>()
+    private var ended = false
+    override fun open() { runCatching { manager?.requestAudioFocus(listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) } }
+    @Synchronized override fun configure(channel: Int, format: CarPlayBoxAudioFormat.Format) {
+        if (ended) return
+        tracks.remove(channel)?.let { runCatching { it.release() } }
+        val mask = if (format.channels == 1) AudioFormat.CHANNEL_OUT_MONO else AudioFormat.CHANNEL_OUT_STEREO
+        val minimum = AudioTrack.getMinBufferSize(format.sampleRate, mask, AudioFormat.ENCODING_PCM_16BIT)
+        if (minimum <= 0) return
+        runCatching {
+            val a = AudioTrack(AudioManager.STREAM_MUSIC, format.sampleRate, mask, AudioFormat.ENCODING_PCM_16BIT,
+                minimum * 2, AudioTrack.MODE_STREAM)
+            try { a.play(); tracks[channel] = a } catch (e: Exception) { a.release(); throw e }
+        }.onFailure { EventLog.add("AutoKit", "audio setup failed: "+it.javaClass.simpleName) }
+    }
+    @Synchronized override fun write(channel: Int, buf: ByteArray, off: Int, len: Int) {
+        if (!ended) tracks[channel]?.let { runCatching { it.write(buf, off, len, AudioTrack.WRITE_NON_BLOCKING) } }
+    }
+    @Synchronized override fun close() {
+        ended = true
+        tracks.values.forEach { runCatching { it.release() } }; tracks.clear()
+        runCatching { manager?.abandonAudioFocus(listener) }
+    }
+}
+
+class AutoKitMic(private val context: Context) : BoxMic {
+    @Volatile private var record: AudioRecord? = null
+    @Synchronized override fun start(onData: (ByteArray, Int) -> Unit) {
+        if (record != null || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            EventLog.add("AutoKit", "microphone unavailable or permission missing"); return
+        }
+        runCatching {
+            val n = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            if (n <= 0) return
+            val a = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, 16000, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, maxOf(n * 2, 3200))
+            try { a.startRecording() } catch (e: Exception) { a.release(); throw e }
+            record = a
+            Thread({
+                val b = ByteArray(640)
+                try { while (record === a) { val count = a.read(b, 0, b.size); if (count <= 0) break; onData(b, count) } }
+                catch (_: Exception) {} finally { synchronized(this) { if (record === a) stop() } }
+            }, "autokit-mic").apply { isDaemon = true; start() }
+        }.onFailure { EventLog.add("AutoKit", "microphone setup failed: "+it.javaClass.simpleName) }
+    }
+    @Synchronized override fun stop() {
+        val a = record ?: return
+        record = null
+        runCatching { a.stop() }; runCatching { a.release() }
+    }
+}

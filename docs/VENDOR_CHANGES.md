@@ -527,3 +527,31 @@ The local UUID list and Binder descriptor cannot identify an SDP record owner by
 | Hook | CarLink-only behavior | Unchanged |
 | --- | --- | --- |
 | DiAuto `connection/CommManager.kt` (`startHandshake`, `// CarLink`); `CommManagerHandshakeTest` | Atomically claim Connected → StartingTransport before touching the transport. An overlapping service/activity caller logs once and returns without writing to the socket. | Invalid starts keep the existing error. Transport creation, handshake outcomes, discovery, retries, and CarPlay are unchanged. |
+
+
+
+## Isolated AI Box trial 10141 (not intended for main)
+
+| Vendor path | Trial-only hook |
+|---|---|
+| `shared/.../transport/IphoneUsbHost.kt` | CarLink: match non-Apple USB hardware only if its manufacturer/product identifies a Carlinkit-family AI Box and a full native CarPlay configuration exposes USBMUX bulk IN/OUT, CDC NCM and Apple Ethernet. Keep ordinary Apple matching. |
+| `shared/.../orchestration/CarPlayController.kt` | CarLink: use that existing full CarPlay configuration directly rather than sending the iPhone-specific mode switch. |
+
+
+### Isolated AI Box trial 10142
+
+- DiPlay `IphoneUsbHost.kt`: CarPlay-compatible discovery no longer requires readable manufacturer/product strings; it still requires the full USBMUX bulk + CDC NCM + Apple Ethernet descriptor signature. No blanket VID/PID or NCM-only routing is added. Only the isolated AI Box trial includes this change.
+
+
+### Isolated AI Box trial 10143
+
+- Reuses the existing DiPlay authorized-ADB USB grant helper solely for the isolated `com.carlink.app.aiboxtest` package, observed `18d1:4ee1` USB identity and its unambiguous AOA re-enumeration (`18d1:2d00/2d01`). No new ADB authorization is requested and no general USB permission is granted. The client checks the actual grant before proceeding and retains the standard Android request on failure. Normal Apple permission logic remains unchanged.
+
+
+### Isolated AI Box trial 10144
+
+- DiAuto: existing AAP head-unit pings are enabled only for the observed single AI Box USB identity in the isolated trial, reset outside USB. No USB driver, AOA switch, ADB permission, framing, or read timeout behavior changed. The trial protects an explicit wireless attempt from USB auto-takeover and ignores delayed permission replies after a USB session ends. Wireless/CarPlay engines remain available as before; testing on actual hardware is required.
+
+
+### Isolated AI Box trial 10147
+- Restored 10143 AA USB/permission handling, automatic USB switching and wireless-only head-unit ping policy after a customer reported failed recognition with 10144. AutoKit has its independent 10146 recovery and aspect-ratio fixes; the current private package and signing identity are retained.

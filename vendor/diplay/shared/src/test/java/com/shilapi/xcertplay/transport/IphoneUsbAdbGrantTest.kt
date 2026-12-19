@@ -27,6 +27,17 @@ class IphoneUsbAdbGrantTest {
         )
     }
 
+    @Test fun aiBoxIdentityRequiresTheIsolatedPackageAndExactUsbIds() {
+        val trial = "com.carlink.app.aiboxtest"
+        for (pid in listOf(0x4ee1, 0x2d00, 0x2d01)) {
+            assertTrue(IphoneUsbAdbGrant.allowedIdentity(trial, 0x18d1, pid))
+            assertFalse(IphoneUsbAdbGrant.allowedIdentity("com.carlink.app", 0x18d1, pid))
+        }
+        assertFalse(IphoneUsbAdbGrant.allowedIdentity(trial, 0x1234, 0xfff1))
+        assertFalse(IphoneUsbAdbGrant.allowedIdentity(trial, 0x18d1, 0x4ee2))
+        assertTrue(IphoneUsbAdbGrant.allowedIdentity("com.carlink.app", 0x05ac, 0x12a8))
+    }
+
     @Test fun parsesBoundedHelperResults() {
         val granted = IphoneUsbAdbGrant.parse("DIPLAY_USB_GRANT_V1|GRANTED|1|1")
         assertEquals(IphoneUsbAdbGrant.Code.GRANTED, granted.code)

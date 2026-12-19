@@ -1,0 +1,362 @@
+// Adapted from Open Headunit (AGPL-3.0), upstream commit 2b223f12fedef6498996c09b33b2d2bf1cc87739.
+// See docs/AUTOKIT_TRIAL.md and docs/licenses/Open-Headunit-AGPL-3.0.txt.
+package com.carlink.core.autokit
+
+import android.os.SystemClock
+import com.andrerinas.openheadunit.aap.protocol.Channel
+import com.carlink.core.autokit.CarPlayBoxLinkSession.Action
+import com.carlink.core.autokit.CarPlayBoxLinkSession.Event
+import com.carlink.core.autokit.CarPlayBoxLinkSession.Phase
+import com.carlink.core.diagnostics.EventLog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * Runs one CarPlay box session: reads frames, feeds [CarPlayBoxLinkSession] and runs its actions.
+ * Rules live in the pure objects; this class holds the I/O and the session's fields.
+ */
+class CarPlayBoxManager(
+    private val scope: CoroutineScope,
+    private val videoSink: BoxVideoSink,
+    private val audioSink: BoxAudioSink,
+    private val mic: BoxMic,
+    private val aaSessionLive: () -> Boolean,
+    private val displaySize: () -> Pair<Int, Int>,
+    private val densityDpi: () -> Int,
+    private val clock: () -> Long = { SystemClock.elapsedRealtime() },
+    private val tickMs: Long = 250L,
+) {
+
+    private val lifecycleLock = Any()
+    private val reducerLock = Any()
+    private val writeLock = java.util.concurrent.locks.ReentrantLock(true)
+    private val skippedMic = java.util.concurrent.atomic.AtomicInteger()
+
+    @Volatile private var connection: AutoKitUsbTransport? = null
+    @Volatile private var live = false
+    private var tickJob: Job? = null
+    private var linkState = CarPlayBoxLinkSession.State()
+    private var decoder = CarPlayBoxFrameCodec.Decoder()
+    private val commandCounts = HashMap<Int, Int>()
+    private val audioDecodeTypes = HashMap<Int, Int>()
+    @Volatile private var micOn = false
+    private var encryptedLogged = false
+    private var lastVideoSize: Pair<Int, Int>? = null
+    private var streamCodec = AutoKitVideoCodec.AVC
+    @Volatile private var touchFlags = 2
+    @Volatile private var keyframeReason = "requested"
+    private var readerThread: Thread? = null
+    @Volatile private var failureScheduled = false
+
+    private val phaseFlow = MutableStateFlow<Phase>(Phase.Idle)
+    val state: StateFlow<Phase> get() = phaseFlow
+    private val videoSizeFlow = MutableStateFlow<Pair<Int, Int>?>(null)
+    val videoSize: StateFlow<Pair<Int, Int>?> get() = videoSizeFlow
+    private val boxBtNameFlow = MutableStateFlow<String?>(null)
+    /** The name a wireless box shows to phones over Bluetooth, once the box has sent it. */
+    val boxBtName: StateFlow<String?> get() = boxBtNameFlow
+    private val hostUiRequestsFlow = MutableStateFlow(0)
+    /** Incremented when the user taps the OEM "Return to Car" icon inside CarPlay on the dongle. */
+    val hostUiRequests: StateFlow<Int> get() = hostUiRequestsFlow
+
+    val isLive: Boolean get() = live
+
+    /** Set by a user exit; only [onBoxDetached] clears it, so the box is not reopened until it leaves the bus. */
+    @Volatile var boxUserExited = false
+        private set
+
+    /** False, with nothing written, while a session is live or the arbiter refuses. */
+    fun start(label: String, connection: AutoKitUsbTransport): Boolean {
+        synchronized(lifecycleLock) {
+            if (live) {
+                log("CarPlayBoxManager: start refused, a session is live")
+                return false
+            }
+            if (aaSessionLive()) return false
+            live = true
+            this.connection = connection
+            synchronized(reducerLock) { linkState = CarPlayBoxLinkSession.State() }
+            decoder = CarPlayBoxFrameCodec.Decoder()
+            commandCounts.clear()
+            audioDecodeTypes.clear()
+            micOn = false
+            encryptedLogged = false
+            failureScheduled = false
+            streamCodec = AutoKitVideoCodec.AVC
+            lastVideoSize = null
+            videoSizeFlow.value = null
+            boxBtNameFlow.value = null
+            touchFlags = 2
+            phaseFlow.value = Phase.Idle
+        }
+        log("CarPlayBox: session start on $label")
+        videoSink.hookKeyframeRequests { reason -> requestKeyframe(reason) }
+        audioSink.open()
+        scope.launch(Dispatchers.IO) {
+            val opened = try { connection.connect() } catch (e: Exception) { log("CarPlayBox: USB open exception " + e.javaClass.simpleName); false }
+            if (!opened) {
+                stop("open failed")
+                return@launch
+            }
+            if (!live) { connection.disconnect(); return@launch }
+            feed(Event.Started)
+            if (!live) { connection.disconnect(); return@launch }
+            startReader(connection)
+            tickJob = scope.launch { while (isActive) { delay(tickMs); feed(Event.Tick) } }
+            if (!live) tickJob?.cancel()
+        }
+        return true
+    }
+
+    /** The one end path: unplug, user exit, a read error and a reducer End all come here. */
+    fun stop(reason: String) {
+        val closing: AutoKitUsbTransport?
+        synchronized(lifecycleLock) {
+            if (!live) return
+            live = false
+            closing = connection
+            connection = null
+            if (reason == "user exit") boxUserExited = true
+        }
+        synchronized(reducerLock) {
+            if (linkState.phase !is Phase.Ended) linkState = linkState.copy(phase = Phase.Ended(reason))
+        }
+        tickJob?.cancel()
+        tickJob = null
+        closing?.disconnect()
+        try {
+            if (micOn) { micOn = false; mic.stop(); log("CarPlayBox: microphone off") }
+            videoSink.unhookKeyframeRequests()
+            audioSink.close()
+            videoSink.stop("CarPlay box ended")
+        } catch (e: Exception) {
+            log("CarPlayBox: cleanup failed: " + e.javaClass.simpleName)
+        }
+        log("CarPlayBox: link lost ($reason)")
+        phaseFlow.value = Phase.Ended(reason)
+    }
+
+    /** The box left the bus; it may be opened again when it returns. */
+    fun onBoxDetached() {
+        boxUserExited = false
+    }
+
+    fun onSurfaceReady(width: Int, height: Int) {
+        log("CarPlayBox: surface ready ${width}x$height")
+        keyframeReason = "surface ready"
+        feed(Event.SurfaceReady)
+    }
+
+    fun sendTouch(action: Int, touch: CarPlayBoxTouchScaler.BoxTouch) {
+        if (!live) return
+        send(CarPlayBoxMessages.touch(action, touch.x, touch.y, touchFlags))
+    }
+
+    /** A key delivered by the dedicated AutoKit screen. */
+    fun sendKey(logicalCode: Int, isPress: Boolean) {
+        if (!live) return
+        val n = AutoKitKeys.commandFor(logicalCode, isPress) ?: return
+        log("CarPlayBox: TX key $logicalCode -> command $n")
+        send(CarPlayBoxMessages.command(n))
+    }
+
+    private fun requestKeyframe(reason: String) {
+        keyframeReason = reason
+        feed(Event.DecoderAskedKeyframe)
+    }
+
+    private fun startReader(conn: AutoKitUsbTransport) {
+        val thread = Thread({ readLoop(conn) }, "carplay_box_reader")
+        thread.isDaemon = true
+        readerThread = thread
+        thread.start()
+    }
+
+    private fun readLoop(conn: AutoKitUsbTransport) {
+        val buf = ByteArray(CarPlayBoxFrameCodec.WRITE_CHUNK)
+        try {
+            while (live && connection === conn) {
+                // Timeout 0: a silent box is not an error, and a timed read would count as one.
+                val n = conn.recvBlocking(buf, buf.size, 0, false)
+                if (n < 0) {
+                    if (!conn.isConnected) break
+                    try { Thread.sleep(20) } catch (_: InterruptedException) { break }
+                    continue
+                }
+                if (n == 0) continue
+                for (decoded in decoder.feed(buf, 0, n)) {
+                    if (connection !== conn) return
+                    when (decoded) {
+                        is CarPlayBoxFrameCodec.Decoded.Message -> handle(decoded.frame)
+                        is CarPlayBoxFrameCodec.Decoded.Encrypted -> {
+                            if (!encryptedLogged) {
+                                encryptedLogged = true
+                                log("CarPlayBox: encrypted frame, unsupported")
+                            }
+                        }
+                        is CarPlayBoxFrameCodec.Decoded.Overlong -> {
+                            feed(Event.StreamEnded("bad frame length ${decoded.declared}"))
+                            return
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            if (connection === conn) log("CarPlayBox: read failed: ${e.message}")
+        }
+        if (live && connection === conn) stop(if (conn.isConnected) "read error" else "USB detached")
+    }
+
+    private fun handle(frame: CarPlayBoxFrameCodec.Frame) {
+        when (frame.type) {
+            CarPlayBoxMessages.TYPE_VIDEO -> handleVideo(frame.payload)
+            CarPlayBoxMessages.TYPE_AUDIO -> handleAudio(frame.payload)
+            CarPlayBoxMessages.TYPE_OPEN -> feed(Event.OpenEchoed)
+            CarPlayBoxMessages.TYPE_PLUGGED -> { log("CarPlayBox: phone type=" + CarPlayBoxMessages.parsePluggedPhoneType(frame.payload)); feed(Event.PhoneConnected) }
+            CarPlayBoxMessages.TYPE_UNPLUGGED -> { log("CarPlayBox: RX phone unplugged"); videoSink.resetPicture(); feed(Event.PhoneGone) }
+            CarPlayBoxMessages.TYPE_PHASE -> log("CarPlayBox: RX connection phase=" + CarPlayBoxMessages.parseCommand(frame.payload))
+            CarPlayBoxMessages.TYPE_BOX_SETTINGS -> log("CarPlayBox: RX box settings bytes=" + frame.payload.size)
+            0x0A, 0x0B, 0x0C, 0x0E, 0x0F -> log("CarPlayBox: RX wireless status type=" + frame.type + " bytes=" + frame.payload.size)
+            CarPlayBoxMessages.TYPE_SOFTWARE_VERSION ->
+                feed(Event.VersionSeen(CarPlayBoxMessages.parseSoftwareVersion(frame.payload)))
+            CarPlayBoxMessages.TYPE_BOX_BT_NAME -> {
+                val name = CarPlayBoxMessages.parseBoxName(frame.payload) ?: return
+                log("CarPlayBox: box Bluetooth name received")
+                boxBtNameFlow.value = name
+            }
+            CarPlayBoxMessages.TYPE_COMMAND -> {
+                val n = CarPlayBoxMessages.parseCommand(frame.payload) ?: return
+                if (n != CarPlayBoxLinkSession.BOX_CMD_MIC_ON && n != CarPlayBoxLinkSession.BOX_CMD_MIC_OFF) {
+                    val k = (commandCounts[n] ?: 0) + 1
+                    commandCounts[n] = k
+                    log("CarPlayBox: box command $n (#$k)")
+                }
+                feed(Event.BoxCommand(n))
+            }
+        }
+    }
+
+    private fun handleVideo(payload: ByteArray) {
+        val header = CarPlayBoxMessages.parseVideo(payload) ?: return
+        if (!AutoKitRecovery.validVideoSize(header.width, header.height)) return
+        touchFlags = header.touchFlags
+        val size = header.width to header.height
+        val len = payload.size - CarPlayBoxMessages.VIDEO_HEADER_SIZE
+        val codecType = AutoKitVideoCodec.detect(payload, CarPlayBoxMessages.VIDEO_HEADER_SIZE, len) ?: streamCodec
+        if (size != lastVideoSize || codecType != streamCodec) {
+            streamCodec = codecType
+            videoSink.format(header.width, header.height, streamCodec)
+            lastVideoSize = size
+            videoSizeFlow.value = size
+            log("CarPlayBox: video ${header.width}x${header.height} codec=$streamCodec")
+        }
+        if (len > 0) videoSink.decode(payload, CarPlayBoxMessages.VIDEO_HEADER_SIZE, len)
+    }
+
+    private fun handleAudio(payload: ByteArray) {
+        val header = CarPlayBoxMessages.parseAudio(payload) ?: return
+        if (header.command != null) return
+        val channel = CarPlayBoxAudioRouting.channelFor(header.decodeType, header.audioType) ?: return
+        val format = CarPlayBoxAudioFormat.forDecodeType(header.decodeType) ?: return
+        if (audioDecodeTypes[channel] != header.decodeType) {
+            audioDecodeTypes[channel] = header.decodeType
+            log("CarPlayBox: audio ${Channel.name(channel)} " +
+                "${format.sampleRate}Hz/${format.channels}")
+            audioSink.configure(channel, format)
+        }
+        val len = payload.size - CarPlayBoxMessages.AUDIO_HEADER_SIZE
+        if (len > 0) audioSink.write(channel, payload, CarPlayBoxMessages.AUDIO_HEADER_SIZE, len)
+    }
+
+    private fun feed(event: Event) {
+        val actions: List<Action>
+        synchronized(reducerLock) {
+            val result = CarPlayBoxLinkSession.reduce(linkState, event, clock())
+            linkState = result.state
+            actions = result.actions
+            if (result.state.phase !is Phase.Ended) phaseFlow.value = result.state.phase
+        }
+        for (action in actions) { if (!live) break; run(action) }
+    }
+
+    private fun run(action: Action) {
+        when (action) {
+            Action.SendHeartBeat -> send(CarPlayBoxMessages.heartbeat())
+            Action.SendInit -> {
+                send(CarPlayBoxMessages.sendFileInt("/tmp/screen_dpi", densityDpi()))
+                send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_MIC_CAR))
+                send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_AUDIO_OVER_USB))
+            }
+            Action.SendOpen -> {
+                val (w, h) = CarPlayBoxMessages.openSize(displaySize().first, displaySize().second)
+                send(CarPlayBoxMessages.open(w, h, 30, 5, 49152, 2))
+            }
+            Action.SendWirelessProfile -> {
+                val (w, h) = displaySize()
+                log("CarPlayBox: TX wireless profile AA viewport=" + w + "x" + h + " autoConn=1")
+                send(CarPlayBoxMessages.wirelessProfile(w, h))
+            }
+            Action.ConnectWireless -> {
+                if ((phaseFlow.value as? Phase.Linked)?.phoneConnected == false) {
+                    log("CarPlayBox: TX wireless connect command 1002")
+                    send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_WIFI_CONNECT))
+                }
+            }
+            Action.SendKeyframeRequest -> {
+                log("CarPlayBox: keyframe requested ($keyframeReason)")
+                send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_KEYFRAME))
+            }
+            Action.MicOn -> if (!micOn) {
+                micOn = true
+                log("CarPlayBox: microphone on")
+                mic.start { buf, len -> send(CarPlayBoxMessages.micAudio(buf, len), lowPriority = true) }
+            }
+            Action.MicOff -> if (micOn) {
+                micOn = false
+                log("CarPlayBox: microphone off")
+                mic.stop()
+            }
+            Action.RequestHostUi -> {
+                log("CarPlayBox: box requested host UI (OEM icon tapped)")
+                hostUiRequestsFlow.value = hostUiRequestsFlow.value + 1
+            }
+            is Action.End -> stop(action.reason)
+            is Action.Log -> log("CarPlayBox: ${action.line}")
+        }
+    }
+
+    private fun send(frame: ByteArray, lowPriority: Boolean = false) {
+        val conn = connection ?: return
+        if (lowPriority) {
+            val locked = try { writeLock.tryLock(0, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { false }
+            if (!locked) {
+                val count = skippedMic.incrementAndGet()
+                if (count % 100 == 1) log("AutoKit: microphone frames skipped for control traffic count=" + count)
+                return
+            }
+        } else writeLock.lock()
+        try {
+            if (!live || connection !== conn || failureScheduled) return
+            for (chunk in CarPlayBoxFrameCodec.chunks(frame)) {
+                if (conn.sendBlocking(chunk, chunk.size, WRITE_TIMEOUT_MS) != chunk.size) {
+                    failureScheduled = true
+                    log("CarPlayBox: write failed; recovering USB session on a fresh link")
+                    if (live) scope.launch { if (connection === conn) stop("USB write failed") }
+                    return
+                }
+            }
+        } finally { writeLock.unlock() }
+    }
+
+    private fun log(message: String) = EventLog.add("AutoKit", message)
+
+    private companion object {
+        const val WRITE_TIMEOUT_MS = 2000
+    }
+}
