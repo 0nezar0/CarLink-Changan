@@ -203,6 +203,7 @@ class AapTransport(
 
     /** CarLink: the head unit's keepalive, sent every [HeadUnitPingPolicy.INTERVAL_MS] on a socket session. */
     private val headUnitPings = HeadUnitPingPolicy()
+    private var aiBoxUsbKeepalive = false
     private val headUnitPingSchedule = HeadUnitPingSchedule(object : HeadUnitPingSchedule.Scheduler { // CarLink
         override fun post(delayMs: Long, task: Runnable) { sendHandler?.postDelayed(task, delayMs) }
         override fun cancel(task: Runnable) { sendHandler?.removeCallbacks(task) }
@@ -582,6 +583,8 @@ class AapTransport(
     internal fun startHandshake(connection: AccessoryConnection): Boolean {
         AppLog.i("Start Aap transport handshake for $connection")
         this.connection = connection
+        aiBoxUsbKeepalive = connection !is SocketAccessoryConnection &&
+            com.andrerinas.openheadunit.HostIntegration.aiBoxUsbKeepalive
         wasUserExit = false
         isStopping = false // CarLink: re-armed for a new session
         // This object outlives a session and is re-armed for the next one, so a stamp left by the
@@ -634,10 +637,11 @@ class AapTransport(
             onAaPlaybackStatus
         )
         pollHandler?.sendEmptyMessage(MSG_POLL)
-        // CarLink: the head unit's keepalive (HeadUnitPingPolicy), from here on, socket sessions
-        // only, one timer per session (HeadUnitPingSchedule ignores a second startReading).
-        if (HeadUnitPingPolicy.appliesTo(isWireless) && !headUnitPingSchedule.isRunning()) {
+        // CarLink: the proven AAP ping scheduler is also used for the isolated AI Box USB link.
+        // A quiet/static screen must not have to wait for video or audio traffic to resume.
+        if (HeadUnitPingPolicy.appliesTo(isWireless, aiBoxUsbKeepalive) && !headUnitPingSchedule.isRunning()) {
             headUnitPings.reset(SystemClock.elapsedRealtime())
+            if (aiBoxUsbKeepalive) AppLog.i("AIBox USB keepalive: enabled, interval=${HeadUnitPingPolicy.INTERVAL_MS}ms")
             headUnitPingSchedule.start()
         }
     }

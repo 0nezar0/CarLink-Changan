@@ -177,6 +177,12 @@ class DeviceEnvironment(
         device?.serialNumber?.takeIf { it.isNotBlank() }
     }.getOrNull() // SecurityException without permission: unknown
 
+    override fun isAiBoxTrialAttach(attach: android.content.Intent?): Boolean {
+        if (app.packageName != "com.carlink.app.aiboxtest" || attach == null) return false
+        val device = UsbRouterActivity.usbDevice(attach) ?: return false
+        return device.vendorId == 0x18d1 && device.productId in setOf(0x4ee1, 0x2d00, 0x2d01)
+    }
+
     override fun modulePhoneWaitMillis(request: SessionRequest): Long? {
         if (request.transport != com.carlink.core.core.Transport.WIRELESS) return null
         val stereo = effectiveStereo(app)

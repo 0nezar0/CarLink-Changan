@@ -243,6 +243,12 @@ internal class DiAutoEngineAccess(context: Context) : AaEngineAccess {
         val usb = app.getSystemService(UsbManager::class.java) ?: return false
         val followBox = AiBoxUsbAdbPermission.isInitialCandidate(app, device) &&
             usb.deviceList.values.none { UsbDeviceCompat.isInAccessoryMode(it) }
+        // Keep the existing successful AOA/USB transfer and permission path. Only the known
+        // trial identity gets a session-scoped AAP keepalive; no user setting is changed.
+        HostIntegration.aiBoxUsbKeepalive = app.packageName == "com.carlink.app.aiboxtest" &&
+            device.vendorId == 0x18d1 && device.productId == 0x4ee1 &&
+            usb.deviceList.values.count { it.vendorId == device.vendorId && it.productId == device.productId } == 1
+        Log.i(TAG, "AIBox USB keepalive enabled=${HostIntegration.aiBoxUsbKeepalive}")
         val switched = runCatching { UsbAccessoryMode(usb).connectAndSwitch(device, settings.useLibusb) }
             .onFailure { Log.w(TAG, "AOA switch threw ${it.javaClass.simpleName}: ${it.message}") }
             .getOrDefault(false)
@@ -301,6 +307,7 @@ internal class DiAutoEngineAccess(context: Context) : AaEngineAccess {
 
     override fun setUsbOnlySession(usbOnly: Boolean) {
         HostIntegration.usbOnlySession = usbOnly
+        if (!usbOnly) HostIntegration.aiBoxUsbKeepalive = false
     }
 
     override fun setKeepGroupOnStop(keep: Boolean) {

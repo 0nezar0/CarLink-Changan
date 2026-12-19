@@ -528,3 +528,8 @@ The local UUID list and Binder descriptor cannot identify an SDP record owner by
 ### Isolated AI Box trial 10143
 
 - Reuses the existing DiPlay authorized-ADB USB grant helper solely for the isolated `com.carlink.app.aiboxtest` package, observed `18d1:4ee1` USB identity and its unambiguous AOA re-enumeration (`18d1:2d00/2d01`). No new ADB authorization is requested and no general USB permission is granted. The client checks the actual grant before proceeding and retains the standard Android request on failure. Normal Apple permission logic remains unchanged.
+
+
+### Isolated AI Box trial 10144
+
+- DiAuto: existing AAP head-unit pings are enabled only for the observed single AI Box USB identity in the isolated trial, reset outside USB. No USB driver, AOA switch, ADB permission, framing, or read timeout behavior changed. The trial protects an explicit wireless attempt from USB auto-takeover and ignores delayed permission replies after a USB session ends. Wireless/CarPlay engines remain available as before; testing on actual hardware is required.

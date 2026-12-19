@@ -105,6 +105,8 @@ class SessionManagerTest {
         var moduleWait: Long? = null
         var serials: (Intent?) -> String? = { null }
         override fun usbSerial(attach: Intent?) = serials(attach)
+        var aiBoxAttach = false
+        override fun isAiBoxTrialAttach(attach: Intent?) = aiBoxAttach
         override fun modulePhoneWaitMillis(request: SessionRequest) = moduleWait
         override fun connectedPhones() = connected
         override fun usbPhonePresent(engine: Engine) = usbPresent
@@ -1003,6 +1005,15 @@ class SessionManagerTest {
         assertTrue("about 4.5 s, was $took", took in 4_400..4_700)
         val request = SessionRequest(Engine.ANDROID_AUTO, Transport.WIRELESS, "AA:BB", "Pixel")
         assertEquals(null, profiles.usualMillis(request, WirelessPath.WIFI_DIRECT, ProgressStage.HANDSHAKE))
+    }
+
+    @Test fun anAiBoxTrialAttachOffersASwitchWithoutOverridingWireless() {
+        env.aiBoxAttach = true
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        m.onUsbPhone(PhoneKind.ANDROID, "Pixel", null); idle()
+        assertEquals(listOf("ANDROID_AUTO start WIRELESS WIFI_DIRECT"), starts)
+        assertEquals(Transport.USB, m.pendingSwitch.value?.transport)
     }
 
     @Test fun aSameEnginePlugDuringAWirelessAttemptSwitchesToUsbWithoutAsking() {

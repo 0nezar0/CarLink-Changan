@@ -369,6 +369,18 @@ class AaCommandHandlerTest {
         assertEquals(2, engine.switched)
     }
 
+    @Test fun aLateUsbPermissionCannotSwitchTheWirelessSessionToUsb() {
+        val d = device()
+        engine.permission = false
+        handler.startUsb(d, null, VehicleProfile.GENERIC)
+        assertTrue(engine.permissionRequested)
+        handler.stop(1L)
+        handler.startWireless(phone, VehicleProfile.GENERIC)
+        handler.onUsbPermission(d, granted = true)
+        assertEquals(0, engine.switched)
+        assertEquals(false, engine.usbOnly)
+    }
+
     @Test fun aPermissionTheSystemGrantedWhileSettlingIsNotAskedAgain() {
         engine.permission = false
         engine.grantedAfterFirstCheck = true

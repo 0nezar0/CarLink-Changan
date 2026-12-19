@@ -212,6 +212,9 @@ class SessionManager(
         /** The USB serial of the phone in [attach] (readable while CarLink has USB permission for it); null when unknown. */
         fun usbSerial(attach: Intent?): String? = null
 
+        /** The isolated AI Box trial's observed USB identity; not a phone brand assumption. */
+        fun isAiBoxTrialAttach(attach: Intent?): Boolean = false
+
         /** How long the stereo's Bluetooth module may take to reach the phone for [request]; null when Android's radio is used. */
         fun modulePhoneWaitMillis(request: SessionRequest): Long? = null
 
@@ -676,7 +679,8 @@ class SessionManager(
             val sameName = phoneName == null || current.request.phoneName == null ||
                 phoneName.trim().equals(current.request.phoneName.trim(), ignoreCase = true)
             if (current.request.engine == engine && current.request.transport == Transport.WIRELESS &&
-                current.phase != SessionState.Phase.Connected && sameName) {
+                current.phase != SessionState.Phase.Connected && sameName &&
+                !environment.isAiBoxTrialAttach(attach)) {
                 note("USB $engine phone while the wireless $engine attempt is still connecting; switching to USB")
                 _pendingSwitch.value = null
                 return start(request)

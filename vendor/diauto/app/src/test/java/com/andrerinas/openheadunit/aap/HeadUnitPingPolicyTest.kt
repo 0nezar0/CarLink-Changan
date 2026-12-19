@@ -12,6 +12,12 @@ class HeadUnitPingPolicyTest {
         assertFalse(HeadUnitPingPolicy.appliesTo(isSocket = false))
     }
 
+    @Test fun onlyTheExplicitAiBoxUsbTrialAlsoPings() {
+        assertFalse(HeadUnitPingPolicy.appliesTo(isSocket = false, aiBoxUsb = false))
+        assertTrue(HeadUnitPingPolicy.appliesTo(isSocket = false, aiBoxUsb = true))
+        assertTrue(HeadUnitPingPolicy.appliesTo(isSocket = true, aiBoxUsb = false))
+    }
+
     @Test fun threePingsFitInsideTheReadTimeout() {
         assertEquals(3L, 15_000L / HeadUnitPingPolicy.INTERVAL_MS)
     }
