@@ -106,7 +106,7 @@
     <string name="carlink_setup_done_access_all">Tout est autorisé</string>
     <string name="carlink_setup_done_access_missing">%1$d pas encore autorisés</string>
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
-    <string name="carlink_setup_network_eyebrow">Configuration initiale du réseau</string>
+    <string name="carlink_setup_network_eyebrow">Réseau</string>
     <string name="carlink_setup_network_title">Configuration initiale du réseau</string>
     <string name="carlink_setup_network_body">CarLink a besoin du nom du réseau et du mot de passe pour connecter votre téléphone sans fil. Vous les trouvez dans les réglages du point d’accès de la voiture et du téléphone.</string>
     <string name="carlink_setup_network_car_hotspot">Point d’accès de la voiture</string>

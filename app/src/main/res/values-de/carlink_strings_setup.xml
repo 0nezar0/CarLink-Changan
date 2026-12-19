@@ -106,7 +106,7 @@
     <string name="carlink_setup_done_access_all">Alles erlaubt</string>
     <string name="carlink_setup_done_access_missing">%1$d noch nicht erlaubt</string>
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
-    <string name="carlink_setup_network_eyebrow">Ersteinrichtung des Netzwerks</string>
+    <string name="carlink_setup_network_eyebrow">Netzwerk</string>
     <string name="carlink_setup_network_title">Ersteinrichtung des Netzwerks</string>
     <string name="carlink_setup_network_body">CarLink braucht den Netzwerknamen und das Passwort, um dein Handy drahtlos zu verbinden. Du findest sie in den Hotspot-Einstellungen des Autos und des Handys.</string>
     <string name="carlink_setup_network_car_hotspot">Auto-Hotspot</string>

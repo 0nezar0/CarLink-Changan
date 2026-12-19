@@ -106,7 +106,7 @@
     <string name="carlink_setup_done_access_all">Tümüne izin verildi</string>
     <string name="carlink_setup_done_access_missing">%1$d henüz izin verilmedi</string>
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
-    <string name="carlink_setup_network_eyebrow">İlk ağ kurulumu</string>
+    <string name="carlink_setup_network_eyebrow">Ağ</string>
     <string name="carlink_setup_network_title">İlk ağ kurulumu</string>
     <string name="carlink_setup_network_body">CarLink, telefonunuzu kablosuz bağlamak için ağ adına ve parolaya ihtiyaç duyar. Bunları aracın ve telefonun hotspot ayarlarında bulabilirsiniz.</string>
     <string name="carlink_setup_network_car_hotspot">Araç hotspot’u</string>

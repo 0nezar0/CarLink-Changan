@@ -106,7 +106,7 @@
     <string name="carlink_setup_done_access_all">Semua dibenarkan</string>
     <string name="carlink_setup_done_access_missing">%1$d belum dibenarkan</string>
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
-    <string name="carlink_setup_network_eyebrow">Persediaan awal rangkaian</string>
+    <string name="carlink_setup_network_eyebrow">Rangkaian</string>
     <string name="carlink_setup_network_title">Persediaan awal rangkaian</string>
     <string name="carlink_setup_network_body">CarLink memerlukan nama rangkaian dan kata laluan untuk menyambungkan telefon anda secara wayarles. Anda boleh menemuinya dalam tetapan hotspot kereta dan telefon.</string>
     <string name="carlink_setup_network_car_hotspot">Hotspot kereta</string>

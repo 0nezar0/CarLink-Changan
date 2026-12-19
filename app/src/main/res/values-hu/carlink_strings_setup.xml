@@ -106,7 +106,7 @@
     <string name="carlink_setup_done_access_all">Minden engedélyezve</string>
     <string name="carlink_setup_done_access_missing">%1$d még nincs engedélyezve</string>
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
-    <string name="carlink_setup_network_eyebrow">A hálózat kezdeti beállítása</string>
+    <string name="carlink_setup_network_eyebrow">Hálózat</string>
     <string name="carlink_setup_network_title">A hálózat kezdeti beállítása</string>
     <string name="carlink_setup_network_body">A CarLinknek szüksége van a hálózat nevére és jelszavára, hogy vezeték nélkül csatlakoztassa a telefonodat. Ezeket az autó és a telefon hotspot-beállításaiban találod.</string>
     <string name="carlink_setup_network_car_hotspot">Autó hotspot</string>

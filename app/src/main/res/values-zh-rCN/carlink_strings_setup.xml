@@ -106,7 +106,7 @@
     <string name="carlink_setup_done_access_all">已全部允许</string>
     <string name="carlink_setup_done_access_missing">还有 %1$d 项未允许</string>
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
-    <string name="carlink_setup_network_eyebrow">初始网络设置</string>
+    <string name="carlink_setup_network_eyebrow">网络</string>
     <string name="carlink_setup_network_title">初始网络设置</string>
     <string name="carlink_setup_network_body">CarLink 需要网络名称和密码才能以无线方式连接您的手机。您可以在车辆和手机的热点设置中找到它们。</string>
     <string name="carlink_setup_network_car_hotspot">车载热点</string>

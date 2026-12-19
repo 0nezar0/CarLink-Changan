@@ -106,7 +106,7 @@
     <string name="carlink_setup_done_access_all">الكل مسموح به</string>
     <string name="carlink_setup_done_access_missing">%1$d غير مسموح بها بعد</string>
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
-    <string name="carlink_setup_network_eyebrow">الإعداد الأولي للشبكة</string>
+    <string name="carlink_setup_network_eyebrow">الشبكة</string>
     <string name="carlink_setup_network_title">الإعداد الأولي للشبكة</string>
     <string name="carlink_setup_network_body">يحتاج CarLink اسم الشبكة وكلمة السر عشان يتصل الجوال لاسلكياً. تلقاها في إعدادات نقطة الاتصال بالسيارة وبالجوال.</string>
     <string name="carlink_setup_network_car_hotspot">نقطة اتصال السيارة</string>

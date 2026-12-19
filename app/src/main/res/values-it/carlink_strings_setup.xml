@@ -106,7 +106,7 @@
     <string name="carlink_setup_done_access_all">Tutto consentito</string>
     <string name="carlink_setup_done_access_missing">%1$d non ancora consentiti</string>
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
-    <string name="carlink_setup_network_eyebrow">Configurazione iniziale della rete</string>
+    <string name="carlink_setup_network_eyebrow">Rete</string>
     <string name="carlink_setup_network_title">Configurazione iniziale della rete</string>
     <string name="carlink_setup_network_body">CarLink ha bisogno del nome della rete e della password per collegare il telefono in modalità wireless. Li trovi nelle impostazioni dell’hotspot dell’auto e del telefono.</string>
     <string name="carlink_setup_network_car_hotspot">Hotspot dell’auto</string>
