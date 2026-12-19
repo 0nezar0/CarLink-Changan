@@ -2716,7 +2716,14 @@ class CarPlayController(
         )
     }
 
+    @Volatile private var wiredBoxVideoConfig: AirPlayConfig? = null
+
     private fun openDataPaths(device: UsbDevice) {
+        wiredBoxVideoConfig = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.privateTrial(appContext) && IphoneUsbMatcher.isExperimentalAiBox(device)) {
+            com.shilapi.xcertplay.airplay.AiBoxVideoProfile.apply(appContext, airPlayConfig).also {
+                connectionDiagnostic("AIBox video profile fps=${it.main.fps} hevc=${it.hevc} recovery=${it.aiBoxVideoRecovery}")
+            }
+        } else null
         phase = Phase.DATAPATHS
         wiredTimeline.mark(WiredStartupTimeline.Milestone.DATA_PATHS) // CarLink
         armWiredStuckReset(device) // CarLink
@@ -3642,7 +3649,7 @@ class CarPlayController(
                 ncm = ncm,
                 linkLocal = config.linkLocal,
                 hostMac = hostMac,
-                config = airPlayConfig,
+                config = wiredBoxVideoConfig ?: airPlayConfig,
                 identity = identity,
                 pairings = pairings,
                 mfi = mfiSession?.client,
