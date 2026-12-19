@@ -115,6 +115,8 @@ data class AirPlayConfig(
     val mediaSeekKeys: Boolean = false,
     /** CarLink: #93, the media listeners bind the control session's IPv4 address instead of `::` (car hotspot). */
     val bindMediaToSessionIpv4: Boolean = false,
+    /** Private wired AI Box main-screen access unit guard; never enabled for direct phones. */
+    val aiBoxVideoRecovery: Boolean = false,
 )
 
 /** The offer, SETUP and controls must all honor the user's audio-output setting. */
