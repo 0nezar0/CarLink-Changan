@@ -24,6 +24,7 @@ class ScreenStream(
     private val expectedPeer: InetAddress,
     private val onDiagnostic: (String) -> Unit = {},
     private val streamType: Int = 0, // CarLink: names the stream in its diagnostic lines
+    private val aiBoxRecovery: Boolean = false,
 ) : Closeable {
     interface Listener {
         fun onCodec(codec: VideoCodec) {}
@@ -42,6 +43,10 @@ class ScreenStream(
     private val firstFrameLogged = AtomicBoolean(false)
     private val configLogged = AtomicBoolean(false) // CarLink
     private val encodedFrameLogged = AtomicBoolean(false) // CarLink
+    private var boxCodec: VideoCodec? = null
+    private var boxLengthSize = 4
+    private var boxWaitingForKeyframe = false
+    private var boxRejected = 0
     private var server: ServerSocket? = null
     private var socket: Socket? = null
     private var thread: Thread? = null
@@ -121,12 +126,38 @@ class ScreenStream(
                         "head=${payload.hexPrefix(16)} chacha=${AirPlayCrypto.chachaImplementation}",
                     )
                 }
-                listener.onFrame(ScreenCodec.lengthPrefixedToAnnexB(payload), ScreenCodec.senderNanos(header), arrivalNanos)
+                val codec = boxCodec
+                val frame = if (aiBoxRecovery && codec != null) {
+                    val normalized = AiBoxAccessUnits.normalize(payload, codec, boxLengthSize)
+                    if (normalized == null) {
+                        boxRejected++
+                        if (!boxWaitingForKeyframe) {
+                            boxWaitingForKeyframe = true
+                            onDiagnostic("AIBox video invalid access unit bytes=${payload.size} codec=$codec rejected=$boxRejected; resync")
+                            // Empty input uses the existing decoder recovery, which rebuilds the reference chain and requests IDR.
+                            listener.onFrame(ByteArray(0), ScreenCodec.senderNanos(header), arrivalNanos)
+                        }
+                        return
+                    }
+                    if (boxWaitingForKeyframe) {
+                        if (!AiBoxAccessUnits.randomAccess(normalized, codec)) return
+                        boxWaitingForKeyframe = false
+                        onDiagnostic("AIBox video reference chain restored rejected=$boxRejected")
+                    }
+                    normalized
+                } else ScreenCodec.lengthPrefixedToAnnexB(payload)
+                listener.onFrame(frame, ScreenCodec.senderNanos(header), arrivalNanos)
             }
             OP_VIDEO_CONFIG -> {
                 val (codec, codecData) = ScreenCodec.detectConfig(body)
                 Log.i(TAG, "video codec config codec=$codec body=${body.size} data=${codecData.size}")
                 if (configLogged.compareAndSet(false, true)) onDiagnostic("Video: codec config arrived codec=$codec type=$streamType") // CarLink
+                if (aiBoxRecovery) {
+                    boxCodec = codec
+                    boxLengthSize = AiBoxAccessUnits.lengthSize(codec, codecData)
+                    boxWaitingForKeyframe = false
+                    onDiagnostic("AIBox video config codec=$codec nalLength=$boxLengthSize")
+                }
                 listener.onCodec(codec)
                 listener.onConfig(codecData)
             }
