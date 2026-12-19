@@ -20,6 +20,7 @@ import com.carlink.core.settings.CarLinkPreferences
 import com.carlink.core.settings.WifiEnvironmentReader
 import com.carlink.core.settings.UnifiedSettingsStore
 import com.carlink.core.settings.WirelessPath
+import com.carlink.core.settings.isValid
 
 /**
  * [SessionManager.Environment] on a real device. [enginePreflight] adds each engine's own checks
@@ -223,6 +224,24 @@ class DeviceEnvironment(
         if (viaModule && request.transport == com.carlink.core.core.Transport.WIRELESS) return false
         return request.phoneAddress?.let { BluetoothWarmup.start(app, it, done) } ?: false
     }
+
+    @Suppress("DEPRECATION") // On API 28 the station may associate before a Network is visible.
+    override fun stationJoined(): Boolean {
+        if (!HeadUnitQuirks.aaNativeBluetoothRefused()) return true
+        return runCatching {
+            val wifi = app.getSystemService(android.net.wifi.WifiManager::class.java) ?: return true
+            if (wifi.wifiState == android.net.wifi.WifiManager.WIFI_STATE_DISABLED) return false
+            if (wifi.wifiState != android.net.wifi.WifiManager.WIFI_STATE_ENABLED) return true
+            val info = wifi.connectionInfo ?: return true
+            // Avoid turning the hotspot on while Wi-Fi is joining or obtaining an address.
+            info.supplicantState !in setOf(android.net.wifi.SupplicantState.DISCONNECTED,
+                android.net.wifi.SupplicantState.INACTIVE, android.net.wifi.SupplicantState.SCANNING) ||
+                WifiEnvironmentReader.read(app).joinedNetworks > 0
+        }.getOrDefault(true)
+    }
+
+    override fun hasSavedCarHotspotDetails(): Boolean =
+        runCatching { unified.load().carHotspot.let { it.isValid() && it.password.isNotEmpty() } }.getOrDefault(false)
 
     // DiPlay's start: Android's own tethering call (needs "Modify system settings"), else the
     // head unit's shell through the local ADB the driver approved; never prompts.

@@ -240,6 +240,10 @@ class SessionManager(
          * Connection, #36): try once. Calls [done] (any thread) with whether it came on; returns
          * false when it cannot try.
          */
+        /** Unknown station state is treated as joined so we do not disrupt a phone hotspot. */
+        fun stationJoined(): Boolean = true
+        fun hasSavedCarHotspotDetails(): Boolean = false
+
         fun turnOnCarHotspot(done: (Boolean) -> Unit): Boolean = false
 
         /**
@@ -388,6 +392,7 @@ class SessionManager(
             clearAutomaticTimeout()
             offeredThisSession.clear()
             token++
+            earlyHotspotStart = null
             hotspotResumePending = false
             endAttempt("another process owns the session")
             if (r.session == claimSessionId) traceOpen = false // An ownership handoff, not an ended link.
@@ -429,6 +434,10 @@ class SessionManager(
     private var token = 0
     /** The request that already tried to switch the car hotspot on: once per start, not per re-check. */
     private var hotspotTriedFor: SessionRequest? = null
+    private class EarlyHotspotStart(val token: Int) {
+        var resume: (() -> Unit)? = null
+    }
+    private var earlyHotspotStart: EarlyHotspotStart? = null
     /**
      * The session is blocked on the car hotspot being off and waits for CarLink to switch it on.
      * It is still live then, so the shared record must not go idle and drop [ownerToken] when the
@@ -982,6 +991,7 @@ class SessionManager(
         if (_pendingSwitch.value?.transport != Transport.USB) _pendingSwitch.value = null
         offeredThisSession.clear()
         token++
+        earlyHotspotStart = null
         hotspotResumePending = false
         endAttempt("stopped")
         main.removeCallbacks(usbGoneCheck)
@@ -1113,8 +1123,17 @@ class SessionManager(
             val willTryHotspot = problems == listOf(Problem.CAR_HOTSPOT_OFF) && hotspotTriedFor !== request && !heldByLink
             // Setting Blocked publishes the owner record at once. With no engine running or stopping it
             // would go idle and drop the token before the hotspot try starts, so the wait is marked first.
-            if (willTryHotspot) hotspotResumePending = true
+            val waitingForEarly = earlyHotspotStart?.takeIf {
+                it.token == sessionToken && hotspotTriedFor === request && !heldByLink &&
+                    path == WirelessPath.CAR_HOTSPOT && problems == listOf(Problem.CAR_HOTSPOT_OFF)
+            }
+            if (willTryHotspot || waitingForEarly != null) hotspotResumePending = true
             _state.value = SessionState.Blocked(request, problems)
+            if (waitingForEarly != null) {
+                waitingForEarly.resume = { begin(request, paths, index, sessionToken, phase, notice, warm) }
+                note("waiting for the early car hotspot start")
+                return
+            }
             if (heldByLink) note("car hotspot reads off, but a live link runs on it; not switching it on")
             if (willTryHotspot) {
                 hotspotTriedFor = request
@@ -1166,9 +1185,41 @@ class SessionManager(
                     // The remembered head unit server goes first with the usual paths behind it.
                     if (path == WirelessPath.HEADUNIT_SERVER && index + 1 < paths.size) {
                         main.postDelayed({ onServerFirstTimeout(a) }, SERVER_FIRST_MILLIS)
+                        startCarHotspotEarly(request, paths, index, sessionToken)
                     }
                 }
             }
+        }
+    }
+
+    private fun startCarHotspotEarly(request: SessionRequest, paths: List<WirelessPath?>, index: Int, sessionToken: Int) {
+        if (request.engine != Engine.ANDROID_AUTO || request.transport != Transport.WIRELESS || request.selfMode ||
+            WirelessPath.CAR_HOTSPOT !in paths.drop(index + 1) || hotspotTriedFor === request ||
+            environment.stationJoined() || environment.liveLinkOnCarHotspot() || !environment.hasSavedCarHotspotDetails() ||
+            environment.preflight(request, WirelessPath.CAR_HOTSPOT) != listOf(Problem.CAR_HOTSPOT_OFF)) return
+
+        val start = EarlyHotspotStart(sessionToken)
+        earlyHotspotStart = start
+        hotspotTriedFor = request
+        note("switching the car hotspot on early (this unit is on no Wi-Fi)")
+        val trying = environment.turnOnCarHotspot { on ->
+            main.post {
+                if (sessionToken != token || earlyHotspotStart !== start) return@post
+                earlyHotspotStart = null
+                note(if (on) "car hotspot is on (early)" else "could not switch the car hotspot on (early)")
+                // Do not disturb the server attempt. Resume only if its fallback is already waiting.
+                start.resume?.let { resume ->
+                    hotspotResumePending = false
+                    if (_state.value is SessionState.Blocked) resume()
+                    publishOwner()
+                }
+            }
+        }
+        if (!trying) {
+            // Permission or the automatic-start setting may forbid this. Keep the normal fallback.
+            earlyHotspotStart = null
+            hotspotTriedFor = null
+            note("could not switch the car hotspot on (early)")
         }
     }
 
@@ -1285,6 +1336,7 @@ class SessionManager(
                 note("${plan.engine} start refused by the engine: ${event.detail}; ignored, the running session stays")
                 clearAutomaticTimeout()
                 token++
+                earlyHotspotStart = null
                 hotspotResumePending = false
                 endTrace("refused by the engine")
                 endAttempt("refused by the engine")
@@ -1580,6 +1632,7 @@ class SessionManager(
         // session over and over while the failure ("unplug and plug in again") is on screen.
         markDriverStop(_state.value)
         token++
+        earlyHotspotStart = null
         hotspotResumePending = false
         endTrace("failed ($reason)")
         endAttempt("failed")

@@ -117,6 +117,10 @@ class SessionManagerTest {
         var hotspotTries = 0
         var hotspotDone: ((Boolean) -> Unit)? = null
         var hotspotAvailable = false
+        var wifiJoined = true
+        var savedHotspotDetails = true
+        override fun hasSavedCarHotspotDetails() = savedHotspotDetails
+        override fun stationJoined() = wifiJoined
         var iphoneHotspot = false
         var liveHotspotLink = false
         override fun liveLinkOnCarHotspot() = liveHotspotLink
@@ -1292,6 +1296,87 @@ class SessionManagerTest {
         androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
         androidAuto.emit(AdapterEvent.Connected); idle()
         assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
+    }
+
+    private fun startWithEarlyHotspot(
+        joined: Boolean = false,
+        missingDetails: Boolean = false,
+        liveLink: Boolean = false,
+    ): Pair<SessionManager, BooleanArray> {
+        paths = listOf(WirelessPath.HEADUNIT_SERVER, WirelessPath.CAR_HOTSPOT, WirelessPath.WIFI_DIRECT)
+        val on = booleanArrayOf(false)
+        problems = { _, path ->
+            if (path != WirelessPath.CAR_HOTSPOT || on[0]) emptyList()
+            else if (missingDetails) listOf(Problem.CAR_HOTSPOT_OFF, Problem.CAR_HOTSPOT_DETAILS)
+            else listOf(Problem.CAR_HOTSPOT_OFF)
+        }
+        env.hotspotAvailable = true
+        env.wifiJoined = joined
+        env.savedHotspotDetails = !missingDetails
+        env.liveHotspotLink = liveLink
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        assertEquals(WirelessPath.HEADUNIT_SERVER, (m.state.value as SessionState.Active).path)
+        return m to on
+    }
+
+    @Test fun earlyHotspotStartsOnceWhileTheServerStillRuns() {
+        val (m, on) = startWithEarlyHotspot()
+        assertEquals(1, env.hotspotTries)
+        assertEquals(WirelessPath.HEADUNIT_SERVER, androidAuto.plan!!.path)
+        on[0] = true
+        env.hotspotDone!!(true); idle()
+        assertEquals(WirelessPath.HEADUNIT_SERVER, (m.state.value as SessionState.Active).path)
+        advance(SessionManager.SERVER_FIRST_MILLIS + 1)
+        assertEquals(WirelessPath.CAR_HOTSPOT, (m.state.value as SessionState.Active).path)
+        assertEquals(1, env.hotspotTries)
+    }
+
+    @Test fun joinedWifiKeepsTheExistingHotspotFallback() {
+        startWithEarlyHotspot(joined = true)
+        assertEquals(0, env.hotspotTries)
+        advance(SessionManager.SERVER_FIRST_MILLIS + 1)
+        assertEquals(1, env.hotspotTries)
+        assertFalse(notes.any { "switching the car hotspot on early" in it })
+    }
+
+    @Test fun missingHotspotSettingsNeverStartItEarly() {
+        startWithEarlyHotspot(missingDetails = true)
+        assertEquals(0, env.hotspotTries)
+    }
+
+    @Test fun aLiveHotspotLinkDoesNotTriggerEarlyStartup() {
+        startWithEarlyHotspot(liveLink = true)
+        assertEquals(0, env.hotspotTries)
+    }
+
+    @Test fun fallbackWaitsForAnEarlyHotspotStartThatIsStillPending() {
+        val (m, on) = startWithEarlyHotspot()
+        advance(SessionManager.SERVER_FIRST_MILLIS + 1)
+        assertTrue(m.state.value is SessionState.Blocked)
+        assertTrue(notes.any { "waiting for the early car hotspot start" in it })
+        assertEquals(1, env.hotspotTries)
+        on[0] = true
+        env.hotspotDone!!(true); idle()
+        assertEquals(WirelessPath.CAR_HOTSPOT, androidAuto.plan!!.path)
+        assertEquals(1, env.hotspotTries)
+    }
+
+    @Test fun aFailedEarlyHotspotStartIsNotRepeated() {
+        val (m, _) = startWithEarlyHotspot()
+        env.hotspotDone!!(false); idle()
+        advance(SessionManager.SERVER_FIRST_MILLIS + 1)
+        assertEquals(listOf(Problem.CAR_HOTSPOT_OFF), (m.state.value as SessionState.Blocked).problems)
+        assertEquals(1, env.hotspotTries)
+    }
+
+    @Test fun anEarlyHotspotResultAfterStopCannotResumeTheSession() {
+        val (m, on) = startWithEarlyHotspot()
+        m.stop(); idle()
+        on[0] = true
+        env.hotspotDone!!(true); idle()
+        assertEquals(SessionState.Idle, m.state.value)
+        assertFalse(notes.any { "car hotspot is on (early)" in it })
     }
 
     @Test fun aRememberedServerThatDoesNotAnswerGivesWayToTheUsualPaths() {
