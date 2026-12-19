@@ -1475,4 +1475,4 @@ primary AA listeners: channel=3 every time, then drop (11 drops in this log)
 - المالك يبي الإعداد يأكد اسم وكلمة سر نقطة السيارة ونفس الشبكة.
 - السند: بعد التثبيت الجديد (`#s2`، 18/12) البيانات راحت، و`SystemWifi.readHotspot` ما يقرأ نقطة السيارة على Android 9، فانحظر أول اتصال 20 ث.
 - البرومبت: `docs/CS75_PLUS_SETUP_NETWORK_STEP_PROMPT_2026-12.md`، وانضاف لملف المهام.
-- الخطوة بين `SIZE` و`PAIR`، وتعيد استخدام حقول `WifiSheet`. نقطة السيارة تنحفظ بدون `writeHotspot`.
+- الخطوة بعد `PERMISSIONS` مباشرة (قرار المالك)، وتعيد استخدام حقول `WifiSheet`. نقطة السيارة تنحفظ بدون `writeHotspot`.
