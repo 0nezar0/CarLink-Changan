@@ -36,22 +36,25 @@ jobs:
           src=tools/ai-box-lab
           mkdir -p out/classes out/dex
           "$tools/aapt2" link -I "$jar" --manifest "$src/AndroidManifest.xml" -o out/base.apk
-          javac -source 8 -target 8 -encoding UTF-8 -classpath "$jar" -d out/classes "$src/src/com/carlink/aiboxlab/MainActivity.java"
-          "$tools/d8" --min-api 21 --lib "$jar" --output out/dex $(find out/classes -name '*.class')
-          (cd out/dex && zip -q ../base.apk classes.dex)
+          curl --fail --silent --show-error --location --retry 3 https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar -o out/zxing.jar
+          curl --fail --silent --show-error --location --retry 3 https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar.sha1 -o out/zxing.sha1
+          echo "$(cat out/zxing.sha1)  out/zxing.jar" | sha1sum -c -
+          javac -source 8 -target 8 -encoding UTF-8 -classpath "$jar:out/zxing.jar" -d out/classes "$src/src/com/carlink/aiboxlab/MainActivity.java"
+          "$tools/d8" --min-api 21 --lib "$jar" --output out/dex $(find out/classes -name '*.class') out/zxing.jar
+          (cd out/dex && zip -q ../base.apk classes*.dex)
           "$tools/zipalign" -f 4 out/base.apk out/aligned.apk
           keytool -genkeypair -keystore "$RUNNER_TEMP/lab.jks" -storepass android -keypass android -alias lab -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CarLink AI Box Lab Test"
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/lab.jks" --ks-pass pass:android --key-pass pass:android --out out/CarLink-AI-Box-Lab-0.2.apk out/aligned.apk
-          "$tools/apksigner" verify --verbose out/CarLink-AI-Box-Lab-0.2.apk
-          "$tools/aapt" dump badging out/CarLink-AI-Box-Lab-0.2.apk | tee out/badging.txt
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/lab.jks" --ks-pass pass:android --key-pass pass:android --out out/CarLink-AI-Box-Lab-0.3.apk out/aligned.apk
+          "$tools/apksigner" verify --verbose out/CarLink-AI-Box-Lab-0.3.apk
+          "$tools/aapt" dump badging out/CarLink-AI-Box-Lab-0.3.apk | tee out/badging.txt
           grep -F "package: name='com.carlink.aiboxlab'" out/badging.txt
           grep -F "sdkVersion:'21'" out/badging.txt
-          (cd out && sha256sum CarLink-AI-Box-Lab-0.2.apk > SHA256SUMS.txt)
+          (cd out && sha256sum CarLink-AI-Box-Lab-0.3.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v5
         with:
-          name: CarLink-AI-Box-Lab-0.2
+          name: CarLink-AI-Box-Lab-0.3
           path: |
-            out/CarLink-AI-Box-Lab-0.2.apk
+            out/CarLink-AI-Box-Lab-0.3.apk
             out/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
