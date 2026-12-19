@@ -8,6 +8,9 @@
   Matching is by the device's class or any of its interfaces' classes, or by vendor/product.
 -->
 <resources>
+    <!-- Dedicated AutoKit bulk dongles; runtime identity validates the interface before routing. -->
+    <usb-device vendor-id="4884" product-id="5408" />
+    <usb-device vendor-id="4884" product-id="5409" />
     <!-- iPhone / iPad (Apple). -->
     <usb-device vendor-id="1452" />
     <!-- Android Open Accessory, after the switch (Google 0x18D1, products 0x2D00-0x2D05). -->

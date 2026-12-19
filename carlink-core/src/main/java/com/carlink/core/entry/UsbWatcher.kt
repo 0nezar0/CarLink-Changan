@@ -65,7 +65,7 @@ class UsbWatcher private constructor(context: Context) {
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     AiBoxUsbTrace.record(app, device, "detach", AiBoxUsbTrace.classify(device))
                     handled -= device.deviceName
-                    Connection.get(app).onUsbDetached()
+                    if (!com.carlink.core.autokit.AutoKitRoute.detached(app, device)) Connection.get(app).onUsbDetached()
                 }
             }
         }
@@ -108,6 +108,12 @@ class UsbWatcher private constructor(context: Context) {
     fun claim(device: UsbDevice): Boolean = handled.add(device.deviceName)
 
     private fun route(device: UsbDevice) {
+        if (com.carlink.core.autokit.AutoKitRoute.known(app, device)) {
+            val first = claim(device)
+            com.carlink.core.autokit.AutoKitRoute.route(app, device)
+            if (first) AiBoxUsbTrace.record(app, device, "autokit-route", PhoneKind.UNKNOWN)
+            return
+        }
         if (!claim(device)) return
         val info = UsbRouterActivity.describe(device)
         val kind = AiBoxUsbTrace.classify(device)

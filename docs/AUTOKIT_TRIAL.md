@@ -1,0 +1,9 @@
+# AutoKit private trial 10145
+
+Base: 10144 (51f3b65e518a2d6597abec15e50a7e6f077c4897). No change to the ADB USB permission grant, USB AOA, iPhone transport, existing wireless paths or existing keepalive logic. The signed private package remains com.carlink.app.aiboxtest.
+
+The standalone box protocol (frame codec, message builders, link reducer, audio format, touch/key maps, manager) is adapted from [Open Headunit](https://github.com/andreknieriem/open-headunit/tree/2b223f12fedef6498996c09b33b2d2bf1cc87739/app/src/main/java/com/andrerinas/openheadunit/connection/carplaybox), AGPL-3.0. Original project attribution and license retained. CarLink adaptations use an independent USB transport and dedicated Android media resources.
+
+Only a confirmed 1314:1520/1521 single vendor bulk pair with the known stock/bare profile goes to this route. Ambiguous bare 1521 is left to existing routing unless USB strings explicitly identify Magic Communication / Auto Box. The dongle doesn't displace a live phone projection. Normal sessions are refused while the separate AutoKit screen owns the projection; exit the screen first. USB disconnect affects only the matching dongle. USB recognition, permission, open/close, phone-type, link events and media errors are logged under AutoKit.
+
+The upstream protocol opens in CarPlay work mode; Android Auto via dongle and other firmware/modes require physical testing. No firmware upload, no encrypted-frame support. This is NOT a claim of compatibility with every AutoKit or AI Box model. Test on parked vehicle: 10144 TBox reconnect, direct wireless CP/AA, AutoKit USB permission and attach, iPhone pairing, picture, touch, audio, disconnect and return to normal app; Android handset if dongle supports it. No physical box was available for this implementation.

@@ -996,6 +996,9 @@ class SessionManager(
         by: String = if (request.automatic) "auto" else "driver",
         traceToResume: Int? = null,
     ) {
+        // The dedicated AutoKit screen owns only its confirmed USB dongle. Never start a
+        // second projection over it; this gate is inert for every existing phone/AI Box path.
+        if (com.carlink.core.autokit.AutoKitRoute.holdsSession()) return ignoredStart(request, by, "AutoKit screen owns the projection; close it first", null)
         val resume = traceOpen && traceToResume == sessionId &&
             (_state.value as? SessionState.Blocked)?.request === request
         val previousClaim = claimSessionId.takeIf { resume }

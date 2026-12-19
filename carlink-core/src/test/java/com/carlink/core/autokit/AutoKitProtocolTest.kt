@@ -1,0 +1,37 @@
+package com.carlink.core.autokit
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class AutoKitProtocolTest {
+    @Test fun exactDongleIdentity() {
+        fun match(vid: Int = 0x1314, pid: Int = 0x1520, dc: Int = 0, sc: Int = 0xff,
+                  extra: Int = 0, maker: String? = null, name: String? = null) =
+            AutoKitIdentity.matches(vid, pid, dc, 255, sc, 0, 1, 1, extra, maker, name)
+        assertTrue(match())
+        assertTrue(match(pid = 0x1521, dc = 0xef, sc = 0xf0))
+        assertFalse(match(pid = 0x1521))
+        assertTrue(match(pid = 0x1521, sc = 0xf0, maker = "Magic Communication Tec.", name = "Auto Box"))
+        assertFalse(match(pid = 0x1521, maker = "Carlinkit", name = "TBox Plus"))
+        assertFalse(match(vid = 0x18d1, pid = 0x2d00))
+        assertFalse(match(vid = 0x05ac))
+        assertFalse(match(extra = 1))
+    }
+
+    @Test fun fragmentedBoxMessage() {
+        val bytes = CarPlayBoxMessages.command(23)
+        val decoder = CarPlayBoxFrameCodec.Decoder()
+        assertTrue(decoder.feed(bytes, 0, 5).isEmpty())
+        val message = decoder.feed(bytes, 5, bytes.size - 5).single() as CarPlayBoxFrameCodec.Decoded.Message
+        assertEquals(CarPlayBoxMessages.TYPE_COMMAND, message.frame.type)
+        assertEquals(23, CarPlayBoxMessages.parseCommand(message.frame.payload))
+    }
+
+    @Test fun heartbeatAndOpenAreSeparateFromPhoneTransport() {
+        val initial = CarPlayBoxLinkSession.reduce(CarPlayBoxLinkSession.State(), CarPlayBoxLinkSession.Event.Started, 0)
+        assertTrue(initial.actions.contains(CarPlayBoxLinkSession.Action.SendInit))
+        val tick = CarPlayBoxLinkSession.reduce(initial.state, CarPlayBoxLinkSession.Event.Tick, 2000)
+        assertTrue(tick.actions.contains(CarPlayBoxLinkSession.Action.SendHeartBeat))
+        assertTrue(tick.actions.contains(CarPlayBoxLinkSession.Action.SendOpen))
+    }
+}
