@@ -1526,3 +1526,15 @@ primary AA listeners: channel=3 every time, then drop (11 drops in this log)
   - فسكوت الخادم (14:48:22 و14:48:36) والدقيقة كاملة **الأرجح سببها حالة الجوال**، مو السباق. نشيل الاستنتاج «المصافحة المكسورة علّقت الخادم».
   - **المصافحتين على نفس المقبس** (14:48:20.536) تبقى خطأ في كود الشاشة: مستدعيين في نفس العملية، ما لهم علاقة بالجوال. فالمهمة 18 باقية.
 - **المهمة 18 انكتبت:** `docs/CS75_PLUS_AA_HANDSHAKE_RACE_PROMPT_2026-12.md`، وانضافت لملف المهام (صار «سبع عشرة مهمة، المهمة 14 مؤجلة»). التجربة: قطع وإرجاع AA خمس مرات **بدون** التطبيق متصل ذاتياً على الجوال.
+
+### مراجعة المهمة 18 (`82c90d96`) و10150 (`f921911f`)
+- `startHandshake()`: `_connectionState.getAndUpdate { if (it == Connected) StartingTransport else it }`، فالفحص والتغيير صاروا خطوة وحدة.
+  - لو الحالة اللي قبل `StartingTransport`: سطر `handshake already starting; second caller ignored` ويرجع.
+  - لو `Connected`: يكمل مثل قبل. وغيرها: نفس `Error("Starting handshake without connection")`.
+  - كل الأسطر الجديدة عليها `// CarLink`، وفيه سطر في `VENDOR_CHANGES.md`.
+- `CommManagerHandshakeTest`: اختبارين.
+  1. مقبس حقيقي على loopback، ومستدعيين في نفس اللحظة. واحد بس يرجع، والجوال الوهمي يستلم طلب نسخة **واحد** وما يجيه شي ثاني.
+  2. بدون اتصال: الخطأ القديم نفسه.
+- `f921911f`: رقم النسخة بس (2.5.1-trial18، 10150).
+- `git diff --check` نظيف.
+- ⏳ «Build CarLink» على `f921911f` شغال (تشغيل 50484958944). «Unit tests» ما انشغلت على هالكوميت في GitHub. ما انجرب في السيارة.
