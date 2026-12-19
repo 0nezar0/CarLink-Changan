@@ -31,6 +31,7 @@ class CarPlayBoxManager(
     private val densityDpi: () -> Int,
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
     private val tickMs: Long = 250L,
+    private val requestedFps: Int = 30,
 ) {
 
     private val lifecycleLock = Any()
@@ -295,7 +296,8 @@ class CarPlayBoxManager(
             }
             Action.SendOpen -> {
                 val (w, h) = CarPlayBoxMessages.openSize(displaySize().first, displaySize().second)
-                send(CarPlayBoxMessages.open(w, h, 30, 5, 49152, 2))
+                log("CarPlayBox: TX open ${w}x$h fps=$requestedFps")
+                send(CarPlayBoxMessages.open(w, h, requestedFps, 5, 49152, 2))
             }
             Action.SendWirelessProfile -> {
                 val (w, h) = displaySize()
