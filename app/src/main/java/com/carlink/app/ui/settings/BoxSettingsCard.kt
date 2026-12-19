@@ -24,8 +24,7 @@ internal fun BoxSettingsCard() {
     val auto = stringResource(R.string.carlink_box_codec_auto)
     fun codecLabel(key: String) = when (key) {
         AiBoxVideoProfile.AVC -> "H.264 / AVC"
-        AiBoxVideoProfile.HEVC -> "H.265 / HEVC"
-        else -> auto
+        else -> "H.265 / HEVC"
     }
 
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_box_settings)) }) {
@@ -69,7 +68,7 @@ internal fun BoxSettingsCard() {
         ChoiceSheet(
             title = stringResource(R.string.carlink_box_codec),
             body = stringResource(R.string.carlink_box_codec_detail), nextConnection = true,
-            options = listOf(AiBoxVideoProfile.AUTO, AiBoxVideoProfile.AVC, AiBoxVideoProfile.HEVC).map { Preset(it, codecLabel(it)) },
+            options = listOf(AiBoxVideoProfile.HEVC, AiBoxVideoProfile.AVC).map { Preset(it, codecLabel(it)) },
             selected = codec,
             onSelect = { codec = it; AiBoxVideoProfile.setCodec(context, it); sheet = "" },
             onDismiss = { sheet = "" },
