@@ -131,6 +131,21 @@ class SessionManagerTest {
             hotspotDone = done
             return true
         }
+        var checkHotspotClients = false
+        var clientReading: SessionManager.CarHotspotClientReading? = null
+        var hotspotRestarts = 0
+        var hotspotRestartDone: ((Boolean) -> Unit)? = null
+        override fun canCheckCarHotspotClients() = checkHotspotClients
+        override fun watchCarHotspotClients() = object : SessionManager.CarHotspotClientWatch {
+            override fun reading() = clientReading
+            override fun close() {}
+        }
+        override fun restartEmptyCarHotspot(stillEmpty: () -> Boolean, done: (Boolean) -> Unit): Boolean {
+            if (!stillEmpty()) return false
+            hotspotRestarts++
+            hotspotRestartDone = done
+            return true
+        }
         override fun warmUp(request: SessionRequest, done: () -> Unit): Boolean {
             if (!warmUpAvailable) return false
             warmUps++
@@ -1377,6 +1392,64 @@ class SessionManagerTest {
         env.hotspotDone!!(true); idle()
         assertEquals(SessionState.Idle, m.state.value)
         assertFalse(notes.any { "car hotspot is on (early)" in it })
+    }
+
+    private fun startHotspotWithClients(count: Int?, enabled: Boolean = true, liveLink: Boolean = false): SessionManager {
+        paths = listOf(WirelessPath.CAR_HOTSPOT)
+        env.checkHotspotClients = enabled
+        env.liveHotspotLink = liveLink
+        env.clientReading = count?.let { SessionManager.CarHotspotClientReading(it, 0L.takeIf { _ -> it == 0 }) }
+        return manager().also { it.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle() }
+    }
+
+    @Test fun emptyHotspotRestartsOnlyOnceAndGetsAFreshAttempt() {
+        val m = startHotspotWithClients(0)
+        advance(SessionManager.HOTSPOT_EMPTY_MILLIS - 1)
+        assertEquals(0, env.hotspotRestarts)
+        advance(2)
+        assertEquals(1, env.hotspotRestarts)
+        assertTrue(m.state.value is SessionState.Active)
+        androidAuto.emit(AdapterEvent.Failed(FailureReason.PHONE_DID_NOT_ANSWER)); idle()
+        env.hotspotRestartDone!!(true); idle()
+        assertEquals(2, starts.size)
+        advance(29_999)
+        assertTrue(m.state.value is SessionState.Active)
+        advance(2)
+        assertEquals(1, env.hotspotRestarts)
+        assertTrue(m.state.value is SessionState.Failed)
+    }
+
+    @Test fun anAssociatedClientPreventsHotspotRestart() {
+        startHotspotWithClients(1)
+        advance(SessionManager.HOTSPOT_EMPTY_MILLIS + 1)
+        assertEquals(0, env.hotspotRestarts)
+        assertTrue(notes.any { "car hotspot associated clients=1" in it })
+    }
+
+    @Test fun anUnreadableClientCountDoesNotAuthorizeRestart() {
+        startHotspotWithClients(null)
+        advance(SessionManager.HOTSPOT_EMPTY_MILLIS + 1)
+        assertEquals(0, env.hotspotRestarts)
+        assertTrue(notes.any { "car hotspot associated clients=unknown" in it })
+    }
+
+    @Test fun anExistingLiveHotspotLinkIsNotRestarted() {
+        startHotspotWithClients(0, liveLink = true)
+        advance(SessionManager.HOTSPOT_EMPTY_MILLIS + 1)
+        assertEquals(0, env.hotspotRestarts)
+    }
+
+    @Test fun disablingAutomaticHotspotPreventsRestart() {
+        startHotspotWithClients(0, enabled = false)
+        advance(SessionManager.HOTSPOT_EMPTY_MILLIS + 1)
+        assertEquals(0, env.hotspotRestarts)
+    }
+
+    @Test fun detectingThePhoneServerDisarmsHotspotRecovery() {
+        startHotspotWithClients(0)
+        androidAuto.emit(AdapterEvent.ViaHeadUnitServer); idle()
+        advance(SessionManager.HOTSPOT_EMPTY_MILLIS + 1)
+        assertEquals(0, env.hotspotRestarts)
     }
 
     @Test fun aRememberedServerThatDoesNotAnswerGivesWayToTheUsualPaths() {

@@ -251,11 +251,41 @@ class DeviceEnvironment(
             EventLog.add("CarLink", "car hotspot: \"Modify system settings\" is not allowed")
             return false
         }
-        kotlin.concurrent.thread(name = "carlink-hotspot") {
-            val result = runCatching {
-                com.shilapi.xcertplay.network.CarHotspotTethering.enable(app, isCancelled = { false }, log = { EventLog.add("CarLink", it) })
-            }.getOrNull()
-            done(result == com.shilapi.xcertplay.network.CarHotspotTethering.Result.READY)
+        kotlin.concurrent.thread(name = "carlink-hotspot") { done(enableSavedHotspot()) }
+        return true
+    }
+
+    private fun enableSavedHotspot(): Boolean = runCatching {
+        com.shilapi.xcertplay.network.CarHotspotTethering.enable(app, isCancelled = { false }, log = { EventLog.add("CarLink", it) })
+    }.getOrNull() == com.shilapi.xcertplay.network.CarHotspotTethering.Result.READY
+
+    override fun canCheckCarHotspotClients(): Boolean =
+        HeadUnitQuirks.aaNativeBluetoothRefused() && preferences.autoCarHotspot
+
+    override fun watchCarHotspotClients(): SessionManager.CarHotspotClientWatch? = CarHotspotClients.watch(app)
+
+    override fun restartEmptyCarHotspot(stillEmpty: () -> Boolean, done: (Boolean) -> Unit): Boolean {
+        val connectivity = app.getSystemService(android.net.ConnectivityManager::class.java) ?: return false
+        val stopped = runCatching {
+            val stop = android.net.ConnectivityManager::class.java.getMethod("stopTethering", Int::class.javaPrimitiveType)
+            if (!canCheckCarHotspotClients() || liveLinkOnCarHotspot() || !stillEmpty() ||
+                !com.shilapi.xcertplay.network.CarHotspotTethering.permitted(app) ||
+                com.shilapi.xcertplay.network.CarHotspotStatus.isEnabled(app) != true) return false
+            // Android checks the caller's existing permissions. No new shell operation or grant.
+            stop.invoke(connectivity, 0) // TETHERING_WIFI
+        }.isSuccess
+        if (!stopped) return false
+        kotlin.concurrent.thread(name = "carlink-hotspot-restart") {
+            val switchedOff = runCatching {
+                val deadline = android.os.SystemClock.elapsedRealtime() + 3_000L
+                while (android.os.SystemClock.elapsedRealtime() < deadline) {
+                    if (com.shilapi.xcertplay.network.CarHotspotStatus.isEnabled(app) == false) break
+                    Thread.sleep(100)
+                }
+                com.shilapi.xcertplay.network.CarHotspotStatus.isEnabled(app) == false
+            }.getOrDefault(false)
+            // Once we switched it off, restore it even if the session ended in the meantime.
+            done(switchedOff && enableSavedHotspot())
         }
         return true
     }

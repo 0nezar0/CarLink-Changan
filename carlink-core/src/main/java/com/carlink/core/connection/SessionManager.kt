@@ -168,6 +168,13 @@ class SessionManager(
      */
     private val owners: SessionOwners? = null,
 ) {
+    /** A timestamp is present only if the AP reported a continuous period with no clients. */
+    data class CarHotspotClientReading(val count: Int, val emptySinceMs: Long?)
+
+    interface CarHotspotClientWatch : AutoCloseable {
+        fun reading(): CarHotspotClientReading?
+    }
+
     /** Everything [SessionManager] reads from the device and the stored preferences. */
     interface Environment {
         val autoConnectUsb: Boolean
@@ -240,11 +247,15 @@ class SessionManager(
          * Connection, #36): try once. Calls [done] (any thread) with whether it came on; returns
          * false when it cannot try.
          */
+        fun turnOnCarHotspot(done: (Boolean) -> Unit): Boolean = false
+
         /** Unknown station state is treated as joined so we do not disrupt a phone hotspot. */
         fun stationJoined(): Boolean = true
         fun hasSavedCarHotspotDetails(): Boolean = false
 
-        fun turnOnCarHotspot(done: (Boolean) -> Unit): Boolean = false
+        fun canCheckCarHotspotClients(): Boolean = false
+        fun watchCarHotspotClients(): CarHotspotClientWatch? = null
+        fun restartEmptyCarHotspot(stillEmpty: () -> Boolean, done: (Boolean) -> Unit): Boolean = false
 
         /**
          * An Android Auto engine holds a live link on the car hotspot now ([SharedOwner]): the hotspot is
@@ -438,6 +449,7 @@ class SessionManager(
         var resume: (() -> Unit)? = null
     }
     private var earlyHotspotStart: EarlyHotspotStart? = null
+    private var hotspotRestartedFor: SessionRequest? = null
     /**
      * The session is blocked on the car hotspot being off and waits for CarLink to switch it on.
      * It is still live then, so the shared record must not go idle and drop [ownerToken] when the
@@ -481,6 +493,10 @@ class SessionManager(
     ) {
         /** Adapter start (or the last loss of the picture): the whole-attempt deadline counts from here. */
         var startedAt = now
+        var hotspotClients: CarHotspotClientWatch? = null
+        var hotspotCheck: Runnable? = null
+        var hotspotRestartPending = false
+        var failureDuringHotspotRestart: AdapterEvent? = null
         var stage = ProgressStage.WAITING_FOR_PHONE
         var stageSince = now
         var projectionSince: Long? = null
@@ -1182,6 +1198,7 @@ class SessionManager(
                     note("${plan.engine} starting on ${where(path, plan.selfMode)} (attempt ${plan.attempt})")
                     adapters.getValue(plan.engine).start(plan) { event -> main.post { onEvent(a, event) } }
                     armWatchdog()
+                    checkCarHotspotClients(a)
                     // The remembered head unit server goes first with the usual paths behind it.
                     if (path == WirelessPath.HEADUNIT_SERVER && index + 1 < paths.size) {
                         main.postDelayed({ onServerFirstTimeout(a) }, SERVER_FIRST_MILLIS)
@@ -1223,9 +1240,92 @@ class SessionManager(
         }
     }
 
+    private fun checkCarHotspotClients(a: Attempt) {
+        if (a.plan.engine != Engine.ANDROID_AUTO || a.plan.path != WirelessPath.CAR_HOTSPOT ||
+            hotspotRestartedFor === a.request || !environment.canCheckCarHotspotClients() ||
+            environment.liveLinkOnCarHotspot()) return
+        val watch = environment.watchCarHotspotClients()
+        a.hotspotClients = watch
+        if (watch == null) {
+            note("car hotspot associated clients=unknown; not restarting")
+            return
+        }
+        fun stillEmpty(): Boolean {
+            val reading = watch.reading() ?: return false
+            val since = reading.emptySinceMs ?: return false
+            return attempt === a && !a.connectedOnce && !a.headUnitServerDetected &&
+                !environment.liveLinkOnCarHotspot() && reading.count == 0 &&
+                clock() - maxOf(a.startedAt, since) >= HOTSPOT_EMPTY_MILLIS
+        }
+        val check = object : Runnable {
+            override fun run() {
+                if (attempt !== a || a.connectedOnce || a.headUnitServerDetected) return
+                val reading = watch.reading()
+                val count = reading?.count
+                note("car hotspot associated clients=${count ?: "unknown"}")
+                val since = reading?.emptySinceMs
+                val now = clock()
+                if (since != null) {
+                    val due = maxOf(a.startedAt, since) + HOTSPOT_EMPTY_MILLIS
+                    if (due > now) {
+                        main.postDelayed(this, due - now)
+                        return
+                    }
+                }
+                if (!stillEmpty()) {
+                    releaseHotspotWatch(a)
+                    return
+                }
+                hotspotRestartedFor = a.request
+                val accepted = environment.restartEmptyCarHotspot(::stillEmpty) { on ->
+                    main.post {
+                        if (attempt !== a) return@post
+                        a.hotspotRestartPending = false
+                        note(if (on) "car hotspot restarted: on" else "car hotspot restarted: failed")
+                        if (_state.value !is SessionState.Active) return@post
+                        if (on && !a.connectedOnce && !a.headUnitServerDetected) {
+                            // A fresh attempt gives the phone its ordinary full window, only once.
+                            if (automaticStartedAt != null) {
+                                main.removeCallbacks(automaticTimeout)
+                                main.postDelayed(automaticTimeout, HOTSPOT_RETRY_MILLIS)
+                            }
+                            recoveries.keys.removeAll { it.first == a.index }
+                            replaceAttempt(a, a.index, SessionState.Phase.Starting, notice = null)
+                        } else {
+                            val failure = a.failureDuringHotspotRestart
+                            if (failure != null) onEvent(a, failure) else armWatchdog()
+                        }
+                    }
+                }
+                releaseHotspotWatch(a)
+                if (accepted) {
+                    a.hotspotRestartPending = true
+                    main.removeCallbacks(watchdog)
+                    note("car hotspot is on but nobody joined in 20 s; restarting it")
+                }
+            }
+        }
+        a.hotspotCheck = check
+        main.postDelayed(check, HOTSPOT_EMPTY_MILLIS)
+    }
+
+    private fun releaseHotspotWatch(a: Attempt) {
+        a.hotspotCheck?.let { main.removeCallbacks(it) }
+        a.hotspotCheck = null
+        a.hotspotClients?.close()
+        a.hotspotClients = null
+    }
+
     private fun onEvent(a: Attempt, event: AdapterEvent) {
         if (attempt !== a) return ignored(a, event, "attempt ${attempt?.id ?: "none"} is current")
         val current = _state.value as? SessionState.Active ?: return ignored(a, event, "the session is ${_state.value.javaClass.simpleName}")
+        if (a.hotspotRestartPending && (event is AdapterEvent.Failed || event is AdapterEvent.Stalled ||
+                event is AdapterEvent.Restart || (event is AdapterEvent.Ended && !event.byUser))) {
+            // The original engine can time out while the AP cycles. Keep its failure if the
+            // restart fails, but do not let it terminate a successful, fresh attempt.
+            a.failureDuringHotspotRestart = event
+            return
+        }
         val request = a.request
         val plan = a.plan
         when (event) {
@@ -1255,6 +1355,7 @@ class SessionManager(
                 armWatchdog()
             }
             AdapterEvent.Connected -> {
+                releaseHotspotWatch(a)
                 val now = clock()
                 main.removeCallbacks(watchdog)
                 val took = now - a.startedAt
@@ -1296,6 +1397,7 @@ class SessionManager(
             AdapterEvent.ViaHeadUnitServer -> {
                 if (!a.headUnitServerDetected) note("${plan.engine}: found the phone's head unit server on ${plan.path ?: "USB"}; connecting through it")
                 a.headUnitServerDetected = true
+                releaseHotspotWatch(a)
             }
             is AdapterEvent.Stalled -> {
                 val now = clock()
@@ -1454,7 +1556,7 @@ class SessionManager(
     private fun armWatchdog() {
         main.removeCallbacks(watchdog)
         val a = attempt ?: return
-        if ((_state.value as? SessionState.Active)?.phase == SessionState.Phase.Connected) return
+        if (a.hotspotRestartPending || (_state.value as? SessionState.Active)?.phase == SessionState.Phase.Connected) return
         val deadline = stageDeadline(a)
         var due = a.stageSince + deadline * (a.expiries + 1)
         if (!a.hinted) due = minOf(due, a.stageSince + hintAfter(a, deadline))
@@ -1645,6 +1747,7 @@ class SessionManager(
     private fun endAttempt(why: String) {
         // Diagnostics: the attempt's id, so a later line about it shows it was already closed.
         attempt?.let { note("${it.plan.engine} attempt ${it.id} closed: $why", it.plan.diagnosticSession ?: sessionId) }
+        attempt?.let(::releaseHotspotWatch)
         attempt = null
         main.removeCallbacks(watchdog)
     }
@@ -1708,6 +1811,8 @@ class SessionManager(
         const val MODULE_HANDSHAKE_MILLIS = 16_000L
         /** How long a start that began with the remembered head unit server waits for it. */
         const val SERVER_FIRST_MILLIS = 15_000L
+        const val HOTSPOT_EMPTY_MILLIS = 20_000L
+        private const val HOTSPOT_RETRY_MILLIS = 30_000L
 
         /** A failed or cancelled automatic start is not retried every time Home reappears. */
         const val HOME_AUTO_START_COOLDOWN_MILLIS = 60_000L
