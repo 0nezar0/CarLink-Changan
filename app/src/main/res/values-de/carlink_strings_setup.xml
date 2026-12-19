@@ -112,5 +112,5 @@
     <string name="carlink_setup_network_car_hotspot">Auto-Hotspot</string>
     <string name="carlink_setup_network_car_hotspot_hint">Das Netzwerk, das dieser Bildschirm sendet.</string>
     <string name="carlink_setup_network_same_wifi">Gleiches WLAN</string>
-    <string name="carlink_setup_network_same_wifi_hint">Das Netzwerk, mit dem dieser Bildschirm verbunden ist, etwa der Hotspot deines Handys.</string>
+    <string name="carlink_setup_network_same_wifi_hint">Das Netzwerk, dem dieser Bildschirm beitritt, etwa der Hotspot deines Handys oder ein mobiler Router.</string>
 </resources>

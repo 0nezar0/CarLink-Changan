@@ -112,5 +112,5 @@
     <string name="carlink_setup_network_car_hotspot">نقطة اتصال السيارة</string>
     <string name="carlink_setup_network_car_hotspot_hint">الشبكة اللي تشغّلها الشاشة.</string>
     <string name="carlink_setup_network_same_wifi">نفس الشبكة</string>
-    <string name="carlink_setup_network_same_wifi_hint">الشبكة اللي الشاشة متصلة فيها، مثل نقطة اتصال الجوال.</string>
+    <string name="carlink_setup_network_same_wifi_hint">الشبكة اللي تتصل فيها الشاشة، مثل نقطة اتصال الجوال أو راوتر متنقل.</string>
 </resources>

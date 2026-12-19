@@ -112,5 +112,5 @@
     <string name="carlink_setup_network_car_hotspot">Hotspot kereta</string>
     <string name="carlink_setup_network_car_hotspot_hint">Rangkaian yang disiarkan oleh skrin ini.</string>
     <string name="carlink_setup_network_same_wifi">Wi-Fi yang sama</string>
-    <string name="carlink_setup_network_same_wifi_hint">Rangkaian yang disambungkan oleh skrin ini, seperti hotspot telefon anda.</string>
+    <string name="carlink_setup_network_same_wifi_hint">Rangkaian yang disertai oleh skrin ini, seperti hotspot telefon anda atau penghala mudah alih.</string>
 </resources>

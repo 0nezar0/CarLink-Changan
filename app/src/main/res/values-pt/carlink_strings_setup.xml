@@ -112,5 +112,5 @@
     <string name="carlink_setup_network_car_hotspot">Hotspot do carro</string>
     <string name="carlink_setup_network_car_hotspot_hint">A rede que este ecrã transmite.</string>
     <string name="carlink_setup_network_same_wifi">Mesma rede Wi-Fi</string>
-    <string name="carlink_setup_network_same_wifi_hint">A rede à qual este ecrã está ligado, como o hotspot do seu telemóvel.</string>
+    <string name="carlink_setup_network_same_wifi_hint">A rede à qual este ecrã se junta, como o hotspot do seu telemóvel ou um router móvel.</string>
 </resources>

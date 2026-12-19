@@ -112,5 +112,5 @@
     <string name="carlink_setup_network_car_hotspot">Araç hotspot’u</string>
     <string name="carlink_setup_network_car_hotspot_hint">Bu ekranın yayınladığı ağ.</string>
     <string name="carlink_setup_network_same_wifi">Aynı Wi-Fi</string>
-    <string name="carlink_setup_network_same_wifi_hint">Bu ekranın bağlı olduğu ağ, örneğin telefonunuzun hotspot’u.</string>
+    <string name="carlink_setup_network_same_wifi_hint">Bu ekranın katıldığı ağ, örneğin telefonunuzun hotspot’u veya taşınabilir bir yönlendirici.</string>
 </resources>

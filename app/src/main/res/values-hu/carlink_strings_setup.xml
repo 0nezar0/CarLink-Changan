@@ -112,5 +112,5 @@
     <string name="carlink_setup_network_car_hotspot">Autó hotspot</string>
     <string name="carlink_setup_network_car_hotspot_hint">A hálózat, amelyet ez a képernyő sugároz.</string>
     <string name="carlink_setup_network_same_wifi">Azonos Wi-Fi</string>
-    <string name="carlink_setup_network_same_wifi_hint">A hálózat, amelyhez ez a képernyő csatlakozik, például a telefonod hotspotja.</string>
+    <string name="carlink_setup_network_same_wifi_hint">A hálózat, amelyhez ez a képernyő csatlakozik, például a telefonod hotspotja vagy egy mobil router.</string>
 </resources>

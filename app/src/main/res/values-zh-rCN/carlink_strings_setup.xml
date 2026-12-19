@@ -112,5 +112,5 @@
     <string name="carlink_setup_network_car_hotspot">车载热点</string>
     <string name="carlink_setup_network_car_hotspot_hint">此屏幕广播的网络。</string>
     <string name="carlink_setup_network_same_wifi">同一 Wi-Fi</string>
-    <string name="carlink_setup_network_same_wifi_hint">此屏幕当前连接的网络，例如您手机的热点。</string>
+    <string name="carlink_setup_network_same_wifi_hint">此屏幕加入的网络，例如您手机的热点或便携式路由器。</string>
 </resources>

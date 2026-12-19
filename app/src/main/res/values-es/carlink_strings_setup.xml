@@ -112,5 +112,5 @@
     <string name="carlink_setup_network_car_hotspot">Punto de acceso del coche</string>
     <string name="carlink_setup_network_car_hotspot_hint">La red que emite esta pantalla.</string>
     <string name="carlink_setup_network_same_wifi">Misma red Wi-Fi</string>
-    <string name="carlink_setup_network_same_wifi_hint">La red a la que está conectada esta pantalla, como el punto de acceso de tu teléfono.</string>
+    <string name="carlink_setup_network_same_wifi_hint">La red a la que se une esta pantalla, como el punto de acceso de tu teléfono o un router móvil.</string>
 </resources>
