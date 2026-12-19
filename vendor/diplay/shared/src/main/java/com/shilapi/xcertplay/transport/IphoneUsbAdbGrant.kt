@@ -32,9 +32,24 @@ internal object IphoneUsbAdbGrant {
         sdk in Build.VERSION_CODES.N_MR1..Build.VERSION_CODES.P
 
     fun grant(context: Context, device: UsbDevice): Result {
-        if (!supported()) return Result(Code.UNSUPPORTED)
         if (device.vendorId != IphoneUsbMatcher.APPLE_VENDOR_ID) return Result(Code.DENIED)
+        return grantDevice(context, device)
+    }
+
+    // CarLink: the isolated trial may use the existing, already-authorized shell for its observed
+    // Android USB identity and the AOA identity reached by the same physical attach.
+    internal fun isAiBoxIdentity(packageName: String, vendorId: Int, productId: Int): Boolean =
+        packageName == "com.carlink.app.aiboxtest" && vendorId == 0x18d1 &&
+            productId in setOf(0x4ee1, 0x2d00, 0x2d01)
+
+    internal fun allowedIdentity(packageName: String, vendorId: Int, productId: Int): Boolean =
+        (vendorId == IphoneUsbMatcher.APPLE_VENDOR_ID && productId in 0..0xffff) ||
+            isAiBoxIdentity(packageName, vendorId, productId)
+
+    internal fun grantDevice(context: Context, device: UsbDevice): Result {
+        if (!supported()) return Result(Code.UNSUPPORTED)
         val app = context.applicationContext
+        if (!allowedIdentity(app.packageName, device.vendorId, device.productId)) return Result(Code.DENIED)
         return LocalAdb(AdbKeys.load(app)).use { adb ->
             // Never offer a new key here: a wired connection must not trigger an ADB approval prompt.
             if (adb.connect(mayAsk = false) != LocalAdb.Access.READY) return@use Result(Code.ADB_UNAVAILABLE)
@@ -62,7 +77,7 @@ internal object IphoneUsbAdbGrant {
     ): String {
         require(packageName.matches(Regex("[a-zA-Z][a-zA-Z0-9_]*(?:\\.[a-zA-Z0-9_]+)+")))
         require(targetUid >= FIRST_APPLICATION_UID)
-        require(vendorId == IphoneUsbMatcher.APPLE_VENDOR_ID && productId in 0..0xffff)
+        require(allowedIdentity(packageName, vendorId, productId))
         val quotedApk = "'" + apk.replace("'", "'\"'\"'") + "'"
         return "CLASSPATH=$quotedApk app_process /system/bin ${IphoneUsbGrantTool::class.java.name} " +
             "$packageName $targetUid $vendorId $productId"
@@ -85,9 +100,28 @@ internal object IphoneUsbAdbGrant {
     ): Boolean = targetUid >= FIRST_APPLICATION_UID && packageName in packagesForUid.orEmpty()
 }
 
+/** Trial-only, narrowly scoped access through the owner's already-approved ADB connection. */
+object AiBoxUsbAdbPermission {
+    fun isInitialCandidate(context: Context, device: UsbDevice): Boolean =
+        IphoneUsbAdbGrant.isAiBoxIdentity(context.packageName, device.vendorId, device.productId) &&
+            device.productId == 0x4ee1 && IphoneUsbAdbGrant.supported()
+
+    fun inspectUi(context: Context): String = UsbPermissionActivityProbe.inspect(context).state.name
+
+    fun tryGrant(context: Context, device: UsbDevice, afterAccessorySwitch: Boolean = false): String {
+        if (!IphoneUsbAdbGrant.isAiBoxIdentity(context.packageName, device.vendorId, device.productId)) return "DENIED"
+        if (!IphoneUsbAdbGrant.supported()) return "UNSUPPORTED"
+        if (afterAccessorySwitch != (device.productId == 0x2d00 || device.productId == 0x2d01)) return "DENIED"
+        val usb = context.getSystemService(UsbManager::class.java) ?: return "UNSUPPORTED"
+        val selected = usb.deviceList.values.filter { it.vendorId == device.vendorId && it.productId == device.productId }
+        if (selected.size != 1 || selected.single().deviceName != device.deviceName) return "AMBIGUOUS_OR_DETACHED"
+        return runCatching { IphoneUsbAdbGrant.grantDevice(context, device).code.name }.getOrDefault("ERROR")
+    }
+}
+
 /**
  * Runs under an already-approved adb shell UID. It grants only attached devices with the exact
- * requested Apple VID/PID to the installed DiPlay package and prints no device identifiers.
+ * requested VID/PID to its installed package, restricted to Apple or the isolated AI Box trial.
  */
 object IphoneUsbGrantTool {
     private const val ROOT_UID = 0
@@ -125,7 +159,7 @@ object IphoneUsbGrantTool {
         val vendorId = args[2].toIntOrNull()
         val productId = args[3].toIntOrNull()
         if (targetUid == null || targetUid < FIRST_APPLICATION_UID ||
-            vendorId != IphoneUsbMatcher.APPLE_VENDOR_ID || productId !in 0..0xffff) {
+            vendorId == null || productId == null || !IphoneUsbAdbGrant.allowedIdentity(packageName, vendorId, productId)) {
             return IphoneUsbAdbGrant.Result(IphoneUsbAdbGrant.Code.DENIED)
         }
 
@@ -144,6 +178,10 @@ object IphoneUsbGrantTool {
             .filter { it.vendorId == vendorId && it.productId == productId }
             .take(16)
         if (devices.isEmpty()) return IphoneUsbAdbGrant.Result(IphoneUsbAdbGrant.Code.NO_DEVICE)
+        // CarLink: never grant every matching Android device if the trial's USB identity is ambiguous.
+        if (IphoneUsbAdbGrant.isAiBoxIdentity(packageName, vendorId, productId) && devices.size != 1) {
+            return IphoneUsbAdbGrant.Result(IphoneUsbAdbGrant.Code.DENIED, attached = devices.size)
+        }
 
         val service = usbService() ?: return IphoneUsbAdbGrant.Result(IphoneUsbAdbGrant.Code.UNSUPPORTED)
         val grant = Class.forName("android.hardware.usb.IUsbManager")

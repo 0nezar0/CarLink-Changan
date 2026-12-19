@@ -20,6 +20,7 @@ import com.andrerinas.openheadunit.connection.UsbAccessoryMode
 import com.andrerinas.openheadunit.connection.UsbDeviceCompat
 import com.andrerinas.openheadunit.utils.Settings
 import com.carlink.core.detect.UsbAttachTimes
+import com.shilapi.xcertplay.transport.AiBoxUsbAdbPermission
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -216,6 +217,14 @@ internal class DiAutoEngineAccess(context: Context) : AaEngineAccess {
             val reply = Intent(AaProtocol.ACTION_COMMAND).setClass(app, AaCommandReceiver::class.java)
                 .putExtra(AaProtocol.EXTRA_COMMAND, AaProtocol.COMMAND_USB_PERMISSION)
                 .putExtra(AaProtocol.EXTRA_USB_DEVICE, target)
+            val candidate = AiBoxUsbAdbPermission.isInitialCandidate(app, target)
+            // The customer reported no permission UI. Only the isolated trial and observed exact
+            // USB identity may try an already-authorized ADB shell; never pair an ADB key here.
+            if (candidate && !usb.hasPermission(target)) {
+                Log.i(TAG, "AIBox USB permission UI=${AiBoxUsbAdbPermission.inspectUi(app)}")
+                val result = AiBoxUsbAdbPermission.tryGrant(app, target)
+                Log.i(TAG, "AIBox USB authorized ADB initial grant result=$result verified=${usb.hasPermission(target)}")
+            }
             if (usb.hasPermission(target)) {
                 app.sendBroadcast(Intent(reply).putExtra(UsbManager.EXTRA_PERMISSION_GRANTED, true))
             } else {
@@ -232,9 +241,40 @@ internal class DiAutoEngineAccess(context: Context) : AaEngineAccess {
 
     override fun switchToAccessory(device: UsbDevice): Boolean {
         val usb = app.getSystemService(UsbManager::class.java) ?: return false
-        return runCatching { UsbAccessoryMode(usb).connectAndSwitch(device, settings.useLibusb) }
+        val followBox = AiBoxUsbAdbPermission.isInitialCandidate(app, device) &&
+            usb.deviceList.values.none { UsbDeviceCompat.isInAccessoryMode(it) }
+        val switched = runCatching { UsbAccessoryMode(usb).connectAndSwitch(device, settings.useLibusb) }
             .onFailure { Log.w(TAG, "AOA switch threw ${it.javaClass.simpleName}: ${it.message}") }
             .getOrDefault(false)
+        // CarLink: Android treats the re-enumerated accessory as a new USB object. Do not leave
+        // the successful switch waiting forever for a second missing permission dialog.
+        if (switched && followBox) runCatching { followAiBoxAccessory(usb, device) }
+            .onFailure { Log.w(TAG, "AIBox USB accessory follow failed: ${it.javaClass.simpleName}") }
+        return switched
+    }
+
+    private fun followAiBoxAccessory(usb: UsbManager, original: UsbDevice) {
+        val deadline = android.os.SystemClock.elapsedRealtime() + 5_000L
+        while (android.os.SystemClock.elapsedRealtime() < deadline) {
+            val attached = usb.deviceList.values
+            val accessories = attached.filter { UsbDeviceCompat.isInAccessoryMode(it) }
+            val originalGone = attached.none { it.vendorId == original.vendorId && it.productId == original.productId }
+            if (accessories.size > 1) {
+                Log.w(TAG, "AIBox USB accessory follow stopped: ambiguous")
+                return
+            }
+            if (originalGone && accessories.size == 1) {
+                val accessory = accessories.single()
+                if (!usb.hasPermission(accessory)) {
+                    val result = AiBoxUsbAdbPermission.tryGrant(app, accessory, afterAccessorySwitch = true)
+                    Log.i(TAG, "AIBox USB authorized ADB accessory grant result=$result verified=${usb.hasPermission(accessory)}")
+                }
+                if (usb.hasPermission(accessory)) startService(AapService.ACTION_CHECK_USB)
+                return
+            }
+            Thread.sleep(200)
+        }
+        Log.i(TAG, "AIBox USB no unambiguous accessory re-enumeration within 5s")
     }
 
     override fun resetUsb(device: UsbDevice): Boolean = com.carlink.core.connection.UsbReset.reset(app, device)

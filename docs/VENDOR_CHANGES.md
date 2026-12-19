@@ -523,3 +523,8 @@ The local UUID list and Binder descriptor cannot identify an SDP record owner by
 ### Isolated AI Box trial 10142
 
 - DiPlay `IphoneUsbHost.kt`: CarPlay-compatible discovery no longer requires readable manufacturer/product strings; it still requires the full USBMUX bulk + CDC NCM + Apple Ethernet descriptor signature. No blanket VID/PID or NCM-only routing is added. Only the isolated AI Box trial includes this change.
+
+
+### Isolated AI Box trial 10143
+
+- Reuses the existing DiPlay authorized-ADB USB grant helper solely for the isolated `com.carlink.app.aiboxtest` package, observed `18d1:4ee1` USB identity and its unambiguous AOA re-enumeration (`18d1:2d00/2d01`). No new ADB authorization is requested and no general USB permission is granted. The client checks the actual grant before proceeding and retains the standard Android request on failure. Normal Apple permission logic remains unchanged.
