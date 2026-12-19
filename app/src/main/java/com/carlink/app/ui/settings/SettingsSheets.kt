@@ -644,36 +644,6 @@ internal fun isIpv4(text: String): Boolean {
     return parts.size == 4 && parts.all { p -> p.isNotEmpty() && p.length <= 3 && p.all(Char::isDigit) && p.toInt() in 0..255 }
 }
 
-@Composable
-private fun WifiField(value: String, onChange: (String) -> Unit, label: String, @DrawableRes icon: Int, error: String?,
-                      password: Boolean = false, reveal: Boolean = false, onReveal: () -> Unit = {},
-                      keyboardType: KeyboardType = KeyboardType.Text) {
-    val scheme = MaterialTheme.colorScheme
-    val colors = CarLinkTokens.colors
-    OutlinedTextField(
-        value = value, onValueChange = onChange, modifier = Modifier.fillMaxWidth(), singleLine = true,
-        label = { Text(label) },
-        textStyle = MaterialTheme.typography.bodyLarge,
-        leadingIcon = { Icon(painterResource(icon), null, Modifier.size(CarLinkTokens.dimens.iconTertiary + 4.dp)) },
-        trailingIcon = if (password) ({
-            Text(stringResource(if (reveal) R.string.carlink_settings_wifi_hide else R.string.carlink_settings_wifi_show),
-                style = MaterialTheme.typography.labelMedium, color = scheme.primary,
-                modifier = Modifier.padding(end = 12.dp).clip(RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button, onClick = onReveal).padding(12.dp))
-        }) else null,
-        visualTransformation = if (password && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboardType),
-        isError = error != null,
-        supportingText = error?.let { { Text(it) } },
-        shape = MaterialTheme.shapes.medium,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = colors.glassFill, unfocusedContainerColor = colors.glassFill,
-            focusedBorderColor = scheme.primary, unfocusedBorderColor = colors.glassStrokeTop,
-            focusedLabelColor = scheme.primary, cursorColor = scheme.primary,
-        ),
-    )
-}
-
 // ---- Time ------------------------------------------------------------------------------------
 
 /** Picks a time from large presets, then fine-tunes it in 15-minute steps. Applies live. */
