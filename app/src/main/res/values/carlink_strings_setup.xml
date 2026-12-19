@@ -114,4 +114,11 @@
     <string name="carlink_setup_done_access_all">Everything allowed</string>
     <string name="carlink_setup_done_access_missing">%1$d not allowed yet</string>
     <string name="carlink_setup_done_phone_value">%1$s ·\u00A0%2$s</string>
+    <string name="carlink_setup_network_eyebrow">Initial network setup</string>
+    <string name="carlink_setup_network_title">Initial network setup</string>
+    <string name="carlink_setup_network_body">CarLink needs the network name and password to connect your phone wirelessly. You find them in the hotspot settings of the car and of the phone.</string>
+    <string name="carlink_setup_network_car_hotspot">Car hotspot</string>
+    <string name="carlink_setup_network_car_hotspot_hint">The network this screen broadcasts.</string>
+    <string name="carlink_setup_network_same_wifi">Same Wi-Fi</string>
+    <string name="carlink_setup_network_same_wifi_hint">The network this screen is connected to, such as your phone\'s hotspot.</string>
 </resources>

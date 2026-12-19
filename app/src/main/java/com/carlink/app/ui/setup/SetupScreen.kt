@@ -128,6 +128,7 @@ import com.carlink.core.core.PhoneKind
 import com.carlink.core.core.Transport
 import com.carlink.core.detect.PairedPhone
 import com.carlink.core.settings.CarBrand
+import com.carlink.core.settings.WifiDetails
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -166,6 +167,7 @@ fun SetupScreen(vm: CarLinkViewModel, start: SetupStep, onExit: () -> Unit) {
     val wirelessUnavailable by vm.wirelessUnavailable.collectAsStateWithLifecycle()
     val home by vm.home.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
+    val network by vm.network.collectAsStateWithLifecycle()
     val pairing = remember { PairingSession(context) }
     val scope = rememberCoroutineScope()
     DisposableEffect(step == SetupStep.PAIR) {
@@ -216,14 +218,18 @@ fun SetupScreen(vm: CarLinkViewModel, start: SetupStep, onExit: () -> Unit) {
     val fixProblem = com.carlink.app.ui.home.rememberProblemFix(vm)
     val exit = { vm.finishSetup(); onExit() }
     val chooseCable: (Boolean) -> Unit = { cable = it }
+    // The networks step's fields as edited, and whether Continue found an invalid section.
+    var networkCar by remember { mutableStateOf<WifiDetails?>(null) }
+    var networkSame by remember { mutableStateOf<WifiDetails?>(null) }
+    var networkErrors by rememberSaveable { mutableStateOf(false) }
     val actions = object : SetupActions {
         override fun next() {
             // Pairing from Home returns to Home; only first-time setup goes on to its summary.
             if (start == SetupStep.PAIR) return exit()
-            step = SetupStep.entries.getOrElse(step.ordinal + 1) { SetupStep.DONE }
+            step = nextSetupStep(step, wirelessUnavailable)
         }
         override fun back() {
-            if (step == start || step == SetupStep.WELCOME) exit() else step = SetupStep.entries[step.ordinal - 1]
+            if (step == start || step == SetupStep.WELCOME) exit() else step = previousSetupStep(step, wirelessUnavailable) ?: return exit()
         }
         override fun exit() = exit()
         override fun allowAll() {
@@ -273,6 +279,22 @@ fun SetupScreen(vm: CarLinkViewModel, start: SetupStep, onExit: () -> Unit) {
             connectedFor = null
         }
         override fun fix(problem: LinkProblem) = fixProblem(problem)
+        override suspend fun readCarHotspot() = vm.readCarHotspot()
+        override suspend fun readSavedWifiPassword(ssid: String) = vm.readSavedWifiPassword(ssid)
+        override fun networksEdited(carHotspot: WifiDetails, sameWifi: WifiDetails) {
+            networkCar = carHotspot
+            networkSame = sameWifi
+        }
+        override fun continueNetworks() {
+            // Saves the valid sections (the car hotspot only into settings, never written to the car) and goes
+            // on; with an invalid section it stays and shows the message.
+            val save = setupNetworksContinue(networkCar ?: WifiDetails(), networkSame ?: WifiDetails())
+            networkErrors = save.blocked
+            if (!save.blocked) {
+                applySetupNetworks(save, { details -> vm.updateSettings { it.copy(carHotspot = details) } }, vm::saveSameWifi)
+                next()
+            }
+        }
     }
     BackHandler { actions.back() }
 
@@ -310,6 +332,7 @@ fun SetupScreen(vm: CarLinkViewModel, start: SetupStep, onExit: () -> Unit) {
         wirelessUnavailable = wirelessUnavailable,
         interfaceSize = unified.interfaceSize,
         nativeAndroidAuto = connection.hasNativeAndroidAuto,
+        networks = SetupNetworks(unified.carHotspot, unified.homeWifi, network?.joinedSsid, networkErrors),
     )
     SetupContent(ui, actions)
 }
@@ -383,7 +406,7 @@ internal fun SetupContent(ui: SetupUi, actions: SetupActions) {
     Atmosphere(Modifier.fillMaxSize(), glow = light.copy(alpha = 0.55f), glowCenter = Offset(0.74f, 0.5f),
         lightCenter = Offset(0.7f, -0.2f)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(appChromeInsets())) {
-            SetupTopBar(ui.step, ui.pairOnly, actions, margin)
+            SetupTopBar(ui.step, ui.pairOnly, actions, margin, ui.wirelessUnavailable)
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val landscape = maxWidth > maxHeight && maxWidth >= 720.dp
                 val viewport = maxHeight
@@ -425,7 +448,7 @@ private fun ScrollPane(modifier: Modifier, viewport: Dp, content: @Composable Co
 }
 
 @Composable
-private fun SetupTopBar(step: SetupStep, pairOnly: Boolean, actions: SetupActions, margin: Dp) {
+private fun SetupTopBar(step: SetupStep, pairOnly: Boolean, actions: SetupActions, margin: Dp, wirelessUnavailable: Boolean) {
     val dimens = CarLinkTokens.dimens
     val wide = CarLinkTokens.layout.width != WidthClass.COMPACT
     Row(
@@ -442,7 +465,7 @@ private fun SetupTopBar(step: SetupStep, pairOnly: Boolean, actions: SetupAction
         Spacer(Modifier.weight(1f))
         Spacer(Modifier.width(dimens.targetGap))
         if (!pairOnly) {
-            StepMeter(step, showLabel = wide)
+            StepMeter(step, showLabel = wide, wirelessUnavailable)
             Spacer(Modifier.width(dimens.gutter))
         }
         RoundGlassIconButton(R.drawable.carlink_ic_close, stringResource(R.string.carlink_setup_close), actions::exit)
@@ -451,17 +474,18 @@ private fun SetupTopBar(step: SetupStep, pairOnly: Boolean, actions: SetupAction
 
 /** One short segment per step, lit up to the current step, like a cluster's segment bar. */
 @Composable
-private fun StepMeter(step: SetupStep, showLabel: Boolean) {
+private fun StepMeter(step: SetupStep, showLabel: Boolean, wirelessUnavailable: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val colors = CarLinkTokens.colors
-    val total = SetupStep.entries.size
-    val label = stringResource(R.string.carlink_setup_step_of, step.ordinal + 1, total)
+    val steps = setupSteps(wirelessUnavailable)
+    val total = steps.size
+    val label = stringResource(R.string.carlink_setup_step_of, steps.indexOf(step) + 1, total)
     Row(Modifier.semantics(mergeDescendants = true) { contentDescription = label }, verticalAlignment = Alignment.CenterVertically) {
         if (showLabel) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceTertiary, maxLines = 1)
             Spacer(Modifier.width(if (isCar) 16.dp else 12.dp))
         }
-        SetupStep.entries.forEachIndexed { index, s ->
+        steps.forEachIndexed { index, s ->
             if (index > 0) Spacer(Modifier.width(if (isCar) 8.dp else 5.dp))
             val color = when {
                 s.ordinal < step.ordinal -> colors.success
@@ -497,6 +521,12 @@ private fun SetupBottomBar(ui: SetupUi, actions: SetupActions, margin: Dp) {
                 IonButton(stringResource(R.string.carlink_setup_continue), actions::next, icon = R.drawable.carlink_ic_arrow_forward)
             }
             // The size step is optional: Continue keeps what is set (Medium unless changed).
+            SetupStep.NETWORK -> {
+                GlassButton(stringResource(R.string.carlink_setup_pair_skip), actions::next)
+                Spacer(Modifier.width(dimens.targetGap))
+                IonButton(stringResource(R.string.carlink_setup_continue), actions::continueNetworks,
+                    icon = R.drawable.carlink_ic_arrow_forward)
+            }
             SetupStep.CAR, SetupStep.SIZE -> IonButton(stringResource(R.string.carlink_setup_continue), actions::next,
                 icon = R.drawable.carlink_ic_arrow_forward)
             SetupStep.PAIR -> if (ui.pairOnly) {
@@ -563,6 +593,8 @@ private fun copyOf(ui: SetupUi): Copy {
             plain(stringResource(R.string.carlink_setup_welcome_title)), stringResource(R.string.carlink_setup_welcome_body))
         SetupStep.PERMISSIONS -> Copy(stringResource(R.string.carlink_setup_permissions_eyebrow), scheme.primary,
             plain(stringResource(R.string.carlink_setup_permissions_title)), stringResource(R.string.carlink_setup_permissions_body))
+        SetupStep.NETWORK -> Copy(stringResource(R.string.carlink_setup_network_eyebrow), scheme.primary,
+            plain(stringResource(R.string.carlink_setup_network_title)), stringResource(R.string.carlink_setup_network_body))
         SetupStep.CAR -> Copy(stringResource(R.string.carlink_setup_car_eyebrow), scheme.primary,
             plain(stringResource(R.string.carlink_setup_car_title)), stringResource(R.string.carlink_setup_car_body))
         SetupStep.SIZE -> Copy(stringResource(R.string.carlink_setup_size_eyebrow), scheme.primary,
@@ -701,6 +733,7 @@ private fun StepPanel(ui: SetupUi, actions: SetupActions) {
     when (ui.step) {
         SetupStep.WELCOME -> PlanCard()
         SetupStep.PERMISSIONS -> PermissionList(ui, actions)
+        SetupStep.NETWORK -> NetworksPanel(ui, actions)
         SetupStep.CAR -> Column { CarBrandPicker(ui.carBrand, ui.detectedBrand, actions::setCarBrand, note = false) }
         SetupStep.SIZE -> SizePicker(ui.interfaceSize, actions::setInterfaceSize)
         SetupStep.PAIR -> PairPanel(ui, actions)

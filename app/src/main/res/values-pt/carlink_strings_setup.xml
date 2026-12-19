@@ -106,4 +106,11 @@
     <string name="carlink_setup_done_access_all">Tudo permitido</string>
     <string name="carlink_setup_done_access_missing">%1$d ainda não permitidos</string>
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
+    <string name="carlink_setup_network_eyebrow">Configuração inicial da rede</string>
+    <string name="carlink_setup_network_title">Configuração inicial da rede</string>
+    <string name="carlink_setup_network_body">O CarLink precisa do nome da rede e da palavra-passe para ligar o seu telemóvel sem fios. Encontra-os nas definições do hotspot do carro e do telemóvel.</string>
+    <string name="carlink_setup_network_car_hotspot">Hotspot do carro</string>
+    <string name="carlink_setup_network_car_hotspot_hint">A rede que este ecrã transmite.</string>
+    <string name="carlink_setup_network_same_wifi">Mesma rede Wi-Fi</string>
+    <string name="carlink_setup_network_same_wifi_hint">A rede à qual este ecrã está ligado, como o hotspot do seu telemóvel.</string>
 </resources>

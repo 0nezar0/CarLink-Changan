@@ -16,7 +16,10 @@ import com.carlink.core.settings.WirelessPath
 
 /** The setup's steps, in order. */
 enum class SetupStep {
-    WELCOME, PERMISSIONS, CAR,
+    WELCOME, PERMISSIONS,
+    /** The car hotspot and Same Wi-Fi, confirmed so the first wireless connection does not stop to ask; skipped where wireless cannot start. */
+    NETWORK,
+    CAR,
     /** Optional: how big CarPlay and Android Auto draw (UnifiedSettings.interfaceSize); Continue keeps Medium. */
     SIZE,
     PAIR, DONE,
@@ -128,6 +131,8 @@ data class SetupUi(
     val interfaceSize: com.carlink.core.settings.InterfaceSize = com.carlink.core.settings.InterfaceSize.MEDIUM,
     /** This head unit has Google's Android Auto as a car app (OEM / system install). */
     val nativeAndroidAuto: Boolean = false,
+    /** The networks step's saved and joined networks, and whether Continue found an invalid section. */
+    val networks: SetupNetworks = SetupNetworks(),
 ) {
     /** Required and recommended items not allowed yet; while any is, "Allow all" is the lit action. */
     val missingNeeded: Int get() = permissions.count { !it.granted && it.item.need != Need.OPTIONAL }
@@ -154,4 +159,22 @@ interface SetupActions {
     fun otherPhone() {}
     /** The one-tap fix for the first connection's problem, as Home offers it (home/rememberProblemFix). */
     fun fix(problem: com.carlink.core.core.LinkProblem) {}
+    /** Continue on the networks step: saves the valid sections, or stays and shows an invalid section's message. */
+    fun continueNetworks() {}
+    /** The car hotspot read now, as Settings › Connection reads it; may show the superuser prompt. */
+    suspend fun readCarHotspot(): com.carlink.core.settings.WifiDetails? = null
+    /** A saved Wi-Fi network's password (root only); may show the superuser prompt. */
+    suspend fun readSavedWifiPassword(ssid: String): String? = null
+    /** The networks step's fields as they are now, so Continue in the bottom bar can check and save them. */
+    fun networksEdited(carHotspot: com.carlink.core.settings.WifiDetails, sameWifi: com.carlink.core.settings.WifiDetails) {}
 }
+
+/** What the networks step shows before the driver types. */
+data class SetupNetworks(
+    val carHotspot: com.carlink.core.settings.WifiDetails = com.carlink.core.settings.WifiDetails(),
+    val sameWifi: com.carlink.core.settings.WifiDetails = com.carlink.core.settings.WifiDetails(),
+    /** The Wi-Fi network joined now, offered for Same Wi-Fi. */
+    val joinedWifi: String? = null,
+    /** Continue was pressed with an invalid section: show its message. */
+    val showErrors: Boolean = false,
+)
