@@ -8,6 +8,6 @@
     <string name="carlink_box_next_connection">Applies on the next connection. Reconnect the adapter to apply.</string>
     <string name="carlink_box_guard">AI Box picture recovery</string>
     <string name="carlink_box_guard_detail">Reject invalid video units and request a clean keyframe. Applies next connection.</string>
-    <string name="carlink_box_codec_detail">Automatic keeps the existing offer. H.264 for compatibility; HEVC only if supported. Applies next connection.</string>
+    <string name="carlink_box_codec_detail">HEVC is selected by default; uses H.264 if unsupported. Select H.264 for compatibility. Applies next connection.</string>
     <string name="carlink_box_autokit_codec_detail">AutoKit firmware selects the codec; received codec and software version are logged in the full report.</string>
 </resources>
