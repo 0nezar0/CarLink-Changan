@@ -11,3 +11,7 @@ The upstream protocol opens in CarPlay work mode; Android Auto via dongle and ot
 
 ## 10146 follow-up
 The 10145 physical test showed eight AutoKit sessions, seven first video frames, four USB disconnects, three surface destroys and one USB write failure. It sent 1280x720 to a 1920x720 screen. Configure the isolated codec with the actual video header and fit the SurfaceView preserving aspect ratio, including touch coordinates. Upon recoverable USB loss, keep the foreground AutoKit screen alive for up to 25 seconds and up to four fresh session attempts, using only a unique matching device and a new transport; do not replay ambiguous partial writes. User exit remains final. Physical detach/power faults cannot be repaired by app software. Prior Android Auto/CarPlay/AI Box permissions and engines are unchanged.
+
+
+## 10147 rollback
+Customer reported that 10144 no longer recognized the AI Box. Restore all 10144 connection/keepalive changes and their tests to the exact 10143 baseline, except retain the isolated AutoKit projection gate introduced in 10145. Keep 10146 AutoKit recovery, aspect fit and actual video dimensions unchanged. No edits to the existing 10143 USB permission/ADB helper. Physical validation on the customer device is pending.

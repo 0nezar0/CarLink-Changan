@@ -533,3 +533,7 @@ The local UUID list and Binder descriptor cannot identify an SDP record owner by
 ### Isolated AI Box trial 10144
 
 - DiAuto: existing AAP head-unit pings are enabled only for the observed single AI Box USB identity in the isolated trial, reset outside USB. No USB driver, AOA switch, ADB permission, framing, or read timeout behavior changed. The trial protects an explicit wireless attempt from USB auto-takeover and ignores delayed permission replies after a USB session ends. Wireless/CarPlay engines remain available as before; testing on actual hardware is required.
+
+
+### Isolated AI Box trial 10147
+- Restored 10143 AA USB/permission handling, automatic USB switching and wireless-only head-unit ping policy after a customer reported failed recognition with 10144. AutoKit has its independent 10146 recovery and aspect-ratio fixes; the current private package and signing identity are retained.

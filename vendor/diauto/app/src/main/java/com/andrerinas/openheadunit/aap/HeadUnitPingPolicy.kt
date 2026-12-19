@@ -93,7 +93,7 @@ internal class HeadUnitPingPolicy {
         const val SUMMARY_INTERVAL_MS = 60_000L
         private const val MAX_PLAUSIBLE_RTT_MS = 60_000L
 
-        /** Wireless stays unchanged. Only the known AI Box trial opts into USB keepalive. */
-        fun appliesTo(isSocket: Boolean, aiBoxUsb: Boolean = false): Boolean = isSocket || aiBoxUsb
+        /** Only a socket session has a read timeout to keep from firing; USB reads wait without one. */
+        fun appliesTo(isSocket: Boolean): Boolean = isSocket
     }
 }

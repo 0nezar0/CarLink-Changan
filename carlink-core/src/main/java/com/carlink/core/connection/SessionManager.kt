@@ -212,9 +212,6 @@ class SessionManager(
         /** The USB serial of the phone in [attach] (readable while CarLink has USB permission for it); null when unknown. */
         fun usbSerial(attach: Intent?): String? = null
 
-        /** The isolated AI Box trial's observed USB identity; not a phone brand assumption. */
-        fun isAiBoxTrialAttach(attach: Intent?): Boolean = false
-
         /** How long the stereo's Bluetooth module may take to reach the phone for [request]; null when Android's radio is used. */
         fun modulePhoneWaitMillis(request: SessionRequest): Long? = null
 
@@ -679,8 +676,7 @@ class SessionManager(
             val sameName = phoneName == null || current.request.phoneName == null ||
                 phoneName.trim().equals(current.request.phoneName.trim(), ignoreCase = true)
             if (current.request.engine == engine && current.request.transport == Transport.WIRELESS &&
-                current.phase != SessionState.Phase.Connected && sameName &&
-                !environment.isAiBoxTrialAttach(attach)) {
+                current.phase != SessionState.Phase.Connected && sameName) {
                 note("USB $engine phone while the wireless $engine attempt is still connecting; switching to USB")
                 _pendingSwitch.value = null
                 return start(request)
@@ -996,8 +992,7 @@ class SessionManager(
         by: String = if (request.automatic) "auto" else "driver",
         traceToResume: Int? = null,
     ) {
-        // The dedicated AutoKit screen owns only its confirmed USB dongle. Never start a
-        // second projection over it; this gate is inert for every existing phone/AI Box path.
+        // Keep the separate AutoKit screen isolated without changing the original AI Box route.
         if (com.carlink.core.autokit.AutoKitRoute.holdsSession()) return ignoredStart(request, by, "AutoKit screen owns the projection; close it first", null)
         val resume = traceOpen && traceToResume == sessionId &&
             (_state.value as? SessionState.Blocked)?.request === request

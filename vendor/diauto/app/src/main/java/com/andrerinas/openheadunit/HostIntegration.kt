@@ -282,11 +282,6 @@ object HostIntegration {
     @JvmStatic
     var usbOnlySession: Boolean = false
 
-    /** CarLink: isolated AI Box trial. Enable its existing AAP keepalive on this USB session only. */
-    @Volatile
-    @JvmStatic
-    var aiBoxUsbKeepalive: Boolean = false
-
     /**
      * CarLink: the next stop leaves this engine's own Wi-Fi Direct group up, for a restart of the
      * same wireless session to read instead of recreating it (after open-headunit's

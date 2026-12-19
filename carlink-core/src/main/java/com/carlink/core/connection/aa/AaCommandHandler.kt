@@ -59,9 +59,6 @@ internal class AaCommandHandler(
     /** carlink.log, for a refusal. */
     private val logLine: (String) -> Unit = {},
 ) {
-    // A delayed permission result belongs to the USB session, never the next wireless session.
-    private var usbPermissionActive = false
-
     /**
      * Wireless start (DA§11.2): host flags and poke targets for this session, then
      * `ACTION_START_WIRELESS` followed by `ACTION_NATIVE_AA_POKE(mac)`. The service is restarted only
@@ -77,7 +74,6 @@ internal class AaCommandHandler(
             report()
             return
         }
-        usbPermissionActive = false
         engine.setKeepGroupOnStop(false)
         engine.setUsbOnlySession(false)
         engine.setClaimHiddenBottomStrip(profile == VehicleProfile.BYD_DILINK)
@@ -125,7 +121,6 @@ internal class AaCommandHandler(
      * group, no pokes). A closed port comes back as `HEAD_UNIT_SERVER_CLOSED`.
      */
     fun startSelf(profile: VehicleProfile) {
-        usbPermissionActive = false
         engine.setKeepGroupOnStop(false)
         engine.setUsbOnlySession(true)
         engine.setClaimHiddenBottomStrip(profile == VehicleProfile.BYD_DILINK)
@@ -145,7 +140,6 @@ internal class AaCommandHandler(
      * first so its USB receiver sees the phone re-enumerate as an accessory and connects it.
      */
     fun startUsb(attached: UsbDevice?, address: String?, profile: VehicleProfile) {
-        usbPermissionActive = true
         // A restart (interface size, Try again) can come without the attach: a phone still in accessory
         // mode is then the one to reset, not left to an 8 s dead handshake (tablet, 2026-11-11).
         val accessory = if (attached == null) engine.accessoryDevice() else null
@@ -295,10 +289,6 @@ internal class AaCommandHandler(
 
     /** The answer to [AaEngineAccess.requestUsbPermission]. */
     fun onUsbPermission(device: UsbDevice?, granted: Boolean) {
-        if (!usbPermissionActive) {
-            Log.i(TAG, "AIBox USB late permission callback ignored: no USB session")
-            return
-        }
         Log.i(TAG, "AIBox USB permission callback granted=$granted devicePresent=${device != null}")
         when {
             device == null -> emit(AaProtocol.KIND_USB_DEVICE_MISSING, null)
@@ -343,7 +333,6 @@ internal class AaCommandHandler(
      * because the engine's teardown calls WifiDirectManager.stop() more than once, asynchronously.
      */
     fun stop(token: Long, keepGroup: Boolean = false) {
-        usbPermissionActive = false
         engine.setKeepGroupOnStop(keepGroup)
         val wasRunning = engine.isServiceRunning()
         val serviceStopped = !wasRunning || stopService()
