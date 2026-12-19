@@ -243,7 +243,8 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         lateinit var box: CarPlayBoxManager
         box = CarPlayBoxManager(CoroutineScope(sessionScope.coroutineContext + Dispatchers.IO),
             AutoKitVideo(target) { scope.launch { if (manager === box) { status.visibility = View.GONE; shownAt = SystemClock.elapsedRealtime() } } }, AutoKitAudio(this), AutoKitMic(this),
-            { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi })
+            { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi },
+            requestedFps = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.privateTrial(this)) com.shilapi.xcertplay.airplay.AiBoxVideoProfile.fps(this, autoKit = true) else 30)
         manager = box
         activePointer = -1
         inputQueue.clear()
