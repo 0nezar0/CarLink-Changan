@@ -47,6 +47,15 @@ internal fun setupEntries(): List<GalleryEntry> = with(HomeFakes) {
         entry("car") { ui(SetupStep.CAR, perms = allGranted) },
         // A BYD DiLink unit, detected; the BYD tile is in effect and the DiLink extras are explained.
         entry("car-byd-detected") { ui(SetupStep.CAR, perms = allGranted, detected = CarBrand.BYD) },
+        // The networks step, empty.
+        entry("network") { ui(SetupStep.NETWORK, perms = allGranted) },
+        GalleryEntry("setup", "network-ar", configs = setOf("tablet", "car-landscape", "car-1080p", "car-split-third", "phone-portrait", "phone-landscape", "tablet-portrait", "cs75-1920x720"), locale = "ar") { SetupContent(ui(SetupStep.NETWORK, perms = allGranted), GallerySetupActions) },
+        // Both sections filled from the saved details.
+        entry("network-prefilled") {
+            ui(SetupStep.NETWORK, perms = allGranted).copy(networks = com.carlink.app.ui.setup.SetupNetworks(
+                com.carlink.core.settings.WifiDetails("CS75-Hotspot", "carpass12"),
+                com.carlink.core.settings.WifiDetails("Phone Hotspot", "phonepass1")))
+        },
         // The optional size step: Large picked.
         entry("size") { ui(SetupStep.SIZE, perms = allGranted).copy(interfaceSize = com.carlink.core.settings.InterfaceSize.LARGE) },
         entry("pair-waiting") { ui(SetupStep.PAIR, visible = false, perms = allGranted, known = listOf(pixel)) },
