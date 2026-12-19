@@ -34,4 +34,15 @@ class AutoKitProtocolTest {
         assertTrue(tick.actions.contains(CarPlayBoxLinkSession.Action.SendHeartBeat))
         assertTrue(tick.actions.contains(CarPlayBoxLinkSession.Action.SendOpen))
     }
+    @Test fun aspectRatioAndRecoveryBudget() {
+        assertEquals(1280 to 720, AutoKitRecovery.fit(1920, 720, 1280, 720))
+        assertEquals(1920 to 720, AutoKitRecovery.fit(1920, 720, 1920, 720))
+        assertEquals(1920 to 1080, AutoKitRecovery.fit(1920, 1080, 1280, 720))
+        assertFalse(AutoKitRecovery.validVideoSize(0, 720))
+        assertTrue(AutoKitRecovery.recoverable("USB detached"))
+        assertFalse(AutoKitRecovery.recoverable("user exit"))
+        assertTrue(AutoKitRecovery.canRetry(100, 1000, 3))
+        assertFalse(AutoKitRecovery.canRetry(100, 1000, 4))
+        assertFalse(AutoKitRecovery.canRetry(1000, 1000, 0))
+    }
 }

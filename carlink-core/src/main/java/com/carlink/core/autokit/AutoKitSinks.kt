@@ -8,6 +8,8 @@ import android.view.Surface
 import com.carlink.core.diagnostics.EventLog
 
 interface BoxVideoSink {
+    fun format(width: Int, height: Int)
+    fun resetPicture()
     fun decode(buf: ByteArray, off: Int, len: Int)
     fun hookKeyframeRequests(request: (String) -> Unit)
     fun unhookKeyframeRequests()
@@ -25,7 +27,15 @@ interface BoxMic {
 }
 
 /** Uses a separate Android codec; doesn't publish or alter DiAuto/DiPlay decoder state. */
-class AutoKitVideo(private val surface: Surface, private val width: Int, private val height: Int) : BoxVideoSink {
+class AutoKitVideo(private val surface: Surface, private val onPicture: () -> Unit) : BoxVideoSink {
+    private var width = 0
+    private var height = 0
+    @Synchronized override fun format(width: Int, height: Int) {
+        if (ended || (this.width == width && this.height == height)) return
+        release()
+        this.width = width; this.height = height; first = true
+        EventLog.add("AutoKit", "decoder configured for source ${width}x$height")
+    }
     private var codec: MediaCodec? = null
     private var ended = false
     private var keyframe: ((String) -> Unit)? = null
@@ -34,8 +44,9 @@ class AutoKitVideo(private val surface: Surface, private val width: Int, private
     private val info = MediaCodec.BufferInfo()
     override fun hookKeyframeRequests(request: (String) -> Unit) { keyframe = request }
     override fun unhookKeyframeRequests() { keyframe = null }
+    @Synchronized override fun resetPicture() { if (!ended) { release(); first = true } }
     @Synchronized override fun decode(buf: ByteArray, off: Int, len: Int) {
-        if (ended || !surface.isValid) return
+        if (ended || !surface.isValid || width <= 0 || height <= 0) return
         try {
             val c = codec ?: MediaCodec.createDecoderByType("video/avc").also {
                 try {
@@ -45,7 +56,7 @@ class AutoKitVideo(private val surface: Surface, private val width: Int, private
                 } catch (e: Exception) { runCatching { it.release() }; throw e }
             }
             drain(c)
-            val index = c.dequeueInputBuffer(0)
+            val index = c.dequeueInputBuffer(5_000)
             if (index < 0) { ask("input busy"); return }
             val b = c.getInputBuffer(index)
             if (b == null || len > b.capacity()) {
@@ -64,7 +75,7 @@ class AutoKitVideo(private val surface: Surface, private val width: Int, private
             val n = c.dequeueOutputBuffer(info, 0)
             if (n >= 0) {
                 c.releaseOutputBuffer(n, true)
-                if (first) { first = false; EventLog.add("AutoKit", "first video frame rendered") }
+                if (first) { first = false; EventLog.add("AutoKit", "first video frame rendered"); onPicture() }
             } else if (n != MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) return
         }
     }

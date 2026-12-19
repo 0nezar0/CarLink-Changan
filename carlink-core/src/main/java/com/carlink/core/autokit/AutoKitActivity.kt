@@ -7,6 +7,7 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.*
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -74,6 +75,7 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var usb: UsbManager
     private lateinit var device: UsbDevice
     private lateinit var view: SurfaceView
+    private lateinit var container: FrameLayout
     private lateinit var status: TextView
     private var manager: CarPlayBoxManager? = null
     private var surface: Surface? = null
@@ -82,6 +84,15 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
     private var reserved = false
     private var registered = false
     private var permissionPending = false
+    private var requestedDevice: String? = null
+    private var sessionJob: Job? = null
+    private var recoveryUntil = 0L
+    private var retryAt = 0L
+    private var retries = 0
+    private var shownAt = 0L
+    private var foreground = false
+    private var closing = false
+    private var stopping = false
     private val permissionAction get() = packageName + ".AUTOKIT_USB_PERMISSION"
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -94,7 +105,7 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
                     EventLog.add("AutoKit", "USB permission result granted="+granted)
                     if (granted) maybeStart() else { status.text = label("USB permission denied. Reconnect the dongle.", "لم يتم منح صلاحية USB. أعد توصيل القطعة.") }
                 }
-                UsbManager.ACTION_USB_DEVICE_DETACHED -> { shutdown("USB detached"); finish() }
+                UsbManager.ACTION_USB_DEVICE_DETACHED -> { permissionPending = false; requestedDevice = null; recover("USB detached") }
             }
         }
     }
@@ -116,10 +127,12 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
             textSize = 20f
             text = label("Connecting AutoKit…", "جاري الاتصال بقطعة AutoKit…")
         }
-        setContentView(FrameLayout(this).apply {
-            addView(view, FrameLayout.LayoutParams(-1,-1))
+        container = FrameLayout(this).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            addView(view, FrameLayout.LayoutParams(-1,-1, Gravity.CENTER))
             addView(status, FrameLayout.LayoutParams(-1,-1))
-        })
+        }
+        setContentView(container)
         view.holder.addCallback(this)
         view.setOnTouchListener { _, e ->
             val box = manager ?: return@setOnTouchListener false
@@ -142,7 +155,43 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
             addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
         registered = true
-        if (!usb.hasPermission(device)) {
+        requestPermissionIfNeeded()
+        scope.launch {
+            while (isActive) {
+                delay(300)
+                if (!foreground || closing) continue
+                if (AutoKitRoute.busy(this@AutoKitActivity)) { finish(); break }
+                val now = SystemClock.elapsedRealtime()
+                if (shownAt != 0L && now - shownAt >= 10_000L) {
+                    recoveryUntil = 0L; retries = 0; shownAt = 0L
+                }
+                if (!usb.deviceList.containsKey(device.deviceName)) {
+                    if (manager != null || recoveryUntil == 0L) recover("USB detached")
+                    if (closing) break
+                }
+                if (recoveryUntil != 0L && !AutoKitRecovery.canRetry(now, recoveryUntil, retries) && manager == null) {
+                    EventLog.add("AutoKit", "recovery exhausted attempts="+retries)
+                    finish(); break
+                }
+                if (manager == null && now >= retryAt) {
+                    val candidates = usb.deviceList.values.filter { it.vendorId == device.vendorId && it.productId == device.productId && AutoKitIdentity.matches(it) }
+                    if (candidates.size == 1) {
+                        val attached = candidates.single()
+                        if (attached.deviceName != device.deviceName) {
+                            EventLog.add("AutoKit", "dongle re-enumerated; reopening exact USB identity")
+                            device = attached; permissionPending = false; requestedDevice = null
+                        }
+                        if (usb.hasPermission(device)) { permissionPending = false; maybeStart() }
+                        else requestPermissionIfNeeded()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun requestPermissionIfNeeded() {
+        if (!usb.hasPermission(device) && requestedDevice != device.deviceName) {
+            requestedDevice = device.deviceName
             permissionPending = true
             EventLog.add("AutoKit", "requesting USB permission")
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
@@ -153,13 +202,6 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
                 status.text = label("USB permission unavailable", "صلاحية USB غير متاحة")
             }
         }
-        scope.launch {
-            while (isActive) {
-                delay(300)
-                if (AutoKitRoute.busy(this@AutoKitActivity)) { shutdown("normal CarLink session became active"); finish(); break }
-                if (!usb.deviceList.containsKey(device.deviceName)) { shutdown("USB detached"); finish(); break }
-            }
-        }
     }
 
     private fun label(en: String, ar: String) = if (resources.configuration.locales[0].language == "ar") ar else en
@@ -168,19 +210,27 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         surface = holder.surface; w = width; h = height; maybeStart()
     }
-    override fun surfaceDestroyed(holder: SurfaceHolder) { surface = null; if (manager != null) { shutdown("screen destroyed"); finish() } }
+    override fun surfaceDestroyed(holder: SurfaceHolder) { surface = null; if (manager != null && foreground && !closing) recover("screen destroyed") }
 
     private fun maybeStart() {
-        if (!reserved || manager != null || permissionPending || !usb.hasPermission(device) || w <= 0 || h <= 0) return
-        val target = surface ?: return
+        if (!reserved || !foreground || closing || manager != null || permissionPending || !usb.hasPermission(device) || w <= 0 || h <= 0 || SystemClock.elapsedRealtime() < retryAt) return
+        if (recoveryUntil != 0L && !AutoKitRecovery.canRetry(SystemClock.elapsedRealtime(), recoveryUntil, retries)) return
+        val target = surface?.takeIf { it.isValid } ?: return
         if (AutoKitRoute.busy(this)) { finish(); return }
-        val box = CarPlayBoxManager(CoroutineScope(scope.coroutineContext + Dispatchers.IO),
-            AutoKitVideo(target, w, h), AutoKitAudio(this), AutoKitMic(this),
-            { AutoKitRoute.busy(this) }, { w to h }, { resources.displayMetrics.densityDpi })
+        if (recoveryUntil != 0L) { retries++; EventLog.add("AutoKit", "recovery attempt "+retries) }
+        sessionJob?.cancel()
+        val job = SupervisorJob(scope.coroutineContext[Job])
+        sessionJob = job
+        val sessionScope = CoroutineScope(scope.coroutineContext + job)
+        lateinit var box: CarPlayBoxManager
+        box = CarPlayBoxManager(CoroutineScope(sessionScope.coroutineContext + Dispatchers.IO),
+            AutoKitVideo(target) { scope.launch { if (manager === box) { status.visibility = View.GONE; shownAt = SystemClock.elapsedRealtime() } } }, AutoKitAudio(this), AutoKitMic(this),
+            { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi })
         manager = box
+        stopping = false
         val id = "%04x:%04x".format(device.vendorId, device.productId)
-        if (!box.start(id, AutoKitUsbTransport(usb, device))) { finish(); return }
-        scope.launch {
+        if (!box.start(id, AutoKitUsbTransport(usb, device))) { manager = null; finish(); return }
+        sessionScope.launch {
             var sawPhone = false
             box.state.collect { phase ->
                 when (phase) {
@@ -189,27 +239,33 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
                             sawPhone = true
                             status.text = label("Waiting for picture…", "بانتظار الصورة…")
                         } else if (sawPhone) {
-                            shutdown("phone disconnected"); finish()
+                            status.visibility = View.VISIBLE
+                            status.text = label("Waiting for phone to reconnect…", "بانتظار إعادة اتصال الجوال…")
+                            sawPhone = false
                         } else status.text = label("Connect phone to AutoKit via USB or Bluetooth", "اربط الجوال بقطعة AutoKit عبر USB أو البلوتوث")
                     }
-                    is CarPlayBoxLinkSession.Phase.Ended -> { finish() }
+                    is CarPlayBoxLinkSession.Phase.Ended -> { if (manager === box) { manager = null; stopping = false; if (AutoKitRecovery.recoverable(phase.reason) && foreground && !closing) recover(phase.reason) else finish() } }
                     else -> Unit
                 }
             }
         }
-        scope.launch {
-            box.videoSize.collect { size -> if (size != null) status.visibility = View.GONE }
+        sessionScope.launch {
+            box.videoSize.collect { size -> if (size != null && manager === box) {
+                val (fw, fh) = AutoKitRecovery.fit(container.width, container.height, size.first, size.second)
+                view.layoutParams = FrameLayout.LayoutParams(fw, fh, Gravity.CENTER)
+                EventLog.add("AutoKit", "aspect fit source=${size.first}x${size.second} view=${fw}x$fh")
+            } }
         }
-        scope.launch {
-            box.hostUiRequests.collect { if (it > 0) { shutdown("box requested home"); finish() } }
+        sessionScope.launch {
+            box.hostUiRequests.collect { if (it > 0) { finish() } }
         }
-        scope.launch {
+        sessionScope.launch {
             box.boxBtName.collect { name ->
                 if (name != null && box.videoSize.value == null && (box.state.value as? CarPlayBoxLinkSession.Phase.Linked)?.phoneConnected != true)
                     status.text = label("Connect phone to AutoKit: ", "اربط الجوال بقطعة AutoKit: ") + name
             }
         }
-        scope.launch(Dispatchers.IO) {
+        sessionScope.launch(Dispatchers.IO) {
             // The link's reducer ignores a surface event until initialization has started.
             while (box.state.value is CarPlayBoxLinkSession.Phase.Idle && box.isLive) delay(50)
             if (box.isLive) box.onSurfaceReady(w, h)
@@ -222,16 +278,49 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         if (!input.isShutdown && event.repeatCount == 0) runCatching { input.execute { box.sendKey(event.keyCode, event.action == KeyEvent.ACTION_DOWN) } }
         return true
     }
-    private fun shutdown(reason: String) { manager?.stop(reason); manager = null }
+    private fun recover(reason: String) {
+        if (closing || !foreground) return
+        val now = SystemClock.elapsedRealtime()
+        if (recoveryUntil == 0L) { recoveryUntil = now + AutoKitRecovery.WINDOW_MS; retries = 0 }
+        shownAt = 0L
+        retryAt = now + AutoKitRecovery.RETRY_MS
+        status.visibility = View.VISIBLE
+        status.text = label("Reconnecting AutoKit…", "جاري إعادة الاتصال بالقطعة…")
+        val box = manager
+        if (box != null && box.isLive && !stopping) {
+            stopping = true
+            EventLog.add("AutoKit", "recovering: "+reason)
+            scope.launch(Dispatchers.IO) { box.stop(reason) }
+        }
+    }
+    override fun onStart() {
+        super.onStart()
+        foreground = true
+        if (reserved && ::usb.isInitialized) maybeStart()
+    }
     override fun onStop() {
+        foreground = false
         super.onStop()
-        if (manager != null) { shutdown("screen closed"); finish() }
+        if (manager != null || (recoveryUntil != 0L && !permissionPending)) { closing = true; finish() }
     }
     override fun onDestroy() {
-        shutdown("user exit")
-        scope.cancel(); input.shutdownNow()
+        closing = true
+        val box = manager
+        manager = null
+        input.shutdownNow()
         if (registered) runCatching { unregisterReceiver(receiver) }
-        if (reserved) AutoKitRoute.release()
+        // Keep the ownership gate until USB and media resources have actually been released.
+        if (reserved) {
+            if (box == null) AutoKitRoute.release()
+            else Thread({
+                try {
+                    box.stop("user exit")
+                    val deadline = SystemClock.elapsedRealtime() + 2500L
+                    while (box.state.value !is CarPlayBoxLinkSession.Phase.Ended && SystemClock.elapsedRealtime() < deadline) Thread.sleep(50)
+                } finally { AutoKitRoute.release() }
+            }, "autokit-close").start()
+        }
+        scope.cancel()
         super.onDestroy()
     }
 }

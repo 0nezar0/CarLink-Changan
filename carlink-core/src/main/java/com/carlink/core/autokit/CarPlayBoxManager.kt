@@ -44,12 +44,13 @@ class CarPlayBoxManager(
     private var decoder = CarPlayBoxFrameCodec.Decoder()
     private val commandCounts = HashMap<Int, Int>()
     private val audioDecodeTypes = HashMap<Int, Int>()
-    private var micOn = false
+    @Volatile private var micOn = false
     private var encryptedLogged = false
     private var lastVideoSize: Pair<Int, Int>? = null
     @Volatile private var touchFlags = 2
     @Volatile private var keyframeReason = "requested"
     private var readerThread: Thread? = null
+    private var failureScheduled = false
 
     private val phaseFlow = MutableStateFlow<Phase>(Phase.Idle)
     val state: StateFlow<Phase> get() = phaseFlow
@@ -205,7 +206,7 @@ class CarPlayBoxManager(
         } catch (e: Exception) {
             if (connection === conn) log("CarPlayBox: read failed: ${e.message}")
         }
-        if (live && connection === conn) feed(Event.StreamEnded("read error"))
+        if (live && connection === conn) stop(if (conn.isConnected) "read error" else "USB detached")
     }
 
     private fun handle(frame: CarPlayBoxFrameCodec.Frame) {
@@ -214,7 +215,7 @@ class CarPlayBoxManager(
             CarPlayBoxMessages.TYPE_AUDIO -> handleAudio(frame.payload)
             CarPlayBoxMessages.TYPE_OPEN -> feed(Event.OpenEchoed)
             CarPlayBoxMessages.TYPE_PLUGGED -> { log("CarPlayBox: phone type=" + CarPlayBoxMessages.parsePluggedPhoneType(frame.payload)); feed(Event.PhoneConnected) }
-            CarPlayBoxMessages.TYPE_UNPLUGGED -> feed(Event.PhoneGone)
+            CarPlayBoxMessages.TYPE_UNPLUGGED -> { videoSink.resetPicture(); feed(Event.PhoneGone) }
             CarPlayBoxMessages.TYPE_SOFTWARE_VERSION ->
                 feed(Event.VersionSeen(CarPlayBoxMessages.parseSoftwareVersion(frame.payload)))
             CarPlayBoxMessages.TYPE_BOX_BT_NAME -> {
@@ -236,9 +237,11 @@ class CarPlayBoxManager(
 
     private fun handleVideo(payload: ByteArray) {
         val header = CarPlayBoxMessages.parseVideo(payload) ?: return
+        if (!AutoKitRecovery.validVideoSize(header.width, header.height)) return
         touchFlags = header.touchFlags
         val size = header.width to header.height
         if (size != lastVideoSize) {
+            videoSink.format(header.width, header.height)
             lastVideoSize = size
             videoSizeFlow.value = size
             log("CarPlayBox: video ${header.width}x${header.height}")
@@ -270,7 +273,7 @@ class CarPlayBoxManager(
             actions = result.actions
             if (result.state.phase !is Phase.Ended) phaseFlow.value = result.state.phase
         }
-        for (action in actions) run(action)
+        for (action in actions) { if (!live) break; run(action) }
     }
 
     private fun run(action: Action) {
@@ -311,10 +314,11 @@ class CarPlayBoxManager(
     private fun send(frame: ByteArray) {
         val conn = connection ?: return
         synchronized(writeLock) {
-            if (!live || connection !== conn) return
+            if (!live || connection !== conn || failureScheduled) return
             for (chunk in CarPlayBoxFrameCodec.chunks(frame)) {
                 if (conn.sendBlocking(chunk, chunk.size, WRITE_TIMEOUT_MS) != chunk.size) {
-                    log("CarPlayBox: write failed")
+                    failureScheduled = true
+                    log("CarPlayBox: write failed; recovering USB session on a fresh link")
                     if (live) scope.launch { stop("USB write failed") }
                     return
                 }
