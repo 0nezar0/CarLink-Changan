@@ -1,7 +1,7 @@
-name: Full CarLink AI Box Test 10155
+name: Full CarLink AI Box Test 10156
 on:
   push:
-    branches: [claude/aibox-review-10154]
+    branches: [claude/aibox-diag-10156]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   build:
     # Forks never run this (they also never receive the secrets).
-    if: github.repository == '0nezar0/CarLink-Changan' && github.ref == 'refs/heads/claude/aibox-review-10154'
+    if: github.repository == '0nezar0/CarLink-Changan' && github.ref == 'refs/heads/claude/aibox-diag-10156'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -71,7 +71,7 @@ jobs:
 
       - name: USB retry regression test
         run: |
-          scripts/ci/robolectric.sh run ./gradlew --no-daemon :carlink-core:testDebugUnitTest --tests 'com.carlink.core.connection.aa.AaCommandHandlerTest' --tests 'com.carlink.core.connection.SessionManagerTest' --tests 'com.carlink.core.autokit.AutoKitProtocolTest' :carplay-shared:testDebugUnitTest --tests 'com.shilapi.xcertplay.transport.IphoneUsbAdbGrantTest' --tests 'com.shilapi.xcertplay.airplay.AiBoxAccessUnitsTest' --tests 'com.shilapi.xcertplay.airplay.AiBoxVideoMeterTest' --tests 'com.shilapi.xcertplay.transport.IphoneUsbAiBoxIdentityTest' :androidauto:testGithubDebugUnitTest --tests 'com.andrerinas.openheadunit.aap.HeadUnitPingPolicyTest' --stacktrace
+          scripts/ci/robolectric.sh run ./gradlew --no-daemon :carlink-core:testDebugUnitTest --tests 'com.carlink.core.connection.aa.AaCommandHandlerTest' --tests 'com.carlink.core.connection.SessionManagerTest' --tests 'com.carlink.core.autokit.AutoKitProtocolTest' :carplay-shared:testDebugUnitTest --tests 'com.shilapi.xcertplay.transport.IphoneUsbAdbGrantTest' --tests 'com.shilapi.xcertplay.airplay.AiBoxAccessUnitsTest' --tests 'com.shilapi.xcertplay.airplay.AiBoxVideoMeterTest' --tests 'com.shilapi.xcertplay.transport.IphoneUsbAiBoxIdentityTest' --tests 'com.shilapi.xcertplay.transport.AiBoxUsbDecisionRegressionTest' --tests 'com.shilapi.xcertplay.transport.UsbPermissionActivityProbeTest' :androidauto:testGithubDebugUnitTest --tests 'com.andrerinas.openheadunit.aap.HeadUnitPingPolicyTest' --stacktrace
 
       - name: Build
         env:
@@ -126,17 +126,17 @@ jobs:
           set -euo pipefail
           aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
           "$aapt" dump badging "$APK" > "$RUNNER_TEMP/aibox-badging.txt"
-          grep -F "package: name='com.carlink.app.aiboxtest' versionCode='10155'" "$RUNNER_TEMP/aibox-badging.txt"
+          grep -F "package: name='com.carlink.app.aiboxtest' versionCode='10156'" "$RUNNER_TEMP/aibox-badging.txt"
           mkdir -p out
-          cp "$APK" out/CarLink-AI-Box-Test-10155.apk
-          (cd out && sha256sum CarLink-AI-Box-Test-10155.apk > SHA256SUMS.txt)
+          cp "$APK" out/CarLink-AI-Box-Test-10156.apk
+          (cd out && sha256sum CarLink-AI-Box-Test-10156.apk > SHA256SUMS.txt)
 
       - name: Upload the isolated test APK
         uses: actions/upload-artifact@v5
         with:
-          name: CarLink-AI-Box-Test-10155
+          name: CarLink-AI-Box-Test-10156
           path: |
-            out/CarLink-AI-Box-Test-10155.apk
+            out/CarLink-AI-Box-Test-10156.apk
             out/SHA256SUMS.txt
           retention-days: 7
           if-no-files-found: error

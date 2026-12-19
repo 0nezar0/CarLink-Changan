@@ -2512,7 +2512,8 @@ class CarPlayController(
                         } else null
                         val reuseRemembered = reuseSerial != null && WiredReuseMemory.knows(appContext, reuseSerial)
                         // CarLink: the experimental box already advertises full CarPlay; do not send an iPhone mode-switch command.
-                        val action = if (carPlayMode && IphoneUsbMatcher.isExperimentalAiBox(result.device)) WiredConfigurationAction.USE
+                        val aiBox = carPlayMode && IphoneUsbMatcher.isExperimentalAiBox(result.device) // CarLink: same check as before, kept for the log
+                        val action = if (aiBox) WiredConfigurationAction.USE
                         else WiredConfigurationAction.choose(
                             found = configuration != null,
                             carPlayMode = carPlayMode,
@@ -2520,6 +2521,13 @@ class CarPlayController(
                             maximumTransitions = MAXIMUM_REENUMERATION_ATTEMPTS,
                             sessionAlreadyStarted = sessionAlreadyStarted,
                             reuseRemembered = reuseRemembered,
+                        )
+                        // CarLink: AI Box trial decision line; identifiers only, no serial number or name.
+                        connectionDiagnostic(
+                            "AIBox-USB decision vidpid=" + String.format(java.util.Locale.US, "%04x:%04x", result.device.vendorId, result.device.productId) +
+                                " carPlaySignature=$carPlayMode aiBox=$aiBox action=${action.diagnostic} " +
+                                "reenumerationAttempts=$reenumerationAttempts previousSessionOnThisEnumeration=$sessionAlreadyStarted " +
+                                "reuseRemembered=$reuseRemembered permission=granted",
                         )
                         connectionDiagnostic(
                             "USB configuration ready=${configuration != null} " +
