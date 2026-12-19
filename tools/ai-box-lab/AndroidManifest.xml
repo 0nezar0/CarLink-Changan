@@ -1,5 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.carlink.aiboxlab" android:versionCode="1" android:versionName="0.1">
-    <uses-sdk android:minSdkVersion="25" android:targetSdkVersion="28"/>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.carlink.aiboxlab" android:versionCode="2" android:versionName="0.2">
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28"/>
     <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
     <application android:label="CarLink AI Box Lab" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
