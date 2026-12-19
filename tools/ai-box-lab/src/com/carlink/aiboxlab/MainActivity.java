@@ -41,7 +41,7 @@ public final class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(20, 12, 20, 12);
         TextView title = new TextView(this);
-        title.setText("CarLink AI Box Lab 0.1");
+        title.setText("CarLink AI Box Lab 0.2");
         title.setTextSize(23);
         root.addView(title);
         TextView help = new TextView(this);
@@ -90,7 +90,7 @@ public final class MainActivity extends Activity {
         filter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(events, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(events, filter);
-        append("CarLink AI Box Lab 0.1; Android API " + Build.VERSION.SDK_INT + "; USB serials and device addresses omitted.");
+        append("CarLink AI Box Lab 0.2; Android API " + Build.VERSION.SDK_INT + "; USB serials and device addresses omitted.");
         refresh(true);
     }
     private void button(LinearLayout row, String label, Runnable task) {
@@ -115,7 +115,7 @@ public final class MainActivity extends Activity {
         if (manager == null) { append("USB host manager unavailable"); return; }
         UsbDevice prior = selected();
         current = new ArrayList<>(manager.getDeviceList().values());
-        current.sort(Comparator.comparingInt(UsbDevice::getDeviceId));
+        Collections.sort(current, (a, b) -> Integer.compare(a.getDeviceId(), b.getDeviceId()));
         ArrayList<String> labels = new ArrayList<>();
         int selection = 0;
         for (int n=0;n<current.size();n++) {
