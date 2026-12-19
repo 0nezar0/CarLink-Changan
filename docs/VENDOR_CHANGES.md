@@ -521,3 +521,9 @@ The local UUID list and Binder descriptor cannot identify an SDP record owner by
 | Hook | CarLink-only behavior | Unchanged |
 | --- | --- | --- |
 | DiPlay `VideoStats.logIfDue` and `decodeSummary` (`// CarLink`) | The `video stats` line and its decode summary format their numbers with `Locale.US`. | With an Arabic device language, `String.format` wrote Arabic-Indic digits (`rx=٢٨٫٨fps`), which scrambled the line in the Arabic connection log and broke searches in the log. The counters themselves are unchanged. |
+
+### Android Auto duplicate handshake on one socket (Task 18)
+
+| Hook | CarLink-only behavior | Unchanged |
+| --- | --- | --- |
+| DiAuto `connection/CommManager.kt` (`startHandshake`, `// CarLink`); `CommManagerHandshakeTest` | Atomically claim Connected → StartingTransport before touching the transport. An overlapping service/activity caller logs once and returns without writing to the socket. | Invalid starts keep the existing error. Transport creation, handshake outcomes, discovery, retries, and CarPlay are unchanged. |
