@@ -308,6 +308,17 @@ class AaCommandHandlerTest {
         assertEquals(phone, engine.targets)
     }
 
+    @Test fun usbRetryWithoutAttachRediscoversPlainPhoneAndRequestsPermission() {
+        engine.plainPhone = device()
+        engine.permission = false
+        handler.startUsb(null, null, VehicleProfile.GENERIC)
+        assertEquals(listOf<String?>(null), actions())
+        assertTrue(engine.permissionRequested)
+        assertEquals(0, engine.switched)
+        handler.onUsbPermission(engine.plainPhone, granted = true)
+        assertEquals(1, engine.switched)
+    }
+
     @Test fun aStaleAccessoryAtStartIsResetBeforeAnyHandshake() {
         engine.accessory = true
         engine.phoneAfterReset = device()

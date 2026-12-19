@@ -518,3 +518,8 @@ The local UUID list and Binder descriptor cannot identify an SDP record owner by
 |---|---|
 | `shared/.../transport/IphoneUsbHost.kt` | CarLink: match non-Apple USB hardware only if its manufacturer/product identifies a Carlinkit-family AI Box and a full native CarPlay configuration exposes USBMUX bulk IN/OUT, CDC NCM and Apple Ethernet. Keep ordinary Apple matching. |
 | `shared/.../orchestration/CarPlayController.kt` | CarLink: use that existing full CarPlay configuration directly rather than sending the iPhone-specific mode switch. |
+
+
+### Isolated AI Box trial 10142
+
+- DiPlay `IphoneUsbHost.kt`: CarPlay-compatible discovery no longer requires readable manufacturer/product strings; it still requires the full USBMUX bulk + CDC NCM + Apple Ethernet descriptor signature. No blanket VID/PID or NCM-only routing is added. Only the isolated AI Box trial includes this change.

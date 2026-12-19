@@ -45,16 +45,15 @@ class IphoneUsbMatcher private constructor(
         if (allowAnyAppleProduct) vendorId == APPLE_VENDOR_ID
         else UsbDeviceId(vendorId, productId) in allowedDevices.orEmpty()
 
-    // CarLink: this isolated trial accepts a named AI Box only with the full CarPlay descriptor signature.
+    // CarLink: this isolated trial accepts devices with the full CarPlay descriptor signature.
     fun matchesDevice(device: UsbDevice): Boolean = matches(device.vendorId, device.productId) ||
         (allowAnyAppleProduct && isExperimentalAiBox(device))
 
     companion object {
-        // CarLink: no blind VID/PID allowlist. Require the box brand and USBMUX bulk IN/OUT, CDC NCM and Apple Ethernet.
+        // CarLink: USB strings may be missing before permission. Require USBMUX bulk IN/OUT, CDC NCM
+        // and Apple Ethernet in the same configuration; do not guess from a brand, VID/PID or NCM alone.
         fun isExperimentalAiBox(device: UsbDevice): Boolean = runCatching {
-            val label = listOfNotNull(device.manufacturerName, device.productName).joinToString(" ").lowercase(java.util.Locale.ROOT)
-            val named = listOf("carlinkit", "carlin kit", "tbox", "t-box", "autokit").any { it in label }
-            named && (0 until device.configurationCount).map(device::getConfiguration).any { config ->
+            (0 until device.configurationCount).map(device::getConfiguration).any { config ->
                 IphoneCarPlayConfiguration.isCarPlayMode(config) &&
                     IphoneCarPlayConfiguration.usbMuxInterface(config)?.let { IphoneCarPlayConfiguration.usbMuxEndpoints(it) != null } == true
             }

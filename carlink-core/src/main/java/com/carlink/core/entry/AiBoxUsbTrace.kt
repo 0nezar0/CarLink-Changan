@@ -7,6 +7,7 @@ import com.carlink.core.core.PhoneKind
 import com.carlink.core.detect.PhoneClassifier
 import com.carlink.core.diagnostics.EventLog
 import com.shilapi.xcertplay.transport.IphoneUsbMatcher
+import com.shilapi.xcertplay.transport.IphoneCarPlayConfiguration
 import java.util.Locale
 
 /** Isolated CarLink AI Box trial: metadata only. Never opens or claims a USB interface. */
@@ -28,8 +29,8 @@ object AiBoxUsbTrace {
     private fun snapshot(context: Context, device: UsbDevice, event: String, kind: PhoneKind): List<String> =
         runCatching {
             val id = "%04x:%04x".format(Locale.US, device.vendorId, device.productId)
-            val manufacturer = device.manufacturerName.orEmpty()
-            val product = device.productName.orEmpty()
+            val manufacturer = runCatching { device.manufacturerName }.getOrNull().orEmpty()
+            val product = runCatching { device.productName }.getOrNull().orEmpty()
             val brandHint = listOf("carlinkit", "carlin kit", "tbox", "t-box", "autokit").firstOrNull {
                 "$manufacturer $product".contains(it, ignoreCase = true)
             } ?: "none"
@@ -39,7 +40,9 @@ object AiBoxUsbTrace {
                 // Do not record serial numbers or user-editable phone/device names.
                 for (index in 0 until device.configurationCount) {
                     val cfg = device.getConfiguration(index)
-                    add("$id config=${cfg.id} maxPowerMa=${cfg.maxPower} selfPowered=${cfg.isSelfPowered} remoteWakeup=${cfg.isRemoteWakeup} interfaces=${cfg.interfaceCount}")
+                    val mux = IphoneCarPlayConfiguration.usbMuxInterface(cfg)
+                    val muxBulk = mux?.let { IphoneCarPlayConfiguration.usbMuxEndpoints(it) != null } == true
+                    add("$id config=${cfg.id} maxPowerMa=${cfg.maxPower} selfPowered=${cfg.isSelfPowered} remoteWakeup=${cfg.isRemoteWakeup} interfaces=${cfg.interfaceCount} carPlayMode=${IphoneCarPlayConfiguration.isCarPlayMode(cfg)} usbMuxBulk=$muxBulk")
                     for (i in 0 until cfg.interfaceCount) {
                         val f = cfg.getInterface(i)
                         add("$id config=${cfg.id} interface=${f.id} alt=${f.alternateSetting} class=${f.interfaceClass}/${f.interfaceSubclass}/${f.interfaceProtocol} endpoints=${f.endpointCount}")

@@ -42,6 +42,9 @@ class UsbWatcher private constructor(context: Context) {
                     lastUsbFingerprint = fingerprint
                     com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "inventory changed count=${present.size}")
                     present.forEach { AiBoxUsbTrace.record(app, it, "inventory", AiBoxUsbTrace.classify(it)) }
+                    // Some vendor head units omit attach broadcasts. Route newly discovered devices once.
+                    handled.retainAll(present.map { it.deviceName }.toSet())
+                    present.forEach(::route)
                 }
             }
             handler.postDelayed(this, 2_000L)

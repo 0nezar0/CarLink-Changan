@@ -142,7 +142,16 @@ internal class AaCommandHandler(
     fun startUsb(attached: UsbDevice?, address: String?, profile: VehicleProfile) {
         // A restart (interface size, Try again) can come without the attach: a phone still in accessory
         // mode is then the one to reset, not left to an 8 s dead handshake (tablet, 2026-11-11).
-        val device = attached ?: engine.accessoryDevice()
+        val accessory = if (attached == null) engine.accessoryDevice() else null
+        // A permission-blocked retry may lose the attach before AOA has switched the phone.
+        val device = attached ?: accessory ?: engine.plainAndroidPhone()
+        val source = when {
+            attached != null -> "attach"
+            accessory != null -> "accessory-scan"
+            device != null -> "plain-scan"
+            else -> "none-or-ambiguous"
+        }
+        Log.i(TAG, "AIBox USB start source=$source vidpid=${device?.let { "%04x:%04x".format(java.util.Locale.US, it.vendorId, it.productId) } ?: "none"}")
         // No P2P group, poke or wireless server while the phone is on the cable (RELIABILITY_AUDIT
         // K10: the engine pulled a plugged-in phone into wireless Android Auto).
         engine.setKeepGroupOnStop(false)
@@ -197,7 +206,13 @@ internal class AaCommandHandler(
         // and the system grants access itself. Check again on the settled device before asking:
         // asking anyway showed the permission dialog on every plug (S25, 2026-10-20).
         val settled = settle(current)
-        if (engine.hasUsbPermission(settled)) switchToAccessory(settled) else engine.requestUsbPermission(settled)
+        if (engine.hasUsbPermission(settled)) {
+            Log.i(TAG, "AIBox USB permission already granted after settling")
+            switchToAccessory(settled)
+        } else {
+            Log.i(TAG, "AIBox USB requesting permission before AOA")
+            engine.requestUsbPermission(settled)
+        }
     }
 
     /** The phone once it has stopped re-enumerating, up to [SETTLE_MAX_MILLIS]. */
@@ -274,6 +289,7 @@ internal class AaCommandHandler(
 
     /** The answer to [AaEngineAccess.requestUsbPermission]. */
     fun onUsbPermission(device: UsbDevice?, granted: Boolean) {
+        Log.i(TAG, "AIBox USB permission callback granted=$granted devicePresent=${device != null}")
         when {
             device == null -> emit(AaProtocol.KIND_USB_DEVICE_MISSING, null)
             granted -> switchToAccessory(engine.currentDevice(device) ?: device)

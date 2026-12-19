@@ -219,7 +219,13 @@ internal class DiAutoEngineAccess(context: Context) : AaEngineAccess {
             if (usb.hasPermission(target)) {
                 app.sendBroadcast(Intent(reply).putExtra(UsbManager.EXTRA_PERMISSION_GRANTED, true))
             } else {
-                usb.requestPermission(target, PendingIntent.getBroadcast(app, USB_PERMISSION_REQUEST, reply, flags))
+                Log.i(TAG, "AIBox USB requesting system grant vidpid=${"%04x:%04x".format(java.util.Locale.US, target.vendorId, target.productId)}")
+                runCatching {
+                    usb.requestPermission(target, PendingIntent.getBroadcast(app, USB_PERMISSION_REQUEST, reply, flags))
+                }.onFailure {
+                    Log.w(TAG, "AIBox USB requestPermission failed: ${it.javaClass.simpleName}")
+                    app.sendBroadcast(Intent(reply).putExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false))
+                }
             }
         }, "carlink-aa-usb-permission").start()
     }
@@ -246,12 +252,12 @@ internal class DiAutoEngineAccess(context: Context) : AaEngineAccess {
         app.getSystemService(UsbManager::class.java)?.deviceList?.values.orEmpty().firstOrNull { UsbDeviceCompat.isInAccessoryMode(it) }
 
     override fun plainAndroidPhone(): UsbDevice? =
-        app.getSystemService(UsbManager::class.java)?.deviceList?.values.orEmpty().firstOrNull {
+        app.getSystemService(UsbManager::class.java)?.deviceList?.values.orEmpty().filter {
             !UsbDeviceCompat.isInAccessoryMode(it) && runCatching {
-                com.carlink.core.detect.PhoneClassifier.classifyUsb(com.carlink.core.entry.UsbRouterActivity.describe(it)) ==
+                com.carlink.core.entry.AiBoxUsbTrace.classify(it) ==
                     com.carlink.core.core.PhoneKind.ANDROID
             }.getOrDefault(false)
-        }
+        }.singleOrNull()
 
     override fun setUsbOnlySession(usbOnly: Boolean) {
         HostIntegration.usbOnlySession = usbOnly
