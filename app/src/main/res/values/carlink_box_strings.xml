@@ -11,4 +11,10 @@
     <string name="carlink_box_aibox_enable_detail">Off: CarLink ignores the AI Box. Turn it on, then unplug and replug the box.</string>
     <string name="carlink_box_autokit_enable">AutoKit support</string>
     <string name="carlink_box_autokit_enable_detail">Off: CarLink ignores the AutoKit dongle. Turn it on, then unplug and replug the dongle.</string>
+    <string name="carlink_box_adb">AI Box USB permission</string>
+    <string name="carlink_box_adb_detail">For head units that never show the USB permission dialog. Tap once, then allow USB debugging and tick Always allow.</string>
+    <string name="carlink_box_adb_ready">Ready</string>
+    <string name="carlink_box_adb_not_approved">Waiting for approval</string>
+    <string name="carlink_box_adb_unavailable">Not available on this head unit</string>
+    <string name="carlink_box_adb_checking">Checking…</string>
 </resources>

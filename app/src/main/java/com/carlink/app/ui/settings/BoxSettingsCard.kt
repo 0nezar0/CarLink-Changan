@@ -1,6 +1,11 @@
 package com.carlink.app.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +26,17 @@ internal fun BoxSettingsCard() {
     var aiBoxOn by remember { mutableStateOf(AiBoxVideoProfile.aiBoxEnabled(context)) }
     var autoKitOn by remember { mutableStateOf(AiBoxVideoProfile.autoKitEnabled(context)) }
     var sheet by remember { mutableStateOf("") }
+    // CarLink 10162: the AI Box USB grant needs this app's ADB key when no permission dialog appears.
+    var adb by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    fun checkAdb(ask: Boolean) {
+        adb = "CHECKING"
+        scope.launch {
+            adb = withContext(Dispatchers.IO) { com.shilapi.xcertplay.transport.AiBoxUsbAdbPermission.adbAccess(context, ask) }
+            com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "ADB key check ask=$ask result=$adb")
+        }
+    }
+    LaunchedEffect(aiBoxOn) { if (aiBoxOn) checkAdb(ask = false) }
     val next = stringResource(R.string.carlink_box_next_connection)
     val auto = stringResource(R.string.carlink_box_codec_auto)
     fun codecLabel(key: String) = when (key) {
@@ -41,6 +57,14 @@ internal fun BoxSettingsCard() {
             GroupDivider()
             ChoiceRow(stringResource(R.string.carlink_box_codec), codecLabel(codec),
                 { sheet = "codec" }, description = next)
+            GroupDivider()
+            LinkRow(stringResource(R.string.carlink_box_adb), { if (adb != "CHECKING") checkAdb(ask = true) },
+                stringResource(R.string.carlink_box_adb_detail), value = when (adb) {
+                    "READY" -> stringResource(R.string.carlink_box_adb_ready)
+                    "NOT_APPROVED" -> stringResource(R.string.carlink_box_adb_not_approved)
+                    "UNREACHABLE", "UNSUPPORTED" -> stringResource(R.string.carlink_box_adb_unavailable)
+                    else -> stringResource(R.string.carlink_box_adb_checking)
+                })
             GroupDivider()
             SwitchRow(stringResource(R.string.carlink_box_guard), recovery,
                 { recovery = it; AiBoxVideoProfile.setRecovery(context, it) },

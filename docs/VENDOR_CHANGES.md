@@ -589,3 +589,8 @@ Owner's request: a test build under the official package `com.carlink.app` (offi
 ### Box support in the official package 10161 (branch claude/box-official-10161, from 10160; not tried in the car, not published)
 - DiPlay `IphoneUsbAdbGrant.kt`: the AI Box ADB permission grant (18d1:4ee1/2d00/2d01) also for `com.carlink.app`, at the owner's request. The app asks only while the AI Box switch is on (`AiBoxUsbAdbPermission`), only through an ADB shell the owner already approved; a head unit without one answers UNSUPPORTED and the normal permission dialog follows. Known cost: a Google-VID Android phone (for example a Pixel at 18d1:4ee1) can get its USB permission this way too while the switch is on.
 - HEVC: not forced on every iPhone. The AI Box session already offers HEVC through its own setting (`AiBoxVideoProfile.apply`, default HEVC when the head unit has a hardware decoder), so direct iPhones keep the official codec behaviour.
+
+### Box support in the official package 10162 (branch claude/box-official-10162, from 10161; not tried in the car, not published)
+Car log 2026-12-19 (10143, aiboxtest): `AIBox USB permission UI=UNAVAILABLE`, then `authorized ADB initial grant result=GRANTED` and `accessory grant result=GRANTED`; Android Auto connected. The grant uses this app's own ADB key, kept in app data, so the official package needs its key trusted once.
+- DiPlay `IphoneUsbAdbGrant.kt`: `AiBoxUsbAdbPermission.adbAccess(context, ask)`; `ask` (may show "Allow USB debugging?") only from the driver's settings action, never from a connection.
+- CarLink `BoxSettingsCard.kt`: under AI Box, "AI Box USB permission" shows the key's state (checked without asking when the card opens) and asks once when tapped. Logged as `AIBox-USB ADB key check`.

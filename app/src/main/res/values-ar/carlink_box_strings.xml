@@ -11,4 +11,10 @@
     <string name="carlink_box_aibox_enable_detail">عند الإيقاف يتجاهل CarLink قطعة AI Box. فعّله ثم افصل القطعة وأعد توصيلها.</string>
     <string name="carlink_box_autokit_enable">دعم AutoKit</string>
     <string name="carlink_box_autokit_enable_detail">عند الإيقاف يتجاهل CarLink قطعة AutoKit. فعّله ثم افصل القطعة وأعد توصيلها.</string>
+    <string name="carlink_box_adb">صلاحية USB لقطعة AI Box</string>
+    <string name="carlink_box_adb_detail">للشاشات التي لا تظهر فيها نافذة صلاحية USB. اضغط مرة واحدة ثم وافق على السماح بتصحيح USB مع اختيار السماح دائمًا.</string>
+    <string name="carlink_box_adb_ready">جاهزة</string>
+    <string name="carlink_box_adb_not_approved">بانتظار الموافقة</string>
+    <string name="carlink_box_adb_unavailable">غير متاحة في هذه الشاشة</string>
+    <string name="carlink_box_adb_checking">جارٍ التحقق…</string>
 </resources>

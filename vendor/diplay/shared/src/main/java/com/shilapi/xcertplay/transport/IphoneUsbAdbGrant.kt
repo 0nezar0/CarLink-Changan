@@ -111,6 +111,17 @@ object AiBoxUsbAdbPermission {
 
     fun inspectUi(context: Context): String = UsbPermissionActivityProbe.inspect(context).state.name
 
+    /**
+     * CarLink 10162: whether this app's own ADB key is trusted by the head unit, which the AI Box grant
+     * needs when no permission dialog appears. [ask] is true only from the driver's explicit settings
+     * action (it may show "Allow USB debugging?"); never from a connection. Call off the main thread.
+     */
+    fun adbAccess(context: Context, ask: Boolean): String {
+        if (!IphoneUsbAdbGrant.supported()) return "UNSUPPORTED"
+        return runCatching { LocalAdb(AdbKeys.load(context.applicationContext)).use { it.connect(mayAsk = ask).name } }
+            .getOrDefault("UNREACHABLE")
+    }
+
     fun tryGrant(context: Context, device: UsbDevice, afterAccessorySwitch: Boolean = false): String {
         if (!com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(context)) return "DISABLED" // CarLink: AI Box switch
         if (!IphoneUsbAdbGrant.isAiBoxIdentity(context.packageName, device.vendorId, device.productId)) return "DENIED"
