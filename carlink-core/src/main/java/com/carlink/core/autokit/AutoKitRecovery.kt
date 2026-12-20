@@ -41,16 +41,17 @@ object AutoKitRecovery {
     }
 
     /**
-     * CarLink 10164: the touch point in the box's 0..10000 range. With Android Auto filled, the box opened
-     * Android Auto on the screen-shaped viewport (androidAutoSizeW/H = the screen), so the touch is taken
-     * over the visible screen, not over the oversized view that still holds the cropped bars (car report
-     * 2026-12-20: touch wrong in both 10156 fit and 10163 fill, both scaled over the whole frame).
-     * [viewLeft]/[viewTop] are the view's offsets in the screen (negative when it is larger).
+     * CarLink 10171: the touch point in the box's 0..10000 range, over the whole decoded frame (the view),
+     * also when Android Auto is filled and the view's top and bottom are off-screen. 10164 took it over the
+     * visible screen instead; car report 2026-12-20 (10170): the settings gear presses the guidance-sound
+     * button under it and the re-centre button at the bottom does nothing - the box reads the range over
+     * the full frame, so the screen-based value landed lower the further down the touch was.
+     * [viewLeft]/[viewTop], [screenW]/[screenH] and [androidAutoFill] are kept for the log and the callers.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun touch(x: Float, y: Float, viewLeft: Int, viewTop: Int, viewW: Int, viewH: Int,
               screenW: Int, screenH: Int, androidAutoFill: Boolean): CarPlayBoxTouchScaler.BoxTouch =
-        if (androidAutoFill && screenW > 0 && screenH > 0) CarPlayBoxTouchScaler.scale(x + viewLeft, y + viewTop, screenW, screenH)
-        else CarPlayBoxTouchScaler.scale(x, y, viewW, viewH)
+        CarPlayBoxTouchScaler.scale(x, y, viewW, viewH)
 
     fun canRetry(now: Long, until: Long, attempts: Int) = now < until && attempts < MAX_ATTEMPTS
 }
