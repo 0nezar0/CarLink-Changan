@@ -233,13 +233,14 @@ class ConnectionLogTest {
             files.first().writeText((0 until 300).joinToString("\n", postfix = "\n") {
                 "${1760000000000L + it} [4] older-$it"
             })
-            files.last().writeText((0 until 2200).joinToString("\n", postfix = "\n") {
+            val current = ConnectionLog.AA_EXPORT_LINES + 200
+            files.last().writeText((0 until current).joinToString("\n", postfix = "\n") {
                 "${1760000000300L + it} [4] current-$it"
             })
             val exported = ConnectionLog.exportAa(files)
-            assertEquals(2_000, exported.size)
+            assertEquals(ConnectionLog.AA_EXPORT_LINES, exported.size)
             assertEquals("current-200", exported.first().text)
-            assertEquals("current-2199", exported.last().text)
+            assertEquals("current-${current - 1}", exported.last().text)
             assertEquals(400, ConnectionLog.readEngines(context).first().size)
         } finally {
             files.forEach { it.delete() }
