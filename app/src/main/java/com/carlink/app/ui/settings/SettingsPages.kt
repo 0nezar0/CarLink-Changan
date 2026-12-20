@@ -77,10 +77,9 @@ internal fun CategoryPage(
             SettingsCategory.GENERAL -> GeneralEssentials(ui, actions, openSheet, versionTaps, onVersionTap)
             SettingsCategory.CHANGAN_CS75 -> ChanganSettingsSection(ui, actions)
             SettingsCategory.ADDED_FEATURES -> AddedFeaturesSection(ui, actions)
-            SettingsCategory.BOXES -> BoxSettingsCard() // CarLink 10173: its own tab, no longer under Connection
         }
-        // CS75, added-features and boxes panes have no Advanced/Lab engine rows.
-        if (category != SettingsCategory.CHANGAN_CS75 && category != SettingsCategory.ADDED_FEATURES && category != SettingsCategory.BOXES) {
+        // CS75 and added-features panes have no Advanced/Lab engine rows.
+        if (category != SettingsCategory.CHANGAN_CS75 && category != SettingsCategory.ADDED_FEATURES) {
             if (ui.unified.showAdvanced) EngineSection(category, Tier.ADVANCED, ui, actions, openSheet)
             if (ui.unified.labUnlocked) EngineSection(category, Tier.LAB, ui, actions, openSheet)
         }
@@ -115,6 +114,7 @@ private fun ConnectionEssentials(ui: SettingsUi, actions: SettingsActions, openS
     val c = ui.connection
     val method = ui.unified.connectionMethod
     if (c.autoConnectPaused) PausedCard(actions::resumeAutoConnect)
+    if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(context)) BoxSettingsCard()
     GlassGroup {
         LinkRow(stringResource(R.string.carlink_settings_connection_status), { actions.navigate(Route.DIAGNOSTICS) },
             stringResource(R.string.carlink_settings_connection_status_detail), R.drawable.carlink_ic_monitor_heart)

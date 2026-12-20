@@ -77,14 +77,4 @@ class Cs75SettingsCategoryTest {
             ?: error("missing carlink_settings_experimental_tag")
         assertEquals("تجريبي", match.groupValues[1])
     }
-
-    // CarLink 10173: the boxes' tab last, under the added-features one, only where box support exists.
-    @Test fun boxesHaveTheirOwnTabUnderTheAddedFeatures() {
-        val cs75 = categoryOrder(CarBrand.CHANGAN_CS75_PLUS, boxes = true)
-        assertEquals(listOf(SettingsCategory.CHANGAN_CS75, SettingsCategory.BOXES), cs75.takeLast(2))
-        val other = categoryOrder(CarBrand.TOYOTA, boxes = true)
-        assertEquals(listOf(SettingsCategory.ADDED_FEATURES, SettingsCategory.BOXES), other.takeLast(2))
-        assertFalse(SettingsCategory.BOXES in categoryOrder(CarBrand.CHANGAN_CS75_PLUS))
-        assertEquals(SettingsCategory.CHANGAN_CS75, categoryOrder(CarBrand.CHANGAN_CS75_PLUS).last())
-    }
 }

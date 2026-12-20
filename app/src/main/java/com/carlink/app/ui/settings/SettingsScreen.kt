@@ -308,7 +308,7 @@ fun SettingsContent(
     Atmosphere(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(appChromeInsets())) {
             val wide = maxWidth >= 720.dp
-            val categories = categoryOrder(ui.carBrand, boxTab())
+            val categories = categoryOrder(ui.carBrand)
             val visibleSelected = selected?.takeIf { it in categories }
             BackHandler(enabled = !wide && visibleSelected != null) { selected = null }
             if (wide) {
@@ -336,7 +336,7 @@ private fun WideSettings(
             ui.liveEngine?.let { ReturnButton(it, onReturn); Spacer(Modifier.width(dimens.gutter)) }
             AdvancedPill(ui.unified.showAdvanced, setAdvanced)
         }
-        val categories = categoryOrder(ui.carBrand, boxTab())
+        val categories = categoryOrder(ui.carBrand)
         val current = selected.takeIf { it in categories } ?: categories.first()
         Row(Modifier.fillMaxSize().padding(start = margin, end = margin)) {
             Column(
@@ -385,7 +385,7 @@ private fun NarrowSettings(
                 Header(stringResource(R.string.carlink_settings_title), onBack, margin)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = margin)
                     .padding(top = 8.dp, bottom = dimens.gutter * 2), verticalArrangement = Arrangement.spacedBy(dimens.targetGap)) {
-                    val categories = categoryOrder(ui.carBrand, boxTab())
+                    val categories = categoryOrder(ui.carBrand)
                     ui.liveEngine?.let { ReturnButton(it, onReturn, Modifier.fillMaxWidth()) }
                     GlassGroup {
                         SwitchRow(stringResource(R.string.carlink_settings_show_advanced), ui.unified.showAdvanced, setAdvanced,
@@ -467,11 +467,4 @@ private fun PageTitle(category: SettingsCategory) {
             Text(stringResource(category.summary), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-}
-
-/** CarLink 10173: the boxes' tab shows where box support exists (official and trial packages). */
-@Composable
-private fun boxTab(): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    return androidx.compose.runtime.remember(context) { com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(context) }
 }
