@@ -40,6 +40,9 @@ class CarLinkApplication : App() {
         ))
         // CarLink 10168: the box screen shows Home's connecting screen until its picture appears.
         com.carlink.core.autokit.BoxLink.waitingView = com.carlink.app.ui.home.BoxWaitingContent::create
+        // CarLink 10170: advanced diagnostics start on (a driver who turned them off keeps them off).
+        if (!isAndroidAutoProcess) com.carlink.core.settings.AdvancedDiagnosticsStore(filesDir).enableIfNeverSet()
+            ?.let { com.carlink.core.diagnostics.EventLog.add("CarLink", "advanced diagnostics on by default") }
         if (isAndroidAutoProcess) {
             // Tells the main process's floating switcher when the Android Auto picture is in front.
             com.carlink.app.switcher.ProjectionVisibility.installInEngineProcess(this)

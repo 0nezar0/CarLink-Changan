@@ -23,6 +23,16 @@ class AdvancedDiagnosticsStoreTest {
         assertFalse(store.claim(AdvancedDiagnosticsStore.Probe.FCE, off.activation))
     }
 
+    @Test fun onByDefaultOnlyWhenNeverSetAndADriversOffStays() {
+        val store = AdvancedDiagnosticsStore(folder.root)
+        assertTrue(checkNotNull(store.enableIfNeverSet()).enabled)
+        assertTrue(store.load().enabled)
+        assertNull(store.enableIfNeverSet())
+        store.setEnabled(false)
+        assertNull(store.enableIfNeverSet())
+        assertFalse(store.load().enabled)
+    }
+
     @Test fun enableDuringAttemptCannotArmThatAttempt() {
         val store = AdvancedDiagnosticsStore(folder.root)
         val ongoing = store.load().activation

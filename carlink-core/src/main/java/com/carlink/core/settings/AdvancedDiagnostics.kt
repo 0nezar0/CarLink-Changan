@@ -39,6 +39,17 @@ class AdvancedDiagnosticsStore(dir: File) {
         next
     }
 
+    /**
+     * CarLink 10170 (owner's request): on by default in the trial, so the first car log has the extra
+     * checks. Only when the setting was never written: a driver who turned it off keeps it off.
+     */
+    fun enableIfNeverSet(): AdvancedDiagnostics? = locked<AdvancedDiagnostics?>(null) {
+        if (snapshot.baseFile.exists()) return@locked null
+        val next = AdvancedDiagnostics(UUID.randomUUID().toString(), System.currentTimeMillis())
+        write(Persisted(next))
+        next
+    }
+
     /** Claim only the epoch that the attempt started with; off, stale, or spent means no work. */
     fun claim(probe: Probe, activation: String): Boolean {
         if (activation.isEmpty()) return false

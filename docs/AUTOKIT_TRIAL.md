@@ -51,3 +51,6 @@ Owner's request: a box connects from Home like the other ways to connect, with t
 
 ## 10169: the Android-mode AI Box is named on Home (release/cs75-2.5.1, from 10168)
 Owner's choice: an AI Box in Android mode (18d1:4ee1, and 18d1:2d00/2d01 after its accessory switch) shows on Home as "Box · AI Box" with the box steps, while the AI Box switch is on. Display only: Home reads the USB device list on attach/detach and on resume; nothing is opened or claimed, and USB recognition, the ADB grant and the Android Auto session are unchanged. Its Connect box button is the existing wired Android Auto start. A Pixel phone has the same USB identity and is named the box too while the switch is on (connection unaffected). Not tried in the car.
+
+## 10170: advanced diagnostics start on (release/cs75-2.5.1, from 10169)
+Owner's request: the trial's first car log should carry the extra checks. Advanced diagnostics (Diagnostics › Advanced diagnostics) is on when the setting was never written; a driver who turned it off keeps it off. Its probes run once per activation, as before (they may slow that first connection slightly). Not tried in the car.
