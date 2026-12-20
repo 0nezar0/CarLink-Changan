@@ -43,7 +43,7 @@ internal fun HomeUi.withBox(): HomeUi {
     if (b.kind != BoxKind.AUTOKIT || !b.inSession || home.link.stage != LinkStage.IDLE) return this
     val link = LinkState(
         stage = if (b.connected) LinkStage.CONNECTED else LinkStage.CONNECTING,
-        engine = b.engine, transport = Transport.USB, phoneName = b.kind.label,
+        engine = b.engine, transport = Transport.USB, phoneName = BoxKind.AUTOKIT.label,
         step = b.step, stepCount = 4,
     )
     return copy(home = home.copy(link = link, connectedSince = b.connectedAt))
