@@ -52,16 +52,40 @@ internal fun HomeUi.withBox(): HomeUi {
 /**
  * CarLink 10169: an AI Box in Android mode (18d1:4ee1, then 18d1:2d00/2d01 once switched to accessory
  * mode), while the AI Box switch is on. Display only: the device list is read, nothing is opened or
- * claimed, and the connection path is unchanged. A Pixel phone has the same USB identity and is shown
- * as the box too while the switch is on.
+ * claimed, and the connection path is unchanged. A Pixel phone has the same 4ee1 identity and is shown
+ * as the box too while the switch is on (no reliable way to tell them apart before access).
+ * CarLink 10173: 2d00/2d01 is any Android phone in accessory mode (every wired Android Auto start), so
+ * it counts only when the box's 4ee1 was seen just before it ([AndroidBoxSeen]).
  */
 fun androidBoxPlugged(context: Context): Boolean = runCatching {
     com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(context) &&
-        context.getSystemService(android.hardware.usb.UsbManager::class.java)?.deviceList?.values.orEmpty()
-            .any { it.vendorId == 0x18d1 && it.productId in ANDROID_BOX_PRODUCTS }
+        AndroidBoxSeen.update(context.getSystemService(android.hardware.usb.UsbManager::class.java)?.deviceList?.values.orEmpty()
+            .filter { it.vendorId == 0x18d1 }.map { it.productId }.toSet(), android.os.SystemClock.elapsedRealtime())
 }.getOrDefault(false)
 
-private val ANDROID_BOX_PRODUCTS = setOf(0x4ee1, 0x2d00, 0x2d01)
+/** CarLink 10173: tells the AI Box's accessory mode from a phone's by what was on USB just before. */
+internal object AndroidBoxSeen {
+    const val BOX = 0x4ee1
+    private val ACCESSORY = setOf(0x2d00, 0x2d01)
+    /** The box re-enumerates in accessory mode within seconds of its 4ee1 identity. */
+    const val FOLLOW_MS = 30_000L
+
+    private var boxSeenAt: Long? = null
+    private var accessoryPresent = false
+    private var accessoryIsBox = false
+
+    /** [products]: the Google (18d1) product ids on USB now. True when the AI Box is among them. */
+    @Synchronized fun update(products: Set<Int>, now: Long): Boolean {
+        if (BOX in products) boxSeenAt = now
+        val accessory = products.any { it in ACCESSORY }
+        if (accessory && !accessoryPresent) accessoryIsBox = boxSeenAt?.let { now - it in 0..FOLLOW_MS } == true
+        if (!accessory) accessoryIsBox = false
+        accessoryPresent = accessory
+        return BOX in products || (accessory && accessoryIsBox)
+    }
+
+    @Synchronized internal fun resetForTest() { boxSeenAt = null; accessoryPresent = false; accessoryIsBox = false }
+}
 
 /** The box Home shows: the core's box, else an AI Box in Android mode on USB (Android Auto). */
 internal fun shownBox(core: com.carlink.core.autokit.BoxLinkState, androidBox: Boolean): com.carlink.core.autokit.BoxLinkState =
