@@ -92,6 +92,9 @@ internal fun boxCopy(mode: HomeMode, ui: HomeUi, elapsed: String): Pair<String, 
     val name = ui.box.kind?.label ?: return null
     if (boxReady(mode, ui)) return stringResource(R.string.carlink_box_ready_title) to stringResource(R.string.carlink_box_ready_body, name)
     if (!boxSession(ui)) return null
+    // CarLink 10173: a refused USB permission is said, not hidden behind "connecting".
+    if (ui.box.permissionRefused && mode != HomeMode.CONNECTED)
+        return stringResource(R.string.carlink_box_permission_title) to stringResource(R.string.carlink_box_permission_body, name)
     val engine = ui.home.link.engine?.let { engineName(it) }
     return when (mode) {
         HomeMode.CONNECTED -> stringResource(R.string.carlink_box_connected_title) to

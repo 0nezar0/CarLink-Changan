@@ -38,4 +38,7 @@
     <string name="carlink_box_return">فتح %1$s</string>
     <string name="carlink_box_step_reaching">الوصول إلى القطعة</string>
     <string name="carlink_box_step_answered">القطعة ردّت</string>
+    <!-- CarLink 10173 -->
+    <string name="carlink_box_permission_title">لم تُمنح صلاحية USB</string>
+    <string name="carlink_box_permission_body">لم يسمح النظام لـ CarLink باستخدام قطعة %1$s. افصل القطعة وأعد توصيلها ووافق على الصلاحية، أو اضغط «إلغاء».</string>
 </resources>

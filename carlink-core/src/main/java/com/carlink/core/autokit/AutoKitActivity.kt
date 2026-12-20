@@ -136,7 +136,10 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
                     permissionPending = false
                     val granted = usb.hasPermission(device)
                     EventLog.add("AutoKit", "USB permission result granted="+granted)
-                    if (granted) maybeStart() else { status.text = label("USB permission denied. Reconnect the dongle.", "لم يتم منح صلاحية USB. أعد توصيل القطعة.") }
+                    if (granted) maybeStart() else {
+                        status.text = label("USB permission denied. Reconnect the dongle.", "لم يتم منح صلاحية USB. أعد توصيل القطعة.")
+                        BoxLink.permissionRefused(BoxKind.AUTOKIT) // CarLink 10173: shown on Home's waiting screen
+                    }
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> { permissionPending = false; requestedDevice = null; recover("USB detached") }
             }
@@ -258,6 +261,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
                 permissionPending = false
                 EventLog.add("AutoKit", "USB permission request failed: "+it.javaClass.simpleName)
                 status.text = label("USB permission unavailable", "صلاحية USB غير متاحة")
+                BoxLink.permissionRefused(BoxKind.AUTOKIT) // CarLink 10173
             }
         }
     }

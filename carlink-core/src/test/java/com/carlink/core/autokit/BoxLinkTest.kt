@@ -66,4 +66,17 @@ class BoxLinkTest {
         assertNull(BoxLink.engineForPhoneType(null))
         assertNull(BoxLink.engineForPhoneType(7))
     }
+
+    // CarLink 10173: a refused permission is kept for Home until the next attempt; not outside a session.
+    @Test fun refusedPermissionShowsUntilTheNextAttempt() {
+        BoxLink.permissionRefused(BoxKind.AUTOKIT)
+        assertFalse(BoxLink.state.value.permissionRefused)
+        BoxLink.attached(BoxKind.AUTOKIT)
+        BoxLink.step(BoxKind.AUTOKIT, 1)
+        BoxLink.permissionRefused(BoxKind.AUTOKIT)
+        assertTrue(BoxLink.state.value.permissionRefused)
+        assertTrue(BoxLink.state.value.inSession)
+        BoxLink.step(BoxKind.AUTOKIT, 1)
+        assertFalse(BoxLink.state.value.permissionRefused)
+    }
 }

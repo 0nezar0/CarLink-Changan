@@ -26,6 +26,8 @@ data class BoxLinkState(
     val boxName: String? = null,
     /** elapsedRealtime when the picture came, for Home's connected timer. */
     val connectedAt: Long? = null,
+    /** CarLink 10173: the box's USB permission was refused or could not be asked; cleared by the next attempt. */
+    val permissionRefused: Boolean = false,
 ) {
     val attached: Boolean get() = kind != null
     val inSession: Boolean get() = connecting || connected
@@ -48,7 +50,16 @@ object BoxLink {
 
     fun step(kind: BoxKind, step: Int) = _state.update {
         it.copy(kind = kind, connecting = true, connected = false, step = step.coerceIn(1, 4), connectedAt = null,
-            boxName = if (step <= 1) null else it.boxName)
+            boxName = if (step <= 1) null else it.boxName, permissionRefused = false)
+    }
+
+    /**
+     * CarLink 10173: the USB permission was refused (or could not be asked). The session stays open so
+     * Home's Cancel still works; Home shows the reason instead of "connecting" (the box screen's own
+     * text is hidden under Home's waiting screen since 10168). A reconnect starts a new attempt.
+     */
+    fun permissionRefused(kind: BoxKind) = _state.update {
+        if (it.kind == kind && it.inSession) it.copy(permissionRefused = true) else it
     }
 
     fun connected(kind: BoxKind, now: Long = android.os.SystemClock.elapsedRealtime()) = _state.update {

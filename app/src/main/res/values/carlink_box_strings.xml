@@ -38,4 +38,7 @@
     <string name="carlink_box_return">Open %1$s</string>
     <string name="carlink_box_step_reaching">Reaching the box</string>
     <string name="carlink_box_step_answered">Box answered</string>
+    <!-- CarLink 10173 -->
+    <string name="carlink_box_permission_title">USB permission not given</string>
+    <string name="carlink_box_permission_body">The system did not let CarLink use the %1$s box. Unplug it, plug it back in and allow access, or tap Cancel.</string>
 </resources>
