@@ -49,6 +49,25 @@ internal fun HomeUi.withBox(): HomeUi {
     return copy(home = home.copy(link = link, connectedSince = b.connectedAt))
 }
 
+/**
+ * CarLink 10169: an AI Box in Android mode (18d1:4ee1, then 18d1:2d00/2d01 once switched to accessory
+ * mode), while the AI Box switch is on. Display only: the device list is read, nothing is opened or
+ * claimed, and the connection path is unchanged. A Pixel phone has the same USB identity and is shown
+ * as the box too while the switch is on.
+ */
+fun androidBoxPlugged(context: Context): Boolean = runCatching {
+    com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(context) &&
+        context.getSystemService(android.hardware.usb.UsbManager::class.java)?.deviceList?.values.orEmpty()
+            .any { it.vendorId == 0x18d1 && it.productId in ANDROID_BOX_PRODUCTS }
+}.getOrDefault(false)
+
+private val ANDROID_BOX_PRODUCTS = setOf(0x4ee1, 0x2d00, 0x2d01)
+
+/** The box Home shows: the core's box, else an AI Box in Android mode on USB (Android Auto). */
+internal fun shownBox(core: com.carlink.core.autokit.BoxLinkState, androidBox: Boolean): com.carlink.core.autokit.BoxLinkState =
+    if (core.kind == null && androidBox) com.carlink.core.autokit.BoxLinkState(kind = BoxKind.AI_BOX,
+        engine = com.carlink.core.core.Engine.ANDROID_AUTO) else core
+
 /** The connection on Home goes through the box (AutoKit's own session, or an AI Box phone session on USB). */
 internal fun boxSession(ui: HomeUi): Boolean = when (ui.box.kind) {
     BoxKind.AUTOKIT -> ui.box.inSession

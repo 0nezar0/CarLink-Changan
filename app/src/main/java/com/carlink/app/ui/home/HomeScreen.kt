@@ -239,7 +239,9 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
     val permissionsNeeded by vm.permissionsNeeded.collectAsStateWithLifecycle()
     val usual by vm.usual.collectAsStateWithLifecycle()
     val stereo by vm.stereoBluetooth.collectAsStateWithLifecycle()
-    val box by com.carlink.core.autokit.BoxLink.state.collectAsStateWithLifecycle()
+    val coreBox by com.carlink.core.autokit.BoxLink.state.collectAsStateWithLifecycle()
+    val androidBox by vm.androidBox.collectAsStateWithLifecycle()
+    val box = shownBox(coreBox, androidBox)
     val fixProblem = rememberProblemFix(vm)
     val reportProblem = com.carlink.app.ui.diagnostics.rememberReportProblem(vm)
     // A failure gets its report ready at once, so the driver only scans the code on Home.

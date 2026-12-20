@@ -214,9 +214,13 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
 
     /** UI only: which kinds of phone are plugged in by USB, refreshed on attach and detach. */
     private val _usbKinds = MutableStateFlow(com.carlink.app.ui.premium.usbPhoneKinds(app))
+    /** CarLink 10169: UI only, an AI Box in Android mode is on USB (read from the device list, nothing opened). */
+    private val _androidBox = MutableStateFlow(com.carlink.app.ui.home.androidBoxPlugged(app))
+    val androidBox: StateFlow<Boolean> = _androidBox.asStateFlow()
     private val usbReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
             _usbKinds.value = com.carlink.app.ui.premium.usbPhoneKinds(app)
+            _androidBox.value = com.carlink.app.ui.home.androidBoxPlugged(app)
         }
     }
 
@@ -451,7 +455,11 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
                 com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "Home box button: wired start")
                 connectUsb(PhoneKind.IPHONE)
             }
-            null -> Unit
+            // CarLink 10169: an AI Box in Android mode starts like a wired Android phone (Android Auto on USB).
+            null -> if (_androidBox.value) {
+                com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "Home box button: wired Android Auto start")
+                connectUsb(PhoneKind.ANDROID)
+            }
         }
     }
 
@@ -524,6 +532,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         unifiedStore.load().let { if (it != _unified.value) _unified.value = it }
         _connection.value = readConnection()
         phonesRepository.refresh()
+        _androidBox.value = com.carlink.app.ui.home.androidBoxPlugged(app)
         _permissionsNeeded.value = missingPermissions().isNotEmpty()
         refreshNetwork()
         val method = _unified.value.connectionMethod
