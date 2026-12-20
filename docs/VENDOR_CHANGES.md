@@ -585,3 +585,7 @@ Owner's request: a test build under the official package `com.carlink.app` (offi
 - Stays on the trial package only: forced HEVC for every iPhone (`Connection.kt`, `CarPlaySettings.kt`) and the ADB permission grant (`IphoneUsbAdbGrant.isAiBoxIdentity`), because 18d1:4ee1/2d00/2d01 are also ordinary Android phones. In the official package the AI Box uses the normal system USB permission dialog.
 - Unchanged from the trial and now in the official package too: the 2 s USB inventory scan in `UsbWatcher` (routes a device once when a head unit skips the attach broadcast) and the `AIBox-USB` log lines.
 - Test: `AiBoxUsbDecisionRegressionTest.boxSupportCoversTheOfficialPackageButTheAdbGrantStaysOnTheTrial`.
+
+### Box support in the official package 10161 (branch claude/box-official-10161, from 10160; not tried in the car, not published)
+- DiPlay `IphoneUsbAdbGrant.kt`: the AI Box ADB permission grant (18d1:4ee1/2d00/2d01) also for `com.carlink.app`, at the owner's request. The app asks only while the AI Box switch is on (`AiBoxUsbAdbPermission`), only through an ADB shell the owner already approved; a head unit without one answers UNSUPPORTED and the normal permission dialog follows. Known cost: a Google-VID Android phone (for example a Pixel at 18d1:4ee1) can get its USB permission this way too while the switch is on.
+- HEVC: not forced on every iPhone. The AI Box session already offers HEVC through its own setting (`AiBoxVideoProfile.apply`, default HEVC when the head unit has a hardware decoder), so direct iPhones keep the official codec behaviour.

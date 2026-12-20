@@ -39,7 +39,9 @@ internal object IphoneUsbAdbGrant {
     // CarLink: the isolated trial may use the existing, already-authorized shell for its observed
     // Android USB identity and the AOA identity reached by the same physical attach.
     internal fun isAiBoxIdentity(packageName: String, vendorId: Int, productId: Int): Boolean =
-        packageName == "com.carlink.app.aiboxtest" && vendorId == 0x18d1 &&
+        // CarLink 10161: also the official package (owner's request); the app side runs only while the
+        // driver's AI Box switch is on (AiBoxUsbAdbPermission), and only through an already-approved ADB shell.
+        packageName in setOf("com.carlink.app.aiboxtest", "com.carlink.app") && vendorId == 0x18d1 &&
             productId in setOf(0x4ee1, 0x2d00, 0x2d01)
 
     internal fun allowedIdentity(packageName: String, vendorId: Int, productId: Int): Boolean =

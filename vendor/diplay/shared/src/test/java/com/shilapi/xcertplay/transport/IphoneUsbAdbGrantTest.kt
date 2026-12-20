@@ -31,7 +31,8 @@ class IphoneUsbAdbGrantTest {
         val trial = "com.carlink.app.aiboxtest"
         for (pid in listOf(0x4ee1, 0x2d00, 0x2d01)) {
             assertTrue(IphoneUsbAdbGrant.allowedIdentity(trial, 0x18d1, pid))
-            assertFalse(IphoneUsbAdbGrant.allowedIdentity("com.carlink.app", 0x18d1, pid))
+            assertTrue(IphoneUsbAdbGrant.allowedIdentity("com.carlink.app", 0x18d1, pid)) // CarLink 10161
+            assertFalse(IphoneUsbAdbGrant.allowedIdentity("com.example.other", 0x18d1, pid))
         }
         assertFalse(IphoneUsbAdbGrant.allowedIdentity(trial, 0x1234, 0xfff1))
         assertFalse(IphoneUsbAdbGrant.allowedIdentity(trial, 0x18d1, 0x4ee2))

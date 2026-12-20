@@ -70,7 +70,7 @@ class AiBoxUsbDecisionRegressionTest {
         assertEquals("DISABLED", AiBoxUsbAdbPermission.tryGrant(context, box))
     }
 
-    @Test fun boxSupportCoversTheOfficialPackageButTheAdbGrantStaysOnTheTrial() {
+    @Test fun boxSupportAndTheAdbGrantCoverTheOfficialPackage() {
         fun app(name: String) = object : android.content.ContextWrapper(context) { override fun getPackageName() = name }
         assertTrue(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(app("com.carlink.app")))
         assertTrue(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(app(trialPackage)))
