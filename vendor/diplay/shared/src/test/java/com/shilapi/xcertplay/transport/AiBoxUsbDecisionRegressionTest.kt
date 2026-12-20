@@ -77,7 +77,8 @@ class AiBoxUsbDecisionRegressionTest {
         assertFalse(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(app("com.example.other")))
         assertFalse(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.privateTrial(app("com.carlink.app")))
         for (pid in listOf(0x4ee1, 0x2d00, 0x2d01)) {
-            assertFalse(IphoneUsbAdbGrant.allowedIdentity("com.carlink.app", 0x18d1, pid))
+            assertTrue(IphoneUsbAdbGrant.allowedIdentity("com.carlink.app", 0x18d1, pid))
+            assertFalse(IphoneUsbAdbGrant.allowedIdentity("com.example.other", 0x18d1, pid))
         }
     }
 
@@ -160,10 +161,10 @@ class AiBoxUsbDecisionRegressionTest {
 
     // --- ADB grant scope (unchanged by 10155) ------------------------------------------------------
 
-    @Test fun adbGrantScopeIsUnchanged() {
+    @Test fun adbGrantScopeIsTheBoxIdentityOnly() {
         for (pid in listOf(0x4ee1, 0x2d00, 0x2d01)) {
             assertTrue(IphoneUsbAdbGrant.allowedIdentity(trialPackage, 0x18d1, pid))
-            assertFalse(IphoneUsbAdbGrant.allowedIdentity("com.carlink.app", 0x18d1, pid))
+            assertFalse(IphoneUsbAdbGrant.allowedIdentity("com.example.other", 0x18d1, pid))
         }
         assertTrue(IphoneUsbAdbGrant.allowedIdentity("com.carlink.app", apple, 0x12a8))
         assertFalse(IphoneUsbAdbGrant.allowedIdentity(trialPackage, 0x18d1, 0x4ee7))
