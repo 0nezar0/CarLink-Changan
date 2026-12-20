@@ -32,14 +32,25 @@ object AutoKitRecovery {
     /**
      * The view size for a box stream. Android Auto in a tier frame: the view is made larger than the
      * screen, centred, so the bars fall outside it and the viewport fills the screen (AutoKit's own
-     * oversizing; nothing of the picture itself is cut). Everything else keeps [fit]. Touch is scaled
-     * over the whole view, so it stays aligned with the picture either way.
+     * oversizing; nothing of the picture itself is cut). Everything else keeps [fit]. Touch: see [touch].
      */
     fun layout(cw: Int, ch: Int, vw: Int, vh: Int, phoneType: Int?): Pair<Int, Int> {
         if (!cropsAndroidAutoBars(cw, ch, vw, vh, phoneType)) return fit(cw, ch, vw, vh)
         return if (cw.toLong() * vh > ch.toLong() * vw) cw to (cw.toLong() * vh / vw).toInt()
         else (ch.toLong() * vw / vh).toInt() to ch
     }
+
+    /**
+     * CarLink 10164: the touch point in the box's 0..10000 range. With Android Auto filled, the box opened
+     * Android Auto on the screen-shaped viewport (androidAutoSizeW/H = the screen), so the touch is taken
+     * over the visible screen, not over the oversized view that still holds the cropped bars (car report
+     * 2026-12-20: touch wrong in both 10156 fit and 10163 fill, both scaled over the whole frame).
+     * [viewLeft]/[viewTop] are the view's offsets in the screen (negative when it is larger).
+     */
+    fun touch(x: Float, y: Float, viewLeft: Int, viewTop: Int, viewW: Int, viewH: Int,
+              screenW: Int, screenH: Int, androidAutoFill: Boolean): CarPlayBoxTouchScaler.BoxTouch =
+        if (androidAutoFill && screenW > 0 && screenH > 0) CarPlayBoxTouchScaler.scale(x + viewLeft, y + viewTop, screenW, screenH)
+        else CarPlayBoxTouchScaler.scale(x, y, viewW, viewH)
 
     fun canRetry(now: Long, until: Long, attempts: Int) = now < until && attempts < MAX_ATTEMPTS
 }

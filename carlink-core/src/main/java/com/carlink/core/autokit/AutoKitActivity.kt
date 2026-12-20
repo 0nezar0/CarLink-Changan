@@ -75,6 +75,8 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
     private class PendingMove(private val send: Runnable) : Runnable { override fun run() = send.run() }
     private var activePointer = -1
     private var lastTouch = CarPlayBoxTouchScaler.BoxTouch(0, 0)
+    @Volatile private var androidAutoFill = false // CarLink 10164: touch over the visible screen when filled
+    private var touchesLogged = 0
     private lateinit var usb: UsbManager
     private lateinit var device: UsbDevice
     private lateinit var view: SurfaceView
@@ -154,7 +156,13 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
                 else -> return@setOnTouchListener true
             }
             val index = e.findPointerIndex(activePointer)
-            val touch = if (index >= 0) CarPlayBoxTouchScaler.scale(e.getX(index), e.getY(index), view.width, view.height) else lastTouch
+            val touch = if (index >= 0) AutoKitRecovery.touch(e.getX(index), e.getY(index), view.left, view.top,
+                view.width, view.height, container.width, container.height, androidAutoFill) else lastTouch
+            if (action == CarPlayBoxTouchScaler.ACTION_DOWN && index >= 0 && touchesLogged < 3) {
+                touchesLogged++
+                EventLog.add("AutoKit", "touch down view=${e.getX(index).toInt()},${e.getY(index).toInt()} offset=${view.left},${view.top} " +
+                    "sent=${touch.x},${touch.y} mode=${if (androidAutoFill) "screen" else "view"}")
+            }
             lastTouch = touch
             if (action == CarPlayBoxTouchScaler.ACTION_UP) activePointer = -1
             // Coalesce pending moves, never queue a long trail of obsolete coordinates.
@@ -276,7 +284,9 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
                     val cw = container.width; val ch = container.height
                     val (fw, fh) = AutoKitRecovery.layout(cw, ch, size.first, size.second, type)
                     view.layoutParams = FrameLayout.LayoutParams(fw, fh, Gravity.CENTER)
-                    val mode = if (AutoKitRecovery.cropsAndroidAutoBars(cw, ch, size.first, size.second, type)) "android-auto-fill" else "aspect fit"
+                    androidAutoFill = AutoKitRecovery.cropsAndroidAutoBars(cw, ch, size.first, size.second, type)
+                    touchesLogged = 0
+                    val mode = if (androidAutoFill) "android-auto-fill" else "aspect fit"
                     EventLog.add("AutoKit", "$mode source=${size.first}x${size.second} phoneType=$type screen=${cw}x$ch view=${fw}x$fh")
                 }
             }

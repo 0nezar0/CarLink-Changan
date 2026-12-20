@@ -32,3 +32,6 @@ Settings → Connection shows two groups, AI Box and AutoKit, each with its own 
 
 ## 10159: the box switches start on (branch claude/box-switch-10159, from 10158)
 Same as 10158, but both switches are on until the driver turns one off. Not tried in the car.
+
+## 10164: Android Auto touch over the visible screen (branch claude/box-official-10164, from 10163)
+Car report 2026-12-20 (10163 log: `android-auto-fill source=1920x1080 phoneType=5 screen=1920x720 view=1920x1080`): touch not right in Android Auto through AutoKit; it was also reported with 10156 (aspect fit). Both scaled the touch over the whole 1920x1080 frame, while the box opened Android Auto on a 1920x720 viewport (`TX wireless profile AA viewport=1920x720`). With Android Auto filled, the touch is now taken over the visible screen (= that viewport). CarPlay and aspect fit are unchanged. The first three touches of each stream are logged (`touch down view=… offset=… sent=… mode=…`). A hypothesis from the protocol and the two reports; not tried in the car.
