@@ -75,8 +75,9 @@ internal fun CategoryPage(
             SettingsCategory.NAVIGATION -> NavigationEssentials(ui, actions)
             SettingsCategory.CAR -> CarEssentials(ui, actions, openSheet)
             SettingsCategory.GENERAL -> GeneralEssentials(ui, actions, openSheet, versionTaps, onVersionTap)
-            SettingsCategory.CHANGAN_CS75 -> ChanganSettingsSection(ui, actions)
-            SettingsCategory.ADDED_FEATURES -> AddedFeaturesSection(ui, actions)
+            // CarLink 10173 (owner's request): the box settings lead the last tab (CS75 or added features).
+            SettingsCategory.CHANGAN_CS75 -> { BoxesFirst(); ChanganSettingsSection(ui, actions) }
+            SettingsCategory.ADDED_FEATURES -> { BoxesFirst(); AddedFeaturesSection(ui, actions) }
         }
         // CS75 and added-features panes have no Advanced/Lab engine rows.
         if (category != SettingsCategory.CHANGAN_CS75 && category != SettingsCategory.ADDED_FEATURES) {
@@ -84,6 +85,12 @@ internal fun CategoryPage(
             if (ui.unified.labUnlocked) EngineSection(category, Tier.LAB, ui, actions, openSheet)
         }
     }
+}
+
+/** CarLink 10173: AutoKit and AI Box settings, where box support exists; moved from Connection. */
+@Composable
+private fun BoxesFirst() {
+    if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(LocalContext.current)) BoxSettingsCard()
 }
 
 // ---- Essentials -----------------------------------------------------------------------------
@@ -114,7 +121,6 @@ private fun ConnectionEssentials(ui: SettingsUi, actions: SettingsActions, openS
     val c = ui.connection
     val method = ui.unified.connectionMethod
     if (c.autoConnectPaused) PausedCard(actions::resumeAutoConnect)
-    if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(context)) BoxSettingsCard()
     GlassGroup {
         LinkRow(stringResource(R.string.carlink_settings_connection_status), { actions.navigate(Route.DIAGNOSTICS) },
             stringResource(R.string.carlink_settings_connection_status_detail), R.drawable.carlink_ic_monitor_heart)
