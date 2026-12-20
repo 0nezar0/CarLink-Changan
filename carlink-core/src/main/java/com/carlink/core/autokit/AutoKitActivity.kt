@@ -100,7 +100,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
     private class PendingMove(private val send: Runnable) : Runnable { override fun run() = send.run() }
     private var activePointer = -1
     private var lastTouch = CarPlayBoxTouchScaler.BoxTouch(0, 0)
-    @Volatile private var androidAutoFill = false // CarLink 10164: the picture is filled (logged with each touch)
+    @Volatile private var androidAutoFill = false // CarLink 10164: the picture is filled (touch from the screen, scaled by the frame since 10172)
     private var touchesLogged = 0 // CarLink 10171: up to TOUCH_LOG_LIMIT touch-downs per stream (was 3)
     private val TOUCH_LOG_LIMIT = 40
     private lateinit var usb: UsbManager
@@ -193,7 +193,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
             if (action == CarPlayBoxTouchScaler.ACTION_DOWN && index >= 0 && touchesLogged < TOUCH_LOG_LIMIT) {
                 touchesLogged++
                 EventLog.add("AutoKit", "touch down view=${e.getX(index).toInt()},${e.getY(index).toInt()} offset=${view.left},${view.top} " +
-                    "sent=${touch.x},${touch.y} mode=${if (androidAutoFill) "fill-frame" else "view"}")
+                    "sent=${touch.x},${touch.y} mode=${if (androidAutoFill) "fill-screen-over-frame" else "view"}")
             }
             lastTouch = touch
             if (action == CarPlayBoxTouchScaler.ACTION_UP) activePointer = -1

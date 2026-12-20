@@ -56,14 +56,15 @@ class AutoKitAndroidAutoLayoutTest {
         assertEquals(1920 to 720, AutoKitRecovery.layout(1920, 720, 8, 8, aa))
     }
 
-    // CarLink 10171: Android Auto filled: touch over the whole 1920x1080 frame; the view is at top -180 on a 1920x720 screen.
-    @Test fun androidAutoFillTouchIsOverTheWholeFrame() {
+    // CarLink 10172: Android Auto filled: from the visible screen's top-left, scaled by the 1920x1080 frame;
+    // the view is 1920x1080 at top -180 on a 1920x720 screen.
+    @Test fun androidAutoFillTouchStartsAtTheScreenAndScalesByTheFrame() {
         val screenTop = AutoKitRecovery.touch(960f, 180f, 0, -180, 1920, 1080, 1920, 720, androidAutoFill = true)
-        assertEquals(5000, screenTop.x); assertEquals(1666, screenTop.y)
+        assertEquals(5000, screenTop.x); assertEquals(0, screenTop.y)
         val screenBottom = AutoKitRecovery.touch(1920f, 900f, 0, -180, 1920, 1080, 1920, 720, androidAutoFill = true)
-        assertEquals(10000, screenBottom.x); assertEquals(8333, screenBottom.y)
+        assertEquals(10000, screenBottom.x); assertEquals(6666, screenBottom.y)
         val middle = AutoKitRecovery.touch(480f, 540f, 0, -180, 1920, 1080, 1920, 720, androidAutoFill = true)
-        assertEquals(2500, middle.x); assertEquals(5000, middle.y)
+        assertEquals(2500, middle.x); assertEquals(3333, middle.y)
     }
 
     @Test fun carPlayAndFitTouchStaysOverTheView() {

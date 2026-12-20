@@ -41,17 +41,19 @@ object AutoKitRecovery {
     }
 
     /**
-     * CarLink 10171: the touch point in the box's 0..10000 range, over the whole decoded frame (the view),
-     * also when Android Auto is filled and the view's top and bottom are off-screen. 10164 took it over the
-     * visible screen instead; car report 2026-12-20 (10170): the settings gear presses the guidance-sound
-     * button under it and the re-centre button at the bottom does nothing - the box reads the range over
-     * the full frame, so the screen-based value landed lower the further down the touch was.
-     * [viewLeft]/[viewTop], [screenW]/[screenH] and [androidAutoFill] are kept for the log and the callers.
+     * CarLink 10172: the touch point in the box's 0..10000 range. With Android Auto filled, the point is
+     * measured from the visible screen's top-left (where Android Auto's picture starts) but scaled by the
+     * whole frame (the view), so the bottom of a 1920x720 screen is 6666, not 10000.
+     * Car reports 2026-12-20 fit this one reading and none of the earlier ones: 10164/10170 (over the screen):
+     * the gear presses the button under it, list rows press the row under them, the re-centre button at the
+     * bottom and the last row do not answer; 10171 and 10163 (over the frame from its top): worse, the
+     * top-left and bottom buttons do not answer; the photo shows Android Auto complete on the screen.
+     * [viewLeft]/[viewTop] are the view's offsets in the screen (negative when it is larger).
      */
-    @Suppress("UNUSED_PARAMETER")
     fun touch(x: Float, y: Float, viewLeft: Int, viewTop: Int, viewW: Int, viewH: Int,
               screenW: Int, screenH: Int, androidAutoFill: Boolean): CarPlayBoxTouchScaler.BoxTouch =
-        CarPlayBoxTouchScaler.scale(x, y, viewW, viewH)
+        if (androidAutoFill && screenW > 0 && screenH > 0) CarPlayBoxTouchScaler.scale(x + viewLeft, y + viewTop, viewW, viewH)
+        else CarPlayBoxTouchScaler.scale(x, y, viewW, viewH)
 
     fun canRetry(now: Long, until: Long, attempts: Int) = now < until && attempts < MAX_ATTEMPTS
 }
