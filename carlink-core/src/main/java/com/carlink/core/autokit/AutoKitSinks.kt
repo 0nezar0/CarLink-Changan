@@ -27,7 +27,19 @@ interface BoxMic {
 }
 
 /** Uses a separate Android codec; doesn't publish or alter DiAuto/DiPlay decoder state. */
-class AutoKitVideo(private val surface: Surface, private val onPicture: () -> Unit) : BoxVideoSink {
+class AutoKitVideo(private var surface: Surface?, private val onPicture: () -> Unit) : BoxVideoSink {
+    /**
+     * CarLink 10166: the session runs on while the AutoKit screen is hidden. Without a surface the frames
+     * are dropped (audio, touch and the link continue); a new surface gets a fresh decoder and a keyframe.
+     */
+    @Synchronized fun detachSurface() { release(); surface = null }
+    /** True when the picture moved to [target] (false when it already draws there). */
+    @Synchronized fun attachSurface(target: Surface): Boolean {
+        if (ended || surface === target) return false
+        release(); surface = target; first = true; lastAsk = 0L
+        ask("screen shown")
+        return true
+    }
     private var streamCodec = AutoKitVideoCodec.AVC
     private var width = 0
     private var height = 0
@@ -47,7 +59,8 @@ class AutoKitVideo(private val surface: Surface, private val onPicture: () -> Un
     override fun unhookKeyframeRequests() { keyframe = null }
     @Synchronized override fun resetPicture() { if (!ended) { release(); first = true } }
     @Synchronized override fun decode(buf: ByteArray, off: Int, len: Int) {
-        if (ended || !surface.isValid || width <= 0 || height <= 0) return
+        val surface = surface
+        if (ended || surface == null || !surface.isValid || width <= 0 || height <= 0) return
         try {
             val c = codec ?: MediaCodec.createDecoderByType(streamCodec.mime).also {
                 try {

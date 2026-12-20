@@ -122,6 +122,7 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
     private var foreground = false
     private var closing = false
     private var stopping = false
+    private var video: AutoKitVideo? = null // CarLink 10166: kept to move the picture between screens
     private val permissionAction get() = packageName + ".AUTOKIT_USB_PERMISSION"
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -258,9 +259,17 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
 
     override fun surfaceCreated(holder: SurfaceHolder) { surface = holder.surface }
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-        surface = holder.surface; w = width; h = height; maybeStart()
+        surface = holder.surface; w = width; h = height
+        // CarLink 10166: back from the background: the running session gets the new screen.
+        if (manager != null && video?.attachSurface(holder.surface) == true) EventLog.add("AutoKit", "screen shown; session continues")
+        maybeStart()
     }
-    override fun surfaceDestroyed(holder: SurfaceHolder) { surface = null; if (manager != null && foreground && !closing) recover("screen destroyed") }
+    // CarLink 10166: hiding the screen no longer ends the session (car log 2026-12-20: each "screen destroyed"
+    // closed it and the dongle restarted); the picture pauses, sound and the link go on.
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        surface = null
+        if (manager != null && !closing) { video?.detachSurface(); EventLog.add("AutoKit", "screen hidden; session continues in the background") }
+    }
 
     private fun maybeStart() {
         if (!reserved || !foreground || closing || manager != null || permissionPending || !usb.hasPermission(device) || w <= 0 || h <= 0 || SystemClock.elapsedRealtime() < retryAt) return
@@ -274,7 +283,7 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         val sessionScope = CoroutineScope(scope.coroutineContext + job)
         lateinit var box: CarPlayBoxManager
         box = CarPlayBoxManager(CoroutineScope(sessionScope.coroutineContext + Dispatchers.IO),
-            AutoKitVideo(target) { scope.launch { if (manager === box) { status.visibility = View.GONE; shownAt = SystemClock.elapsedRealtime() } } }, AutoKitAudio(this), AutoKitMic(this),
+            AutoKitVideo(target) { scope.launch { if (manager === box) { status.visibility = View.GONE; shownAt = SystemClock.elapsedRealtime() } } }.also { video = it }, AutoKitAudio(this), AutoKitMic(this),
             { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi },
             requestedFps = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(this)) com.shilapi.xcertplay.airplay.AiBoxVideoProfile.fps(this, autoKit = true) else 30)
         manager = box
@@ -297,7 +306,7 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
                             sawPhone = false
                         } else status.text = label("Connect phone to AutoKit via USB or Bluetooth", "اربط الجوال بقطعة AutoKit عبر USB أو البلوتوث")
                     }
-                    is CarPlayBoxLinkSession.Phase.Ended -> { if (manager === box) { manager = null; stopping = false; if (AutoKitRecovery.recoverable(phase.reason) && foreground && !closing) recover(phase.reason) else finish() } }
+                    is CarPlayBoxLinkSession.Phase.Ended -> { if (manager === box) { manager = null; stopping = false; if (AutoKitRecovery.recoverable(phase.reason) && foreground && !closing) recover(phase.reason) else { if (!foreground) AutoKitRoute.driverLeft(); finish() } } }
                     else -> Unit
                 }
             }
@@ -316,7 +325,7 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
             }
         }
         sessionScope.launch {
-            box.hostUiRequests.collect { if (it > 0) { finish() } }
+            box.hostUiRequests.collect { if (it > 0) { AutoKitRoute.driverLeft(); finish() } }
         }
         sessionScope.launch {
             box.boxBtName.collect { name ->
@@ -358,11 +367,13 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         if (reserved && ::usb.isInitialized) maybeStart()
     }
     override fun onStop() {
-        // CarLink 10165: the driver went elsewhere (not our own finish), so do not reopen on the dongle's restart.
-        if (!closing && !isFinishing && manager != null) { AutoKitRoute.driverLeft(); EventLog.add("AutoKit", "driver left the AutoKit screen") }
+        // CarLink 10165/10166: closing AutoKit (Back) ends the session and the dongle restarts; its re-attach must
+        // not reopen the screen over the driver (Settings → Open AutoKit does). Leaving with Home keeps it running.
+        if (isFinishing && manager != null && !closing) { AutoKitRoute.driverLeft(); EventLog.add("AutoKit", "closed by the driver") }
         foreground = false
         super.onStop()
-        if (manager != null || (recoveryUntil != 0L && !permissionPending)) { closing = true; finish() }
+        // CarLink 10166: a live session keeps running in the background; only a pending recovery ends here.
+        if (manager == null && recoveryUntil != 0L && !permissionPending) { closing = true; finish() }
     }
     override fun onDestroy() {
         closing = true

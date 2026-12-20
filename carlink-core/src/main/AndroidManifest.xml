@@ -61,8 +61,10 @@
     </queries>
 
     <application>
+        <!-- CarLink 10166: its own task, one instance, so it can run behind CarLink and come back (Settings → Open AutoKit). -->
         <activity android:name="com.carlink.core.autokit.AutoKitActivity"
-            android:exported="false" android:screenOrientation="landscape" />
+            android:exported="false" android:screenOrientation="landscape"
+            android:launchMode="singleTask" android:taskAffinity="${applicationId}.autokit" />
 
         <!-- ============================== Backend ============================== -->
 
