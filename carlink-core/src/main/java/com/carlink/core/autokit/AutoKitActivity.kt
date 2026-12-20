@@ -271,11 +271,15 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
             }
         }
         sessionScope.launch {
-            box.videoSize.collect { size -> if (size != null && manager === box) {
-                val (fw, fh) = AutoKitRecovery.fit(container.width, container.height, size.first, size.second)
-                view.layoutParams = FrameLayout.LayoutParams(fw, fh, Gravity.CENTER)
-                EventLog.add("AutoKit", "aspect fit source=${size.first}x${size.second} view=${fw}x$fh")
-            } }
+            kotlinx.coroutines.flow.combine(box.videoSize, box.phoneType) { size, type -> size to type }.collect { (size, type) ->
+                if (size != null && manager === box) {
+                    val cw = container.width; val ch = container.height
+                    val (fw, fh) = AutoKitRecovery.layout(cw, ch, size.first, size.second, type)
+                    view.layoutParams = FrameLayout.LayoutParams(fw, fh, Gravity.CENTER)
+                    val mode = if (AutoKitRecovery.cropsAndroidAutoBars(cw, ch, size.first, size.second, type)) "android-auto-fill" else "aspect fit"
+                    EventLog.add("AutoKit", "$mode source=${size.first}x${size.second} phoneType=$type screen=${cw}x$ch view=${fw}x$fh")
+                }
+            }
         }
         sessionScope.launch {
             box.hostUiRequests.collect { if (it > 0) { finish() } }

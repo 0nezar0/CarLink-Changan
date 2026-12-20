@@ -59,6 +59,9 @@ class CarPlayBoxManager(
     val state: StateFlow<Phase> get() = phaseFlow
     private val videoSizeFlow = MutableStateFlow<Pair<Int, Int>?>(null)
     val videoSize: StateFlow<Pair<Int, Int>?> get() = videoSizeFlow
+    private val phoneTypeFlow = MutableStateFlow<Int?>(null)
+    /** The phone type of the box's last Plugged frame (3 CarPlay, 5 Android Auto); null before one. */
+    val phoneType: StateFlow<Int?> get() = phoneTypeFlow
     private val boxBtNameFlow = MutableStateFlow<String?>(null)
     /** The name a wireless box shows to phones over Bluetooth, once the box has sent it. */
     val boxBtName: StateFlow<String?> get() = boxBtNameFlow
@@ -92,6 +95,7 @@ class CarPlayBoxManager(
             streamCodec = AutoKitVideoCodec.AVC
             lastVideoSize = null
             videoSizeFlow.value = null
+            phoneTypeFlow.value = null
             boxBtNameFlow.value = null
             touchFlags = 2
             phaseFlow.value = Phase.Idle
@@ -219,7 +223,12 @@ class CarPlayBoxManager(
             CarPlayBoxMessages.TYPE_VIDEO -> handleVideo(frame.payload)
             CarPlayBoxMessages.TYPE_AUDIO -> handleAudio(frame.payload)
             CarPlayBoxMessages.TYPE_OPEN -> feed(Event.OpenEchoed)
-            CarPlayBoxMessages.TYPE_PLUGGED -> { log("CarPlayBox: phone type=" + CarPlayBoxMessages.parsePluggedPhoneType(frame.payload)); feed(Event.PhoneConnected) }
+            CarPlayBoxMessages.TYPE_PLUGGED -> {
+                val type = CarPlayBoxMessages.parsePluggedPhoneType(frame.payload)
+                log("CarPlayBox: phone type=$type")
+                phoneTypeFlow.value = type
+                feed(Event.PhoneConnected)
+            }
             CarPlayBoxMessages.TYPE_UNPLUGGED -> { log("CarPlayBox: RX phone unplugged"); videoSink.resetPicture(); feed(Event.PhoneGone) }
             CarPlayBoxMessages.TYPE_PHASE -> log("CarPlayBox: RX connection phase=" + CarPlayBoxMessages.parseCommand(frame.payload))
             CarPlayBoxMessages.TYPE_BOX_SETTINGS -> log("CarPlayBox: RX box settings bytes=" + frame.payload.size)

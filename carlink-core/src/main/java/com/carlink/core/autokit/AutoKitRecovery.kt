@@ -13,5 +13,33 @@ object AutoKitRecovery {
             (ch.toLong() * vw / vh).toInt().coerceAtLeast(1) to ch
         else cw to (cw.toLong() * vh / vw).toInt().coerceAtLeast(1)
     }
+    /** The box's Plugged phone type for Android Auto (CPC200 protocol reference, verified value). */
+    const val PHONE_TYPE_ANDROID_AUTO = 5
+
+    /** Android Auto only sends these stream sizes; the box letterboxes the requested viewport inside one. */
+    fun isAndroidAutoTier(w: Int, h: Int) = (w to h) in setOf(
+        800 to 480, 1280 to 720, 1920 to 1080, 480 to 800, 720 to 1280, 1080 to 1920,
+    )
+
+    /**
+     * Whether an Android Auto stream carries black bars around the screen-shaped viewport the box was
+     * asked for (androidAutoSizeW/H = the screen): a tier frame whose shape differs from the screen.
+     */
+    fun cropsAndroidAutoBars(cw: Int, ch: Int, vw: Int, vh: Int, phoneType: Int?): Boolean =
+        phoneType == PHONE_TYPE_ANDROID_AUTO && cw > 0 && ch > 0 && validVideoSize(vw, vh) &&
+            isAndroidAutoTier(vw, vh) && cw.toLong() * vh != ch.toLong() * vw
+
+    /**
+     * The view size for a box stream. Android Auto in a tier frame: the view is made larger than the
+     * screen, centred, so the bars fall outside it and the viewport fills the screen (AutoKit's own
+     * oversizing; nothing of the picture itself is cut). Everything else keeps [fit]. Touch is scaled
+     * over the whole view, so it stays aligned with the picture either way.
+     */
+    fun layout(cw: Int, ch: Int, vw: Int, vh: Int, phoneType: Int?): Pair<Int, Int> {
+        if (!cropsAndroidAutoBars(cw, ch, vw, vh, phoneType)) return fit(cw, ch, vw, vh)
+        return if (cw.toLong() * vh > ch.toLong() * vw) cw to (cw.toLong() * vh / vw).toInt()
+        else (ch.toLong() * vw / vh).toInt() to ch
+    }
+
     fun canRetry(now: Long, until: Long, attempts: Int) = now < until && attempts < MAX_ATTEMPTS
 }
