@@ -152,13 +152,18 @@ class FceWheelKeysTest {
         assertEquals(listOf("request app", "release app"), car.calls)
     }
 
-    @Test fun aBoxNeverFallsBackToTheCarsBluetooth() {
-        val refused = FakeCar("btaudio", takes = emptySet(), list = cs75)
-        FceWheelKeys.begin(boxSession(refused))
-        assertEquals(listOf("request app"), refused.calls)
-        val noAppSource = FakeCar("radio", takes = emptySet(), list = emptyList())
+    // Owner's report: the box was heard after the wheel's Bluetooth key, Android Auto's fallback here.
+    @Test fun anAndroidAutoBoxFallsBackToTheCarsBluetoothLikeAndroidAuto() {
+        val noAppSource = FakeCar("radio", takes = setOf("btaudio"), list = emptyList())
         FceWheelKeys.begin(boxSession(noAppSource))
-        assertEquals(emptyList<String>(), noAppSource.calls)
+        assertEquals(listOf("request btaudio"), noAppSource.calls)
+    }
+
+    @Test fun aBoxSendsTheWheelKeyToTheBox() {
+        val sent = mutableListOf<Int>()
+        val s = boxSession(FakeCar("app", takes = setOf("app"), list = cs75), sent)
+        assertEquals(true, s.boxKey?.invoke(KeyEvent.KEYCODE_MEDIA_NEXT))
+        assertEquals(listOf(KeyEvent.KEYCODE_MEDIA_NEXT), sent)
     }
 
     @Test fun onlyABoxSessionIsStoppedByTheBox() {
