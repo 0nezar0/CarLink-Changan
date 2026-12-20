@@ -28,7 +28,7 @@ internal fun BoxSettingsCard() {
         else -> "H.265 / HEVC"
     }
 
-    // CarLink: each box has its own switch, off until the driver turns it on. Off = the box is not
+    // CarLink: each box has its own switch, on by default in the trial. Off = the box is not
     // recognised at all; its settings show only while it is on.
     GlassGroup(header = { GroupHeader("AI Box", icon = R.drawable.carlink_ic_usb) }) {
         SwitchRow(stringResource(R.string.carlink_box_aibox_enable), aiBoxOn,

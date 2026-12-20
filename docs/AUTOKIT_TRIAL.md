@@ -29,3 +29,6 @@ Now, only when the box reports phone type 5 (Android Auto) and the stream is one
 
 ## 10158: a switch per box (branch claude/box-switch-10158, from 10157)
 Settings → Connection shows two groups, AI Box and AutoKit, each with its own switch (off by default). Off: the box is ignored. On: that box's settings appear under the switch. After turning a switch on, unplug and replug the box. Not tried in the car.
+
+## 10159: the box switches start on (branch claude/box-switch-10159, from 10158)
+Same as 10158, but both switches are on until the driver turns one off. Not tried in the car.

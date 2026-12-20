@@ -1,7 +1,7 @@
-name: Full CarLink AI Box Test 10158
+name: Full CarLink AI Box Test 10159
 on:
   push:
-    branches: [claude/box-switch-10158]
+    branches: [claude/box-switch-10159]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   build:
     # Forks never run this (they also never receive the secrets).
-    if: github.repository == '0nezar0/CarLink-Changan' && github.ref == 'refs/heads/claude/box-switch-10158'
+    if: github.repository == '0nezar0/CarLink-Changan' && github.ref == 'refs/heads/claude/box-switch-10159'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -126,17 +126,17 @@ jobs:
           set -euo pipefail
           aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
           "$aapt" dump badging "$APK" > "$RUNNER_TEMP/aibox-badging.txt"
-          grep -F "package: name='com.carlink.app.aiboxtest' versionCode='10158'" "$RUNNER_TEMP/aibox-badging.txt"
+          grep -F "package: name='com.carlink.app.aiboxtest' versionCode='10159'" "$RUNNER_TEMP/aibox-badging.txt"
           mkdir -p out
-          cp "$APK" out/CarLink-AI-Box-Test-10158.apk
-          (cd out && sha256sum CarLink-AI-Box-Test-10158.apk > SHA256SUMS.txt)
+          cp "$APK" out/CarLink-AI-Box-Test-10159.apk
+          (cd out && sha256sum CarLink-AI-Box-Test-10159.apk > SHA256SUMS.txt)
 
       - name: Upload the isolated test APK
         uses: actions/upload-artifact@v5
         with:
-          name: CarLink-AI-Box-Test-10158
+          name: CarLink-AI-Box-Test-10159
           path: |
-            out/CarLink-AI-Box-Test-10158.apk
+            out/CarLink-AI-Box-Test-10159.apk
             out/SHA256SUMS.txt
           retention-days: 7
           if-no-files-found: error

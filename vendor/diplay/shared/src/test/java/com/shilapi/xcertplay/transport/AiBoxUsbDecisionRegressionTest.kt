@@ -59,7 +59,7 @@ class AiBoxUsbDecisionRegressionTest {
         assertTrue(IphoneUsbMatcher.appleVendor { true }.matchesDevice(box))
     }
 
-    @Test fun aiBoxAndAutoKitSwitchesAreOffOutsideTheTrialAndByDefault() {
+    @Test fun aiBoxAndAutoKitSwitchesAreOffOutsideTheTrialPackage() {
         // Robolectric's package is not the trial package, so both stay off whatever is stored.
         com.shilapi.xcertplay.airplay.AiBoxVideoProfile.setEnabled(context, autoKit = false, enabled = true)
         com.shilapi.xcertplay.airplay.AiBoxVideoProfile.setEnabled(context, autoKit = true, enabled = true)

@@ -574,3 +574,6 @@ Requested by the owner: each box has a driver switch, off until turned on; off m
 - CarLink core: `AiBoxUsbTrace.classify(context, device)` counts the box as an iPhone only while on; the trace line logs both switches. `AutoKitRoute.enabled` also needs the AutoKit switch; `detached` still sees a dongle recognised before the switch went off.
 - With the AI Box switch off, 18d1:4ee1 before the box's CarPlay mode is still an ordinary Android USB device, as it was for any Android phone; only the box-specific handling is off.
 - Tests: `AiBoxUsbDecisionRegressionTest` (switch off rejects the box and keeps the direct iPhone; both switches off outside the trial package; no ADB grant while off).
+
+### Box trial 10159 (branch claude/box-switch-10159, from 10158; not tried in the car)
+- DiPlay `AiBoxVideoProfile.kt`: both box switches are on by default in the trial package (owner's decision, so the current customer keeps a working box after updating). Outside the trial package they stay off. Nothing else changed from 10158.
