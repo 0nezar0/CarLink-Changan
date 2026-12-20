@@ -791,8 +791,9 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
     // Actions wrap to a second line on narrow windows instead of running off the edge.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(dimens.targetGap, if (centered) Alignment.CenterHorizontally else Alignment.Start),
         verticalArrangement = Arrangement.spacedBy(dimens.targetGap), itemVerticalAlignment = Alignment.CenterVertically) {
+        // CarLink 10173 (owner's request): with a box plugged in and idle, its button is the only way to connect.
         if (boxReady(mode, ui)) IonButton(stringResource(R.string.carlink_box_connect), actions::connectBox, icon = R.drawable.carlink_ic_box)
-        when (mode) {
+        else when (mode) {
             HomeMode.PERMISSION -> IonButton(stringResource(R.string.carlink_home_permission_action), actions::requestPermissions,
                 icon = R.drawable.carlink_ic_check)
             HomeMode.BLUETOOTH_OFF -> IonButton(stringResource(R.string.carlink_home_bt_off_action), actions::openBluetoothSettings,
@@ -850,7 +851,7 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
             }
         }
     }
-    if (ui.connection.offersAndroidAutoOnScreen(mode.isIdle())) {
+    if (ui.connection.offersAndroidAutoOnScreen(mode.isIdle()) && !boxReady(mode, ui)) {
         Spacer(Modifier.height(dimens.targetGap))
         GlassButton(stringResource(R.string.carlink_home_aa_on_screen), actions::startSelf, icon = R.drawable.carlink_ic_android)
     }
