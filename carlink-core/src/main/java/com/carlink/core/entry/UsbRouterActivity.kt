@@ -39,7 +39,7 @@ class UsbRouterActivity : Activity() {
             com.carlink.core.autokit.AutoKitRoute.route(this, device)
             return
         }
-        val kind = AiBoxUsbTrace.classify(device)
+        val kind = AiBoxUsbTrace.classify(this, device)
         AiBoxUsbTrace.record(this, device, "system-attach", kind)
         Log.i(TAG, "USB ${"%04x:%04x".format(device.vendorId, device.productId)} -> $kind")
         com.carlink.core.diagnostics.EventLog.add("USB", "${"%04x:%04x".format(device.vendorId, device.productId)} -> $kind")

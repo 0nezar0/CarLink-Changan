@@ -103,12 +103,14 @@ internal object IphoneUsbAdbGrant {
 /** Trial-only, narrowly scoped access through the owner's already-approved ADB connection. */
 object AiBoxUsbAdbPermission {
     fun isInitialCandidate(context: Context, device: UsbDevice): Boolean =
-        IphoneUsbAdbGrant.isAiBoxIdentity(context.packageName, device.vendorId, device.productId) &&
+        com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(context) && // CarLink: AI Box switch
+            IphoneUsbAdbGrant.isAiBoxIdentity(context.packageName, device.vendorId, device.productId) &&
             device.productId == 0x4ee1 && IphoneUsbAdbGrant.supported()
 
     fun inspectUi(context: Context): String = UsbPermissionActivityProbe.inspect(context).state.name
 
     fun tryGrant(context: Context, device: UsbDevice, afterAccessorySwitch: Boolean = false): String {
+        if (!com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(context)) return "DISABLED" // CarLink: AI Box switch
         if (!IphoneUsbAdbGrant.isAiBoxIdentity(context.packageName, device.vendorId, device.productId)) return "DENIED"
         if (!IphoneUsbAdbGrant.supported()) return "UNSUPPORTED"
         if (afterAccessorySwitch != (device.productId == 0x2d00 || device.productId == 0x2d01)) return "DENIED"

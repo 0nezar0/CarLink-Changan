@@ -12,8 +12,9 @@ import java.util.Locale
 
 /** Isolated CarLink AI Box trial: metadata only. Never opens or claims a USB interface. */
 object AiBoxUsbTrace {
-    fun classify(device: UsbDevice): PhoneKind =
-        if (IphoneUsbMatcher.isExperimentalAiBox(device)) PhoneKind.IPHONE
+    /** The box counts as an iPhone only while the driver's AI Box switch is on. */
+    fun classify(context: Context, device: UsbDevice): PhoneKind =
+        if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(context) && IphoneUsbMatcher.isExperimentalAiBox(device)) PhoneKind.IPHONE
         else PhoneClassifier.classifyUsb(UsbRouterActivity.describe(device))
 
     fun record(context: Context, device: UsbDevice, event: String, kind: PhoneKind) {
@@ -23,7 +24,7 @@ object AiBoxUsbTrace {
     fun inventory(context: Context): String = runCatching {
         val devices = context.getSystemService(UsbManager::class.java)?.deviceList?.values.orEmpty()
         (listOf("AI Box USB inventory at export: count=${devices.size}") +
-            devices.flatMap { snapshot(context, it, "export", classify(it)) }).joinToString("\n")
+            devices.flatMap { snapshot(context, it, "export", classify(context, it)) }).joinToString("\n")
     }.getOrElse { "AI Box USB inventory unavailable: ${it.javaClass.simpleName}" }
 
     private fun snapshot(context: Context, device: UsbDevice, event: String, kind: PhoneKind): List<String> =
@@ -36,7 +37,7 @@ object AiBoxUsbTrace {
             } ?: "none"
             val permission = context.getSystemService(UsbManager::class.java)?.hasPermission(device)
             buildList {
-                add("event=$event vidpid=$id kind=$kind boxHint=$brandHint compatibleCarPlay=${IphoneUsbMatcher.isExperimentalAiBox(device)} permission=$permission deviceClass=${device.deviceClass}/${device.deviceSubclass}/${device.deviceProtocol} usbVersion=${device.version} configs=${device.configurationCount}")
+                add("event=$event vidpid=$id aiBoxSwitch=${com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(context)} autoKitSwitch=${com.shilapi.xcertplay.airplay.AiBoxVideoProfile.autoKitEnabled(context)} kind=$kind boxHint=$brandHint compatibleCarPlay=${IphoneUsbMatcher.isExperimentalAiBox(device)} permission=$permission deviceClass=${device.deviceClass}/${device.deviceSubclass}/${device.deviceProtocol} usbVersion=${device.version} configs=${device.configurationCount}")
                 // Do not record serial numbers or user-editable phone/device names.
                 for (index in 0 until device.configurationCount) {
                     val cfg = device.getConfiguration(index)

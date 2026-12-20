@@ -48,6 +48,28 @@ class AiBoxUsbDecisionRegressionTest {
         assertTrue(IphoneUsbMatcher.appleVendor().matchesDevice(box))
     }
 
+    // --- CarLink 10158: the driver's AI Box switch --------------------------------------------------
+
+    @Test fun aiBoxSwitchOffRejectsTheBoxButKeepsTheDirectIphone() {
+        val off = IphoneUsbMatcher.appleVendor { false }
+        val box = device("/dev/bus/usb/001/013", 0x18d1, 0x4ee1, carPlayConfiguration())
+        val iphone = device("/dev/bus/usb/001/012", apple, 0x12a8, carPlayConfiguration())
+        assertFalse(off.matchesDevice(box))
+        assertTrue(off.matchesDevice(iphone))
+        assertTrue(IphoneUsbMatcher.appleVendor { true }.matchesDevice(box))
+    }
+
+    @Test fun aiBoxAndAutoKitSwitchesAreOffOutsideTheTrialAndByDefault() {
+        // Robolectric's package is not the trial package, so both stay off whatever is stored.
+        com.shilapi.xcertplay.airplay.AiBoxVideoProfile.setEnabled(context, autoKit = false, enabled = true)
+        com.shilapi.xcertplay.airplay.AiBoxVideoProfile.setEnabled(context, autoKit = true, enabled = true)
+        assertFalse(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(context))
+        assertFalse(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.autoKitEnabled(context))
+        val box = device("/dev/bus/usb/001/014", 0x18d1, 0x4ee1, mtpConfiguration())
+        assertFalse(AiBoxUsbAdbPermission.isInitialCandidate(context, box))
+        assertEquals("DISABLED", AiBoxUsbAdbPermission.tryGrant(context, box))
+    }
+
     @Test fun knownAiBoxIdentityWithoutTheSignatureKeepsTheAndroidPath() {
         // 18d1:4ee1 as MTP and 18d1:2d00/2d01 after AOA are not CarPlay devices, before or after 10155.
         for (pid in listOf(0x4ee1, 0x2d00, 0x2d01)) {

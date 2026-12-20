@@ -41,7 +41,7 @@ class UsbWatcher private constructor(context: Context) {
                 if (fingerprint != lastUsbFingerprint) {
                     lastUsbFingerprint = fingerprint
                     com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "inventory changed count=${present.size}")
-                    present.forEach { AiBoxUsbTrace.record(app, it, "inventory", AiBoxUsbTrace.classify(it)) }
+                    present.forEach { AiBoxUsbTrace.record(app, it, "inventory", AiBoxUsbTrace.classify(app, it)) }
                     // Some vendor head units omit attach broadcasts. Route newly discovered devices once.
                     handled.retainAll(present.map { it.deviceName }.toSet())
                     present.forEach(::route)
@@ -63,7 +63,7 @@ class UsbWatcher private constructor(context: Context) {
             when (intent.action) {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> route(device)
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
-                    AiBoxUsbTrace.record(app, device, "detach", AiBoxUsbTrace.classify(device))
+                    AiBoxUsbTrace.record(app, device, "detach", AiBoxUsbTrace.classify(app, device))
                     handled -= device.deviceName
                     if (!com.carlink.core.autokit.AutoKitRoute.detached(app, device)) Connection.get(app).onUsbDetached()
                 }
@@ -116,7 +116,7 @@ class UsbWatcher private constructor(context: Context) {
         }
         if (!claim(device)) return
         val info = UsbRouterActivity.describe(device)
-        val kind = AiBoxUsbTrace.classify(device)
+        val kind = AiBoxUsbTrace.classify(app, device)
         AiBoxUsbTrace.record(app, device, "route", kind)
         if (PhoneClassifier.isAppleNonPhone(info)) {
             android.widget.Toast.makeText(app, com.carlink.core.R.string.carlink_core_ipad_no_carplay, android.widget.Toast.LENGTH_LONG).show()

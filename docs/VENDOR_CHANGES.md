@@ -564,3 +564,13 @@ The local UUID list and Binder descriptor cannot identify an SDP record owner by
 ### AI Box trial 10156 (branch claude/aibox-diag-10156, from 10155; diagnostics and tests only, not tried in the car)
 - DiPlay `CarPlayController.kt`: one `AIBox-USB decision` line at the wired USB configuration decision (VID:PID, CarPlay signature, aiBox, action, re-enumeration count, previous session on this enumeration, remembered reuse, permission granted). The AI Box check is the same expression as in 10155, held in a value for the log; no USB read, delay or new call. Behaviour is unchanged.
 - Tests: `AiBoxUsbDecisionRegressionTest` (direct iPhone, 18d1:4ee1 with and without the CarPlay signature, 18d1:2d00/2d01, an Apple-VID box, AutoKit 1314:1520/1521, re-enumeration, several devices, detach/re-attach, denied permission, unchanged ADB scope, the configuration decision after a rejected or unanswered transition).
+
+### Box trial 10158 (branch claude/box-switch-10158, from 10157; not tried in the car)
+Requested by the owner: each box has a driver switch, off until turned on; off means CarLink does not recognise that box, and its settings show only while it is on.
+- DiPlay `AiBoxVideoProfile.kt`: `aiBoxEnabled` / `autoKitEnabled` / `setEnabled`, stored in `carlink_box_video` (`aibox_enabled`, `autokit_enabled`, default false, trial package only), read with `MODE_MULTI_PROCESS` because the `:aa` process also checks it.
+- DiPlay `IphoneUsbHost.kt`: `IphoneUsbMatcher.appleVendor(aiBoxEnabled)`; `matchesDevice` adds the box only while the switch is on. Apple discovery is unchanged; the default keeps the old behaviour for other callers.
+- DiPlay `CarPlayController.kt`: passes the switch to `appleVendor`, read on every match (not cached at start).
+- DiPlay `IphoneUsbAdbGrant.kt`: `AiBoxUsbAdbPermission.isInitialCandidate` is false and `tryGrant` returns `DISABLED` while the switch is off.
+- CarLink core: `AiBoxUsbTrace.classify(context, device)` counts the box as an iPhone only while on; the trace line logs both switches. `AutoKitRoute.enabled` also needs the AutoKit switch; `detached` still sees a dongle recognised before the switch went off.
+- With the AI Box switch off, 18d1:4ee1 before the box's CarPlay mode is still an ordinary Android USB device, as it was for any Android phone; only the box-specific handling is off.
+- Tests: `AiBoxUsbDecisionRegressionTest` (switch off rejects the box and keeps the direct iPhone; both switches off outside the trial package; no ADB grant while off).

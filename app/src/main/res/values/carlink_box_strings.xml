@@ -1,7 +1,4 @@
 <resources>
-    <string name="carlink_box_settings">USB adapters</string>
-    <string name="carlink_box_manage">AI Box and AutoKit</string>
-    <string name="carlink_box_manage_detail">Separate picture settings for each adapter</string>
     <string name="carlink_box_fps">Frame rate</string>
     <string name="carlink_box_codec">Video codec</string>
     <string name="carlink_box_codec_auto">Automatic</string>
@@ -10,4 +7,8 @@
     <string name="carlink_box_guard_detail">Reject invalid video units and request a clean keyframe. Applies next connection.</string>
     <string name="carlink_box_codec_detail">HEVC is selected by default; uses H.264 if unsupported. Select H.264 for compatibility. Applies next connection.</string>
     <string name="carlink_box_autokit_codec_detail">AutoKit firmware selects the codec; received codec and software version are logged in the full report.</string>
+    <string name="carlink_box_aibox_enable">AI Box support</string>
+    <string name="carlink_box_aibox_enable_detail">Off: CarLink ignores the AI Box. Turn it on, then unplug and replug the box.</string>
+    <string name="carlink_box_autokit_enable">AutoKit support</string>
+    <string name="carlink_box_autokit_enable_detail">Off: CarLink ignores the AutoKit dongle. Turn it on, then unplug and replug the dongle.</string>
 </resources>

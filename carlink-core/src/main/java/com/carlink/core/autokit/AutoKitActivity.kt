@@ -25,7 +25,9 @@ import kotlinx.coroutines.flow.collect
 object AutoKitRoute {
     private val recognized = mutableSetOf<String>()
     @Volatile private var open = false
-    private fun enabled(context: Context) = context.packageName == "com.carlink.app.aiboxtest"
+    // CarLink: the trial package and the driver's AutoKit switch (off until they turn it on).
+    private fun enabled(context: Context) = context.packageName == "com.carlink.app.aiboxtest" &&
+        com.shilapi.xcertplay.airplay.AiBoxVideoProfile.autoKitEnabled(context)
     fun known(context: Context, device: UsbDevice): Boolean =
         enabled(context) && (device.deviceName in recognized || AutoKitIdentity.matches(device))
     fun busy(context: Context): Boolean = runCatching {
@@ -61,8 +63,7 @@ object AutoKitRoute {
         return true
     }
     fun detached(context: Context, device: UsbDevice): Boolean {
-        if (!known(context, device)) return false
-        recognized.remove(device.deviceName)
+        if (!recognized.remove(device.deviceName) && !known(context, device)) return false
         EventLog.add("AutoKit", "USB dongle detached")
         return true
     }

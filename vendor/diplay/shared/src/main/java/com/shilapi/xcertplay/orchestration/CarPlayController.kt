@@ -250,7 +250,8 @@ class CarPlayController(
             if (config.iphoneDevices.isNotEmpty()) {
                 IphoneUsbMatcher(config.iphoneDevices)
             } else {
-                IphoneUsbMatcher.appleVendor()
+                // CarLink: with the AI Box switch off the box is not matched; Apple discovery is unchanged.
+                IphoneUsbMatcher.appleVendor { com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(appContext) }
             },
             onDiagnostic = ::connectionDiagnostic,
         )

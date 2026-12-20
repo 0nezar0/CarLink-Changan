@@ -13,6 +13,18 @@ object AiBoxVideoProfile {
     fun privateTrial(context: Context): Boolean = context.packageName == "com.carlink.app.aiboxtest" ||
         context.packageName == "com.carlink.app.aiboxtest.debug"
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    // CarLink: the driver's own switch for each box, off until they turn it on. Read by the main and
+    // :aa processes, so the switch is re-read from disk on each call and written with commit().
+    @Suppress("DEPRECATION")
+    private fun switches(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_MULTI_PROCESS)
+    fun aiBoxEnabled(context: Context): Boolean =
+        privateTrial(context) && runCatching { switches(context).getBoolean("aibox_enabled", false) }.getOrDefault(false)
+    fun autoKitEnabled(context: Context): Boolean =
+        privateTrial(context) && runCatching { switches(context).getBoolean("autokit_enabled", false) }.getOrDefault(false)
+    fun setEnabled(context: Context, autoKit: Boolean, enabled: Boolean) {
+        switches(context).edit().putBoolean(if (autoKit) "autokit_enabled" else "aibox_enabled", enabled).commit()
+    }
     fun fps(context: Context, autoKit: Boolean = false): Int =
         prefs(context).getInt(if (autoKit) "autokit_fps" else "aibox_fps", 30).takeIf { it in listOf(24, 30, 60) } ?: 30
     fun setFps(context: Context, value: Int, autoKit: Boolean = false) {

@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class IphoneUsbMatcher private constructor(
     private val allowedDevices: Set<UsbDeviceId>?,
     private val allowAnyAppleProduct: Boolean,
+    private val aiBoxEnabled: () -> Boolean = { true }, // CarLink: the driver's AI Box switch
 ) {
     constructor(allowedDevices: Collection<UsbDeviceId>) : this(
         allowedDevices.toSet(),
@@ -47,7 +48,7 @@ class IphoneUsbMatcher private constructor(
 
     // CarLink: this isolated trial accepts devices with the full CarPlay descriptor signature.
     fun matchesDevice(device: UsbDevice): Boolean = matches(device.vendorId, device.productId) ||
-        (allowAnyAppleProduct && isExperimentalAiBox(device))
+        (allowAnyAppleProduct && isExperimentalAiBox(device) && aiBoxEnabled())
 
     companion object {
         // CarLink: USB strings may be missing before permission. Require USBMUX bulk IN/OUT, CDC NCM
@@ -68,7 +69,8 @@ class IphoneUsbMatcher private constructor(
         const val APPLE_VENDOR_ID = 0x05ac
 
         /** Discovers every Apple device, matching only the vendor ID confirmed by LIVI. */
-        fun appleVendor(): IphoneUsbMatcher = IphoneUsbMatcher(null, allowAnyAppleProduct = true)
+        fun appleVendor(aiBoxEnabled: () -> Boolean = { true }): IphoneUsbMatcher =
+            IphoneUsbMatcher(null, allowAnyAppleProduct = true, aiBoxEnabled = aiBoxEnabled)
     }
 }
 

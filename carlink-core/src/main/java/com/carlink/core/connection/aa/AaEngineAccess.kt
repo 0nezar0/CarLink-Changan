@@ -294,7 +294,7 @@ internal class DiAutoEngineAccess(context: Context) : AaEngineAccess {
     override fun plainAndroidPhone(): UsbDevice? =
         app.getSystemService(UsbManager::class.java)?.deviceList?.values.orEmpty().filter {
             !UsbDeviceCompat.isInAccessoryMode(it) && runCatching {
-                com.carlink.core.entry.AiBoxUsbTrace.classify(it) ==
+                com.carlink.core.entry.AiBoxUsbTrace.classify(app, it) ==
                     com.carlink.core.core.PhoneKind.ANDROID
             }.getOrDefault(false)
         }.singleOrNull()

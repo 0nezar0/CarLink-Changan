@@ -1,7 +1,4 @@
 <resources>
-    <string name="carlink_box_settings">القطع</string>
-    <string name="carlink_box_manage">AI Box و AutoKit</string>
-    <string name="carlink_box_manage_detail">إعدادات صورة مستقلة لكل قطعة</string>
     <string name="carlink_box_fps">معدل الإطارات</string>
     <string name="carlink_box_codec">ترميز الفيديو</string>
     <string name="carlink_box_codec_auto">تلقائي</string>
@@ -10,4 +7,8 @@
     <string name="carlink_box_guard_detail">تجاهل بيانات الفيديو غير الصالحة وطلب إطار سليم. يطبق عند الاتصال التالي.</string>
     <string name="carlink_box_codec_detail">HEVC هو الافتراضي. إذا لم تدعمه الشاشة يستخدم H.264. يمكنك اختيار H.264 للتوافق. يطبق عند الاتصال التالي.</string>
     <string name="carlink_box_autokit_codec_detail">تحدد برمجية القطعة الترميز، ويسجل التقرير الشامل الترميز المستلم وإصدار القطعة.</string>
+    <string name="carlink_box_aibox_enable">دعم AI Box</string>
+    <string name="carlink_box_aibox_enable_detail">عند الإيقاف يتجاهل CarLink قطعة AI Box. فعّله ثم افصل القطعة وأعد توصيلها.</string>
+    <string name="carlink_box_autokit_enable">دعم AutoKit</string>
+    <string name="carlink_box_autokit_enable_detail">عند الإيقاف يتجاهل CarLink قطعة AutoKit. فعّله ثم افصل القطعة وأعد توصيلها.</string>
 </resources>

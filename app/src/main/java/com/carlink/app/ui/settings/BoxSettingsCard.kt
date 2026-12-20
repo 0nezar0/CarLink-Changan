@@ -10,7 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.carlink.app.R
 import com.shilapi.xcertplay.airplay.AiBoxVideoProfile
 
-/** These settings are read only on the next matching USB-box session. */
+/** Per-box switches and settings; read on the next matching USB-box session. */
 @Composable
 internal fun BoxSettingsCard() {
     val context = LocalContext.current
@@ -18,8 +18,9 @@ internal fun BoxSettingsCard() {
     var autoKitFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context, autoKit = true)) }
     var codec by remember { mutableStateOf(AiBoxVideoProfile.codec(context)) }
     var recovery by remember { mutableStateOf(AiBoxVideoProfile.recovery(context)) }
+    var aiBoxOn by remember { mutableStateOf(AiBoxVideoProfile.aiBoxEnabled(context)) }
+    var autoKitOn by remember { mutableStateOf(AiBoxVideoProfile.autoKitEnabled(context)) }
     var sheet by remember { mutableStateOf("") }
-    var expanded by remember { mutableStateOf(false) }
     val next = stringResource(R.string.carlink_box_next_connection)
     val auto = stringResource(R.string.carlink_box_codec_auto)
     fun codecLabel(key: String) = when (key) {
@@ -27,25 +28,35 @@ internal fun BoxSettingsCard() {
         else -> "H.265 / HEVC"
     }
 
-    GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_box_settings)) }) {
-        LinkRow(stringResource(R.string.carlink_box_manage), { expanded = !expanded },
-            stringResource(R.string.carlink_box_manage_detail), R.drawable.carlink_ic_usb)
-        if (expanded) {
+    // CarLink: each box has its own switch, off until the driver turns it on. Off = the box is not
+    // recognised at all; its settings show only while it is on.
+    GlassGroup(header = { GroupHeader("AI Box", icon = R.drawable.carlink_ic_usb) }) {
+        SwitchRow(stringResource(R.string.carlink_box_aibox_enable), aiBoxOn,
+            { aiBoxOn = it; AiBoxVideoProfile.setEnabled(context, autoKit = false, enabled = it) },
+            description = stringResource(R.string.carlink_box_aibox_enable_detail))
+        if (aiBoxOn) {
             GroupDivider()
-            ChoiceRow("AI Box · " + stringResource(R.string.carlink_box_fps), "$aiFps FPS",
+            ChoiceRow(stringResource(R.string.carlink_box_fps), "$aiFps FPS",
                 { sheet = "aibox" }, description = next)
             GroupDivider()
-            ChoiceRow("AI Box · " + stringResource(R.string.carlink_box_codec), codecLabel(codec),
+            ChoiceRow(stringResource(R.string.carlink_box_codec), codecLabel(codec),
                 { sheet = "codec" }, description = next)
             GroupDivider()
             SwitchRow(stringResource(R.string.carlink_box_guard), recovery,
                 { recovery = it; AiBoxVideoProfile.setRecovery(context, it) },
                 description = stringResource(R.string.carlink_box_guard_detail))
+        }
+    }
+    GlassGroup(header = { GroupHeader("AutoKit", icon = R.drawable.carlink_ic_usb) }) {
+        SwitchRow(stringResource(R.string.carlink_box_autokit_enable), autoKitOn,
+            { autoKitOn = it; AiBoxVideoProfile.setEnabled(context, autoKit = true, enabled = it) },
+            description = stringResource(R.string.carlink_box_autokit_enable_detail))
+        if (autoKitOn) {
             GroupDivider()
-            ChoiceRow("AutoKit · " + stringResource(R.string.carlink_box_fps), "$autoKitFps FPS",
+            ChoiceRow(stringResource(R.string.carlink_box_fps), "$autoKitFps FPS",
                 { sheet = "autokit" }, description = next)
             GroupDivider()
-            LinkRow("AutoKit · " + stringResource(R.string.carlink_box_codec), { sheet = "info" },
+            LinkRow(stringResource(R.string.carlink_box_codec), { sheet = "info" },
                 stringResource(R.string.carlink_box_autokit_codec_detail), value = auto)
         }
     }
