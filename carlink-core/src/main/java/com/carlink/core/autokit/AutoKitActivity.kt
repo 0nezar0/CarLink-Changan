@@ -332,7 +332,9 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
             }
         }
         sessionScope.launch {
-            kotlinx.coroutines.flow.combine(box.videoSize, box.phoneType) { size, type -> size to type }.collect { (size, type) ->
+            kotlinx.coroutines.flow.combine(box.videoSize, box.phoneType) { size, reported -> size to reported }.collect { (size, reported) ->
+                // CarLink 10173: reopened mid-session the box sends no phone type; use the last one.
+                val type = AutoKitRecovery.phoneTypeOrRemembered(reported, android.os.SystemClock.elapsedRealtime())
                 if (size != null && manager === box) {
                     val cw = container.width; val ch = container.height
                     val (fw, fh) = AutoKitRecovery.layout(cw, ch, size.first, size.second, type)
@@ -341,7 +343,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
                     BoxLink.engine(BoxKind.AUTOKIT, BoxLink.engineForPhoneType(type))
                     touchesLogged = 0
                     val mode = if (androidAutoFill) "android-auto-fill" else "aspect fit"
-                    EventLog.add("AutoKit", "$mode source=${size.first}x${size.second} phoneType=$type screen=${cw}x$ch view=${fw}x$fh")
+                    EventLog.add("AutoKit", "$mode source=${size.first}x${size.second} phoneType=$type${if (reported == null && type != null) " (remembered)" else ""} screen=${cw}x$ch view=${fw}x$fh")
                 }
             }
         }

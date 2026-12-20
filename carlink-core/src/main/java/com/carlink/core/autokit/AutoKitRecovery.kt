@@ -55,5 +55,21 @@ object AutoKitRecovery {
         if (androidAutoFill && screenW > 0 && screenH > 0) CarPlayBoxTouchScaler.scale(x + viewLeft, y + viewTop, viewW, viewH)
         else CarPlayBoxTouchScaler.scale(x, y, viewW, viewH)
 
+    /**
+     * CarLink 10173: the phone type the box last reported. Reopened while the box still holds its phone,
+     * the box sends the picture but no new phone type (car log 2026-12-20 20:00:40: `aspect fit
+     * source=1920x1080 phoneType=null`), so Android Auto was shown small and centred. The last type is
+     * used for [REMEMBER_MS] unless the box said the phone left; a type the box sends wins.
+     */
+    const val REMEMBER_MS = 5 * 60_000L
+    private var lastPhoneType: Int? = null
+    private var lastPhoneTypeAt = 0L
+
+    @Synchronized fun phoneTypeSeen(type: Int?, now: Long) { if (type != null) { lastPhoneType = type; lastPhoneTypeAt = now } }
+    @Synchronized fun phoneLeft() { lastPhoneType = null }
+    @Synchronized internal fun forgetPhoneTypeForTest() { lastPhoneType = null; lastPhoneTypeAt = 0L }
+    @Synchronized fun phoneTypeOrRemembered(type: Int?, now: Long): Int? =
+        type ?: lastPhoneType?.takeIf { now - lastPhoneTypeAt in 0..REMEMBER_MS }
+
     fun canRetry(now: Long, until: Long, attempts: Int) = now < until && attempts < MAX_ATTEMPTS
 }

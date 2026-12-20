@@ -227,9 +227,10 @@ class CarPlayBoxManager(
                 val type = CarPlayBoxMessages.parsePluggedPhoneType(frame.payload)
                 log("CarPlayBox: phone type=$type")
                 phoneTypeFlow.value = type
+                AutoKitRecovery.phoneTypeSeen(type, clock()) // CarLink 10173
                 feed(Event.PhoneConnected)
             }
-            CarPlayBoxMessages.TYPE_UNPLUGGED -> { log("CarPlayBox: RX phone unplugged"); videoSink.resetPicture(); feed(Event.PhoneGone) }
+            CarPlayBoxMessages.TYPE_UNPLUGGED -> { log("CarPlayBox: RX phone unplugged"); AutoKitRecovery.phoneLeft(); videoSink.resetPicture(); feed(Event.PhoneGone) }
             CarPlayBoxMessages.TYPE_PHASE -> log("CarPlayBox: RX connection phase=" + CarPlayBoxMessages.parseCommand(frame.payload))
             CarPlayBoxMessages.TYPE_BOX_SETTINGS -> log("CarPlayBox: RX box settings bytes=" + frame.payload.size)
             0x0A, 0x0B, 0x0C, 0x0E, 0x0F -> log("CarPlayBox: RX wireless status type=" + frame.type + " bytes=" + frame.payload.size)
