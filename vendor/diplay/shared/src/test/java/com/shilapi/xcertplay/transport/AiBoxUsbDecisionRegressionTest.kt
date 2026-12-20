@@ -70,6 +70,17 @@ class AiBoxUsbDecisionRegressionTest {
         assertEquals("DISABLED", AiBoxUsbAdbPermission.tryGrant(context, box))
     }
 
+    @Test fun boxSupportCoversTheOfficialPackageButTheAdbGrantStaysOnTheTrial() {
+        fun app(name: String) = object : android.content.ContextWrapper(context) { override fun getPackageName() = name }
+        assertTrue(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(app("com.carlink.app")))
+        assertTrue(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(app(trialPackage)))
+        assertFalse(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(app("com.example.other")))
+        assertFalse(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.privateTrial(app("com.carlink.app")))
+        for (pid in listOf(0x4ee1, 0x2d00, 0x2d01)) {
+            assertFalse(IphoneUsbAdbGrant.allowedIdentity("com.carlink.app", 0x18d1, pid))
+        }
+    }
+
     @Test fun knownAiBoxIdentityWithoutTheSignatureKeepsTheAndroidPath() {
         // 18d1:4ee1 as MTP and 18d1:2d00/2d01 after AOA are not CarPlay devices, before or after 10155.
         for (pid in listOf(0x4ee1, 0x2d00, 0x2d01)) {

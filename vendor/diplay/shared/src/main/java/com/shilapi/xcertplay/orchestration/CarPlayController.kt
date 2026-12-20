@@ -2728,7 +2728,7 @@ class CarPlayController(
     @Volatile private var wiredBoxVideoConfig: AirPlayConfig? = null
 
     private fun openDataPaths(device: UsbDevice) {
-        wiredBoxVideoConfig = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.privateTrial(appContext) && IphoneUsbMatcher.isExperimentalAiBox(device)) {
+        wiredBoxVideoConfig = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(appContext) && IphoneUsbMatcher.isExperimentalAiBox(device)) {
             com.shilapi.xcertplay.airplay.AiBoxVideoProfile.apply(appContext, airPlayConfig).also {
                 connectionDiagnostic("AIBox video profile fps=${it.main.fps} hevc=${it.hevc} recovery=${it.aiBoxVideoRecovery} " +
                     com.shilapi.xcertplay.airplay.AiBoxVideoProfile.hevcCapability(it.main.widthPixels, it.main.heightPixels, it.main.fps)) // CarLink

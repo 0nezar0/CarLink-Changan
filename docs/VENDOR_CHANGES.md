@@ -577,3 +577,11 @@ Requested by the owner: each box has a driver switch, off until turned on; off m
 
 ### Box trial 10159 (branch claude/box-switch-10159, from 10158; not tried in the car)
 - DiPlay `AiBoxVideoProfile.kt`: both box switches are on by default in the trial package (owner's decision, so the current customer keeps a working box after updating). Outside the trial package they stay off. Nothing else changed from 10158.
+
+### Box support in the official package 10160 (branch claude/box-official-10160, from 10159; not tried in the car, not published)
+Owner's request: a test build under the official package `com.carlink.app` (official key, installs over the official app) with box support, switches on by default. Built and handed to the owner only; publishing is the owner's.
+- DiPlay `AiBoxVideoProfile.kt`: `boxSupport(context)` = the trial packages or `com.carlink.app` (+ `.debug`). The switches, the box settings card, AI Box matching and video profile and AutoKit follow it.
+- DiPlay `CarPlayController.kt`: the AI Box video profile follows `aiBoxEnabled` (was `privateTrial`).
+- Stays on the trial package only: forced HEVC for every iPhone (`Connection.kt`, `CarPlaySettings.kt`) and the ADB permission grant (`IphoneUsbAdbGrant.isAiBoxIdentity`), because 18d1:4ee1/2d00/2d01 are also ordinary Android phones. In the official package the AI Box uses the normal system USB permission dialog.
+- Unchanged from the trial and now in the official package too: the 2 s USB inventory scan in `UsbWatcher` (routes a device once when a head unit skips the attach broadcast) and the `AIBox-USB` log lines.
+- Test: `AiBoxUsbDecisionRegressionTest.boxSupportCoversTheOfficialPackageButTheAdbGrantStaysOnTheTrial`.

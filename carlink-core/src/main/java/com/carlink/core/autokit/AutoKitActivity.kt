@@ -25,9 +25,8 @@ import kotlinx.coroutines.flow.collect
 object AutoKitRoute {
     private val recognized = mutableSetOf<String>()
     @Volatile private var open = false
-    // CarLink: the trial package and the driver's AutoKit switch (off until they turn it on).
-    private fun enabled(context: Context) = context.packageName == "com.carlink.app.aiboxtest" &&
-        com.shilapi.xcertplay.airplay.AiBoxVideoProfile.autoKitEnabled(context)
+    // CarLink: the driver's AutoKit switch (box-support packages only, see AiBoxVideoProfile.boxSupport).
+    private fun enabled(context: Context) = com.shilapi.xcertplay.airplay.AiBoxVideoProfile.autoKitEnabled(context)
     fun known(context: Context, device: UsbDevice): Boolean =
         enabled(context) && (device.deviceName in recognized || AutoKitIdentity.matches(device))
     fun busy(context: Context): Boolean = runCatching {
@@ -245,7 +244,7 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         box = CarPlayBoxManager(CoroutineScope(sessionScope.coroutineContext + Dispatchers.IO),
             AutoKitVideo(target) { scope.launch { if (manager === box) { status.visibility = View.GONE; shownAt = SystemClock.elapsedRealtime() } } }, AutoKitAudio(this), AutoKitMic(this),
             { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi },
-            requestedFps = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.privateTrial(this)) com.shilapi.xcertplay.airplay.AiBoxVideoProfile.fps(this, autoKit = true) else 30)
+            requestedFps = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(this)) com.shilapi.xcertplay.airplay.AiBoxVideoProfile.fps(this, autoKit = true) else 30)
         manager = box
         activePointer = -1
         inputQueue.clear()

@@ -12,6 +12,13 @@ object AiBoxVideoProfile {
 
     fun privateTrial(context: Context): Boolean = context.packageName == "com.carlink.app.aiboxtest" ||
         context.packageName == "com.carlink.app.aiboxtest.debug"
+    /**
+     * CarLink 10160: the box support (switches, settings, AI Box matching and video profile, AutoKit) also
+     * in the official package, by the owner's request. Other trial-only behaviour stays on the trial
+     * package: forced HEVC for every iPhone (Connection, CarPlaySettings) and the ADB permission grant.
+     */
+    fun boxSupport(context: Context): Boolean = privateTrial(context) ||
+        context.packageName == "com.carlink.app" || context.packageName == "com.carlink.app.debug"
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     // CarLink: the driver's own switch for each box, on by default in the trial (owner, 10159). Read by the main and
@@ -19,9 +26,9 @@ object AiBoxVideoProfile {
     @Suppress("DEPRECATION")
     private fun switches(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_MULTI_PROCESS)
     fun aiBoxEnabled(context: Context): Boolean =
-        privateTrial(context) && runCatching { switches(context).getBoolean("aibox_enabled", true) }.getOrDefault(false)
+        boxSupport(context) && runCatching { switches(context).getBoolean("aibox_enabled", true) }.getOrDefault(false)
     fun autoKitEnabled(context: Context): Boolean =
-        privateTrial(context) && runCatching { switches(context).getBoolean("autokit_enabled", true) }.getOrDefault(false)
+        boxSupport(context) && runCatching { switches(context).getBoolean("autokit_enabled", true) }.getOrDefault(false)
     fun setEnabled(context: Context, autoKit: Boolean, enabled: Boolean) {
         switches(context).edit().putBoolean(if (autoKit) "autokit_enabled" else "aibox_enabled", enabled).commit()
     }

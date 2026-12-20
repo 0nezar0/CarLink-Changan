@@ -114,7 +114,7 @@ private fun ConnectionEssentials(ui: SettingsUi, actions: SettingsActions, openS
     val c = ui.connection
     val method = ui.unified.connectionMethod
     if (c.autoConnectPaused) PausedCard(actions::resumeAutoConnect)
-    if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.privateTrial(context)) BoxSettingsCard()
+    if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(context)) BoxSettingsCard()
     GlassGroup {
         LinkRow(stringResource(R.string.carlink_settings_connection_status), { actions.navigate(Route.DIAGNOSTICS) },
             stringResource(R.string.carlink_settings_connection_status_detail), R.drawable.carlink_ic_monitor_heart)
