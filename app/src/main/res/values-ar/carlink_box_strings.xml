@@ -17,4 +17,7 @@
     <string name="carlink_box_adb_not_approved">بانتظار الموافقة</string>
     <string name="carlink_box_adb_unavailable">غير متاحة في هذه الشاشة</string>
     <string name="carlink_box_adb_checking">جارٍ التحقق…</string>
+    <string name="carlink_box_autokit_open">فتح AutoKit</string>
+    <string name="carlink_box_autokit_open_detail">بعد الخروج من شاشة AutoKit لا تفتح تلقائيًا لمدة دقيقة. افتحها من هنا.</string>
+    <string name="carlink_box_autokit_not_attached">قطعة AutoKit غير موصلة.</string>
 </resources>

@@ -36,6 +36,27 @@ object AutoKitRoute {
             owner.live(recorded) || recorded.phase == OwnerPhase.STOPPING
     }.getOrDefault(true)
     fun holdsSession() = open
+
+    // CarLink 10165: when the driver leaves the AutoKit screen the session closes and the dongle restarts
+    // (detach, re-attach about 13 s later); the re-attach must not pull the driver back (car log
+    // 2026-12-20: left at 14:33:01, reopened 14:33:14; left 14:33:27, reopened 14:33:41).
+    @Volatile private var driverLeftAt = 0L
+    const val DRIVER_LEFT_HOLD_MS = 60_000L
+    fun driverLeft() { driverLeftAt = android.os.SystemClock.elapsedRealtime() }
+    internal fun heldAfterDriverLeft(now: Long, leftAt: Long) = leftAt != 0L && now - leftAt in 0L until DRIVER_LEFT_HOLD_MS
+
+    /** Opens the AutoKit screen for an attached dongle on the driver's request; false if none is attached. */
+    fun openAttached(context: Context): Boolean {
+        if (!enabled(context)) return false
+        val device = context.getSystemService(UsbManager::class.java)?.deviceList?.values?.firstOrNull { AutoKitIdentity.matches(it) }
+            ?: return false
+        driverLeftAt = 0L
+        EventLog.add("AutoKit", "opened by the driver")
+        return runCatching {
+            context.startActivity(Intent(context, AutoKitActivity::class.java)
+                .putExtra(UsbManager.EXTRA_DEVICE, device).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+    }
     @Synchronized fun acquire(context: Context): Boolean {
         if (!enabled(context) || open || busy(context)) return false
         open = true
@@ -50,6 +71,9 @@ object AutoKitRoute {
         EventLog.add("AutoKit", "recognized "+id)
         if (open || busy(context)) {
             EventLog.add("AutoKit", "not opened: another projection owns the screen")
+        } else if (heldAfterDriverLeft(android.os.SystemClock.elapsedRealtime(), driverLeftAt)) {
+            EventLog.add("AutoKit", "not opened: the driver left AutoKit " +
+                (android.os.SystemClock.elapsedRealtime() - driverLeftAt) / 1000 + " s ago (open it from Settings)")
         } else if (!com.carlink.core.settings.CarLinkPreferences(context).autoConnectUsb) {
             EventLog.add("AutoKit", "automatic USB start is disabled")
         } else {
@@ -334,6 +358,8 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         if (reserved && ::usb.isInitialized) maybeStart()
     }
     override fun onStop() {
+        // CarLink 10165: the driver went elsewhere (not our own finish), so do not reopen on the dongle's restart.
+        if (!closing && !isFinishing && manager != null) { AutoKitRoute.driverLeft(); EventLog.add("AutoKit", "driver left the AutoKit screen") }
         foreground = false
         super.onStop()
         if (manager != null || (recoveryUntil != 0L && !permissionPending)) { closing = true; finish() }

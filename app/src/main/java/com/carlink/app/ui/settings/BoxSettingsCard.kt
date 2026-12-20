@@ -80,6 +80,11 @@ internal fun BoxSettingsCard() {
             ChoiceRow(stringResource(R.string.carlink_box_fps), "$autoKitFps FPS",
                 { sheet = "autokit" }, description = next)
             GroupDivider()
+            LinkRow(stringResource(R.string.carlink_box_autokit_open), {
+                if (!com.carlink.core.autokit.AutoKitRoute.openAttached(context))
+                    android.widget.Toast.makeText(context, R.string.carlink_box_autokit_not_attached, android.widget.Toast.LENGTH_LONG).show()
+            }, stringResource(R.string.carlink_box_autokit_open_detail))
+            GroupDivider()
             LinkRow(stringResource(R.string.carlink_box_codec), { sheet = "info" },
                 stringResource(R.string.carlink_box_autokit_codec_detail), value = auto)
         }

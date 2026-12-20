@@ -71,4 +71,11 @@ class AutoKitAndroidAutoLayoutTest {
         val t = AutoKitRecovery.touch(640f, 360f, 320, 0, 1280, 720, 1920, 720, androidAutoFill = false)
         assertEquals(5000, t.x); assertEquals(5000, t.y)
     }
+
+    // CarLink 10165: the dongle's restart after the driver leaves does not reopen AutoKit for a minute.
+    @Test fun autoKitIsHeldForAMinuteAfterTheDriverLeaves() {
+        assertFalse(AutoKitRoute.heldAfterDriverLeft(now = 100_000L, leftAt = 0L))
+        assertTrue(AutoKitRoute.heldAfterDriverLeft(now = 113_000L, leftAt = 100_000L))
+        assertFalse(AutoKitRoute.heldAfterDriverLeft(now = 160_000L, leftAt = 100_000L))
+    }
 }

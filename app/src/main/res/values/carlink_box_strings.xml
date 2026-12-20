@@ -17,4 +17,7 @@
     <string name="carlink_box_adb_not_approved">Waiting for approval</string>
     <string name="carlink_box_adb_unavailable">Not available on this head unit</string>
     <string name="carlink_box_adb_checking">Checking…</string>
+    <string name="carlink_box_autokit_open">Open AutoKit</string>
+    <string name="carlink_box_autokit_open_detail">After you leave the AutoKit screen it does not reopen by itself for a minute. Open it here.</string>
+    <string name="carlink_box_autokit_not_attached">The AutoKit dongle is not connected.</string>
 </resources>
