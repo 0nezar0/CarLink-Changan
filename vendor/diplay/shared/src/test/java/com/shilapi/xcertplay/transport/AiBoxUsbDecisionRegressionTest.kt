@@ -73,11 +73,13 @@ class AiBoxUsbDecisionRegressionTest {
     @Test fun boxSupportAndTheAdbGrantCoverTheOfficialPackage() {
         fun app(name: String) = object : android.content.ContextWrapper(context) { override fun getPackageName() = name }
         assertTrue(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(app("com.carlink.app")))
+        assertTrue(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(app("com.carlink.app.hudtest")))
         assertTrue(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(app(trialPackage)))
         assertFalse(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(app("com.example.other")))
         assertFalse(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.privateTrial(app("com.carlink.app")))
         for (pid in listOf(0x4ee1, 0x2d00, 0x2d01)) {
             assertTrue(IphoneUsbAdbGrant.allowedIdentity("com.carlink.app", 0x18d1, pid))
+            assertTrue(IphoneUsbAdbGrant.allowedIdentity("com.carlink.app.hudtest", 0x18d1, pid))
             assertFalse(IphoneUsbAdbGrant.allowedIdentity("com.example.other", 0x18d1, pid))
         }
     }

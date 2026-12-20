@@ -1,7 +1,7 @@
-name: CarLink Box Support Official Package 10162
+name: CarLink Box Support Official Package 10163
 on:
   push:
-    branches: [claude/box-official-10162]
+    branches: [claude/box-official-10163]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   build:
     # Forks never run this (they also never receive the secrets).
-    if: github.repository == '0nezar0/CarLink-Changan' && github.ref == 'refs/heads/claude/box-official-10162'
+    if: github.repository == '0nezar0/CarLink-Changan' && github.ref == 'refs/heads/claude/box-official-10163'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -86,7 +86,7 @@ jobs:
             export ANDROID_KEY_ALIAS="${KS_ALIAS:-androiddebugkey}"
             export ANDROID_KEY_PASSWORD="${KS_KEY_PASSWORD:-android}"
             ./gradlew :app:assembleRelease --stacktrace \
-              -Pcarlink.applicationId=com.carlink.app \
+              -Pcarlink.applicationId=com.carlink.app.hudtest \
               -Pcarlink.abis=arm64-v8a,armeabi-v7a
             apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
           else
@@ -126,17 +126,17 @@ jobs:
           set -euo pipefail
           aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
           "$aapt" dump badging "$APK" > "$RUNNER_TEMP/aibox-badging.txt"
-          grep -F "package: name='com.carlink.app' versionCode='10162'" "$RUNNER_TEMP/aibox-badging.txt"
+          grep -F "package: name='com.carlink.app.hudtest' versionCode='10163'" "$RUNNER_TEMP/aibox-badging.txt"
           mkdir -p out
-          cp "$APK" out/CarLink-Box-Official-10162.apk
-          (cd out && sha256sum CarLink-Box-Official-10162.apk > SHA256SUMS.txt)
+          cp "$APK" out/CarLink-Box-Official-10163.apk
+          (cd out && sha256sum CarLink-Box-Official-10163.apk > SHA256SUMS.txt)
 
       - name: Upload the isolated test APK
         uses: actions/upload-artifact@v5
         with:
-          name: CarLink-Box-Official-10162
+          name: CarLink-Box-Official-10163
           path: |
-            out/CarLink-Box-Official-10162.apk
+            out/CarLink-Box-Official-10163.apk
             out/SHA256SUMS.txt
           retention-days: 7
           if-no-files-found: error

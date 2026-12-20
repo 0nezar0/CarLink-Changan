@@ -594,3 +594,6 @@ Owner's request: a test build under the official package `com.carlink.app` (offi
 Car log 2026-12-19 (10143, aiboxtest): `AIBox USB permission UI=UNAVAILABLE`, then `authorized ADB initial grant result=GRANTED` and `accessory grant result=GRANTED`; Android Auto connected. The grant uses this app's own ADB key, kept in app data, so the official package needs its key trusted once.
 - DiPlay `IphoneUsbAdbGrant.kt`: `AiBoxUsbAdbPermission.adbAccess(context, ask)`; `ask` (may show "Allow USB debugging?") only from the driver's settings action, never from a connection.
 - CarLink `BoxSettingsCard.kt`: under AI Box, "AI Box USB permission" shows the key's state (checked without asking when the card opens) and asks once when tapped. Logged as `AIBox-USB ADB key check`.
+
+### Box support in the official package 10163 (branch claude/box-official-10163, from 10162; not tried in the car, not published)
+- 10160–10162 were built as `com.carlink.app`, but the published official app (carlink-releases v2.5.0, build.yml release mode) is `com.carlink.app.hudtest`, so they did not install over it. 10163 is built as `com.carlink.app.hudtest` with the same key; `AiBoxVideoProfile.OFFICIAL_PACKAGES` and `IphoneUsbAdbGrant.isAiBoxIdentity` include it. Nothing else changed.

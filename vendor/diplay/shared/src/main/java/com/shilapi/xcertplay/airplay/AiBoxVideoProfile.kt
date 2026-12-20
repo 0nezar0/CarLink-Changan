@@ -18,7 +18,10 @@ object AiBoxVideoProfile {
      * package: forced HEVC for every iPhone (Connection, CarPlaySettings) and the ADB permission grant.
      */
     fun boxSupport(context: Context): Boolean = privateTrial(context) ||
-        context.packageName == "com.carlink.app" || context.packageName == "com.carlink.app.debug"
+        context.packageName in OFFICIAL_PACKAGES
+
+    /** CarLink 10163: the published official app is com.carlink.app.hudtest (build.yml release mode). */
+    val OFFICIAL_PACKAGES = setOf("com.carlink.app", "com.carlink.app.debug", "com.carlink.app.hudtest")
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     // CarLink: the driver's own switch for each box, on by default in the trial (owner, 10159). Read by the main and
