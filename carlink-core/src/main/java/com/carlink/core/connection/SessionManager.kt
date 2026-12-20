@@ -133,6 +133,10 @@ data class Notice(
     }
 }
 
+/** CarLink 10173: an automatic wireless start while a box is on USB (the box connects the phone itself). */
+internal fun boxHoldsAutomatic(request: SessionRequest, boxAttached: Boolean): Boolean =
+    boxAttached && request.automatic && request.transport == Transport.WIRELESS
+
 /**
  * The one place that runs sessions (design/REBUILD_V2.md §4). Main process, main thread.
  *
@@ -1030,6 +1034,10 @@ class SessionManager(
     ) {
         // Keep the separate AutoKit screen isolated without changing the original AI Box route.
         if (com.carlink.core.autokit.AutoKitRoute.holdsSession()) return ignoredStart(request, by, "AutoKit screen owns the projection; close it first", null)
+        // CarLink 10173 (owner's choice): a box on USB connects the phone itself; no automatic wireless start
+        // competes with it for the same phone. The box's own USB start and the driver's starts are unchanged.
+        if (boxHoldsAutomatic(request, com.carlink.core.autokit.BoxLink.state.value.attached))
+            return ignoredStart(request, by, "a box is plugged in; the box connects the phone (automatic wireless start skipped)", null)
         val resume = traceOpen && traceToResume == sessionId &&
             (_state.value as? SessionState.Blocked)?.request === request
         val previousClaim = claimSessionId.takeIf { resume }
