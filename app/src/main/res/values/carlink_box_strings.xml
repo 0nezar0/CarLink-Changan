@@ -20,4 +20,22 @@
     <string name="carlink_box_autokit_open">Open AutoKit</string>
     <string name="carlink_box_autokit_open_detail">Back to AutoKit while it runs in the background, or open it for a connected dongle. Leaving with Home keeps it running; Back closes it.</string>
     <string name="carlink_box_autokit_not_attached">The AutoKit dongle is not connected.</string>
+    <!-- CarLink 10168: the box on Home -->
+    <string name="carlink_box_chip">Box</string>
+    <string name="carlink_box_state_attached">plugged in</string>
+    <string name="carlink_box_state_connecting">connecting</string>
+    <string name="carlink_box_state_connected">connected</string>
+    <string name="carlink_box_ready_title">Box plugged in</string>
+    <string name="carlink_box_ready_body">%1$s is on USB. Tap Connect box to run your phone through it.</string>
+    <string name="carlink_box_connect">Connect box</string>
+    <string name="carlink_box_connecting_title">Connecting through the box</string>
+    <string name="carlink_box_body_reaching">Opening the link to %1$s…</string>
+    <string name="carlink_box_body_phone">Connect your phone to the box by USB or Bluetooth.</string>
+    <string name="carlink_box_body_phone_named">Connect your phone to the box by USB or Bluetooth: %1$s</string>
+    <string name="carlink_box_body_picture">The phone is linked to the box; waiting for the picture.</string>
+    <string name="carlink_box_connected_title">Connected through the box</string>
+    <string name="carlink_box_connected_body">%1$s through %2$s · %3$s</string>
+    <string name="carlink_box_return">Open %1$s</string>
+    <string name="carlink_box_step_reaching">Reaching the box</string>
+    <string name="carlink_box_step_answered">Box answered</string>
 </resources>

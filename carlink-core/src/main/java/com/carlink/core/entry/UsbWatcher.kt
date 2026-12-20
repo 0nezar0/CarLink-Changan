@@ -65,6 +65,7 @@ class UsbWatcher private constructor(context: Context) {
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     AiBoxUsbTrace.record(app, device, "detach", AiBoxUsbTrace.classify(app, device))
                     handled -= device.deviceName
+                    if (aiBox(device)) com.carlink.core.autokit.BoxLink.detached(com.carlink.core.autokit.BoxKind.AI_BOX)
                     if (!com.carlink.core.autokit.AutoKitRoute.detached(app, device)) Connection.get(app).onUsbDetached()
                 }
             }
@@ -118,6 +119,8 @@ class UsbWatcher private constructor(context: Context) {
         val info = UsbRouterActivity.describe(device)
         val kind = AiBoxUsbTrace.classify(app, device)
         AiBoxUsbTrace.record(app, device, "route", kind)
+        // CarLink 10168: Home names the AI Box and offers its Connect button while it is plugged in.
+        if (aiBox(device)) com.carlink.core.autokit.BoxLink.attached(com.carlink.core.autokit.BoxKind.AI_BOX)
         if (PhoneClassifier.isAppleNonPhone(info)) {
             android.widget.Toast.makeText(app, com.carlink.core.R.string.carlink_core_ipad_no_carplay, android.widget.Toast.LENGTH_LONG).show()
         }
@@ -127,6 +130,12 @@ class UsbWatcher private constructor(context: Context) {
         val attach = Intent(UsbManager.ACTION_USB_DEVICE_ATTACHED).putExtra(UsbManager.EXTRA_DEVICE, device)
         Connection.get(app).onUsbPhone(kind, com.carlink.core.detect.UsbPhoneNames.resolve(app, kind, device), attach)
     }
+
+    /** A box in CarPlay mode (non-Apple hardware with the CarPlay signature), only while its switch is on. */
+    private fun aiBox(device: UsbDevice): Boolean = runCatching {
+        com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(app) &&
+            com.shilapi.xcertplay.transport.IphoneUsbMatcher.isExperimentalAiBox(device)
+    }.getOrDefault(false)
 
     companion object {
         private const val TAG = "CarLink-USB"

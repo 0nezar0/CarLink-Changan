@@ -168,6 +168,8 @@ internal data class HomeUi(
      * link small, the fullest link that still scans in the large view, and its plain text with a log excerpt).
      */
     val report: com.carlink.app.diagnostics.GitHubIssueReport.Report? = null,
+    /** CarLink 10168: a connection box on USB and its progress (AutoKit, AI Box). */
+    val box: com.carlink.core.autokit.BoxLinkState = com.carlink.core.autokit.BoxLinkState(),
 ) {
     /**
      * Wireless cannot start for the default phone's engine here (for either engine when no phone is
@@ -214,6 +216,9 @@ internal interface HomeActions {
     fun turnOnDirectVideo() {}
     /** "Run Android Auto on this screen" (experimental Self Mode). */
     fun startSelf() {}
+    /** CarLink 10168: start the plugged-in box, and bring its picture back once connected. */
+    fun connectBox() {}
+    fun openBox() {}
 }
 
 /** Home's idle modes, where "Run Android Auto on this screen" is offered when switched on. */
@@ -234,6 +239,7 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
     val permissionsNeeded by vm.permissionsNeeded.collectAsStateWithLifecycle()
     val usual by vm.usual.collectAsStateWithLifecycle()
     val stereo by vm.stereoBluetooth.collectAsStateWithLifecycle()
+    val box by com.carlink.core.autokit.BoxLink.state.collectAsStateWithLifecycle()
     val fixProblem = rememberProblemFix(vm)
     val reportProblem = com.carlink.app.ui.diagnostics.rememberReportProblem(vm)
     // A failure gets its report ready at once, so the driver only scans the code on Home.
@@ -274,11 +280,13 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
             override fun reportProblem() = reportProblem()
             override fun turnOnDirectVideo() = vm.turnOnDirectVideo()
             override fun startSelf() = vm.startSelf()
+            override fun connectBox() = vm.connectBox()
+            override fun openBox() = vm.openBox()
         }
     }
     HomeContent(HomeUi(home, connection, network, permissionsNeeded, usual,
         stereo?.classification?.let { com.carlink.core.connection.DeviceEnvironment.effective(connection.useAndroidBluetooth, it) },
-        report = failureReport, attemptPath = attemptPath), actions)
+        report = failureReport, attemptPath = attemptPath, box = box), actions)
     // A second USB phone: the floating overlay asks over any screen; without the overlay
     // permission Home asks itself.
     val pendingSwitch by vm.pendingSwitch.collectAsStateWithLifecycle()
@@ -445,7 +453,8 @@ private data class DialSpot(val center: Offset, val radius: Float)
  * handhelds the theme scales the whole app to read like the car canvas (`largeHandheldScale`).
  */
 @Composable
-internal fun HomeContent(ui: HomeUi, actions: HomeActions) {
+internal fun HomeContent(boxless: HomeUi, actions: HomeActions) {
+    val ui = boxless.withBox()
     var phonesOpen by rememberSaveable { mutableStateOf(false) }
     var networkOpen by rememberSaveable { mutableStateOf(false) }
     HomeStageScreen(ui, actions, onPhones = { phonesOpen = true }, onNetwork = { networkOpen = true })
@@ -488,10 +497,10 @@ private fun HomeStageScreen(ui: HomeUi, actions: HomeActions, onPhones: () -> Un
                     dialMax = if (car) 560.dp else 520.dp,
                     copy = { dense, steps -> HeroText(mode, ui, actions, dense, steps, centered = !landscape) },
                     panel = {
-                        val items = statusItems(mode, ui, taps)
+                        val items = statusItems(mode, ui, taps) + listOfNotNull(boxStatusItem(mode, ui, actions::connectBox, actions::openBox))
                         if (compact) StatusRows(items) else StatusPanel(items)
                     },
-                    strip = { StatusStrip(statusItems(mode, ui, taps)) },
+                    strip = { StatusStrip(statusItems(mode, ui, taps) + listOfNotNull(boxStatusItem(mode, ui, actions::connectBox, actions::openBox))) },
                     dial = {
                         HomeDial(mode, ui, Modifier.onGloballyPositioned { c ->
                             val root = c.findRootCoordinates().size
@@ -561,7 +570,9 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
         Engine.ANDROID_AUTO -> PhoneKind.ANDROID
         null -> ui.home.defaultPhone?.kind ?: PhoneKind.UNKNOWN
     }
-    val engine = link.engine?.let { engineName(it) } ?: ui.home.defaultPhone?.kind?.engine?.let { engineName(it) }
+    val boxShown = boxSession(ui) || boxReady(mode, ui)
+    val engine = if (boxShown) listOfNotNull(link.engine?.takeIf { boxSession(ui) }?.let { engineName(it) }, ui.box.kind?.label).joinToString(" · ")
+        else link.engine?.let { engineName(it) } ?: ui.home.defaultPhone?.kind?.engine?.let { engineName(it) }
     LinkDial(reading, modifier) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val side = maxWidth
@@ -572,7 +583,10 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
                 label = "dial") { state ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(side * 0.05f)) {
-                    when (state) {
+                    if (boxShown && state != HomeMode.CONNECTED && state != HomeMode.FAILED) {
+                        Icon(painterResource(R.drawable.carlink_ic_box), null, Modifier.size(glyph),
+                            tint = if (state == HomeMode.CONNECTING) scheme.primary else scheme.onSurface)
+                    } else when (state) {
                         HomeMode.READY_EMPTY, HomeMode.PERMISSION -> CarLinkMark(Modifier.size(glyph))
                         HomeMode.BLUETOOTH_OFF -> Icon(painterResource(R.drawable.carlink_ic_bluetooth_disabled), null,
                             Modifier.size(glyph), tint = colors.warning)
@@ -596,8 +610,8 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
                     }
                     val stepShown = state == HomeMode.CONNECTING || state == HomeMode.NOT_ANSWERING
                     // A small dial (phone portrait) has no room for both; the headline already names the engine.
-                    val showEngine = engine != null && state != HomeMode.READY_EMPTY && state != HomeMode.PERMISSION &&
-                        state != HomeMode.BLUETOOTH_OFF && !(small && stepShown)
+                    val showEngine = !engine.isNullOrEmpty() && (boxShown || state != HomeMode.READY_EMPTY && state != HomeMode.PERMISSION &&
+                        state != HomeMode.BLUETOOTH_OFF) && !(small && stepShown)
                     if (showEngine) {
                         Text(engine!!, style = caption, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2)
                     }
@@ -620,7 +634,7 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
                     }
                     if (stepShown) {
                         val step = if (state == HomeMode.NOT_ANSWERING) 0 else activeStep(link)
-                        Text(stepNames()[step].uppercase(java.util.Locale.ROOT), style = MaterialTheme.typography.labelSmall,
+                        Text((if (boxSession(ui)) boxStepNames() else stepNames())[step].uppercase(java.util.Locale.ROOT), style = MaterialTheme.typography.labelSmall,
                             color = if (state == HomeMode.NOT_ANSWERING) colors.warning else scheme.primary,
                             textAlign = TextAlign.Center, maxLines = 2)
                     }
@@ -675,7 +689,8 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
     TellTale(stringResource(eyebrow), modeColor(mode), pill = !dense)
     Spacer(Modifier.height(if (dense) 12.dp else if (car) 28.dp else 18.dp))
 
-    val (title, body) = when (mode) {
+    val boxElapsed by rememberElapsedMillis(ui.home.connectedSince)
+    val (title, body) = boxCopy(mode, ui, formatElapsed(boxElapsed)) ?: when (mode) {
         HomeMode.PERMISSION -> stringResource(R.string.carlink_home_permission_title) to stringResource(R.string.carlink_home_permission_body)
         HomeMode.BLUETOOTH_OFF -> stringResource(R.string.carlink_home_bt_off_title) to stringResource(R.string.carlink_home_bt_off_body)
         HomeMode.READY_EMPTY -> stringResource(R.string.carlink_home_ready_title) to
@@ -766,7 +781,7 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
     if ((mode == HomeMode.CONNECTING || mode == HomeMode.NOT_ANSWERING) && steps) {
         Spacer(Modifier.height(sectionGap))
         val holding = mode == HomeMode.NOT_ANSWERING
-        ProgressLine(stepNames(), if (holding) 0 else activeStep(link), failed = false, still = holding,
+        ProgressLine(if (boxSession(ui)) boxStepNames() else stepNames(), if (holding) 0 else activeStep(link), failed = false, still = holding,
             modifier = Modifier.widthIn(max = 720.dp))
     }
 
@@ -774,6 +789,7 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
     // Actions wrap to a second line on narrow windows instead of running off the edge.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(dimens.targetGap, if (centered) Alignment.CenterHorizontally else Alignment.Start),
         verticalArrangement = Arrangement.spacedBy(dimens.targetGap), itemVerticalAlignment = Alignment.CenterVertically) {
+        if (boxReady(mode, ui)) IonButton(stringResource(R.string.carlink_box_connect), actions::connectBox, icon = R.drawable.carlink_ic_box)
         when (mode) {
             HomeMode.PERMISSION -> IonButton(stringResource(R.string.carlink_home_permission_action), actions::requestPermissions,
                 icon = R.drawable.carlink_ic_check)
@@ -807,7 +823,9 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
                 GlassButton(stringResource(R.string.carlink_home_cancel), actions::disconnect, icon = R.drawable.carlink_ic_close)
             }
             HomeMode.CONNECTED -> {
-                IonButton(stringResource(R.string.carlink_home_return, engine), actions::returnToProjection,
+                if (boxSession(ui)) IonButton(stringResource(R.string.carlink_box_return, ui.box.kind?.label ?: ""), actions::openBox,
+                    icon = R.drawable.carlink_ic_play_arrow_filled)
+                else IonButton(stringResource(R.string.carlink_home_return, engine), actions::returnToProjection,
                     icon = R.drawable.carlink_ic_play_arrow_filled)
                 GlassButton(stringResource(R.string.carlink_home_disconnect), actions::disconnect, icon = R.drawable.carlink_ic_link_off)
             }

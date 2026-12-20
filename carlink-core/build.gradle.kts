@@ -33,6 +33,8 @@ dependencies {
     api(project(":androidauto"))
 
     implementation(libs.androidx.core.ktx)
+    // CarLink 10168: AutoKit's screen hosts Home's Compose connecting screen (already in the APK via DiPlay).
+    implementation(libs.androidx.activity.compose)
 
     testImplementation(libs.junit)
     testImplementation("org.robolectric:robolectric:4.17")

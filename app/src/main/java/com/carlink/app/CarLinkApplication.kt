@@ -38,6 +38,8 @@ class CarLinkApplication : App() {
             host = HomeLauncher,
             waitingView = CarPlayWaitingContent::create,
         ))
+        // CarLink 10168: the box screen shows Home's connecting screen until its picture appears.
+        com.carlink.core.autokit.BoxLink.waitingView = com.carlink.app.ui.home.BoxWaitingContent::create
         if (isAndroidAutoProcess) {
             // Tells the main process's floating switcher when the Android Auto picture is in front.
             com.carlink.app.switcher.ProjectionVisibility.installInEngineProcess(this)

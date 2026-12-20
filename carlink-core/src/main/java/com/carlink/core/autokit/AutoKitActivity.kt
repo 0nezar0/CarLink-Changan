@@ -1,6 +1,5 @@
 package com.carlink.core.autokit
 
-import android.app.Activity
 import android.app.PendingIntent
 import android.content.*
 import android.hardware.usb.UsbDevice
@@ -69,6 +68,7 @@ object AutoKitRoute {
         if (!recognized.add(device.deviceName)) return true
         val id = "%04x:%04x".format(device.vendorId, device.productId)
         EventLog.add("AutoKit", "recognized "+id)
+        BoxLink.attached(BoxKind.AUTOKIT) // CarLink 10168: Home shows the box and its Connect button
         if (open || busy(context)) {
             EventLog.add("AutoKit", "not opened: another projection owns the screen")
         } else if (heldAfterDriverLeft(android.os.SystemClock.elapsedRealtime(), driverLeftAt)) {
@@ -88,11 +88,12 @@ object AutoKitRoute {
     fun detached(context: Context, device: UsbDevice): Boolean {
         if (!recognized.remove(device.deviceName) && !known(context, device)) return false
         EventLog.add("AutoKit", "USB dongle detached")
+        BoxLink.detached(BoxKind.AUTOKIT)
         return true
     }
 }
 
-class AutoKitActivity : Activity(), SurfaceHolder.Callback {
+class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Callback {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val inputQueue = java.util.concurrent.LinkedBlockingQueue<Runnable>(64)
     private val input = java.util.concurrent.ThreadPoolExecutor(1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, inputQueue)
@@ -106,6 +107,7 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var view: SurfaceView
     private lateinit var container: FrameLayout
     private lateinit var status: TextView
+    private var waiting: View? = null // CarLink 10168: Home's connecting screen over the box picture
     private var manager: CarPlayBoxManager? = null
     private var surface: Surface? = null
     private var w = 0
@@ -161,7 +163,11 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
             setBackgroundColor(android.graphics.Color.BLACK)
             addView(view, FrameLayout.LayoutParams(-1,-1, Gravity.CENTER))
             addView(status, FrameLayout.LayoutParams(-1,-1))
+            waiting = runCatching { BoxLink.waitingView?.invoke(this@AutoKitActivity) }.getOrNull()
+            waiting?.let { addView(it, FrameLayout.LayoutParams(-1,-1)) }
         }
+        BoxLink.cancel = { runOnUiThread { if (!isFinishing) { AutoKitRoute.driverLeft(); EventLog.add("AutoKit", "cancelled from Home"); finish() } } }
+        BoxLink.step(BoxKind.AUTOKIT, 1)
         setContentView(container)
         view.holder.addCallback(this)
         view.setOnTouchListener { _, e ->
@@ -255,6 +261,13 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         }
     }
 
+    /** The black status text, or Home's connecting screen when the app supplies one (10168). */
+    private fun showStatus(shown: Boolean) {
+        val v = if (shown) View.VISIBLE else View.GONE
+        status.visibility = if (waiting != null) View.GONE else v
+        waiting?.visibility = v
+    }
+
     private fun label(en: String, ar: String) = if (resources.configuration.locales[0].language == "ar") ar else en
 
     override fun surfaceCreated(holder: SurfaceHolder) { surface = holder.surface }
@@ -283,7 +296,7 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         val sessionScope = CoroutineScope(scope.coroutineContext + job)
         lateinit var box: CarPlayBoxManager
         box = CarPlayBoxManager(CoroutineScope(sessionScope.coroutineContext + Dispatchers.IO),
-            AutoKitVideo(target) { scope.launch { if (manager === box) { status.visibility = View.GONE; shownAt = SystemClock.elapsedRealtime() } } }.also { video = it }, AutoKitAudio(this), AutoKitMic(this),
+            AutoKitVideo(target) { scope.launch { if (manager === box) { showStatus(false); BoxLink.connected(BoxKind.AUTOKIT); shownAt = SystemClock.elapsedRealtime() } } }.also { video = it }, AutoKitAudio(this), AutoKitMic(this),
             { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi },
             requestedFps = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(this)) com.shilapi.xcertplay.airplay.AiBoxVideoProfile.fps(this, autoKit = true) else 30)
         manager = box
@@ -292,16 +305,18 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         stopping = false
         val id = "%04x:%04x".format(device.vendorId, device.productId)
         if (!box.start(id, AutoKitUsbTransport(usb, device))) { manager = null; finish(); return }
+        BoxLink.step(BoxKind.AUTOKIT, 1)
         sessionScope.launch {
             var sawPhone = false
             box.state.collect { phase ->
                 when (phase) {
                     is CarPlayBoxLinkSession.Phase.Linked -> {
+                        BoxLink.step(BoxKind.AUTOKIT, if (phase.phoneConnected) 3 else 2)
                         if (phase.phoneConnected) {
                             sawPhone = true
                             status.text = label("Waiting for picture…", "بانتظار الصورة…")
                         } else if (sawPhone) {
-                            status.visibility = View.VISIBLE
+                            showStatus(true)
                             status.text = label("Waiting for phone to reconnect…", "بانتظار إعادة اتصال الجوال…")
                             sawPhone = false
                         } else status.text = label("Connect phone to AutoKit via USB or Bluetooth", "اربط الجوال بقطعة AutoKit عبر USB أو البلوتوث")
@@ -318,6 +333,7 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
                     val (fw, fh) = AutoKitRecovery.layout(cw, ch, size.first, size.second, type)
                     view.layoutParams = FrameLayout.LayoutParams(fw, fh, Gravity.CENTER)
                     androidAutoFill = AutoKitRecovery.cropsAndroidAutoBars(cw, ch, size.first, size.second, type)
+                    BoxLink.engine(BoxKind.AUTOKIT, BoxLink.engineForPhoneType(type))
                     touchesLogged = 0
                     val mode = if (androidAutoFill) "android-auto-fill" else "aspect fit"
                     EventLog.add("AutoKit", "$mode source=${size.first}x${size.second} phoneType=$type screen=${cw}x$ch view=${fw}x$fh")
@@ -329,6 +345,7 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         }
         sessionScope.launch {
             box.boxBtName.collect { name ->
+                BoxLink.boxName(BoxKind.AUTOKIT, name)
                 if (name != null && box.videoSize.value == null && (box.state.value as? CarPlayBoxLinkSession.Phase.Linked)?.phoneConnected != true)
                     status.text = label("Connect phone to AutoKit: ", "اربط الجوال بقطعة AutoKit: ") + name
             }
@@ -352,7 +369,8 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
         if (recoveryUntil == 0L) { recoveryUntil = now + AutoKitRecovery.WINDOW_MS; retries = 0 }
         shownAt = 0L
         retryAt = now + AutoKitRecovery.RETRY_MS
-        status.visibility = View.VISIBLE
+        showStatus(true)
+        BoxLink.step(BoxKind.AUTOKIT, 1)
         status.text = label("Reconnecting AutoKit…", "جاري إعادة الاتصال بالقطعة…")
         val box = manager
         if (box != null && box.isLive && !stopping) {
@@ -377,6 +395,10 @@ class AutoKitActivity : Activity(), SurfaceHolder.Callback {
     }
     override fun onDestroy() {
         closing = true
+        if (reserved) {
+            BoxLink.cancel = null
+            BoxLink.ended(BoxKind.AUTOKIT, runCatching { usb.deviceList.values.any { AutoKitIdentity.matches(it) } }.getOrDefault(false))
+        }
         val box = manager
         manager = null
         input.shutdownNow()

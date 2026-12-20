@@ -441,6 +441,28 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
      */
     fun switchTo(phone: PairedPhone) = connect(phone)
 
+    /** CarLink 10168: Home's box button. AutoKit opens its screen; an AI Box starts like a wired iPhone. */
+    fun connectBox() {
+        val box = com.carlink.core.autokit.BoxLink.state.value
+        when (box.kind) {
+            com.carlink.core.autokit.BoxKind.AUTOKIT -> if (!com.carlink.core.autokit.AutoKitRoute.openAttached(app))
+                com.carlink.core.diagnostics.EventLog.add("AutoKit", "Home box button: no AutoKit attached")
+            com.carlink.core.autokit.BoxKind.AI_BOX -> {
+                com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "Home box button: wired start")
+                connectUsb(PhoneKind.IPHONE)
+            }
+            null -> Unit
+        }
+    }
+
+    /** CarLink 10168: back to the box's picture once it is connected. */
+    fun openBox() {
+        when (com.carlink.core.autokit.BoxLink.state.value.kind) {
+            com.carlink.core.autokit.BoxKind.AUTOKIT -> com.carlink.core.autokit.AutoKitRoute.openAttached(app)
+            else -> returnToProjection()
+        }
+    }
+
     /** Wired start for a phone that is already plugged in but was not started automatically. */
     fun connectUsb(kind: PhoneKind) {
         _attemptStartedAt.value = SystemClock.elapsedRealtime()
@@ -465,6 +487,8 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
 
     /** Cancel an attempt or end a session; pauses automatic starts (DESIGN_SPEC §6.2.1). */
     fun disconnect() {
+        // CarLink 10168: Home's Cancel/Disconnect during a box session ends the box session.
+        if (com.carlink.core.autokit.BoxLink.cancelSession()) return
         session.disconnect()
         _connection.value = readConnection()
     }

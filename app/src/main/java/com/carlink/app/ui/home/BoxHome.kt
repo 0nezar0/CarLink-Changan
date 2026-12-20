@@ -1,0 +1,148 @@
+package com.carlink.app.ui.home
+
+import android.content.Context
+import android.content.Intent
+import android.view.View
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.carlink.app.R
+import com.carlink.app.ui.ConnectionPrefs
+import com.carlink.app.ui.HomeActivity
+import com.carlink.app.ui.HomeState
+import com.carlink.app.ui.Route
+import com.carlink.app.ui.UiPreferences
+import com.carlink.app.ui.components.engineName
+import com.carlink.app.ui.theme.CarLinkTheme
+import com.carlink.app.ui.theme.CarLinkTokens
+import com.carlink.app.ui.theme.UiProfileDetector
+import com.carlink.core.autokit.BoxKind
+import com.carlink.core.autokit.BoxLink
+import com.carlink.core.core.LinkProblem
+import com.carlink.core.core.LinkStage
+import com.carlink.core.core.LinkState
+import com.carlink.core.core.Transport
+import com.carlink.core.detect.BluetoothAvailability
+import com.carlink.core.settings.CarLinkPreferences
+
+/*
+ * CarLink 10168: a connection box on Home, like the other ways to connect. The box gets a status
+ * cell and a Connect button while plugged in, and its connection runs on Home's dial with the same
+ * four steps (reaching the box, the box answered, the phone linked, the picture).
+ */
+
+/**
+ * AutoKit runs outside the phone session, so its progress becomes Home's link while the phone
+ * session is idle: the dial, steps and status bar then animate exactly as for a phone.
+ */
+internal fun HomeUi.withBox(): HomeUi {
+    val b = box
+    if (b.kind != BoxKind.AUTOKIT || !b.inSession || home.link.stage != LinkStage.IDLE) return this
+    val link = LinkState(
+        stage = if (b.connected) LinkStage.CONNECTED else LinkStage.CONNECTING,
+        engine = b.engine, transport = Transport.USB, phoneName = b.kind.label,
+        step = b.step, stepCount = 4,
+    )
+    return copy(home = home.copy(link = link, connectedSince = b.connectedAt))
+}
+
+/** The connection on Home goes through the box (AutoKit's own session, or an AI Box phone session on USB). */
+internal fun boxSession(ui: HomeUi): Boolean = when (ui.box.kind) {
+    BoxKind.AUTOKIT -> ui.box.inSession
+    BoxKind.AI_BOX -> ui.home.link.transport == Transport.USB &&
+        (ui.home.link.isActive || ui.home.link.stage == LinkStage.CONNECTED)
+    null -> false
+}
+
+/** A box is plugged in and nothing is connecting: Home offers its Connect button. */
+internal fun boxReady(mode: HomeMode, ui: HomeUi): Boolean = ui.box.attached && !boxSession(ui) &&
+    (mode == HomeMode.READY_EMPTY || mode == HomeMode.READY_PHONE || mode == HomeMode.CABLE_ONLY || mode == HomeMode.BLUETOOTH_OFF)
+
+@Composable
+internal fun boxStepNames() = listOf(
+    stringResource(R.string.carlink_box_step_reaching), stringResource(R.string.carlink_box_step_answered),
+    stringResource(R.string.carlink_home_step_linking), stringResource(R.string.carlink_home_step_picture),
+)
+
+/** Home's headline and sentence for a box, or null when Home shows a phone. */
+@Composable
+internal fun boxCopy(mode: HomeMode, ui: HomeUi, elapsed: String): Pair<String, String>? {
+    val name = ui.box.kind?.label ?: return null
+    if (boxReady(mode, ui)) return stringResource(R.string.carlink_box_ready_title) to stringResource(R.string.carlink_box_ready_body, name)
+    if (!boxSession(ui)) return null
+    val engine = ui.home.link.engine?.let { engineName(it) }
+    return when (mode) {
+        HomeMode.CONNECTED -> stringResource(R.string.carlink_box_connected_title) to
+            stringResource(R.string.carlink_box_connected_body, engine ?: name, name, elapsed)
+        HomeMode.CONNECTING, HomeMode.NOT_ANSWERING -> stringResource(R.string.carlink_box_connecting_title) to when {
+            ui.box.kind == BoxKind.AI_BOX -> stringResource(R.string.carlink_box_body_reaching, name)
+            ui.home.link.step <= 1 -> stringResource(R.string.carlink_box_body_reaching, name)
+            ui.home.link.step == 2 -> ui.box.boxName?.let { stringResource(R.string.carlink_box_body_phone_named, it) }
+                ?: stringResource(R.string.carlink_box_body_phone)
+            else -> stringResource(R.string.carlink_box_body_picture)
+        }
+        else -> null
+    }
+}
+
+/** The box's cell in Home's status bar: its name and state; a tap connects or opens it. */
+@Composable
+internal fun boxStatusItem(mode: HomeMode, ui: HomeUi, onConnect: () -> Unit, onOpen: () -> Unit): StatusItem? {
+    val kind = ui.box.kind ?: return null
+    val session = boxSession(ui)
+    val connected = session && mode == HomeMode.CONNECTED
+    val state = stringResource(when {
+        connected -> R.string.carlink_box_state_connected
+        session -> R.string.carlink_box_state_connecting
+        else -> R.string.carlink_box_state_attached
+    })
+    return StatusItem(stringResource(R.string.carlink_box_chip), "${kind.label} · $state", R.drawable.carlink_ic_box,
+        if (connected) CarLinkTokens.colors.success else null,
+        when { connected -> onOpen; session -> null; else -> onConnect })
+}
+
+/**
+ * What the box screen shows until the picture appears: Home itself with the box's progress, so the
+ * driver never sees a black screen with text (the owner's request for 10168).
+ */
+object BoxWaitingContent {
+    fun create(context: Context): View = ComposeView(context).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+        val preferences = UiPreferences(context)
+        val connectionPrefs = CarLinkPreferences(context)
+        val actions = object : HomeActions {
+            override fun disconnect() { BoxLink.cancelSession() }
+            override fun retry() { BoxLink.cancelSession() }
+            override fun navigate(route: Route) = openHome(context)
+            override fun fix(problem: LinkProblem) = openHome(context)
+            override fun openBluetoothSettings() = openHome(context)
+        }
+        setContent {
+            val box by BoxLink.state.collectAsStateWithLifecycle()
+            val profile = UiProfileDetector.detect(context, preferences.uiProfileMode)
+            CarLinkTheme(profile, preferences.themeMode, preferences.interfaceScale,
+                com.carlink.app.ui.theme.RenderingPolicy.lite(context, preferences.renderingMode)) {
+                HomeContent(
+                    HomeUi(
+                        home = HomeState(LinkState.Idle, emptyList(), BluetoothAvailability.READY, null, null),
+                        connection = ConnectionPrefs(connectionPrefs.autoConnectUsb, connectionPrefs.autoConnectBluetooth,
+                            connectionPrefs.startOnBoot, connectionPrefs.autoConnectPaused),
+                        network = null,
+                        permissionsNeeded = false,
+                        box = box,
+                    ),
+                    actions,
+                )
+            }
+        }
+    }
+
+    private fun openHome(context: Context) {
+        context.startActivity(Intent(context, HomeActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+    }
+}
+

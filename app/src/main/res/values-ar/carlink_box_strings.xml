@@ -20,4 +20,22 @@
     <string name="carlink_box_autokit_open">فتح AutoKit</string>
     <string name="carlink_box_autokit_open_detail">يرجعك لشاشة AutoKit وهي شغالة في الخلفية، أو يفتحها إذا كانت القطعة موصلة. الخروج بزر الرئيسية يبقيها شغالة، وزر الرجوع يقفلها.</string>
     <string name="carlink_box_autokit_not_attached">قطعة AutoKit غير موصلة.</string>
+    <!-- CarLink 10168: القطعة في الواجهة الرئيسية -->
+    <string name="carlink_box_chip">القطعة</string>
+    <string name="carlink_box_state_attached">موصولة</string>
+    <string name="carlink_box_state_connecting">جارٍ الاتصال</string>
+    <string name="carlink_box_state_connected">متصلة</string>
+    <string name="carlink_box_ready_title">القطعة موصولة</string>
+    <string name="carlink_box_ready_body">وصلت قطعة %1$s على USB. اضغط «اتصال القطعة» ليشتغل جوالك عبرها.</string>
+    <string name="carlink_box_connect">اتصال القطعة</string>
+    <string name="carlink_box_connecting_title">جارٍ الاتصال عبر القطعة</string>
+    <string name="carlink_box_body_reaching">نفتح الاتصال بقطعة %1$s…</string>
+    <string name="carlink_box_body_phone">اربط جوالك بالقطعة عبر USB أو البلوتوث.</string>
+    <string name="carlink_box_body_phone_named">اربط جوالك بالقطعة عبر USB أو البلوتوث: %1$s</string>
+    <string name="carlink_box_body_picture">الجوال اتصل بالقطعة، بانتظار الصورة.</string>
+    <string name="carlink_box_connected_title">متصل عبر القطعة</string>
+    <string name="carlink_box_connected_body">%1$s عبر %2$s · %3$s</string>
+    <string name="carlink_box_return">فتح %1$s</string>
+    <string name="carlink_box_step_reaching">الوصول إلى القطعة</string>
+    <string name="carlink_box_step_answered">القطعة ردّت</string>
 </resources>
