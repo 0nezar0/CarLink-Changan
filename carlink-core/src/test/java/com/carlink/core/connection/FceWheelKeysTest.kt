@@ -135,6 +135,49 @@ class FceWheelKeysTest {
     }
 
     /** The car's source manager: takes only the sources in [takes], and records every call. */
+    // CarLink 10173: an AutoKit box session takes the car's app source like CarPlay, never its Bluetooth.
+    private fun boxSession(car: FakeCar, sent: MutableList<Int> = mutableListOf()): FceWheelKeys.Session {
+        FceWheelKeys.forgetSourceList()
+        FceWheelKeys.carSources = car
+        return FceWheelKeys.Session(RuntimeEnvironment.getApplication(), Engine.ANDROID_AUTO, true,
+            boxKey = { sent += it; true }).also { FceWheelKeys.setSession(it) }
+    }
+
+    @Test fun aBoxAsksForTheAppSourceAndGivesItBack() {
+        val car = FakeCar("btaudio", takes = setOf("app"), list = cs75)
+        val s = boxSession(car)
+        FceWheelKeys.begin(s)
+        assertEquals(listOf("request app"), car.calls)
+        FceWheelKeys.end(s)
+        assertEquals(listOf("request app", "release app"), car.calls)
+    }
+
+    @Test fun aBoxNeverFallsBackToTheCarsBluetooth() {
+        val refused = FakeCar("btaudio", takes = emptySet(), list = cs75)
+        FceWheelKeys.begin(boxSession(refused))
+        assertEquals(listOf("request app"), refused.calls)
+        val noAppSource = FakeCar("radio", takes = emptySet(), list = emptyList())
+        FceWheelKeys.begin(boxSession(noAppSource))
+        assertEquals(emptyList<String>(), noAppSource.calls)
+    }
+
+    @Test fun onlyABoxSessionIsStoppedByTheBox() {
+        val car = FakeCar("app", takes = setOf("app"), list = cs75)
+        val engine = session(car, Engine.ANDROID_AUTO)
+        FceWheelKeys.stopBox()
+        assertTrue(FceWheelKeys.current === engine) // CarPlay or Android Auto keeps its session
+        boxSession(car)
+        FceWheelKeys.stopBox()
+        assertNull(FceWheelKeys.current)
+    }
+
+    @Test fun anEngineSessionAsksAsBefore() {
+        // Android Auto without an app source still falls back to the car's Bluetooth (unchanged).
+        val car = FakeCar("radio", takes = setOf("btaudio"), list = emptyList())
+        FceWheelKeys.begin(session(car, Engine.ANDROID_AUTO))
+        assertEquals(listOf("request btaudio"), car.calls)
+    }
+
     private class FakeCar(
         var now: String?,
         private val takes: Set<String>,

@@ -301,7 +301,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
         val sessionScope = CoroutineScope(scope.coroutineContext + job)
         lateinit var box: CarPlayBoxManager
         box = CarPlayBoxManager(CoroutineScope(sessionScope.coroutineContext + Dispatchers.IO),
-            AutoKitVideo(target) { scope.launch { if (manager === box) { showStatus(false); BoxLink.connected(BoxKind.AUTOKIT); shownAt = SystemClock.elapsedRealtime() } } }.also { video = it }, AutoKitAudio(this), AutoKitMic(this),
+            AutoKitVideo(target) { scope.launch { if (manager === box) { showStatus(false); BoxLink.connected(BoxKind.AUTOKIT); shownAt = SystemClock.elapsedRealtime(); carSound(box) } } }.also { video = it }, AutoKitAudio(this), AutoKitMic(this),
             { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi },
             requestedFps = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(this)) com.shilapi.xcertplay.airplay.AiBoxVideoProfile.fps(this, autoKit = true) else 30)
         manager = box
@@ -326,7 +326,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
                             sawPhone = false
                         } else status.text = label("Connect phone to AutoKit via USB or Bluetooth", "اربط الجوال بقطعة AutoKit عبر USB أو البلوتوث")
                     }
-                    is CarPlayBoxLinkSession.Phase.Ended -> { if (manager === box) { manager = null; stopping = false; if (AutoKitRecovery.recoverable(phase.reason) && foreground && !closing) recover(phase.reason) else { if (!foreground) AutoKitRoute.driverLeft(); finish() } } }
+                    is CarPlayBoxLinkSession.Phase.Ended -> { if (manager === box) { manager = null; carSoundEnded(); stopping = false; if (AutoKitRecovery.recoverable(phase.reason) && foreground && !closing) recover(phase.reason) else { if (!foreground) AutoKitRoute.driverLeft(); finish() } } }
                     else -> Unit
                 }
             }
@@ -370,6 +370,29 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
         if (!input.isShutdown && event.repeatCount == 0) runCatching { input.execute { box.sendKey(event.keyCode, event.action == KeyEvent.ACTION_DOWN) } }
         return true
     }
+    /**
+     * CarLink 10173: on the FCE car (CS75 Plus) the car plays no app sound and keeps the wheel keys on its
+     * Bluetooth until CarLink takes its app source, as CarPlay and Android Auto do (FceWheelKeys); without it
+     * the box's sound and Next/Previous worked only over the phone's Bluetooth (owner's report). Once per
+     * session from the first picture; the wheel's media keys go to the box. Nothing on other head units.
+     */
+    private var carSoundOn = false
+    private fun carSound(box: CarPlayBoxManager) {
+        if (carSoundOn) return
+        carSoundOn = true
+        val engine = BoxLink.state.value.engine ?: com.carlink.core.core.Engine.ANDROID_AUTO
+        runCatching {
+            com.carlink.core.connection.FceWheelKeys.start(this, engine, boxKey = { key ->
+                box.isLive.also { live -> if (live) box.sendKey(key, true) }
+            })
+        }.onFailure { EventLog.add("AutoKit", "car sound source not started: ${it.javaClass.simpleName}") }
+    }
+    private fun carSoundEnded() {
+        if (!carSoundOn) return
+        carSoundOn = false
+        runCatching { com.carlink.core.connection.FceWheelKeys.stopBox() }
+    }
+
     private fun recover(reason: String) {
         if (closing || !foreground) return
         val now = SystemClock.elapsedRealtime()
@@ -408,6 +431,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
         }
         val box = manager
         manager = null
+        carSoundEnded() // CarLink 10173: the car's source is given back with the session
         input.shutdownNow()
         if (registered) runCatching { unregisterReceiver(receiver) }
         // Keep the ownership gate until USB and media resources have actually been released.

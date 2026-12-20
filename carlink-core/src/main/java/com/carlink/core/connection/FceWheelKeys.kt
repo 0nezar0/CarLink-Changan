@@ -179,6 +179,9 @@ internal object FceWheelKeys {
     /** When the last search found no list (elapsed time), so each connection does not search again; on [work] only. */
     private var notFoundAt: Long? = null
 
+    /** The running session (tests). */
+    internal val current: Session? get() = session
+
     /** Sets the running session without starting anything (tests). */
     internal fun setSession(s: Session?) {
         session = s
@@ -198,7 +201,14 @@ internal object FceWheelKeys {
         val ownerToken: String? = null,
         /** Taken over from another process: the car source was not asked for here ([adopt]). */
         val adopted: Boolean = false,
+        /**
+         * CarLink 10173: a box session (AutoKit): the wheel's media key goes to the box (true when sent)
+         * instead of the engine, and only the car's app source is asked for (the box's sound comes over
+         * USB, so the car's Bluetooth is no fallback).
+         */
+        val boxKey: ((Int) -> Boolean)? = null,
     ) {
+        val box: Boolean get() = boxKey != null
         /** The source CarLink asked for and gives back at the end; touched on [work] only. */
         var requested: String? = null
         /** The app source from the car's list, asked for again after a call if the car does not go back to it. */
@@ -215,13 +225,13 @@ internal object FceWheelKeys {
     fun inCarCall(): Boolean = currentSource()?.trim()?.lowercase() == CallResume.CALL_SOURCE
 
     /** A projection connected. Does nothing where the car has no FCE key service. */
-    fun start(context: Context, engine: Engine, ownerToken: String? = null) {
+    fun start(context: Context, engine: Engine, ownerToken: String? = null, boxKey: ((Int) -> Boolean)? = null) {
         val app = context.applicationContext
         val throughCarLink = runCatching { !UnifiedSettingsStore(app).load().soundThroughCarBluetooth }.getOrDefault(false)
-        val s = Session(app, engine, throughCarLink, ownerToken)
+        val s = Session(app, engine, throughCarLink, ownerToken, boxKey = boxKey)
         session = s
         FceKeys.onKey = { event -> keys.execute { runCatching { onKey(s, event) } } }
-        FceKeys.start("$engine")
+        FceKeys.start(if (boxKey != null) "AutoKit $engine" else "$engine")
         work.execute { runCatching { begin(s) } }
         watchSource(s)
     }
@@ -296,7 +306,7 @@ internal object FceWheelKeys {
     }
 
     private fun pressPlayAfterCall(s: Session) {
-        val sent = when (s.engine) {
+        val sent = s.boxKey?.invoke(KeyEvent.KEYCODE_MEDIA_PLAY) ?: when (s.engine) {
             Engine.CARPLAY -> CarPlayHostIntegration.pressPlay()
             Engine.ANDROID_AUTO -> {
                 s.app.sendBroadcast(Intent(AaProtocol.ACTION_COMMAND).setClass(s.app, AaCommandReceiver::class.java)
@@ -362,6 +372,11 @@ internal object FceWheelKeys {
         EventLog.add(TAG, "${s.engine}: wheel keys and car source handed to the process that owns the session now; source not given back")
     }
 
+    /** CarLink 10173: the box session ended; stops only a box session, never an engine's. */
+    fun stopBox() {
+        if (session?.box == true) stop()
+    }
+
     /** The projection left Connected: stop listening and give the source back. */
     fun stop() {
         val s = session
@@ -389,7 +404,8 @@ internal object FceWheelKeys {
         if (list.isNotEmpty()) s.carOwn = carOwnSources(list)
         val projection = pickSource(list)
         s.projection = projection
-        val name = sourceToRequest(s.engine, true, before, projection)
+        // A box asks only for the app source (CarPlay's rule): its sound comes over USB, not the car's Bluetooth.
+        val name = sourceToRequest(if (s.box) Engine.CARPLAY else s.engine, true, before, projection)
         if (name == null) {
             EventLog.add(TAG, "${s.engine}: nothing requested (source $before, projection source ${projection ?: "none"})")
             return
@@ -408,7 +424,7 @@ internal object FceWheelKeys {
         // The app source did not take: Android Auto falls back to the car's Bluetooth (2.0.24's way), which
         // stays after the session. The app request stays recorded: the car may take it later than
         // [SETTLE_MS], and [end] gives it back like every accepted request.
-        if (name != BT_AUDIO && !took && s.engine == Engine.ANDROID_AUTO) {
+        if (name != BT_AUDIO && !took && s.engine == Engine.ANDROID_AUTO && !s.box) {
             // The projection ended during the wait: no Bluetooth request for a session that is gone
             // ([end] runs after this on [work] and still gives back what was recorded).
             if (session !== s) {
@@ -450,7 +466,7 @@ internal object FceWheelKeys {
             EventLog.add(TAG, "$name left to the car (source $source)")
             return
         }
-        val sent = when (s.engine) {
+        val sent = s.boxKey?.invoke(key) ?: when (s.engine) {
             Engine.CARPLAY -> CarPlayHostIntegration.pressMediaKey(key)
             Engine.ANDROID_AUTO -> {
                 s.app.sendBroadcast(Intent(AaProtocol.ACTION_COMMAND).setClass(s.app, AaCommandReceiver::class.java)
@@ -460,7 +476,7 @@ internal object FceWheelKeys {
                 true
             }
         }
-        EventLog.add(TAG, "$name sent to ${s.engine}: ${if (sent) "ok" else "no session"} (source $source)")
+        EventLog.add(TAG, "$name sent to ${if (s.box) "AutoKit " else ""}${s.engine}: ${if (sent) "ok" else "no session"} (source $source)")
     }
 
     // ------------------------------------------------------------------ the car's source manager
