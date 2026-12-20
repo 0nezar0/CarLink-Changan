@@ -126,8 +126,10 @@ private val standardCategoryOrder = listOf(
  * Rail and grid order. The CS75 category is shown for that specific profile; every other
  * selected brand, including an unknown/generic car, gets the shared Added Features category.
  */
-internal fun categoryOrder(carBrand: CarBrand?): List<SettingsCategory> =
-    standardCategoryOrder + if (carBrand?.isChanganCs75Plus == true) SettingsCategory.CHANGAN_CS75 else SettingsCategory.ADDED_FEATURES
+internal fun categoryOrder(carBrand: CarBrand?, boxes: Boolean = false): List<SettingsCategory> =
+    standardCategoryOrder + (if (carBrand?.isChanganCs75Plus == true) SettingsCategory.CHANGAN_CS75 else SettingsCategory.ADDED_FEATURES) +
+        // CarLink 10173 (owner's request): the boxes' own tab, last, under the added-features one, where box support exists.
+        if (boxes) listOf(SettingsCategory.BOXES) else emptyList()
 
 @get:StringRes
 internal val SettingsCategory.title: Int
@@ -140,6 +142,7 @@ internal val SettingsCategory.title: Int
         SettingsCategory.GENERAL -> R.string.carlink_settings_cat_general
         SettingsCategory.CHANGAN_CS75 -> R.string.carlink_settings_group_changan
         SettingsCategory.ADDED_FEATURES -> R.string.carlink_settings_cat_added_features
+        SettingsCategory.BOXES -> R.string.carlink_settings_cat_boxes
     }
 
 @get:StringRes
@@ -153,6 +156,7 @@ internal val SettingsCategory.summary: Int
         SettingsCategory.GENERAL -> R.string.carlink_settings_cat_general_summary
         SettingsCategory.CHANGAN_CS75 -> R.string.carlink_settings_cat_cs75_summary
         SettingsCategory.ADDED_FEATURES -> R.string.carlink_settings_cat_added_features_summary
+        SettingsCategory.BOXES -> R.string.carlink_settings_cat_boxes_summary
     }
 
 @get:DrawableRes
@@ -166,6 +170,7 @@ internal val SettingsCategory.icon: Int
         SettingsCategory.GENERAL -> R.drawable.carlink_ic_tune
         SettingsCategory.CHANGAN_CS75 -> R.drawable.carlink_ic_dashboard
         SettingsCategory.ADDED_FEATURES -> R.drawable.carlink_ic_layers
+        SettingsCategory.BOXES -> R.drawable.carlink_ic_box
     }
 
 @get:DrawableRes
@@ -179,6 +184,7 @@ internal val SettingsCategory.selectedIcon: Int
         SettingsCategory.GENERAL -> R.drawable.carlink_ic_tune_filled
         SettingsCategory.CHANGAN_CS75 -> R.drawable.carlink_ic_dashboard_filled
         SettingsCategory.ADDED_FEATURES -> R.drawable.carlink_ic_layers
+        SettingsCategory.BOXES -> R.drawable.carlink_ic_box
     }
 
 /** The bottom sheets Settings opens; saved by [key] so a rotation keeps the sheet open. */
