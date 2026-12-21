@@ -110,3 +110,12 @@ Not tried in the car.
 - Diagnostic only (owner: the iPhone worked with this box before, with the maker's app; car logs 2026-12-21 22:43-22:56 on 10178: Bluetooth connects, the box reports phone type 3 and phase 7, then phase 13 about 2 s later and drops the phone, every try; the phone never joins the box's Wi-Fi). The box's settings messages (544 bytes at the start, 133 before each iPhone try, 148/168 for Android Auto) were logged by size only.
 - Now the first four of each size per session list their keys: numbers and true/false shown, text only under keys that name a type, mode or version and only when plain, otherwise its length. Names, addresses and serial numbers stay out of the log.
 Nothing sent to the box changes. Not tried in the car.
+
+## 10181: the box's own call and microphone levels; CarPlay start as node-carplay (release/cs75-2.5.1, from 10180)
+- Correction to 10180 (owner): the iPhone does join the box's Wi-Fi (box command 1009), then drops at the picture stage; Bluetooth then reconnects, several times. The same iPhone and box work with the maker's app set to HD and 30 fps.
+- Box levels (owner's request): the AutoKit box has its own "Calls level" and "Microphone level" in Settings, box card, AutoKit (stored per device, read at the next box connection). The shared Calls and Microphone levels no longer change the box.
+- CarPlay start, as node-carplay sends it: the box settings message carries the phone's clock (`syncTime`, seconds) and `mediaDelay` 300; the start messages add `/tmp/hand_drive_mode` 0 (left-hand drive).
+- CarPlay at HD: the open message asks for 1280 wide with the screen's shape kept (1280x480 on 1920x720), not the full screen; 30 fps as before. Android Auto's size comes from the box settings (full screen, unchanged), but the open message is shared: Android Auto through the box needs checking on this version.
+- While an iPhone is connected (phone type 3) CarLink asks for a picture every 5 s, as node-carplay; none for Android Auto. Logged once per connection (`CarPlay picture requests every 5 s`).
+- Not sent on purpose: node-carplay's box name (renames the box's Bluetooth and Wi-Fi, breaking the phones' pairing), night mode (could force CarPlay's theme), Wi-Fi band and enable commands (the Wi-Fi already works), charge mode.
+Not tried in the car.
