@@ -28,6 +28,11 @@ interface BoxMic {
 
 /** Uses a separate Android codec; doesn't publish or alter DiAuto/DiPlay decoder state. */
 class AutoKitVideo(private var surface: Surface?, private val onPicture: () -> Unit) : BoxVideoSink {
+    companion object {
+        /** CarLink 10176: 10 x 5 ms = 50 ms, longer than one frame at 30 fps (33 ms), before a frame is dropped. */
+        const val INPUT_WAIT_TRIES = 10
+        const val INPUT_WAIT_US = 5_000L
+    }
     /**
      * CarLink 10166: the session runs on while the AutoKit screen is hidden. Without a surface the frames
      * are dropped (audio, touch and the link continue); a new surface gets a fresh decoder and a keyframe.
@@ -69,9 +74,17 @@ class AutoKitVideo(private var surface: Surface?, private val onPicture: () -> U
                     codec = it
                 } catch (e: Exception) { runCatching { it.release() }; throw e }
             }
-            drain(c)
-            val index = c.dequeueInputBuffer(5_000)
-            if (index < 0) { ask("input busy"); return }
+            // CarLink 10176: wait up to INPUT_WAIT_TRIES x 5 ms for an input buffer, draining the output between
+            // tries, before dropping the frame. A dropped frame breaks the ones after it until the next keyframe:
+            // the owner saw the map pixelate for a moment after each connection (car log 2026-12-21: two
+            // `keyframe requested (input busy)` right after every connection, more during the drive).
+            var index = -1
+            for (attempt in 0 until INPUT_WAIT_TRIES) {
+                drain(c)
+                index = c.dequeueInputBuffer(INPUT_WAIT_US)
+                if (index >= 0) break
+            }
+            if (index < 0) { dropped++; ask("input busy, dropped $dropped"); return }
             val b = c.getInputBuffer(index)
             if (b == null || len > b.capacity()) {
                 c.queueInputBuffer(index, 0, 0, 0, 0); ask("input too large"); return
@@ -93,6 +106,7 @@ class AutoKitVideo(private var surface: Surface?, private val onPicture: () -> U
             } else if (n != MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) return
         }
     }
+    private var dropped = 0
     private fun ask(reason: String) {
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastAsk > 1000) { lastAsk = now; keyframe?.invoke(reason) }
