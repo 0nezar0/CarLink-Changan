@@ -32,6 +32,8 @@ class CarPlayBoxManager(
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
     private val tickMs: Long = 250L,
     private val requestedFps: Int = 30,
+    /** CarLink 10179: the Calls level (dB) from CarLink's settings, read at each session start. */
+    private val callLevelDb: () -> Int = { 0 },
 ) {
 
     private val lifecycleLock = Any()
@@ -49,6 +51,7 @@ class CarPlayBoxManager(
     private val audioCommandCounts = HashMap<Int, Int>()
     private val callAudio = AutoKitCallAudioReport() // CarLink 10177: diagnostic only
     private val micFormat = AutoKitMicFormat() // CarLink 10178: the format the box asks for
+    @Volatile private var callLevel = AutoKitCallLevel(0) // CarLink 10179
     @Volatile private var micOn = false
     private var encryptedLogged = false
     private var lastVideoSize: Pair<Int, Int>? = null
@@ -98,6 +101,7 @@ class CarPlayBoxManager(
             audioCommandCounts.clear()
             callAudio.reset()
             micFormat.reset()
+            callLevel = AutoKitCallLevel(runCatching { callLevelDb() }.getOrDefault(0))
             micOn = false
             encryptedLogged = false
             failureScheduled = false
@@ -110,6 +114,7 @@ class CarPlayBoxManager(
             phaseFlow.value = Phase.Idle
         }
         log("CarPlayBox: session start on $label")
+        if (callLevel.db != 0) log("CarPlayBox: call level ${callLevel.db}dB on the caller's voice")
         videoSink.hookKeyframeRequests { reason -> requestKeyframe(reason) }
         audioSink.open()
         scope.launch(Dispatchers.IO) {
@@ -319,8 +324,9 @@ class CarPlayBoxManager(
         }
         val len = payload.size - CarPlayBoxMessages.AUDIO_HEADER_SIZE
         if (len > 0) {
+            callLevel.apply(header.decodeType, payload, CarPlayBoxMessages.AUDIO_HEADER_SIZE, len) // CarLink 10179
             val written = audioSink.write(channel, payload, CarPlayBoxMessages.AUDIO_HEADER_SIZE, len)
-            // CarLink 10177: diagnostic only
+            // CarLink 10177: diagnostic only (from 10179 the level is the one played, after the Calls level)
             if (callAudio.running) callAudio.heard("${Channel.name(channel)} ${format.sampleRate}Hz/${format.channels}", payload,
                 CarPlayBoxMessages.AUDIO_HEADER_SIZE, len, written, clock())?.let { log("CarPlayBox: $it") }
         }
