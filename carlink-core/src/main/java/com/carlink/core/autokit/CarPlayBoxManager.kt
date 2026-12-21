@@ -46,6 +46,8 @@ class CarPlayBoxManager(
     private var decoder = CarPlayBoxFrameCodec.Decoder()
     private val commandCounts = HashMap<Int, Int>()
     private val audioDecodeTypes = HashMap<Int, Int>()
+    private val audioCommandCounts = HashMap<Int, Int>()
+    private val callMic = AutoKitCallMicReport() // CarLink 10177: diagnostic only
     @Volatile private var micOn = false
     private var encryptedLogged = false
     private var lastVideoSize: Pair<Int, Int>? = null
@@ -92,6 +94,8 @@ class CarPlayBoxManager(
             decoder = CarPlayBoxFrameCodec.Decoder()
             commandCounts.clear()
             audioDecodeTypes.clear()
+            audioCommandCounts.clear()
+            callMic.reset()
             micOn = false
             encryptedLogged = false
             failureScheduled = false
@@ -257,6 +261,11 @@ class CarPlayBoxManager(
                     commandCounts[n] = k
                     log("CarPlayBox: box command $n (#$k)")
                 }
+                // CarLink 10177: diagnostic only, what the microphone sends between record start and stop
+                when (n) {
+                    AutoKitCallMicReport.BOX_CMD_RECORD_START -> log("CarPlayBox: " + callMic.start(clock(), micOn))
+                    AutoKitCallMicReport.BOX_CMD_RECORD_STOP -> callMic.stop(clock())?.let { log("CarPlayBox: $it") }
+                }
                 feed(Event.BoxCommand(n))
             }
         }
@@ -281,7 +290,14 @@ class CarPlayBoxManager(
 
     private fun handleAudio(payload: ByteArray) {
         val header = CarPlayBoxMessages.parseAudio(payload) ?: return
-        if (header.command != null) return
+        if (header.command != null) {
+            // CarLink 10177: diagnostic only; the box's audio commands (call start, input format) were dropped unlogged
+            val k = (audioCommandCounts[header.command] ?: 0) + 1
+            audioCommandCounts[header.command] = k
+            if (k <= 20 || k % 50 == 0) log("CarPlayBox: audio command ${header.command} decodeType=${header.decodeType} " +
+                "audioType=${header.audioType} (#$k)")
+            return
+        }
         val channel = CarPlayBoxAudioRouting.channelFor(header.decodeType, header.audioType) ?: return
         val format = CarPlayBoxAudioFormat.forDecodeType(header.decodeType) ?: return
         if (audioDecodeTypes[channel] != header.decodeType) {
@@ -336,7 +352,10 @@ class CarPlayBoxManager(
             Action.MicOn -> if (!micOn) {
                 micOn = true
                 log("CarPlayBox: microphone on")
-                mic.start { buf, len -> send(CarPlayBoxMessages.micAudio(buf, len), lowPriority = true) }
+                mic.start { buf, len ->
+                    val sent = send(CarPlayBoxMessages.micAudio(buf, len), lowPriority = true)
+                    callMic.frame(buf, len, sent, clock())?.let { log("CarPlayBox: $it") } // CarLink 10177: diagnostic only
+                }
             }
             Action.MicOff -> if (micOn) {
                 micOn = false
@@ -352,26 +371,28 @@ class CarPlayBoxManager(
         }
     }
 
-    private fun send(frame: ByteArray, lowPriority: Boolean = false) {
-        val conn = connection ?: return
+    /** True when the whole frame was written (CarLink 10177: the call microphone report counts it). */
+    private fun send(frame: ByteArray, lowPriority: Boolean = false): Boolean {
+        val conn = connection ?: return false
         if (lowPriority) {
             val locked = try { writeLock.tryLock(0, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { false }
             if (!locked) {
                 val count = skippedMic.incrementAndGet()
                 if (count % 100 == 1) log("AutoKit: microphone frames skipped for control traffic count=" + count)
-                return
+                return false
             }
         } else writeLock.lock()
         try {
-            if (!live || connection !== conn || failureScheduled) return
+            if (!live || connection !== conn || failureScheduled) return false
             for (chunk in CarPlayBoxFrameCodec.chunks(frame)) {
                 if (conn.sendBlocking(chunk, chunk.size, WRITE_TIMEOUT_MS) != chunk.size) {
                     failureScheduled = true
                     log("CarPlayBox: write failed; recovering USB session on a fresh link")
                     if (live) scope.launch { if (connection === conn) stop("USB write failed") }
-                    return
+                    return false
                 }
             }
+            return true
         } finally { writeLock.unlock() }
     }
 
