@@ -88,6 +88,7 @@ object AutoKitRoute {
     fun detached(context: Context, device: UsbDevice): Boolean {
         if (!recognized.remove(device.deviceName) && !known(context, device)) return false
         EventLog.add("AutoKit", "USB dongle detached")
+        AutoKitRecovery.phoneLeft() // CarLink 10174: the box left, so its phone's type is no longer known
         BoxLink.detached(BoxKind.AUTOKIT)
         return true
     }
@@ -334,7 +335,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
         sessionScope.launch {
             kotlinx.coroutines.flow.combine(box.videoSize, box.phoneType) { size, reported -> size to reported }.collect { (size, reported) ->
                 // CarLink 10173: reopened mid-session the box sends no phone type; use the last one.
-                val type = AutoKitRecovery.phoneTypeOrRemembered(reported, android.os.SystemClock.elapsedRealtime())
+                val type = AutoKitRecovery.phoneTypeOrRemembered(reported)
                 if (size != null && manager === box) {
                     val cw = container.width; val ch = container.height
                     val (fw, fh) = AutoKitRecovery.layout(cw, ch, size.first, size.second, type)
