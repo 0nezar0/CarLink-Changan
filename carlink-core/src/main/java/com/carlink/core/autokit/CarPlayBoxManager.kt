@@ -34,6 +34,8 @@ class CarPlayBoxManager(
     private val requestedFps: Int = 30,
     /** CarLink 10179: the Calls level (dB) from CarLink's settings, read at each session start. */
     private val callLevelDb: () -> Int = { 0 },
+    /** CarLink 10179: the Microphone level (dB) from CarLink's settings, read at each session start. */
+    private val micGainDb: () -> Int = { 0 },
 ) {
 
     private val lifecycleLock = Any()
@@ -52,6 +54,8 @@ class CarPlayBoxManager(
     private val callAudio = AutoKitCallAudioReport() // CarLink 10177: diagnostic only
     private val micFormat = AutoKitMicFormat() // CarLink 10178: the format the box asks for
     @Volatile private var callLevel = AutoKitCallLevel(0) // CarLink 10179
+    @Volatile private var micGain: ((ByteArray, Int, Int) -> Unit)? = null // CarLink 10179
+    private var micGainLevel = 0
     @Volatile private var micOn = false
     private var encryptedLogged = false
     private var lastVideoSize: Pair<Int, Int>? = null
@@ -102,6 +106,8 @@ class CarPlayBoxManager(
             callAudio.reset()
             micFormat.reset()
             callLevel = AutoKitCallLevel(runCatching { callLevelDb() }.getOrDefault(0))
+            micGainLevel = runCatching { micGainDb() }.getOrDefault(0)
+            micGain = com.carlink.core.settings.AudioLevels.pcmGain(micGainLevel)
             micOn = false
             encryptedLogged = false
             failureScheduled = false
@@ -115,6 +121,7 @@ class CarPlayBoxManager(
         }
         log("CarPlayBox: session start on $label")
         if (callLevel.db != 0) log("CarPlayBox: call level ${callLevel.db}dB on the caller's voice")
+        if (micGainLevel != 0) log("CarPlayBox: microphone level ${micGainLevel}dB")
         videoSink.hookKeyframeRequests { reason -> requestKeyframe(reason) }
         audioSink.open()
         scope.launch(Dispatchers.IO) {
@@ -375,6 +382,7 @@ class CarPlayBoxManager(
                 micOn = true
                 log("CarPlayBox: microphone on")
                 mic.start { buf, len ->
+                    micGain?.invoke(buf, 0, len) // CarLink 10179: the Microphone level, calls and the assistant
                     val frame = micFormat.convert(buf, len) // CarLink 10178
                     val sent = send(CarPlayBoxMessages.micAudio(frame.pcm, frame.length, frame.decodeType), lowPriority = true)
                     callAudio.mic(buf, len, sent, clock())?.let { log("CarPlayBox: $it") } // CarLink 10177: diagnostic only
