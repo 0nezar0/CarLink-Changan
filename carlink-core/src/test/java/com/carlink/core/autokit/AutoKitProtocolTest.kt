@@ -47,6 +47,13 @@ class AutoKitProtocolTest {
         assertEquals("""{"androidAutoSizeW":1920,"androidAutoSizeH":720,"autoConn":1,"mediaDelay":300,"syncTime":1797900000}""",
             String(frame.payload, Charsets.UTF_8))
     }
+    // CarLink 10181: CarPlay at HD as in the maker's app (30 fps, HD), the screen's shape kept
+    @Test fun carPlayHdSizeKeepsTheShape() {
+        assertEquals(1280 to 480, CarPlayBoxMessages.carPlayHdSize(1920, 720))
+        assertEquals(1280 to 720, CarPlayBoxMessages.carPlayHdSize(1920, 1080))
+        assertEquals(1024 to 600, CarPlayBoxMessages.carPlayHdSize(1024, 600))
+        assertEquals(1280 to 750, CarPlayBoxMessages.carPlayHdSize(1281, 751))
+    }
     @Test fun wirelessConnectOnceAndNeverInterruptPhone() {
         val started = CarPlayBoxLinkSession.reduce(CarPlayBoxLinkSession.State(), CarPlayBoxLinkSession.Event.Started, 0)
         val opened = CarPlayBoxLinkSession.reduce(started.state, CarPlayBoxLinkSession.Event.OpenEchoed, 100)

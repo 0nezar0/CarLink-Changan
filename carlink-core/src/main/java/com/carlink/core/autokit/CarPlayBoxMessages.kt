@@ -35,6 +35,7 @@ object CarPlayBoxMessages {
     const val PHONE_WORK_MODE_CARPLAY = 2
     const val VIDEO_HEADER_SIZE = 20
     const val MEDIA_DELAY_MS = 300
+    const val HD_WIDTH = 1280
     /** node-carplay's /tmp/hand_drive_mode value for a left-hand drive car. */
     const val HAND_DRIVE_LEFT = 0
     const val AUDIO_HEADER_SIZE = 12
@@ -131,6 +132,17 @@ object CarPlayBoxMessages {
     fun parseBoxName(payload: ByteArray): String? {
         if (payload.size > 16) return null
         return String(payload, Charsets.UTF_8).trimEnd('\u0000').trim().ifEmpty { null }
+    }
+
+    /**
+     * CarLink 10181: the CarPlay picture the box is asked for, HD as in the maker's app the owner
+     * used (30 fps, HD): 1280 wide, the screen's shape kept (1920x720 gives 1280x480), never larger
+     * than the screen. Android Auto keeps its own size from [wirelessProfile].
+     */
+    fun carPlayHdSize(displayW: Int, displayH: Int): Pair<Int, Int> {
+        val (w, h) = openSize(displayW, displayH)
+        if (w <= HD_WIDTH) return w to h
+        return openSize(HD_WIDTH, maxOf(2, (h.toLong() * HD_WIDTH / w).toInt()))
     }
 
     /** The display rounded down to even values, which the box's encoder needs. */
