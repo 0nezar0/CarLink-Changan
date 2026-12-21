@@ -78,3 +78,8 @@ From the 10173 car log (2026-12-21; box sound, wheel keys, touch and the screen 
 - AutoKit keys: with the box screen in front, one wheel press of Next reached the box twice, from the car's key service (10173) and from the screen's own key event (two `TX key 87 -> command 204` 1-10 ms apart), so Next could skip two tracks. The same command within 150 ms is now sent once (`key … same press, not sent again`). Play-pause arrived once and is unchanged.
 - AutoKit picture: after "Cancel" on Home and reopening 8.5 min after the box last sent the phone type, past the 10173 limit of 5 min, Android Auto was small and centred again (`aspect fit … phoneType=null view=1280x720`). The last type is now kept with no time limit and forgotten only when the box says the phone left or the box leaves the USB bus.
 Touch, sound, the connection paths and the USB commands are unchanged. Not tried in the car.
+
+## 10175: the box's version and how to update it (release/cs75-2.5.1, from 10174)
+- Settings (owner's request): the AutoKit box's software version, which the box sends at every connection (`box version 2025.02.25.1521CAY`), is kept and shown in the box settings ("Box software and update"; "After the first connection" until then). The row opens the steps to update the box from its own page on its Wi-Fi (192.168.50.2 on Carlinkit boxes; not checked against the maker's page, which this environment cannot reach). AI Box: the steps to update from the box's own settings.
+- Display only: CarLink sends nothing new to the box and does not update it (the box's update commands are not documented, and a broken update can leave the box unusable).
+Touch, sound, keys, the connection paths and the USB commands are unchanged. Not tried in the car.
