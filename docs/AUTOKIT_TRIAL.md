@@ -84,6 +84,7 @@ Touch, sound, the connection paths and the USB commands are unchanged. Not tried
 - Display only: CarLink sends nothing new to the box and does not update it (the box's update commands are not documented, and a broken update can leave the box unusable).
 Touch, sound, keys, the connection paths and the USB commands are unchanged. Not tried in the car.
 
-## 10176: Home shows the running box over a blocked phone session (release/cs75-2.5.1, from 10175)
+## 10176: Home shows the running box over a blocked phone session; fewer dropped AutoKit frames (release/cs75-2.5.1, from 10175)
 - Home (owner's report, car log 2026-12-21 14:23-14:44): wireless Android Auto was blocked on Same Wi-Fi when the AutoKit session started, so Home kept the phone's failure with only its Connect button and the box could be reached only from Settings. A blocked or failed phone session now gives way to the running box (its state, "Open AutoKit" and Disconnect); a phone session that is connecting or connected keeps Home as before.
-Display only: the sessions, the connection paths and the USB commands are unchanged. Not tried in the car.
+- AutoKit video (owner's report: the map pixelates for a moment after connecting; car log 2026-12-21: two `keyframe requested (input busy)` after every connection, more while driving): a frame was dropped when the decoder had no input buffer within 5 ms, which breaks the frames after it until the next keyframe. The decoder now gets up to 10 x 5 ms (longer than one frame at 30 fps), draining its output between tries; frames still dropped are counted in the log (`input busy, dropped N`).
+The sessions, the connection paths and the USB commands are unchanged. Not tried in the car.
