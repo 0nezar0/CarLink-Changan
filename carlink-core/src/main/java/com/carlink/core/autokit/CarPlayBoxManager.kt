@@ -48,6 +48,7 @@ class CarPlayBoxManager(
     private val audioDecodeTypes = HashMap<Int, Int>()
     private val audioCommandCounts = HashMap<Int, Int>()
     private val callAudio = AutoKitCallAudioReport() // CarLink 10177: diagnostic only
+    private val micFormat = AutoKitMicFormat() // CarLink 10178: the format the box asks for
     @Volatile private var micOn = false
     private var encryptedLogged = false
     private var lastVideoSize: Pair<Int, Int>? = null
@@ -96,6 +97,7 @@ class CarPlayBoxManager(
             audioDecodeTypes.clear()
             audioCommandCounts.clear()
             callAudio.reset()
+            micFormat.reset()
             micOn = false
             encryptedLogged = false
             failureScheduled = false
@@ -296,6 +298,11 @@ class CarPlayBoxManager(
             audioCommandCounts[header.command] = k
             if (k <= 20 || k % 50 == 0) log("CarPlayBox: audio command ${header.command} decodeType=${header.decodeType} " +
                 "audioType=${header.audioType} (#$k)")
+            // CarLink 10178: send the microphone in the format the box asks for; back to 16000Hz after the call
+            when (header.command) {
+                AutoKitMicFormat.AUDIO_CMD_INPUT_CONFIG -> if (micFormat.inputConfig(header.decodeType)) logMicFormat("box input config")
+                AutoKitCallAudioReport.AUDIO_CMD_CALL_STOP -> if (micFormat.reset()) logMicFormat("call stop")
+            }
             when (header.command) {
                 AutoKitCallAudioReport.AUDIO_CMD_CALL_START -> callAudio.start(clock(), micOn, "audio command 4")?.let { log("CarPlayBox: $it") }
                 AutoKitCallAudioReport.AUDIO_CMD_CALL_STOP -> callAudio.stop(clock(), "audio command 5")?.let { log("CarPlayBox: $it") }
@@ -362,7 +369,8 @@ class CarPlayBoxManager(
                 micOn = true
                 log("CarPlayBox: microphone on")
                 mic.start { buf, len ->
-                    val sent = send(CarPlayBoxMessages.micAudio(buf, len), lowPriority = true)
+                    val frame = micFormat.convert(buf, len) // CarLink 10178
+                    val sent = send(CarPlayBoxMessages.micAudio(frame.pcm, frame.length, frame.decodeType), lowPriority = true)
                     callAudio.mic(buf, len, sent, clock())?.let { log("CarPlayBox: $it") } // CarLink 10177: diagnostic only
                 }
             }
@@ -406,6 +414,9 @@ class CarPlayBoxManager(
     }
 
     private fun log(message: String) = EventLog.add("AutoKit", message)
+
+    private fun logMicFormat(cause: String) = log("CarPlayBox: microphone format " +
+        AutoKitMicFormat.rate(micFormat.decodeType) + "Hz/1 decodeType=" + micFormat.decodeType + " ($cause)")
 
     private companion object {
         const val WRITE_TIMEOUT_MS = 2000

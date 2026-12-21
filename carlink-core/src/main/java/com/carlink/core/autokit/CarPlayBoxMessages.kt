@@ -69,9 +69,10 @@ object CarPlayBoxMessages {
     fun touch(action: Int, x: Int, y: Int, flags: Int): ByteArray =
         CarPlayBoxFrameCodec.encode(TYPE_TOUCH, le(16).putInt(action).putInt(x).putInt(y).putInt(flags).array())
 
-    fun micAudio(pcm: ByteArray, length: Int = pcm.size): ByteArray {
+    /** CarLink 10178: [decodeType] is the format the box asked for (AutoKitMicFormat). */
+    fun micAudio(pcm: ByteArray, length: Int = pcm.size, decodeType: Int = DECODE_TYPE_MIC): ByteArray {
         val b = le(AUDIO_HEADER_SIZE + length)
-        b.putInt(DECODE_TYPE_MIC).putFloat(0.0f).putInt(AUDIO_TYPE_MIC).put(pcm, 0, length)
+        b.putInt(decodeType).putFloat(0.0f).putInt(AUDIO_TYPE_MIC).put(pcm, 0, length)
         return CarPlayBoxFrameCodec.encode(TYPE_AUDIO, b.array())
     }
 

@@ -47,8 +47,7 @@ class AutoKitCallAudioReport(private val everyMs: Long = REPORT_MS) {
     @Synchronized fun start(now: Long, micOn: Boolean, cause: String): String? {
         if (active) return null
         reset(); active = true; startedAt = now; windowAt = now
-        return "call audio: start ($cause), microphone " + (if (micOn) "on" else "OFF") +
-            ", sending 16000Hz/1 decodeType=" + CarPlayBoxMessages.DECODE_TYPE_MIC
+        return "call audio: start ($cause), microphone " + (if (micOn) "on" else "OFF")
     }
 
     /** One microphone frame of 16-bit little-endian PCM, [wasSent] when the whole frame was written. */
