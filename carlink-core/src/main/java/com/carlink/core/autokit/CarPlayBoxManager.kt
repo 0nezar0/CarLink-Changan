@@ -47,7 +47,7 @@ class CarPlayBoxManager(
     private val commandCounts = HashMap<Int, Int>()
     private val audioDecodeTypes = HashMap<Int, Int>()
     private val audioCommandCounts = HashMap<Int, Int>()
-    private val callMic = AutoKitCallMicReport() // CarLink 10177: diagnostic only
+    private val callAudio = AutoKitCallAudioReport() // CarLink 10177: diagnostic only
     @Volatile private var micOn = false
     private var encryptedLogged = false
     private var lastVideoSize: Pair<Int, Int>? = null
@@ -95,7 +95,7 @@ class CarPlayBoxManager(
             commandCounts.clear()
             audioDecodeTypes.clear()
             audioCommandCounts.clear()
-            callMic.reset()
+            callAudio.reset()
             micOn = false
             encryptedLogged = false
             failureScheduled = false
@@ -261,10 +261,10 @@ class CarPlayBoxManager(
                     commandCounts[n] = k
                     log("CarPlayBox: box command $n (#$k)")
                 }
-                // CarLink 10177: diagnostic only, what the microphone sends between record start and stop
+                // CarLink 10177: diagnostic only, both directions of a call between record start and stop
                 when (n) {
-                    AutoKitCallMicReport.BOX_CMD_RECORD_START -> log("CarPlayBox: " + callMic.start(clock(), micOn))
-                    AutoKitCallMicReport.BOX_CMD_RECORD_STOP -> callMic.stop(clock())?.let { log("CarPlayBox: $it") }
+                    AutoKitCallAudioReport.BOX_CMD_RECORD_START -> callAudio.start(clock(), micOn, "box command 1")?.let { log("CarPlayBox: $it") }
+                    AutoKitCallAudioReport.BOX_CMD_RECORD_STOP -> callAudio.stop(clock(), "box command 2")?.let { log("CarPlayBox: $it") }
                 }
                 feed(Event.BoxCommand(n))
             }
@@ -296,6 +296,10 @@ class CarPlayBoxManager(
             audioCommandCounts[header.command] = k
             if (k <= 20 || k % 50 == 0) log("CarPlayBox: audio command ${header.command} decodeType=${header.decodeType} " +
                 "audioType=${header.audioType} (#$k)")
+            when (header.command) {
+                AutoKitCallAudioReport.AUDIO_CMD_CALL_START -> callAudio.start(clock(), micOn, "audio command 4")?.let { log("CarPlayBox: $it") }
+                AutoKitCallAudioReport.AUDIO_CMD_CALL_STOP -> callAudio.stop(clock(), "audio command 5")?.let { log("CarPlayBox: $it") }
+            }
             return
         }
         val channel = CarPlayBoxAudioRouting.channelFor(header.decodeType, header.audioType) ?: return
@@ -307,7 +311,12 @@ class CarPlayBoxManager(
             audioSink.configure(channel, format)
         }
         val len = payload.size - CarPlayBoxMessages.AUDIO_HEADER_SIZE
-        if (len > 0) audioSink.write(channel, payload, CarPlayBoxMessages.AUDIO_HEADER_SIZE, len)
+        if (len > 0) {
+            val written = audioSink.write(channel, payload, CarPlayBoxMessages.AUDIO_HEADER_SIZE, len)
+            // CarLink 10177: diagnostic only
+            if (callAudio.running) callAudio.heard("${Channel.name(channel)} ${format.sampleRate}Hz/${format.channels}", payload,
+                CarPlayBoxMessages.AUDIO_HEADER_SIZE, len, written, clock())?.let { log("CarPlayBox: $it") }
+        }
     }
 
     private fun feed(event: Event) {
@@ -354,7 +363,7 @@ class CarPlayBoxManager(
                 log("CarPlayBox: microphone on")
                 mic.start { buf, len ->
                     val sent = send(CarPlayBoxMessages.micAudio(buf, len), lowPriority = true)
-                    callMic.frame(buf, len, sent, clock())?.let { log("CarPlayBox: $it") } // CarLink 10177: diagnostic only
+                    callAudio.mic(buf, len, sent, clock())?.let { log("CarPlayBox: $it") } // CarLink 10177: diagnostic only
                 }
             }
             Action.MicOff -> if (micOn) {

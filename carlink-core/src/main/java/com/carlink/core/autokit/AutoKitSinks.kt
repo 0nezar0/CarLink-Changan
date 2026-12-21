@@ -18,7 +18,8 @@ interface BoxVideoSink {
 interface BoxAudioSink {
     fun open()
     fun configure(channel: Int, format: CarPlayBoxAudioFormat.Format)
-    fun write(channel: Int, buf: ByteArray, off: Int, len: Int)
+    /** Bytes the speaker took; negative when nothing was played (CarLink 10177: counted in the call report). */
+    fun write(channel: Int, buf: ByteArray, off: Int, len: Int): Int
     fun close()
 }
 interface BoxMic {
@@ -135,8 +136,10 @@ class AutoKitAudio(context: Context) : BoxAudioSink {
             try { a.play(); tracks[channel] = a } catch (e: Exception) { a.release(); throw e }
         }.onFailure { EventLog.add("AutoKit", "audio setup failed: "+it.javaClass.simpleName) }
     }
-    @Synchronized override fun write(channel: Int, buf: ByteArray, off: Int, len: Int) {
-        if (!ended) tracks[channel]?.let { runCatching { it.write(buf, off, len, AudioTrack.WRITE_NON_BLOCKING) } }
+    @Synchronized override fun write(channel: Int, buf: ByteArray, off: Int, len: Int): Int {
+        if (ended) return -1
+        val track = tracks[channel] ?: return -1
+        return runCatching { track.write(buf, off, len, AudioTrack.WRITE_NON_BLOCKING) }.getOrDefault(-1)
     }
     @Synchronized override fun close() {
         ended = true
