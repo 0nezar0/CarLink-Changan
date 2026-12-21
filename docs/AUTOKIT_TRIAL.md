@@ -83,3 +83,7 @@ Touch, sound, the connection paths and the USB commands are unchanged. Not tried
 - Settings (owner's request): the AutoKit box's software version, which the box sends at every connection (`box version 2025.02.25.1521CAY`), is kept and shown in the box settings ("Box software and update"; "After the first connection" until then). The row opens the steps to update the box from its own page on its Wi-Fi (192.168.50.2 on Carlinkit boxes; not checked against the maker's page, which this environment cannot reach). AI Box: the steps to update from the box's own settings.
 - Display only: CarLink sends nothing new to the box and does not update it (the box's update commands are not documented, and a broken update can leave the box unusable).
 Touch, sound, keys, the connection paths and the USB commands are unchanged. Not tried in the car.
+
+## 10176: Home shows the running box over a blocked phone session (release/cs75-2.5.1, from 10175)
+- Home (owner's report, car log 2026-12-21 14:23-14:44): wireless Android Auto was blocked on Same Wi-Fi when the AutoKit session started, so Home kept the phone's failure with only its Connect button and the box could be reached only from Settings. A blocked or failed phone session now gives way to the running box (its state, "Open AutoKit" and Disconnect); a phone session that is connecting or connected keeps Home as before.
+Display only: the sessions, the connection paths and the USB commands are unchanged. Not tried in the car.
