@@ -52,6 +52,7 @@ class CarPlayBoxManager(
     private val audioDecodeTypes = HashMap<Int, Int>()
     private val audioCommandCounts = HashMap<Int, Int>()
     private val settingsCounts = HashMap<Int, Int>()
+    private val carPlayFrames = AutoKitCarPlayFrames() // CarLink 10181
     private val callAudio = AutoKitCallAudioReport() // CarLink 10177: diagnostic only
     private val micFormat = AutoKitMicFormat() // CarLink 10178: the format the box asks for
     @Volatile private var callLevel = AutoKitCallLevel(0) // CarLink 10179
@@ -105,6 +106,7 @@ class CarPlayBoxManager(
             audioDecodeTypes.clear()
             audioCommandCounts.clear()
             settingsCounts.clear()
+            carPlayFrames.reset()
             callAudio.reset()
             micFormat.reset()
             callLevel = AutoKitCallLevel(runCatching { callLevelDb() }.getOrDefault(0))
@@ -136,7 +138,7 @@ class CarPlayBoxManager(
             feed(Event.Started)
             if (!live) { connection.disconnect(); return@launch }
             startReader(connection)
-            tickJob = scope.launch { while (isActive) { delay(tickMs); feed(Event.Tick) } }
+            tickJob = scope.launch { while (isActive) { delay(tickMs); feed(Event.Tick); carPlayFrameTick() } }
             if (!live) tickJob?.cancel()
         }
         return true
@@ -344,6 +346,19 @@ class CarPlayBoxManager(
             // CarLink 10177: diagnostic only (from 10179 the level is the one played, after the Calls level)
             if (callAudio.running) callAudio.heard("${Channel.name(channel)} ${format.sampleRate}Hz/${format.channels}", payload,
                 CarPlayBoxMessages.AUDIO_HEADER_SIZE, len, written, clock())?.let { log("CarPlayBox: $it") }
+        }
+    }
+
+    /**
+     * CarLink 10181: while an iPhone (phone type 3) is connected, a picture request every
+     * [AutoKitCarPlayFrames.EVERY_MS], as node-carplay does for CarPlay only; Android Auto gets none.
+     */
+    private fun carPlayFrameTick() {
+        val connected = (phaseFlow.value as? Phase.Linked)?.phoneConnected == true
+        when (carPlayFrames.due(phoneTypeFlow.value, connected, clock())) {
+            AutoKitCarPlayFrames.Due.FIRST -> { log("CarPlayBox: CarPlay picture requests every 5 s"); send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_KEYFRAME)) }
+            AutoKitCarPlayFrames.Due.AGAIN -> send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_KEYFRAME))
+            AutoKitCarPlayFrames.Due.NO -> {}
         }
     }
 
