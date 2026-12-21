@@ -40,7 +40,12 @@ import com.carlink.core.settings.CarLinkPreferences
  */
 internal fun HomeUi.withBox(): HomeUi {
     val b = box
-    if (b.kind != BoxKind.AUTOKIT || !b.inSession || home.link.stage != LinkStage.IDLE) return this
+    // CarLink 10176: a phone session that is not running (blocked or failed) gives way to the box too. Car log
+    // 2026-12-21 14:23:10: wireless Android Auto was blocked on Same Wi-Fi when the AutoKit session started at
+    // 14:24, so Home kept the phone's failure with only its Connect button, and the box could be reached
+    // only from Settings. A phone session that is connecting or connected keeps Home as before.
+    if (b.kind != BoxKind.AUTOKIT || !b.inSession ||
+        (home.link.stage != LinkStage.IDLE && home.link.stage != LinkStage.FAILED)) return this
     val link = LinkState(
         stage = if (b.connected) LinkStage.CONNECTED else LinkStage.CONNECTING,
         engine = b.engine, transport = Transport.USB, phoneName = BoxKind.AUTOKIT.label,
