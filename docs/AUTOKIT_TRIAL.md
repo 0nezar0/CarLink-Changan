@@ -100,3 +100,8 @@ Nothing sent to the box or played changes. Not tried in the car.
 - Tried in the car (logs 2026-12-21 21:58-22:13, owner's report): with the car's Bluetooth off both sides hear each other (22:05, 82 s, speech both ways); `microphone format 8000Hz/1 decodeType=3` at every call and back to 16000Hz after it. With the phone also on the car's Bluetooth the car took the sound (21:58, 22:11) or the whole call (22:13, no sound from the box).
 - Setup that works with the car's Bluetooth on (owner, in the car): on the phone, the car's Bluetooth entry with "Phone calls" turned off; the phone stays connected to the car and calls go through the box both ways. No app change needed, so the source is not taken back during calls.
 - The assistant still hears the driver on 10178 after calls (owner, in the car): the microphone goes back to 16000Hz at the call's stop.
+
+## 10179: the Calls and Microphone levels reach the box (release/cs75-2.5.1, from 10178)
+- Owner, in the car on 10178: calls through the box work both ways but the caller is a bit quiet, and his own voice may be too (10177/10178 reports: speech at -37 to -47 dBFS from the microphone). The Calls and Microphone levels in CarLink's settings reached CarPlay and Android Auto, not the box.
+- Calls level: scales the box's call stream only (decodeType 3, 8000Hz mono); music, directions and the assistant are not touched. Microphone level: scales the box's microphone, for calls and the assistant. Both are read at each session start and logged when not 0 dB (`call level NdB`, `microphone level NdB`); at 0 dB nothing changes. The `call audio:` report's levels are now the ones played and sent, after these levels.
+Not tried in the car.
