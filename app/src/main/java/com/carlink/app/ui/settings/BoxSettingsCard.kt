@@ -26,6 +26,8 @@ internal fun BoxSettingsCard() {
     var aiBoxOn by remember { mutableStateOf(AiBoxVideoProfile.aiBoxEnabled(context)) }
     var autoKitOn by remember { mutableStateOf(AiBoxVideoProfile.autoKitEnabled(context)) }
     var sheet by remember { mutableStateOf("") }
+    var kitCallDb by remember { mutableStateOf(com.carlink.core.autokit.AutoKitBoxAudio.callLevelDb(context)) }
+    var kitMicDb by remember { mutableStateOf(com.carlink.core.autokit.AutoKitBoxAudio.micGainDb(context)) }
     // CarLink 10175: the AutoKit box's version as it last sent it; display only.
     val boxVersion = remember(sheet) { com.carlink.core.autokit.AutoKitBoxInfo.version(context) }
     // CarLink 10162: the AI Box USB grant needs this app's ADB key when no permission dialog appears.
@@ -90,6 +92,12 @@ internal fun BoxSettingsCard() {
                     android.widget.Toast.makeText(context, R.string.carlink_box_autokit_not_attached, android.widget.Toast.LENGTH_LONG).show()
             }, stringResource(R.string.carlink_box_autokit_open_detail))
             GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_call_level), levelLabel(kitCallDb),
+                { sheet = "autokit-call" }, description = stringResource(R.string.carlink_box_call_level_detail))
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_mic_level), levelLabel(kitMicDb),
+                { sheet = "autokit-mic" }, description = stringResource(R.string.carlink_box_mic_level_detail))
+            GroupDivider()
             LinkRow(stringResource(R.string.carlink_box_codec), { sheet = "info" },
                 stringResource(R.string.carlink_box_autokit_codec_detail), value = auto)
             GroupDivider()
@@ -108,6 +116,23 @@ internal fun BoxSettingsCard() {
             onSelect = { fps ->
                 AiBoxVideoProfile.setFps(context, fps, kit)
                 if (kit) autoKitFps = fps else aiFps = fps
+                sheet = ""
+            },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "autokit-call" || sheet == "autokit-mic") {
+        val call = sheet == "autokit-call"
+        ChoiceSheet(
+            title = "AutoKit · " + stringResource(if (call) R.string.carlink_box_call_level else R.string.carlink_box_mic_level),
+            body = stringResource(if (call) R.string.carlink_box_call_level_detail else R.string.carlink_box_mic_level_detail),
+            nextConnection = true,
+            options = (if (call) com.carlink.core.autokit.AutoKitBoxAudio.CALL_CHOICES
+                else com.carlink.core.autokit.AutoKitBoxAudio.MIC_CHOICES).map { Preset(it, levelLabel(it)) },
+            selected = if (call) kitCallDb else kitMicDb,
+            onSelect = { db ->
+                if (call) { com.carlink.core.autokit.AutoKitBoxAudio.setCallLevelDb(context, db); kitCallDb = db }
+                else { com.carlink.core.autokit.AutoKitBoxAudio.setMicGainDb(context, db); kitMicDb = db }
                 sheet = ""
             },
             onDismiss = { sheet = "" },

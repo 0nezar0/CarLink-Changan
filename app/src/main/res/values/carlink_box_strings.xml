@@ -47,4 +47,8 @@
     <string name="carlink_box_version_unknown">After the first connection</string>
     <string name="carlink_box_autokit_update_body">Box software: %1$s\n\nCarLink does not update the box. To update it yourself:\n1. Turn the car\'s power on and keep the box plugged in.\n2. Join the box\'s Wi-Fi from your phone.\n3. Open 192.168.50.2 in the phone\'s browser (the address may differ on some models).\n4. Use the update file made by the box\'s maker for this exact model.\n\nDo not cut the power or start the engine during the update.</string>
     <string name="carlink_box_aibox_update_body">CarLink does not update the box. To update it yourself:\n1. Open the box\'s own Settings, then System update.\n2. Connect the box to the internet, for example your phone\'s hotspot.\n3. Use only the maker\'s update for this box.\n\nDo not cut the power or start the engine during the update.</string>
+    <string name="carlink_box_call_level">Call volume</string>
+    <string name="carlink_box_call_level_detail">The caller\'s voice on calls through the box only. Direct CarPlay and Android Auto keep their own level.</string>
+    <string name="carlink_box_mic_level">Microphone level</string>
+    <string name="carlink_box_mic_level_detail">Your voice to the caller and the assistant through the box only. Direct CarPlay and Android Auto keep their own level.</string>
 </resources>

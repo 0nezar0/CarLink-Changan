@@ -305,8 +305,8 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
             AutoKitVideo(target) { scope.launch { if (manager === box) { showStatus(false); BoxLink.connected(BoxKind.AUTOKIT); shownAt = SystemClock.elapsedRealtime(); carSound(box) } } }.also { video = it }, AutoKitAudio(this), AutoKitMic(this),
             { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi },
             requestedFps = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(this)) com.shilapi.xcertplay.airplay.AiBoxVideoProfile.fps(this, autoKit = true) else 30,
-            callLevelDb = { com.carlink.core.settings.UnifiedSettingsStore(this).load().callLevelDb },
-            micGainDb = { com.carlink.core.settings.UnifiedSettingsStore(this).load().micGainDb }) // CarLink 10179
+            callLevelDb = { AutoKitBoxAudio.callLevelDb(this) },
+            micGainDb = { AutoKitBoxAudio.micGainDb(this) }) // CarLink 10181: the box's own levels
         manager = box
         activePointer = -1
         inputQueue.clear()
