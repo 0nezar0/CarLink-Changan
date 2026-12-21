@@ -34,6 +34,9 @@ object CarPlayBoxMessages {
     const val DECODE_TYPE_MIC = 5
     const val PHONE_WORK_MODE_CARPLAY = 2
     const val VIDEO_HEADER_SIZE = 20
+    const val MEDIA_DELAY_MS = 300
+    /** node-carplay's /tmp/hand_drive_mode value for a left-hand drive car. */
+    const val HAND_DRIVE_LEFT = 0
     const val AUDIO_HEADER_SIZE = 12
 
     private fun le(size: Int): ByteBuffer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
@@ -45,10 +48,16 @@ object CarPlayBoxMessages {
         return CarPlayBoxFrameCodec.encode(TYPE_OPEN, b.array())
     }
 
-    /** Request the real AA viewport and enable the dongle's existing wireless reconnect mode. */
-    fun wirelessProfile(displayW: Int, displayH: Int): ByteArray {
+    /**
+     * Request the real AA viewport and enable the dongle's existing wireless reconnect mode.
+     * CarLink 10181: also the box's clock ([syncTimeSeconds], seconds since 1970) and media delay,
+     * as node-carplay sends them in the same message (the box has no clock of its own); an iPhone
+     * that worked with the maker's app dropped at the picture stage with CarLink.
+     */
+    fun wirelessProfile(displayW: Int, displayH: Int, syncTimeSeconds: Long? = null): ByteArray {
         val (w, h) = openSize(displayW.coerceIn(16, 4096), displayH.coerceIn(16, 4096))
-        val json = """{"androidAutoSizeW":$w,"androidAutoSizeH":$h,"autoConn":1}"""
+        val clock = if (syncTimeSeconds != null) ""","mediaDelay":$MEDIA_DELAY_MS,"syncTime":$syncTimeSeconds""" else ""
+        val json = """{"androidAutoSizeW":$w,"androidAutoSizeH":$h,"autoConn":1$clock}"""
         return CarPlayBoxFrameCodec.encode(TYPE_BOX_SETTINGS, json.toByteArray(Charsets.UTF_8))
     }
 

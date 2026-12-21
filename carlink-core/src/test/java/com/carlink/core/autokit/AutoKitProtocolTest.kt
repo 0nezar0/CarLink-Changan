@@ -40,6 +40,13 @@ class AutoKitProtocolTest {
         assertEquals(CarPlayBoxMessages.TYPE_BOX_SETTINGS, frame.type)
         assertEquals("""{"androidAutoSizeW":1920,"androidAutoSizeH":720,"autoConn":1}""", String(frame.payload, Charsets.UTF_8))
     }
+    // CarLink 10181: the box's clock and media delay, as node-carplay sends them
+    @Test fun wirelessProfileCarriesTheClock() {
+        val bytes = CarPlayBoxMessages.wirelessProfile(1920, 720, 1_797_900_000L)
+        val frame = (CarPlayBoxFrameCodec.Decoder().feed(bytes, 0, bytes.size).single() as CarPlayBoxFrameCodec.Decoded.Message).frame
+        assertEquals("""{"androidAutoSizeW":1920,"androidAutoSizeH":720,"autoConn":1,"mediaDelay":300,"syncTime":1797900000}""",
+            String(frame.payload, Charsets.UTF_8))
+    }
     @Test fun wirelessConnectOnceAndNeverInterruptPhone() {
         val started = CarPlayBoxLinkSession.reduce(CarPlayBoxLinkSession.State(), CarPlayBoxLinkSession.Event.Started, 0)
         val opened = CarPlayBoxLinkSession.reduce(started.state, CarPlayBoxLinkSession.Event.OpenEchoed, 100)

@@ -363,6 +363,7 @@ class CarPlayBoxManager(
             Action.SendHeartBeat -> send(CarPlayBoxMessages.heartbeat())
             Action.SendInit -> {
                 send(CarPlayBoxMessages.sendFileInt("/tmp/screen_dpi", densityDpi()))
+                send(CarPlayBoxMessages.sendFileInt("/tmp/hand_drive_mode", CarPlayBoxMessages.HAND_DRIVE_LEFT)) // CarLink 10181, as node-carplay
                 send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_MIC_CAR))
                 send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_AUDIO_OVER_USB))
             }
@@ -374,7 +375,7 @@ class CarPlayBoxManager(
             Action.SendWirelessProfile -> {
                 val (w, h) = displaySize()
                 log("CarPlayBox: TX wireless profile AA viewport=" + w + "x" + h + " autoConn=1")
-                send(CarPlayBoxMessages.wirelessProfile(w, h))
+                send(CarPlayBoxMessages.wirelessProfile(w, h, System.currentTimeMillis() / 1000)) // CarLink 10181: the box's clock
             }
             Action.ConnectWireless -> {
                 if ((phaseFlow.value as? Phase.Linked)?.phoneConnected == false) {
