@@ -163,10 +163,13 @@ class CarPlayBoxManager(
         send(CarPlayBoxMessages.touch(action, touch.x, touch.y, touchFlags))
     }
 
+    private val keyGuard = AutoKitKeyGuard() // CarLink 10174: one wheel press arrives by two paths
+
     /** A key delivered by the dedicated AutoKit screen. */
     fun sendKey(logicalCode: Int, isPress: Boolean) {
         if (!live) return
         val n = AutoKitKeys.commandFor(logicalCode, isPress) ?: return
+        if (!keyGuard.allow(n, clock())) { log("CarPlayBox: key $logicalCode same press, not sent again"); return } // CarLink 10174
         log("CarPlayBox: TX key $logicalCode -> command $n")
         send(CarPlayBoxMessages.command(n))
     }
@@ -227,7 +230,7 @@ class CarPlayBoxManager(
                 val type = CarPlayBoxMessages.parsePluggedPhoneType(frame.payload)
                 log("CarPlayBox: phone type=$type")
                 phoneTypeFlow.value = type
-                AutoKitRecovery.phoneTypeSeen(type, clock()) // CarLink 10173
+                AutoKitRecovery.phoneTypeSeen(type) // CarLink 10173
                 feed(Event.PhoneConnected)
             }
             CarPlayBoxMessages.TYPE_UNPLUGGED -> { log("CarPlayBox: RX phone unplugged"); AutoKitRecovery.phoneLeft(); videoSink.resetPicture(); feed(Event.PhoneGone) }
