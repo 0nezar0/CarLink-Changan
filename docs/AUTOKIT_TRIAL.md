@@ -72,3 +72,9 @@ From the 10172 code review, confirmed in the code (not seen in a car log):
 - Automatic connection (owner's choice): while a box is plugged in, automatic wireless starts of the phone are skipped (`start … ignored: a box is plugged in`); the driver's starts and the AI Box's own USB start are unchanged.
 - Settings (owner's request): the AutoKit and AI Box settings moved from Connection to the top of the last tab (the CS75 Plus settings on that car, Added features elsewhere); the settings themselves are unchanged.
 Touch (10172), the connection paths, the USB scan and the permission grant are unchanged. Not tried in the car.
+
+## 10174: one key press, and the phone type kept (release/cs75-2.5.1, from 10173)
+From the 10173 car log (2026-12-21; box sound, wheel keys, touch and the screen reopened mid-session worked):
+- AutoKit keys: with the box screen in front, one wheel press of Next reached the box twice, from the car's key service (10173) and from the screen's own key event (two `TX key 87 -> command 204` 1-10 ms apart), so Next could skip two tracks. The same command within 150 ms is now sent once (`key … same press, not sent again`). Play-pause arrived once and is unchanged.
+- AutoKit picture: after "Cancel" on Home and reopening 8.5 min after the box last sent the phone type, past the 10173 limit of 5 min, Android Auto was small and centred again (`aspect fit … phoneType=null view=1280x720`). The last type is now kept with no time limit and forgotten only when the box says the phone left or the box leaves the USB bus.
+Touch, sound, the connection paths and the USB commands are unchanged. Not tried in the car.
