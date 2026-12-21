@@ -351,6 +351,9 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
         sessionScope.launch {
             box.hostUiRequests.collect { if (it > 0) { AutoKitRoute.driverLeft(); finish() } }
         }
+        sessionScope.launch(Dispatchers.IO) {
+            box.boxVersion.collect { AutoKitBoxInfo.saveVersion(this@AutoKitActivity, it) } // CarLink 10175
+        }
         sessionScope.launch {
             box.boxBtName.collect { name ->
                 BoxLink.boxName(BoxKind.AUTOKIT, name)

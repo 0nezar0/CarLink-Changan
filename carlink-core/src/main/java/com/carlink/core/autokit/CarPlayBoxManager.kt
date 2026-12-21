@@ -57,6 +57,9 @@ class CarPlayBoxManager(
 
     private val phaseFlow = MutableStateFlow<Phase>(Phase.Idle)
     val state: StateFlow<Phase> get() = phaseFlow
+    private val boxVersionFlow = MutableStateFlow<String?>(null)
+    /** CarLink 10175: the box's software version, once it sends it. */
+    val boxVersion: StateFlow<String?> get() = boxVersionFlow
     private val videoSizeFlow = MutableStateFlow<Pair<Int, Int>?>(null)
     val videoSize: StateFlow<Pair<Int, Int>?> get() = videoSizeFlow
     private val phoneTypeFlow = MutableStateFlow<Int?>(null)
@@ -237,8 +240,11 @@ class CarPlayBoxManager(
             CarPlayBoxMessages.TYPE_PHASE -> log("CarPlayBox: RX connection phase=" + CarPlayBoxMessages.parseCommand(frame.payload))
             CarPlayBoxMessages.TYPE_BOX_SETTINGS -> log("CarPlayBox: RX box settings bytes=" + frame.payload.size)
             0x0A, 0x0B, 0x0C, 0x0E, 0x0F -> log("CarPlayBox: RX wireless status type=" + frame.type + " bytes=" + frame.payload.size)
-            CarPlayBoxMessages.TYPE_SOFTWARE_VERSION ->
-                feed(Event.VersionSeen(CarPlayBoxMessages.parseSoftwareVersion(frame.payload)))
+            CarPlayBoxMessages.TYPE_SOFTWARE_VERSION -> {
+                val version = CarPlayBoxMessages.parseSoftwareVersion(frame.payload)
+                boxVersionFlow.value = version // CarLink 10175: shown in Settings
+                feed(Event.VersionSeen(version))
+            }
             CarPlayBoxMessages.TYPE_BOX_BT_NAME -> {
                 val name = CarPlayBoxMessages.parseBoxName(frame.payload) ?: return
                 log("CarPlayBox: box Bluetooth name received")

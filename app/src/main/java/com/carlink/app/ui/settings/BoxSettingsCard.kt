@@ -26,6 +26,8 @@ internal fun BoxSettingsCard() {
     var aiBoxOn by remember { mutableStateOf(AiBoxVideoProfile.aiBoxEnabled(context)) }
     var autoKitOn by remember { mutableStateOf(AiBoxVideoProfile.autoKitEnabled(context)) }
     var sheet by remember { mutableStateOf("") }
+    // CarLink 10175: the AutoKit box's version as it last sent it; display only.
+    val boxVersion = remember(sheet) { com.carlink.core.autokit.AutoKitBoxInfo.version(context) }
     // CarLink 10162: the AI Box USB grant needs this app's ADB key when no permission dialog appears.
     var adb by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -69,6 +71,9 @@ internal fun BoxSettingsCard() {
             SwitchRow(stringResource(R.string.carlink_box_guard), recovery,
                 { recovery = it; AiBoxVideoProfile.setRecovery(context, it) },
                 description = stringResource(R.string.carlink_box_guard_detail))
+            GroupDivider()
+            LinkRow(stringResource(R.string.carlink_box_update_title), { sheet = "aibox-update" },
+                stringResource(R.string.carlink_box_update_detail))
         }
     }
     GlassGroup(header = { GroupHeader("AutoKit", icon = R.drawable.carlink_ic_usb) }) {
@@ -87,6 +92,10 @@ internal fun BoxSettingsCard() {
             GroupDivider()
             LinkRow(stringResource(R.string.carlink_box_codec), { sheet = "info" },
                 stringResource(R.string.carlink_box_autokit_codec_detail), value = auto)
+            GroupDivider()
+            LinkRow(stringResource(R.string.carlink_box_update_title), { sheet = "autokit-update" },
+                stringResource(R.string.carlink_box_update_detail),
+                value = boxVersion ?: stringResource(R.string.carlink_box_version_unknown))
         }
     }
     if (sheet == "aibox" || sheet == "autokit") {
@@ -121,5 +130,17 @@ internal fun BoxSettingsCard() {
             options = listOf(Preset("auto", auto)), selected = "auto",
             onSelect = { sheet = "" }, onDismiss = { sheet = "" },
         )
+    }
+    if (sheet == "autokit-update" || sheet == "aibox-update") {
+        val kit = sheet == "autokit-update"
+        SettingsSheet({ sheet = "" }) {
+            SheetTitle(
+                title = (if (kit) "AutoKit" else "AI Box") + " · " + stringResource(R.string.carlink_box_update_title),
+                body = if (kit) stringResource(R.string.carlink_box_autokit_update_body,
+                    boxVersion ?: stringResource(R.string.carlink_box_version_unknown))
+                else stringResource(R.string.carlink_box_aibox_update_body),
+                nextConnection = false,
+            )
+        }
     }
 }
