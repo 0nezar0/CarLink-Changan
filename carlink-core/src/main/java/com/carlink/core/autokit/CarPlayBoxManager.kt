@@ -51,6 +51,7 @@ class CarPlayBoxManager(
     private val commandCounts = HashMap<Int, Int>()
     private val audioDecodeTypes = HashMap<Int, Int>()
     private val audioCommandCounts = HashMap<Int, Int>()
+    private val settingsCounts = HashMap<Int, Int>()
     private val callAudio = AutoKitCallAudioReport() // CarLink 10177: diagnostic only
     private val micFormat = AutoKitMicFormat() // CarLink 10178: the format the box asks for
     @Volatile private var callLevel = AutoKitCallLevel(0) // CarLink 10179
@@ -103,6 +104,7 @@ class CarPlayBoxManager(
             commandCounts.clear()
             audioDecodeTypes.clear()
             audioCommandCounts.clear()
+            settingsCounts.clear()
             callAudio.reset()
             micFormat.reset()
             callLevel = AutoKitCallLevel(runCatching { callLevelDb() }.getOrDefault(0))
@@ -256,7 +258,13 @@ class CarPlayBoxManager(
             }
             CarPlayBoxMessages.TYPE_UNPLUGGED -> { log("CarPlayBox: RX phone unplugged"); AutoKitRecovery.phoneLeft(); videoSink.resetPicture(); feed(Event.PhoneGone) }
             CarPlayBoxMessages.TYPE_PHASE -> log("CarPlayBox: RX connection phase=" + CarPlayBoxMessages.parseCommand(frame.payload))
-            CarPlayBoxMessages.TYPE_BOX_SETTINGS -> log("CarPlayBox: RX box settings bytes=" + frame.payload.size)
+            CarPlayBoxMessages.TYPE_BOX_SETTINGS -> {
+                // CarLink 10180: diagnostic only, the keys of the first few of each size, nothing personal
+                val k = (settingsCounts[frame.payload.size] ?: 0) + 1
+                settingsCounts[frame.payload.size] = k
+                log("CarPlayBox: RX box settings bytes=" + frame.payload.size +
+                    (if (k <= SETTINGS_LOGGED) " " + AutoKitBoxSettingsLog.summary(frame.payload) else ""))
+            }
             0x0A, 0x0B, 0x0C, 0x0E, 0x0F -> log("CarPlayBox: RX wireless status type=" + frame.type + " bytes=" + frame.payload.size)
             CarPlayBoxMessages.TYPE_SOFTWARE_VERSION -> {
                 val version = CarPlayBoxMessages.parseSoftwareVersion(frame.payload)
@@ -434,5 +442,6 @@ class CarPlayBoxManager(
 
     private companion object {
         const val WRITE_TIMEOUT_MS = 2000
+        const val SETTINGS_LOGGED = 4
     }
 }
