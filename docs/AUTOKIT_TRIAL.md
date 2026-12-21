@@ -105,3 +105,8 @@ Nothing sent to the box or played changes. Not tried in the car.
 - Owner, in the car on 10178: calls through the box work both ways but the caller is a bit quiet, and his own voice may be too (10177/10178 reports: speech at -37 to -47 dBFS from the microphone). The Calls and Microphone levels in CarLink's settings reached CarPlay and Android Auto, not the box.
 - Calls level: scales the box's call stream only (decodeType 3, 8000Hz mono); music, directions and the assistant are not touched. Microphone level: scales the box's microphone, for calls and the assistant. Both are read at each session start and logged when not 0 dB (`call level NdB`, `microphone level NdB`); at 0 dB nothing changes. The `call audio:` report's levels are now the ones played and sent, after these levels.
 Not tried in the car.
+
+## 10180: what the box says before an iPhone drops, in the log (release/cs75-2.5.1, from 10179)
+- Diagnostic only (owner: the iPhone worked with this box before, with the maker's app; car logs 2026-12-21 22:43-22:56 on 10178: Bluetooth connects, the box reports phone type 3 and phase 7, then phase 13 about 2 s later and drops the phone, every try; the phone never joins the box's Wi-Fi). The box's settings messages (544 bytes at the start, 133 before each iPhone try, 148/168 for Android Auto) were logged by size only.
+- Now the first four of each size per session list their keys: numbers and true/false shown, text only under keys that name a type, mode or version and only when plain, otherwise its length. Names, addresses and serial numbers stay out of the log.
+Nothing sent to the box changes. Not tried in the car.
