@@ -89,9 +89,6 @@ internal fun BoxSettingsCard() {
             SwitchRow(stringResource(R.string.carlink_box_guard), recovery,
                 { recovery = it; AiBoxVideoProfile.setRecovery(context, it) },
                 description = stringResource(R.string.carlink_box_guard_detail))
-            GroupDivider()
-            LinkRow(stringResource(R.string.carlink_box_update_title), { sheet = "aibox-update" },
-                stringResource(R.string.carlink_box_update_detail))
         }
     }
     GlassGroup(header = { GroupHeader("AutoKit", icon = R.drawable.carlink_ic_usb) }) {
@@ -123,8 +120,8 @@ internal fun BoxSettingsCard() {
             LinkRow(stringResource(R.string.carlink_box_codec), { sheet = "info" },
                 stringResource(R.string.carlink_box_autokit_codec_detail), value = auto)
             GroupDivider()
-            LinkRow(stringResource(R.string.carlink_box_update_title), { sheet = "autokit-update" },
-                stringResource(R.string.carlink_box_update_detail),
+            LinkRow(stringResource(R.string.carlink_box_info_title), { sheet = "autokit-info" },
+                stringResource(R.string.carlink_box_info_detail),
                 value = boxVersion ?: stringResource(R.string.carlink_box_version_unknown))
         }
     }
@@ -198,16 +195,18 @@ internal fun BoxSettingsCard() {
             onSelect = { sheet = "" }, onDismiss = { sheet = "" },
         )
     }
-    if (sheet == "autokit-update" || sheet == "aibox-update") {
-        val kit = sheet == "autokit-update"
+    if (sheet == "autokit-info") {
+        // CarLink 10186: the box's information only, as it sent it; nothing about updating it (owner's request)
+        val unknown = stringResource(R.string.carlink_box_version_unknown)
+        fun detail(key: String) = com.carlink.core.autokit.AutoKitBoxInfo.detail(context, key) ?: unknown
+        val body = listOf(
+            stringResource(R.string.carlink_box_info_version, boxVersion ?: unknown),
+            stringResource(R.string.carlink_box_info_model, detail("productType")),
+            stringResource(R.string.carlink_box_info_hardware, detail("hwVersion")),
+            stringResource(R.string.carlink_box_info_type, detail("boxType")),
+        ).joinToString("\n")
         SettingsSheet({ sheet = "" }) {
-            SheetTitle(
-                title = (if (kit) "AutoKit" else "AI Box") + " · " + stringResource(R.string.carlink_box_update_title),
-                body = if (kit) stringResource(R.string.carlink_box_autokit_update_body,
-                    boxVersion ?: stringResource(R.string.carlink_box_version_unknown))
-                else stringResource(R.string.carlink_box_aibox_update_body),
-                nextConnection = false,
-            )
+            SheetTitle(title = "AutoKit · " + stringResource(R.string.carlink_box_info_title), body = body, nextConnection = false)
         }
     }
 }

@@ -357,6 +357,9 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
         sessionScope.launch(Dispatchers.IO) {
             box.boxVersion.collect { AutoKitBoxInfo.saveVersion(this@AutoKitActivity, it) } // CarLink 10175
         }
+        sessionScope.launch(Dispatchers.IO) {
+            box.boxDetails.collect { AutoKitBoxInfo.saveDetails(this@AutoKitActivity, it) } // CarLink 10186
+        }
         sessionScope.launch {
             box.boxBtName.collect { name ->
                 BoxLink.boxName(BoxKind.AUTOKIT, name)

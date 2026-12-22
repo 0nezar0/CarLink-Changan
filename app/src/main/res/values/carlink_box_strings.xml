@@ -41,12 +41,8 @@
     <!-- CarLink 10173 -->
     <string name="carlink_box_permission_title">USB permission not given</string>
     <string name="carlink_box_permission_body">The system did not let CarLink use the %1$s box. Unplug it, plug it back in and allow access, or tap Cancel.</string>
-    <!-- CarLink 10175: the box's version and how to update it (display only). -->
-    <string name="carlink_box_update_title">Box software and update</string>
-    <string name="carlink_box_update_detail">The version and how to update the box. CarLink does not update the box itself.</string>
+    <!-- CarLink 10175, 10186: the box's information as it sends it (display only). -->
     <string name="carlink_box_version_unknown">After the first connection</string>
-    <string name="carlink_box_autokit_update_body">Box software: %1$s\n\nCarLink does not update the box. To update it yourself:\n1. Turn the car\'s power on and keep the box plugged in.\n2. Join the box\'s Wi-Fi from your phone.\n3. Open 192.168.50.2 in the phone\'s browser (the address may differ on some models).\n4. Use the update file made by the box\'s maker for this exact model.\n\nDo not cut the power or start the engine during the update.</string>
-    <string name="carlink_box_aibox_update_body">CarLink does not update the box. To update it yourself:\n1. Open the box\'s own Settings, then System update.\n2. Connect the box to the internet, for example your phone\'s hotspot.\n3. Use only the maker\'s update for this box.\n\nDo not cut the power or start the engine during the update.</string>
     <string name="carlink_box_call_level">Call volume</string>
     <string name="carlink_box_call_level_detail">The caller\'s voice on calls through the box only. Direct CarPlay and Android Auto keep their own level.</string>
     <string name="carlink_box_mic_level">Microphone level</string>
@@ -59,4 +55,10 @@
     <string name="carlink_box_aa_dpi">Android Auto size (DPI)</string>
     <string name="carlink_box_aa_dpi_detail">Android Auto through the box: a higher DPI makes the controls larger; on a wide screen, 100 shows media beside the map. While CarPlay size is Automatic, CarPlay through the box follows it too.</string>
     <string name="carlink_box_aa_dpi_wide">100 (wide layout)</string>
+    <string name="carlink_box_info_title">Box information</string>
+    <string name="carlink_box_info_detail">As the box sent it at its last connection.</string>
+    <string name="carlink_box_info_version">Software version: %1$s</string>
+    <string name="carlink_box_info_model">Model: %1$s</string>
+    <string name="carlink_box_info_hardware">Hardware version: %1$s</string>
+    <string name="carlink_box_info_type">Box type: %1$s</string>
 </resources>

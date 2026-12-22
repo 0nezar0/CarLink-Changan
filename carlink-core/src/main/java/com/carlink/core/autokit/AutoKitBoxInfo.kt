@@ -28,4 +28,30 @@ object AutoKitBoxInfo {
 
     fun version(context: Context): String? =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_VERSION, null)
+
+    /**
+     * CarLink 10186: the box's model, hardware version and type from its own box settings, for Settings'
+     * Box information (owner's request). Only these keys, short and plain; nothing personal (no uuid,
+     * serial or Bluetooth address).
+     */
+    val DETAIL_KEYS = listOf("productType", "hwVersion", "boxType")
+    private val SAFE = Regex("[A-Za-z0-9._-]{1,32}")
+
+    fun details(payload: ByteArray): Map<String, String> {
+        val text = String(payload, Charsets.UTF_8)
+        return DETAIL_KEYS.mapNotNull { key ->
+            val v = Regex("\"" + key + "\"\\s*:\\s*\"([^\"]*)\"").find(text)?.groupValues?.get(1)
+            if (v != null && SAFE.matches(v)) key to v else null
+        }.toMap()
+    }
+
+    fun saveDetails(context: Context, details: Map<String, String>) {
+        if (details.isEmpty()) return
+        val e = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        details.forEach { (k, v) -> if (k in DETAIL_KEYS) e.putString("autokit_$k", v) }
+        e.apply()
+    }
+
+    fun detail(context: Context, key: String): String? =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("autokit_$key", null)
 }

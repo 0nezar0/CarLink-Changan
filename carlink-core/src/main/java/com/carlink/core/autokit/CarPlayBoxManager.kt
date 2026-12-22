@@ -76,6 +76,9 @@ class CarPlayBoxManager(
     private val boxVersionFlow = MutableStateFlow<String?>(null)
     /** CarLink 10175: the box's software version, once it sends it. */
     val boxVersion: StateFlow<String?> get() = boxVersionFlow
+    private val boxDetailsFlow = MutableStateFlow<Map<String, String>>(emptyMap())
+    /** CarLink 10186: the box's model, hardware version and type, for Settings' Box information. */
+    val boxDetails: StateFlow<Map<String, String>> get() = boxDetailsFlow
     private val videoSizeFlow = MutableStateFlow<Pair<Int, Int>?>(null)
     val videoSize: StateFlow<Pair<Int, Int>?> get() = videoSizeFlow
     private val phoneTypeFlow = MutableStateFlow<Int?>(null)
@@ -272,6 +275,7 @@ class CarPlayBoxManager(
                 settingsCounts[frame.payload.size] = k
                 log("CarPlayBox: RX box settings bytes=" + frame.payload.size +
                     (if (k <= SETTINGS_LOGGED) " " + AutoKitBoxSettingsLog.summary(frame.payload) else ""))
+                AutoKitBoxInfo.details(frame.payload).takeIf { it.isNotEmpty() }?.let { boxDetailsFlow.value = it } // CarLink 10186
             }
             0x0A, 0x0B, 0x0C, 0x0E, 0x0F -> log("CarPlayBox: RX wireless status type=" + frame.type + " bytes=" + frame.payload.size)
             CarPlayBoxMessages.TYPE_SOFTWARE_VERSION -> {
