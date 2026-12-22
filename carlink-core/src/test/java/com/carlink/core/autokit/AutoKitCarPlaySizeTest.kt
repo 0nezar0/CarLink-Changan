@@ -14,15 +14,16 @@ class AutoKitCarPlaySizeTest {
         assertEquals(350 to 131, AutoKitCarPlaySize.physical(AutoKitCarPlaySize.SMALL, 1920, 720))
     }
 
-    @Test fun automaticAndUnknownWidthsSendZero() {
-        assertEquals(0 to 0, AutoKitCarPlaySize.physical(AutoKitCarPlaySize.AUTO, 1920, 720))
-        assertEquals(0 to 0, AutoKitCarPlaySize.physical(123, 1920, 720))
+    @Test fun noWidthSendsZero() {
+        assertEquals(0 to 0, AutoKitCarPlaySize.physical(0, 1920, 720))
+        assertEquals(0 to 0, AutoKitCarPlaySize.physical(300, 0, 720))
     }
 
-    @Test fun nothingIsSentUntilASizeIsChosenAndAutomaticOnceAfter() {
-        assertNull(AutoKitCarPlaySize.toSend(AutoKitCarPlaySize.AUTO, sentBefore = false))
-        assertEquals(300, AutoKitCarPlaySize.toSend(300, sentBefore = false))
-        assertEquals(AutoKitCarPlaySize.AUTO, AutoKitCarPlaySize.toSend(AutoKitCarPlaySize.AUTO, sentBefore = true))
+    @Test fun automaticIsDirectCarPlaysSize() {
+        assertEquals(300, AutoKitCarPlaySize.forSession(AutoKitCarPlaySize.AUTO, directMm = 300))
+        assertEquals(262, AutoKitCarPlaySize.forSession(AutoKitCarPlaySize.AUTO, directMm = 262))
+        assertEquals(350, AutoKitCarPlaySize.forSession(AutoKitCarPlaySize.SMALL, directMm = 300))
+        assertEquals(300, AutoKitCarPlaySize.forSession(123, directMm = 300))
     }
 
     @Test fun theBoxSettingsCarryTheSizeOnlyWhenGiven() {

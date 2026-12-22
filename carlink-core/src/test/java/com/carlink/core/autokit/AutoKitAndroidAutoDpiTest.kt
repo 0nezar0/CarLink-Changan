@@ -18,3 +18,13 @@ class AutoKitAndroidAutoDpiTest {
         assertEquals(213, AutoKitAndroidAutoDpi.toSend(150, 213))
     }
 }
+
+// CarLink 10187: Automatic is direct Android Auto's density.
+class AutoKitAndroidAutoDirectDpiTest {
+    @Test fun directsChosenDpiWins() = assertEquals(200, AutoKitAndroidAutoDpi.directAutomatic(200, 100, 160, 1920, 720))
+    @Test fun directsAutomaticKeepsTheCarLayout() {
+        assertEquals(160, AutoKitAndroidAutoDpi.directAutomatic(0, 100, 160, 1920, 720))
+        assertEquals(256, AutoKitAndroidAutoDpi.directAutomatic(0, 100, 320, 1920, 720))
+        assertEquals(120, AutoKitAndroidAutoDpi.directAutomatic(0, 75, 160, 1920, 720))
+    }
+}

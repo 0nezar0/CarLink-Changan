@@ -47,15 +47,16 @@ internal fun BoxSettingsCard() {
     LaunchedEffect(aiBoxOn) { if (aiBoxOn) checkAdb(ask = false) }
     val next = stringResource(R.string.carlink_box_next_connection)
     val auto = stringResource(R.string.carlink_box_codec_auto)
+    val asDirect = stringResource(R.string.carlink_box_size_auto_direct)
     val sizeLabels = mapOf(
-        com.carlink.core.autokit.AutoKitCarPlaySize.AUTO to auto,
+        com.carlink.core.autokit.AutoKitCarPlaySize.AUTO to asDirect, // CarLink 10187
         com.carlink.core.autokit.AutoKitCarPlaySize.LARGE to stringResource(R.string.carlink_box_size_large),
         com.carlink.core.autokit.AutoKitCarPlaySize.MEDIUM to stringResource(R.string.carlink_box_size_medium),
         com.carlink.core.autokit.AutoKitCarPlaySize.SMALL to stringResource(R.string.carlink_box_size_small),
     )
     val wide = stringResource(R.string.carlink_box_aa_dpi_wide)
     fun dpiLabel(dpi: Int) = when (dpi) {
-        com.carlink.core.autokit.AutoKitAndroidAutoDpi.AUTO -> auto
+        com.carlink.core.autokit.AutoKitAndroidAutoDpi.AUTO -> asDirect // CarLink 10187
         com.carlink.core.autokit.AutoKitAndroidAutoDpi.WIDE -> wide
         else -> "$dpi DPI"
     }

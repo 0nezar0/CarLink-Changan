@@ -48,12 +48,12 @@
     <string name="carlink_box_mic_level">مستوى الميكروفون</string>
     <string name="carlink_box_mic_level_detail">صوتك عند المتصل والمساعد عبر القطعة فقط. كاربلاي وأندرويد أوتو المباشر يبقى لهما مستواهما.</string>
     <string name="carlink_box_carplay_size">حجم واجهة CarPlay</string>
-    <string name="carlink_box_carplay_size_detail">حجم أيقونات وخطوط CarPlay عبر القطعة. إذا ما تغيّر في الاتصال القادم، يتغيّر بعد إعادة تشغيل القطعة (طفِّ السيارة وشغّلها).</string>
+    <string name="carlink_box_carplay_size_detail">حجم أيقونات وخطوط CarPlay عبر القطعة. التلقائي يستخدم حجم CarPlay المباشر. إذا ما تغيّر في الاتصال القادم، يتغيّر بعد إعادة تشغيل القطعة (طفِّ السيارة وشغّلها).</string>
     <string name="carlink_box_size_large">كبير</string>
     <string name="carlink_box_size_medium">متوسط</string>
     <string name="carlink_box_size_small">صغير</string>
     <string name="carlink_box_aa_dpi">حجم واجهة أندرويد أوتو (DPI)</string>
-    <string name="carlink_box_aa_dpi_detail">أندرويد أوتو عبر القطعة: رفع قيمة DPI يكبّر عناصر التحكّم، وعلى الشاشة العريضة تعرض القيمة 100 الوسائط بجانب الخريطة. لما يكون حجم واجهة CarPlay تلقائي، كاربلاي عبر القطعة يتبعه بعد.</string>
+    <string name="carlink_box_aa_dpi_detail">أندرويد أوتو عبر القطعة: رفع قيمة DPI يكبّر عناصر التحكّم، وعلى الشاشة العريضة تعرض القيمة 100 الوسائط بجانب الخريطة. التلقائي يستخدم حجم أندرويد أوتو المباشر.</string>
     <string name="carlink_box_aa_dpi_wide">100 (واجهة عريضة)</string>
     <string name="carlink_box_info_title">معلومات القطعة</string>
     <string name="carlink_box_info_detail">كما أرسلتها القطعة في آخر اتصال.</string>
@@ -63,4 +63,5 @@
     <string name="carlink_box_info_type">نوع القطعة: %1$s</string>
     <string name="carlink_box_pair_again_title">الآيفون يرفض القطعة</string>
     <string name="carlink_box_pair_again_body">الآيفون أوقف CarPlay عبر قطعة %1$s أكثر من مرة. في الآيفون، انسَ القطعة من الإعدادات ثم عام ثم CarPlay ومن البلوتوث، ثم اقرنها من جديد.</string>
+    <string name="carlink_box_size_auto_direct">تلقائي (مثل المباشر)</string>
 </resources>

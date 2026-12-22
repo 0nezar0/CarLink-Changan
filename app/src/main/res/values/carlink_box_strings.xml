@@ -48,12 +48,12 @@
     <string name="carlink_box_mic_level">Microphone level</string>
     <string name="carlink_box_mic_level_detail">Your voice to the caller and the assistant through the box only. Direct CarPlay and Android Auto keep their own level.</string>
     <string name="carlink_box_carplay_size">CarPlay size</string>
-    <string name="carlink_box_carplay_size_detail">The size of CarPlay\'s icons and text through the box. If the next connection does not show it, it shows after the box restarts (turn the car off and on).</string>
+    <string name="carlink_box_carplay_size_detail">The size of CarPlay\'s icons and text through the box. Automatic uses direct CarPlay\'s size. If the next connection does not show it, it shows after the box restarts (turn the car off and on).</string>
     <string name="carlink_box_size_large">Large</string>
     <string name="carlink_box_size_medium">Medium</string>
     <string name="carlink_box_size_small">Small</string>
     <string name="carlink_box_aa_dpi">Android Auto size (DPI)</string>
-    <string name="carlink_box_aa_dpi_detail">Android Auto through the box: a higher DPI makes the controls larger; on a wide screen, 100 shows media beside the map. While CarPlay size is Automatic, CarPlay through the box follows it too.</string>
+    <string name="carlink_box_aa_dpi_detail">Android Auto through the box: a higher DPI makes the controls larger; on a wide screen, 100 shows media beside the map. Automatic uses direct Android Auto\'s size.</string>
     <string name="carlink_box_aa_dpi_wide">100 (wide layout)</string>
     <string name="carlink_box_info_title">Box information</string>
     <string name="carlink_box_info_detail">As the box sent it at its last connection.</string>
@@ -63,4 +63,5 @@
     <string name="carlink_box_info_type">Box type: %1$s</string>
     <string name="carlink_box_pair_again_title">The iPhone refuses the box</string>
     <string name="carlink_box_pair_again_body">The iPhone stopped CarPlay through the %1$s box several times. On the iPhone, forget the box in Settings, General, CarPlay and in Bluetooth, then pair it again.</string>
+    <string name="carlink_box_size_auto_direct">Automatic (as direct)</string>
 </resources>
