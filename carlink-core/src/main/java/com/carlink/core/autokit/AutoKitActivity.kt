@@ -306,7 +306,11 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
             { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi },
             requestedFps = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(this)) com.shilapi.xcertplay.airplay.AiBoxVideoProfile.fps(this, autoKit = true) else 30,
             callLevelDb = { AutoKitBoxAudio.callLevelDb(this) },
-            micGainDb = { AutoKitBoxAudio.micGainDb(this) }) // CarLink 10181: the box's own levels
+            micGainDb = { AutoKitBoxAudio.micGainDb(this) }, // CarLink 10181: the box's own levels
+            boxLogSink = { name, content -> // CarLink 10183: the box's own log, for the log export
+                AutoKitBoxLog.save(applicationContext, name, content,
+                    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date()))
+            })
         manager = box
         activePointer = -1
         inputQueue.clear()

@@ -87,6 +87,9 @@ object CarPlayBoxMessages {
 
     fun sendFileInt(path: String, value: Int): ByteArray = sendFile(path, le(4).putInt(value).array())
 
+    /** CarLink 10183: the box's log on (1) or sent to CarLink (2), as the maker's app asks for it. */
+    fun boxDebug(value: Int): ByteArray = CarPlayBoxFrameCodec.encode(AutoKitBoxLog.TYPE_DEBUG, le(4).putInt(value).array())
+
     fun carPlayLogo(type: Int): ByteArray = CarPlayBoxFrameCodec.encode(TYPE_CARPLAY_LOGO, le(4).putInt(type).array())
 
     fun manufacturerInfo(maker: Int, model: Int): ByteArray =
