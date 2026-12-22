@@ -388,7 +388,9 @@ class CarPlayBoxManager(
         when (action) {
             Action.SendHeartBeat -> send(CarPlayBoxMessages.heartbeat())
             Action.SendInit -> {
-                send(CarPlayBoxMessages.sendFileInt("/tmp/screen_dpi", densityDpi()))
+                val dpi = densityDpi()
+                log("CarPlayBox: TX screen dpi $dpi") // CarLink 10186: the Android Auto size
+                send(CarPlayBoxMessages.sendFileInt("/tmp/screen_dpi", dpi))
                 send(CarPlayBoxMessages.sendFileInt("/tmp/hand_drive_mode", CarPlayBoxMessages.HAND_DRIVE_LEFT)) // CarLink 10181, as node-carplay
                 send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_MIC_CAR))
                 send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_AUDIO_OVER_USB))

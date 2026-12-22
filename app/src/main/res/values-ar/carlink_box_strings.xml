@@ -56,4 +56,7 @@
     <string name="carlink_box_size_large">كبير</string>
     <string name="carlink_box_size_medium">متوسط</string>
     <string name="carlink_box_size_small">صغير</string>
+    <string name="carlink_box_aa_dpi">حجم واجهة أندرويد أوتو (DPI)</string>
+    <string name="carlink_box_aa_dpi_detail">أندرويد أوتو عبر القطعة: رفع قيمة DPI يكبّر عناصر التحكّم، وعلى الشاشة العريضة تعرض القيمة 100 الوسائط بجانب الخريطة. لما يكون حجم واجهة CarPlay تلقائي، كاربلاي عبر القطعة يتبعه بعد.</string>
+    <string name="carlink_box_aa_dpi_wide">100 (واجهة عريضة)</string>
 </resources>

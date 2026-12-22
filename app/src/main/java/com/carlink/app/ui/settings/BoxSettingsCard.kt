@@ -30,6 +30,8 @@ internal fun BoxSettingsCard() {
     var kitMicDb by remember { mutableStateOf(com.carlink.core.autokit.AutoKitBoxAudio.micGainDb(context)) }
     // CarLink 10186: CarPlay size through the box, as direct CarPlay's CarPlay size
     var kitSize by remember { mutableStateOf(com.carlink.core.autokit.AutoKitCarPlaySize.widthMm(context)) }
+    // CarLink 10186: Android Auto size through the box, direct Android Auto's DPI choices
+    var kitDpi by remember { mutableStateOf(com.carlink.core.autokit.AutoKitAndroidAutoDpi.dpi(context)) }
     // CarLink 10175: the AutoKit box's version as it last sent it; display only.
     val boxVersion = remember(sheet) { com.carlink.core.autokit.AutoKitBoxInfo.version(context) }
     // CarLink 10162: the AI Box USB grant needs this app's ADB key when no permission dialog appears.
@@ -51,6 +53,12 @@ internal fun BoxSettingsCard() {
         com.carlink.core.autokit.AutoKitCarPlaySize.MEDIUM to stringResource(R.string.carlink_box_size_medium),
         com.carlink.core.autokit.AutoKitCarPlaySize.SMALL to stringResource(R.string.carlink_box_size_small),
     )
+    val wide = stringResource(R.string.carlink_box_aa_dpi_wide)
+    fun dpiLabel(dpi: Int) = when (dpi) {
+        com.carlink.core.autokit.AutoKitAndroidAutoDpi.AUTO -> auto
+        com.carlink.core.autokit.AutoKitAndroidAutoDpi.WIDE -> wide
+        else -> "$dpi DPI"
+    }
     fun codecLabel(key: String) = when (key) {
         AiBoxVideoProfile.AVC -> "H.264 / AVC"
         else -> "H.265 / HEVC"
@@ -102,6 +110,9 @@ internal fun BoxSettingsCard() {
             GroupDivider()
             ChoiceRow(stringResource(R.string.carlink_box_carplay_size), sizeLabels.getValue(kitSize),
                 { sheet = "autokit-size" }, description = stringResource(R.string.carlink_box_carplay_size_detail))
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_aa_dpi), dpiLabel(kitDpi),
+                { sheet = "autokit-dpi" }, description = stringResource(R.string.carlink_box_aa_dpi_detail))
             GroupDivider()
             ChoiceRow(stringResource(R.string.carlink_box_call_level), levelLabel(kitCallDb),
                 { sheet = "autokit-call" }, description = stringResource(R.string.carlink_box_call_level_detail))
@@ -156,6 +167,16 @@ internal fun BoxSettingsCard() {
             options = com.carlink.core.autokit.AutoKitCarPlaySize.CHOICES.map { Preset(it, sizeLabels.getValue(it)) },
             selected = kitSize,
             onSelect = { mm -> com.carlink.core.autokit.AutoKitCarPlaySize.setWidthMm(context, mm); kitSize = mm; sheet = "" },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "autokit-dpi") {
+        ChoiceSheet(
+            title = "AutoKit · " + stringResource(R.string.carlink_box_aa_dpi),
+            body = stringResource(R.string.carlink_box_aa_dpi_detail), nextConnection = true,
+            options = com.carlink.core.autokit.AutoKitAndroidAutoDpi.CHOICES.map { Preset(it, dpiLabel(it)) },
+            selected = kitDpi,
+            onSelect = { d -> com.carlink.core.autokit.AutoKitAndroidAutoDpi.setDpi(context, d); kitDpi = d; sheet = "" },
             onDismiss = { sheet = "" },
         )
     }
