@@ -306,7 +306,8 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
             { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi },
             requestedFps = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(this)) com.shilapi.xcertplay.airplay.AiBoxVideoProfile.fps(this, autoKit = true) else 30,
             callLevelDb = { AutoKitBoxAudio.callLevelDb(this) },
-            micGainDb = { AutoKitBoxAudio.micGainDb(this) }) // CarLink 10181: the box's own levels
+            micGainDb = { AutoKitBoxAudio.micGainDb(this) }, // CarLink 10181: the box's own levels
+            carPlayWidthMm = { AutoKitCarPlaySize.takeForSession(this) }) // CarLink 10186: CarPlay size
         manager = box
         activePointer = -1
         inputQueue.clear()

@@ -36,6 +36,8 @@ class CarPlayBoxManager(
     private val callLevelDb: () -> Int = { 0 },
     /** CarLink 10179: the Microphone level (dB) from CarLink's settings, read at each session start. */
     private val micGainDb: () -> Int = { 0 },
+    /** CarLink 10186: the CarPlay size (screen width in mm) to send this session, null for none. */
+    private val carPlayWidthMm: () -> Int? = { null },
 ) {
 
     private val lifecycleLock = Any()
@@ -412,7 +414,10 @@ class CarPlayBoxManager(
                 send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_WIFI_5G))
                 val (w, h) = displaySize()
                 log("CarPlayBox: TX wireless profile AA viewport=" + w + "x" + h + " autoConn=1")
-                send(CarPlayBoxMessages.wirelessProfile(w, h, System.currentTimeMillis() / 1000)) // CarLink 10181: the box's clock
+                // CarLink 10186: CarPlay size, only when chosen (or once to go back to automatic)
+                val physical = carPlayWidthMm()?.let { AutoKitCarPlaySize.physical(it, w, h) }
+                if (physical != null) log("CarPlayBox: TX CarPlay size " + physical.first + "x" + physical.second + " mm")
+                send(CarPlayBoxMessages.wirelessProfile(w, h, System.currentTimeMillis() / 1000, physical)) // CarLink 10181: the box's clock
             }
             Action.ConnectWireless -> {
                 if ((phaseFlow.value as? Phase.Linked)?.phoneConnected == false) {

@@ -51,4 +51,9 @@
     <string name="carlink_box_call_level_detail">The caller\'s voice on calls through the box only. Direct CarPlay and Android Auto keep their own level.</string>
     <string name="carlink_box_mic_level">Microphone level</string>
     <string name="carlink_box_mic_level_detail">Your voice to the caller and the assistant through the box only. Direct CarPlay and Android Auto keep their own level.</string>
+    <string name="carlink_box_carplay_size">CarPlay size</string>
+    <string name="carlink_box_carplay_size_detail">The size of CarPlay\'s icons and text through the box. If the next connection does not show it, it shows after the box restarts (turn the car off and on).</string>
+    <string name="carlink_box_size_large">Large</string>
+    <string name="carlink_box_size_medium">Medium</string>
+    <string name="carlink_box_size_small">Small</string>
 </resources>

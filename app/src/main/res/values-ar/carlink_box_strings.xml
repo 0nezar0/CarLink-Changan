@@ -51,4 +51,9 @@
     <string name="carlink_box_call_level_detail">صوت المتصل في المكالمات عبر القطعة فقط. كاربلاي وأندرويد أوتو المباشر يبقى لهما مستواهما.</string>
     <string name="carlink_box_mic_level">مستوى الميكروفون</string>
     <string name="carlink_box_mic_level_detail">صوتك عند المتصل والمساعد عبر القطعة فقط. كاربلاي وأندرويد أوتو المباشر يبقى لهما مستواهما.</string>
+    <string name="carlink_box_carplay_size">حجم واجهة CarPlay</string>
+    <string name="carlink_box_carplay_size_detail">حجم أيقونات وخطوط CarPlay عبر القطعة. إذا ما تغيّر في الاتصال القادم، يتغيّر بعد إعادة تشغيل القطعة (طفِّ السيارة وشغّلها).</string>
+    <string name="carlink_box_size_large">كبير</string>
+    <string name="carlink_box_size_medium">متوسط</string>
+    <string name="carlink_box_size_small">صغير</string>
 </resources>

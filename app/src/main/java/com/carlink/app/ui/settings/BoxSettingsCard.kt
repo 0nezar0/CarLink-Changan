@@ -28,6 +28,8 @@ internal fun BoxSettingsCard() {
     var sheet by remember { mutableStateOf("") }
     var kitCallDb by remember { mutableStateOf(com.carlink.core.autokit.AutoKitBoxAudio.callLevelDb(context)) }
     var kitMicDb by remember { mutableStateOf(com.carlink.core.autokit.AutoKitBoxAudio.micGainDb(context)) }
+    // CarLink 10186: CarPlay size through the box, as direct CarPlay's CarPlay size
+    var kitSize by remember { mutableStateOf(com.carlink.core.autokit.AutoKitCarPlaySize.widthMm(context)) }
     // CarLink 10175: the AutoKit box's version as it last sent it; display only.
     val boxVersion = remember(sheet) { com.carlink.core.autokit.AutoKitBoxInfo.version(context) }
     // CarLink 10162: the AI Box USB grant needs this app's ADB key when no permission dialog appears.
@@ -43,6 +45,12 @@ internal fun BoxSettingsCard() {
     LaunchedEffect(aiBoxOn) { if (aiBoxOn) checkAdb(ask = false) }
     val next = stringResource(R.string.carlink_box_next_connection)
     val auto = stringResource(R.string.carlink_box_codec_auto)
+    val sizeLabels = mapOf(
+        com.carlink.core.autokit.AutoKitCarPlaySize.AUTO to auto,
+        com.carlink.core.autokit.AutoKitCarPlaySize.LARGE to stringResource(R.string.carlink_box_size_large),
+        com.carlink.core.autokit.AutoKitCarPlaySize.MEDIUM to stringResource(R.string.carlink_box_size_medium),
+        com.carlink.core.autokit.AutoKitCarPlaySize.SMALL to stringResource(R.string.carlink_box_size_small),
+    )
     fun codecLabel(key: String) = when (key) {
         AiBoxVideoProfile.AVC -> "H.264 / AVC"
         else -> "H.265 / HEVC"
@@ -92,6 +100,9 @@ internal fun BoxSettingsCard() {
                     android.widget.Toast.makeText(context, R.string.carlink_box_autokit_not_attached, android.widget.Toast.LENGTH_LONG).show()
             }, stringResource(R.string.carlink_box_autokit_open_detail))
             GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_carplay_size), sizeLabels.getValue(kitSize),
+                { sheet = "autokit-size" }, description = stringResource(R.string.carlink_box_carplay_size_detail))
+            GroupDivider()
             ChoiceRow(stringResource(R.string.carlink_box_call_level), levelLabel(kitCallDb),
                 { sheet = "autokit-call" }, description = stringResource(R.string.carlink_box_call_level_detail))
             GroupDivider()
@@ -135,6 +146,16 @@ internal fun BoxSettingsCard() {
                 else { com.carlink.core.autokit.AutoKitBoxAudio.setMicGainDb(context, db); kitMicDb = db }
                 sheet = ""
             },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "autokit-size") {
+        ChoiceSheet(
+            title = "AutoKit · " + stringResource(R.string.carlink_box_carplay_size),
+            body = stringResource(R.string.carlink_box_carplay_size_detail), nextConnection = true,
+            options = com.carlink.core.autokit.AutoKitCarPlaySize.CHOICES.map { Preset(it, sizeLabels.getValue(it)) },
+            selected = kitSize,
+            onSelect = { mm -> com.carlink.core.autokit.AutoKitCarPlaySize.setWidthMm(context, mm); kitSize = mm; sheet = "" },
             onDismiss = { sheet = "" },
         )
     }
