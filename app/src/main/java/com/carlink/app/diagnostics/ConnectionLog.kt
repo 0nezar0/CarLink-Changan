@@ -279,11 +279,6 @@ object ConnectionLog {
                 appendText("\n\n==== Bluetooth stack log (Android-authorized view) ====\n${it.status}\n")
                 if (it.lines.isNotEmpty()) appendText(it.lines.joinToString("\n", postfix = "\n"))
             }
-            // CarLink 10183: the AutoKit box's own log, when the box sent one; masked like the rest.
-            com.carlink.core.autokit.AutoKitBoxLog.read(context)?.let { box ->
-                appendText("\n\n==== AutoKit box log (as the box sent it) ====\n")
-                appendText(box.lineSequence().joinToString("\n") { maskLogcat(privacy.redact(it)) } + "\n")
-            }
         }
     }
 
