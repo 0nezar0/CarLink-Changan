@@ -153,6 +153,18 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
         if (d == null || !AutoKitIdentity.matches(d) || !AutoKitRoute.acquire(this)) { finish(); return }
         reserved = true
         device = d
+        // CarLink 10186: Back with a live session goes to CarLink's Home and the session keeps running, as direct
+        // CarPlay's Back (owner's report: Back did not leave the box screen as direct does). With no session, as before.
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (manager == null || closing) { finish(); return }
+                EventLog.add("AutoKit", "Back: CarLink Home; session continues")
+                runCatching {
+                    startActivity(com.shilapi.xcertplay.CarPlayHostIntegration.homeIntent(this@AutoKitActivity)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                }.onFailure { EventLog.add("AutoKit", "Back: Home not opened: ${it.javaClass.simpleName}"); moveTaskToBack(true) }
+            }
+        })
         usb = getSystemService(UsbManager::class.java) ?: run { finish(); return }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.decorView.systemUiVisibility = 5894
