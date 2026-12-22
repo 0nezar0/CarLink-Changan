@@ -133,3 +133,9 @@ Not tried in the car; not built until the owner's 10181 iPhone log.
 - Diagnostic (owner's approval of a new USB message): as the maker's app, CarLink sends message 136 value 1 (box log on) after the open echo, and after phase 13 with an iPhone 136 value 2 (send the log), at most 3 times a session, then value 1 again. A file the box sends (message 153) whose name holds "log" is kept in the app's private files (the newest 512 KB, addresses masked) and added to the log export as "AutoKit box log", masked again like the system log. The log shows `TX box log on`, `TX box log request`, `RX box log reply` and `RX box file <name> bytes=N`.
 - Not known: whether this firmware sends its log for 136 value 2 (the maker's app's upload flow does this); a log over 1 MB in one message would end the session with `bad frame length`.
 Not tried in the car.
+
+## 10184: the iPhone's microphone only while the box records; no box log requests (release/cs75-2.5.1, from 10183)
+- 10183's result (car log 2026-12-22 22:27-22:33): after every phase 13 the box sent its log, `box_encrypt.log` (56-156 KB), encrypted for its maker; nothing readable. The box log requests (message 136) and the export section are removed again.
+- Microphone (from the maker's AutoKit app): it sends the microphone's sound only between the box's record start (command 1) and stop (command 2). CarLink sent it from the box's microphone echo for the whole session, so also during every iPhone attempt (frames going out, some held back for control messages, right before phase 13). Now, for an iPhone (phone type 3) and before a phone is known, the sound goes only between commands 1 and 2; the log says `microphone held until the box records (command 1)` once a session. Android Auto (phone type 5) is unchanged: calls and the assistant are proven in the car that way.
+- Not known whether this is why the iPhone drops; the box gives no reason.
+Not tried in the car.
