@@ -146,3 +146,15 @@ Not tried in the car.
 - After the open, CarLink now writes `/etc/RiddleBoxData/HU_VIEWAREA_INFO` = 1920,720,1920,720,0,0 and `HU_SAFEAREA_INFO` = 1920,720,0,0,0 (the open size). Log: `TX view area and safe area 1920x720`.
 - Against: the iPhone worked with the maker's app, which writes neither file. Not known what the box holds now.
 Not tried in the car.
+
+## 10186: sizes, the green picture, Back, box information (release/cs75-2.5.1, from 10185)
+- 10185 in the car: the iPhone through the box worked (phase 8, picture 0.5 s later), with calls, Siri and music. The iPhone had also forgotten and re-paired the box.
+- CarPlay size through the box (Boxes tab): Automatic, Large 250, Medium 300, Small 350 mm, as direct CarPlay. Sent as box settings `screenPhysicalW/H`; Automatic sends nothing (0 x 0 once after a chosen size). The box may read it only when it starts. Log: `TX CarPlay size WxH mm`.
+- Android Auto size through the box (Boxes tab): Automatic, 100 (wide), 120 to 320 DPI, as direct Android Auto. Sent as `/tmp/screen_dpi`; Automatic sends the screen's density as before. Log: `TX screen dpi N`.
+- Green and broken picture: for CarPlay, after a start or a dropped frame the picture waits for a full frame (asked at most once a second). Android Auto unchanged. Log: `picture resumed on a full frame after N held`.
+- Back with a live box session opens CarLink's Home and the session keeps running, as direct CarPlay. Log: `Back: CarLink Home; session continues`.
+- Settings: Box information (version, model, hardware, type) instead of update instructions; the AI Box update row is gone.
+- After three iPhone refusals (phase 13) with no picture between, Home asks to forget the box on the iPhone and pair it again.
+- The exported log's summary has the newest box session.
+- Not done: keeping direct wireless CarPlay off before the box appears. In the 10185 log the box came on USB 90 s after the car started, after the driver had stopped direct CarPlay, so nothing showed it delaying the box.
+Not tried in the car.
