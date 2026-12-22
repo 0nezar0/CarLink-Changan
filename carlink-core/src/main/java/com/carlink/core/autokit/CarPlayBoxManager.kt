@@ -53,6 +53,8 @@ class CarPlayBoxManager(
     private val audioCommandCounts = HashMap<Int, Int>()
     private val settingsCounts = HashMap<Int, Int>()
     private val carPlayFrames = AutoKitCarPlayFrames() // CarLink 10181
+    private val micGate = AutoKitMicGate() // CarLink 10184
+    @Volatile private var micHeldLogged = false
     private val callAudio = AutoKitCallAudioReport() // CarLink 10177: diagnostic only
     private val micFormat = AutoKitMicFormat() // CarLink 10178: the format the box asks for
     @Volatile private var callLevel = AutoKitCallLevel(0) // CarLink 10179
@@ -107,6 +109,8 @@ class CarPlayBoxManager(
             audioCommandCounts.clear()
             settingsCounts.clear()
             carPlayFrames.reset()
+            micGate.reset()
+            micHeldLogged = false
             callAudio.reset()
             micFormat.reset()
             callLevel = AutoKitCallLevel(runCatching { callLevelDb() }.getOrDefault(0))
@@ -290,6 +294,11 @@ class CarPlayBoxManager(
                     AutoKitCallAudioReport.BOX_CMD_RECORD_START -> callAudio.start(clock(), micOn, "box command 1")?.let { log("CarPlayBox: $it") }
                     AutoKitCallAudioReport.BOX_CMD_RECORD_STOP -> callAudio.stop(clock(), "box command 2")?.let { log("CarPlayBox: $it") }
                 }
+                // CarLink 10184: the microphone's sound follows the box's record start and stop
+                when (n) {
+                    AutoKitCallAudioReport.BOX_CMD_RECORD_START -> micGate.recordStart()
+                    AutoKitCallAudioReport.BOX_CMD_RECORD_STOP -> micGate.recordStop()
+                }
                 feed(Event.BoxCommand(n))
             }
         }
@@ -415,6 +424,11 @@ class CarPlayBoxManager(
                 micOn = true
                 log("CarPlayBox: microphone on")
                 mic.start { buf, len ->
+                    // CarLink 10184: for an iPhone (or before a phone is known) only while the box records
+                    if (!micGate.sends(phoneTypeFlow.value)) {
+                        if (!micHeldLogged) { micHeldLogged = true; log("CarPlayBox: microphone held until the box records (command 1), as the maker's app") }
+                        return@start
+                    }
                     micGain?.invoke(buf, 0, len) // CarLink 10179: the Microphone level, calls and the assistant
                     val frame = micFormat.convert(buf, len) // CarLink 10178
                     val sent = send(CarPlayBoxMessages.micAudio(frame.pcm, frame.length, frame.decodeType), lowPriority = true)
