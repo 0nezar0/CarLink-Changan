@@ -8,6 +8,8 @@ import java.nio.ByteOrder
 /** Message types, builders and parsers for the box protocol. Every builder returns a whole frame. */
 object CarPlayBoxMessages {
 
+    const val VIEW_AREA_FILE = "/etc/RiddleBoxData/HU_VIEWAREA_INFO" // CarLink 10185
+    const val SAFE_AREA_FILE = "/etc/RiddleBoxData/HU_SAFEAREA_INFO" // CarLink 10185
     const val TYPE_OPEN = 0x01
     const val TYPE_PLUGGED = 0x02
     const val TYPE_PHASE = 0x03
@@ -86,6 +88,18 @@ object CarPlayBoxMessages {
     }
 
     fun sendFileInt(path: String, value: Int): ByteArray = sendFile(path, le(4).putInt(value).array())
+
+    /**
+     * CarLink 10185: the CarPlay view area, [width, height, width, height, originX, originY], full screen.
+     * The box hands it to the iPhone; phase 13 is the iPhone refusing the view and safe areas
+     * (CPC200-CCPA documentation; lvalen91/carlink writes both every session).
+     */
+    fun viewArea(width: Int, height: Int): ByteArray =
+        sendFile(VIEW_AREA_FILE, le(24).putInt(width).putInt(height).putInt(width).putInt(height).putInt(0).putInt(0).array())
+
+    /** CarLink 10185: the safe area, [width, height, originX, originY, drawOutside], the whole view; the box never resets it itself. */
+    fun safeArea(width: Int, height: Int): ByteArray =
+        sendFile(SAFE_AREA_FILE, le(20).putInt(width).putInt(height).putInt(0).putInt(0).putInt(0).array())
 
     fun carPlayLogo(type: Int): ByteArray = CarPlayBoxFrameCodec.encode(TYPE_CARPLAY_LOGO, le(4).putInt(type).array())
 

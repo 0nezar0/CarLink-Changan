@@ -395,6 +395,10 @@ class CarPlayBoxManager(
                 val (w, h) = CarPlayBoxMessages.openSize(displaySize().first, displaySize().second)
                 log("CarPlayBox: TX open ${w}x$h fps=$requestedFps")
                 send(CarPlayBoxMessages.open(w, h, requestedFps, 5, 49152, 2))
+                // CarLink 10185: view and safe area as the open size; the iPhone drops at phase 13 when they do not fit
+                send(CarPlayBoxMessages.viewArea(w, h))
+                send(CarPlayBoxMessages.safeArea(w, h))
+                log("CarPlayBox: TX view area and safe area ${w}x$h")
             }
             Action.SendWirelessProfile -> {
                 // CarLink 10182: the box's CarPlay setup, in the maker's app's order, before its box settings
