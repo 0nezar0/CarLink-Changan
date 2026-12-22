@@ -139,3 +139,10 @@ Not tried in the car.
 - Microphone (from the maker's AutoKit app): it sends the microphone's sound only between the box's record start (command 1) and stop (command 2). CarLink sent it from the box's microphone echo for the whole session, so also during every iPhone attempt (frames going out, some held back for control messages, right before phase 13). Now, for an iPhone (phone type 3) and before a phone is known, the sound goes only between commands 1 and 2; the log says `microphone held until the box records (command 1)` once a session. Android Auto (phone type 5) is unchanged: calls and the assistant are proven in the car that way.
 - Not known whether this is why the iPhone drops; the box gives no reason.
 Not tried in the car.
+
+## 10185: CarPlay view and safe area (release/cs75-2.5.1, from 10184)
+- 10184 was built but not sent; 10185 has all of it (microphone only while the box records for an iPhone; no box log requests).
+- Phase 13 is the iPhone refusing the view areas the box hands it (safe area larger than the view, or the view larger than the screen), per the CPC200-CCPA documentation (lvalen91/CPC200-CCPA_resources). The box rewrites its view area from the open message only when the size changed and never resets its safe area; lvalen91/carlink writes both every session.
+- After the open, CarLink now writes `/etc/RiddleBoxData/HU_VIEWAREA_INFO` = 1920,720,1920,720,0,0 and `HU_SAFEAREA_INFO` = 1920,720,0,0,0 (the open size). Log: `TX view area and safe area 1920x720`.
+- Against: the iPhone worked with the maker's app, which writes neither file. Not known what the box holds now.
+Not tried in the car.
