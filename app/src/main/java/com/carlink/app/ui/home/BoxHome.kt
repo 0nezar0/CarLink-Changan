@@ -119,6 +119,9 @@ internal fun boxStepNames() = listOf(
 @Composable
 internal fun boxCopy(mode: HomeMode, ui: HomeUi, elapsed: String): Pair<String, String>? {
     val name = ui.box.kind?.label ?: return null
+    // CarLink 10186: the iPhone refused the box's CarPlay 3 times; pairing again ended it in the car (10185).
+    if (ui.box.pairAgain && mode != HomeMode.CONNECTED && (boxReady(mode, ui) || boxSession(ui)))
+        return stringResource(R.string.carlink_box_pair_again_title) to stringResource(R.string.carlink_box_pair_again_body, name)
     if (boxReady(mode, ui)) return stringResource(R.string.carlink_box_ready_title) to stringResource(R.string.carlink_box_ready_body, name)
     if (!boxSession(ui)) return null
     // CarLink 10173: a refused USB permission is said, not hidden behind "connecting".

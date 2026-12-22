@@ -61,4 +61,6 @@
     <string name="carlink_box_info_model">الموديل: %1$s</string>
     <string name="carlink_box_info_hardware">إصدار العتاد: %1$s</string>
     <string name="carlink_box_info_type">نوع القطعة: %1$s</string>
+    <string name="carlink_box_pair_again_title">الآيفون يرفض القطعة</string>
+    <string name="carlink_box_pair_again_body">الآيفون أوقف CarPlay عبر قطعة %1$s أكثر من مرة. في الآيفون، انسَ القطعة من الإعدادات ثم عام ثم CarPlay ومن البلوتوث، ثم اقرنها من جديد.</string>
 </resources>

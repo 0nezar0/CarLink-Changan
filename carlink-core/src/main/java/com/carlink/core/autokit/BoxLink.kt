@@ -28,6 +28,8 @@ data class BoxLinkState(
     val connectedAt: Long? = null,
     /** CarLink 10173: the box's USB permission was refused or could not be asked; cleared by the next attempt. */
     val permissionRefused: Boolean = false,
+    /** CarLink 10186: the iPhone refused the box's CarPlay 3 times (phase 13); kept across box sessions until a picture. */
+    val pairAgain: Boolean = false,
 ) {
     val attached: Boolean get() = kind != null
     val inSession: Boolean get() = connecting || connected
@@ -43,10 +45,10 @@ object BoxLink {
     /** Ends the box session the driver is looking at (Home's Cancel or Disconnect); set by the box screen. */
     @Volatile internal var cancel: (() -> Unit)? = null
 
-    fun attached(kind: BoxKind) = _state.update { if (it.kind == kind) it else if (it.inSession) it else BoxLinkState(kind) }
+    fun attached(kind: BoxKind) = _state.update { if (it.kind == kind) it else if (it.inSession) it else BoxLinkState(kind, pairAgain = it.pairAgain) }
 
     /** A detach in the middle of a session is the box restarting; the session decides when it ended. */
-    fun detached(kind: BoxKind) = _state.update { if (it.kind == kind && !it.inSession) BoxLinkState() else it }
+    fun detached(kind: BoxKind) = _state.update { if (it.kind == kind && !it.inSession) BoxLinkState(pairAgain = it.pairAgain) else it }
 
     fun step(kind: BoxKind, step: Int) = _state.update {
         it.copy(kind = kind, connecting = true, connected = false, step = step.coerceIn(1, 4), connectedAt = null,
@@ -72,8 +74,11 @@ object BoxLink {
 
     /** The session ended; the box stays on Home if it is still plugged in. */
     fun ended(kind: BoxKind, stillAttached: Boolean) = _state.update {
-        if (it.kind != kind) it else if (stillAttached) BoxLinkState(kind) else BoxLinkState()
+        if (it.kind != kind) it else if (stillAttached) BoxLinkState(kind, pairAgain = it.pairAgain) else BoxLinkState()
     }
+
+    /** CarLink 10186: see [BoxLinkState.pairAgain]. */
+    fun pairAgain(kind: BoxKind, on: Boolean) = _state.update { if (it.kind == kind || it.kind == null) it.copy(pairAgain = on) else it }
 
     /** Home's Cancel/Disconnect for a box session; false when no box session is running. */
     fun cancelSession(): Boolean {

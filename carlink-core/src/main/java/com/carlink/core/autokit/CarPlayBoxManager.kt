@@ -268,7 +268,16 @@ class CarPlayBoxManager(
                 feed(Event.PhoneConnected)
             }
             CarPlayBoxMessages.TYPE_UNPLUGGED -> { log("CarPlayBox: RX phone unplugged"); AutoKitRecovery.phoneLeft(); videoSink.resetPicture(); feed(Event.PhoneGone) }
-            CarPlayBoxMessages.TYPE_PHASE -> log("CarPlayBox: RX connection phase=" + CarPlayBoxMessages.parseCommand(frame.payload))
+            CarPlayBoxMessages.TYPE_PHASE -> {
+                val phase = CarPlayBoxMessages.parseCommand(frame.payload)
+                log("CarPlayBox: RX connection phase=$phase")
+                // CarLink 10186: from the third refusal, Home tells the driver to pair the iPhone again
+                AutoKitRefusals.phase(phase)?.let { hint ->
+                    log(if (hint) "CarPlayBox: the iPhone refused CarPlay ${AutoKitRefusals.refusals()} times; Home asks to pair again"
+                        else "CarPlayBox: picture after refusals; pair-again note cleared")
+                    BoxLink.pairAgain(BoxKind.AUTOKIT, hint)
+                }
+            }
             CarPlayBoxMessages.TYPE_BOX_SETTINGS -> {
                 // CarLink 10180: diagnostic only, the keys of the first few of each size, nothing personal
                 val k = (settingsCounts[frame.payload.size] ?: 0) + 1

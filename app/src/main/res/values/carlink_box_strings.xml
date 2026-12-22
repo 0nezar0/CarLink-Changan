@@ -61,4 +61,6 @@
     <string name="carlink_box_info_model">Model: %1$s</string>
     <string name="carlink_box_info_hardware">Hardware version: %1$s</string>
     <string name="carlink_box_info_type">Box type: %1$s</string>
+    <string name="carlink_box_pair_again_title">The iPhone refuses the box</string>
+    <string name="carlink_box_pair_again_body">The iPhone stopped CarPlay through the %1$s box several times. On the iPhone, forget the box in Settings, General, CarPlay and in Bluetooth, then pair it again.</string>
 </resources>
