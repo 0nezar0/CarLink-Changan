@@ -61,9 +61,11 @@ internal object SessionFactsSummary {
     fun summarize(lines: List<LogLine>): String {
         val oldestFirst = lines.sortedBy { it.timeMillis }
         val facts = Engine.entries.mapNotNull { facts(oldestFirst, it) }
+        val box = BoxSessionSummary.summarize(oldestFirst) // CarLink 10186
         return buildString {
             appendLine(HEADING)
-            if (facts.isEmpty()) appendLine("No session recorded in this log.")
+            if (facts.isEmpty() && box == null) appendLine("No session recorded in this log.")
+            box?.let { appendLine(it) }
             for (f in facts) {
                 val mark = if (f.ended) " (last session)" else " (current session)"
                 appendLine("${f.engine}${f.session?.let { " #s$it" } ?: ""}$mark")
