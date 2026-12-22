@@ -36,8 +36,6 @@ class CarPlayBoxManager(
     private val callLevelDb: () -> Int = { 0 },
     /** CarLink 10179: the Microphone level (dB) from CarLink's settings, read at each session start. */
     private val micGainDb: () -> Int = { 0 },
-    /** CarLink 10183: where the box's own log goes when the box sends it (file name, content). */
-    private val boxLogSink: (String, ByteArray) -> Unit = { _, _ -> },
 ) {
 
     private val lifecycleLock = Any()
@@ -55,7 +53,6 @@ class CarPlayBoxManager(
     private val audioCommandCounts = HashMap<Int, Int>()
     private val settingsCounts = HashMap<Int, Int>()
     private val carPlayFrames = AutoKitCarPlayFrames() // CarLink 10181
-    @Volatile private var boxLogRequests = 0 // CarLink 10183
     private val callAudio = AutoKitCallAudioReport() // CarLink 10177: diagnostic only
     private val micFormat = AutoKitMicFormat() // CarLink 10178: the format the box asks for
     @Volatile private var callLevel = AutoKitCallLevel(0) // CarLink 10179
@@ -110,7 +107,6 @@ class CarPlayBoxManager(
             audioCommandCounts.clear()
             settingsCounts.clear()
             carPlayFrames.reset()
-            boxLogRequests = 0
             callAudio.reset()
             micFormat.reset()
             callLevel = AutoKitCallLevel(runCatching { callLevelDb() }.getOrDefault(0))
@@ -263,24 +259,7 @@ class CarPlayBoxManager(
                 feed(Event.PhoneConnected)
             }
             CarPlayBoxMessages.TYPE_UNPLUGGED -> { log("CarPlayBox: RX phone unplugged"); AutoKitRecovery.phoneLeft(); videoSink.resetPicture(); feed(Event.PhoneGone) }
-            CarPlayBoxMessages.TYPE_PHASE -> {
-                val phase = CarPlayBoxMessages.parseCommand(frame.payload)
-                log("CarPlayBox: RX connection phase=$phase")
-                // CarLink 10183: an iPhone dropped (phase 13): ask the box for its log, at most 3 times a session
-                if (phase == PHASE_DROPPED && phoneTypeFlow.value == AutoKitCarPlayFrames.CARPLAY && boxLogRequests < BOX_LOG_REQUESTS) {
-                    boxLogRequests++
-                    log("CarPlayBox: TX box log request (136=2, #$boxLogRequests) after phase 13")
-                    send(CarPlayBoxMessages.boxDebug(AutoKitBoxLog.DEBUG_SEND))
-                    send(CarPlayBoxMessages.boxDebug(AutoKitBoxLog.DEBUG_ON))
-                }
-            }
-            AutoKitBoxLog.TYPE_DEBUG -> log("CarPlayBox: RX box log reply value=" + CarPlayBoxMessages.parseCommand(frame.payload))
-            CarPlayBoxMessages.TYPE_SEND_FILE -> {
-                val file = AutoKitBoxLog.parseFile(frame.payload)
-                if (file == null) { log("CarPlayBox: RX box file malformed bytes=" + frame.payload.size); return }
-                log("CarPlayBox: RX box file " + AutoKitBoxLog.baseName(file.name) + " bytes=" + file.content.size)
-                if (AutoKitBoxLog.isLog(file.name)) runCatching { boxLogSink(file.name, file.content) }
-            }
+            CarPlayBoxMessages.TYPE_PHASE -> log("CarPlayBox: RX connection phase=" + CarPlayBoxMessages.parseCommand(frame.payload))
             CarPlayBoxMessages.TYPE_BOX_SETTINGS -> {
                 // CarLink 10180: diagnostic only, the keys of the first few of each size, nothing personal
                 val k = (settingsCounts[frame.payload.size] ?: 0) + 1
@@ -414,8 +393,6 @@ class CarPlayBoxManager(
                 send(CarPlayBoxMessages.manufacturerInfo(0, 0))
                 send(CarPlayBoxMessages.carPlayLogo(CarPlayBoxMessages.CARPLAY_LOGO_BOX))
                 send(CarPlayBoxMessages.airplayConf(boxBtNameFlow.value))
-                log("CarPlayBox: TX box log on (136=1)") // CarLink 10183, diagnostic
-                send(CarPlayBoxMessages.boxDebug(AutoKitBoxLog.DEBUG_ON))
                 log("CarPlayBox: TX night mode 2, charge mode 0, Wi-Fi 5 GHz (command 25)")
                 send(CarPlayBoxMessages.sendFileInt("/tmp/night_mode", CarPlayBoxMessages.NIGHT_MODE_AUTO))
                 send(CarPlayBoxMessages.sendFileInt("/tmp/charge_mode", CarPlayBoxMessages.CHARGE_MODE_DEFAULT))
@@ -491,7 +468,5 @@ class CarPlayBoxManager(
     private companion object {
         const val WRITE_TIMEOUT_MS = 2000
         const val SETTINGS_LOGGED = 4
-        const val PHASE_DROPPED = 13
-        const val BOX_LOG_REQUESTS = 3
     }
 }
