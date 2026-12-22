@@ -302,7 +302,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
         val sessionScope = CoroutineScope(scope.coroutineContext + job)
         lateinit var box: CarPlayBoxManager
         box = CarPlayBoxManager(CoroutineScope(sessionScope.coroutineContext + Dispatchers.IO),
-            AutoKitVideo(target) { scope.launch { if (manager === box) { showStatus(false); BoxLink.connected(BoxKind.AUTOKIT); shownAt = SystemClock.elapsedRealtime(); carSound(box) } } }.also { video = it }, AutoKitAudio(this), AutoKitMic(this),
+            AutoKitVideo(target, { AutoKitRecovery.phoneTypeOrRemembered(runCatching { box.phoneType.value }.getOrNull()) == AutoKitCarPlayFrames.CARPLAY }) { scope.launch { if (manager === box) { showStatus(false); BoxLink.connected(BoxKind.AUTOKIT); shownAt = SystemClock.elapsedRealtime(); carSound(box) } } }.also { video = it }, AutoKitAudio(this), AutoKitMic(this),
             { AutoKitRoute.busy(this) }, { container.width.coerceAtLeast(2) to container.height.coerceAtLeast(2) }, { resources.displayMetrics.densityDpi },
             requestedFps = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(this)) com.shilapi.xcertplay.airplay.AiBoxVideoProfile.fps(this, autoKit = true) else 30,
             callLevelDb = { AutoKitBoxAudio.callLevelDb(this) },

@@ -28,7 +28,12 @@ interface BoxMic {
 }
 
 /** Uses a separate Android codec; doesn't publish or alter DiAuto/DiPlay decoder state. */
-class AutoKitVideo(private var surface: Surface?, private val onPicture: () -> Unit) : BoxVideoSink {
+class AutoKitVideo(
+    private var surface: Surface?,
+    /** CarLink 10186: true for CarPlay, whose frames wait for a full frame after a start or a drop. */
+    private val holdUntilFullFrame: () -> Boolean = { false },
+    private val onPicture: () -> Unit,
+) : BoxVideoSink {
     companion object {
         /** CarLink 10176: 10 x 5 ms = 50 ms, longer than one frame at 30 fps (33 ms), before a frame is dropped. */
         const val INPUT_WAIT_TRIES = 10
@@ -67,6 +72,16 @@ class AutoKitVideo(private var surface: Surface?, private val onPicture: () -> U
     @Synchronized override fun decode(buf: ByteArray, off: Int, len: Int) {
         val surface = surface
         if (ended || surface == null || !surface.isValid || width <= 0 || height <= 0) return
+        // CarLink 10186: for CarPlay, no change-only frames into a fresh decoder or after a dropped one:
+        // they draw green and broken blocks. The picture waits (keyframe asked) until a full frame.
+        if (waitFullFrame && holdUntilFullFrame()) {
+            if (!AutoKitKeyframeGate.startsPicture(buf, off, len, streamCodec)) {
+                held++; ask("waiting for a full frame, held $held"); return
+            }
+            if (held > 0) EventLog.add("AutoKit", "picture resumed on a full frame after $held held")
+            held = 0
+        }
+        waitFullFrame = false
         try {
             val c = codec ?: MediaCodec.createDecoderByType(streamCodec.mime).also {
                 try {
@@ -85,7 +100,7 @@ class AutoKitVideo(private var surface: Surface?, private val onPicture: () -> U
                 index = c.dequeueInputBuffer(INPUT_WAIT_US)
                 if (index >= 0) break
             }
-            if (index < 0) { dropped++; ask("input busy, dropped $dropped"); return }
+            if (index < 0) { dropped++; waitFullFrame = true; ask("input busy, dropped $dropped"); return }
             val b = c.getInputBuffer(index)
             if (b == null || len > b.capacity()) {
                 c.queueInputBuffer(index, 0, 0, 0, 0); ask("input too large"); return
@@ -108,12 +123,15 @@ class AutoKitVideo(private var surface: Surface?, private val onPicture: () -> U
         }
     }
     private var dropped = 0
+    private var held = 0
+    private var waitFullFrame = true
     private fun ask(reason: String) {
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastAsk > 1000) { lastAsk = now; keyframe?.invoke(reason) }
     }
     private fun release() {
         codec?.let { runCatching { it.stop() }; runCatching { it.release() } }; codec = null
+        waitFullFrame = true // CarLink 10186
     }
     @Synchronized override fun stop(reason: String) { ended = true; release() }
 }
