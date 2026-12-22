@@ -388,6 +388,11 @@ class CarPlayBoxManager(
                 send(CarPlayBoxMessages.open(w, h, requestedFps, 5, 49152, 2))
             }
             Action.SendWirelessProfile -> {
+                // CarLink 10182: the box's CarPlay setup, in the maker's app's order, before its box settings
+                log("CarPlayBox: TX CarPlay setup (maker info, logo, airplay.conf)")
+                send(CarPlayBoxMessages.manufacturerInfo(0, 0))
+                send(CarPlayBoxMessages.carPlayLogo(CarPlayBoxMessages.CARPLAY_LOGO_BOX))
+                send(CarPlayBoxMessages.airplayConf(boxBtNameFlow.value))
                 val (w, h) = displaySize()
                 log("CarPlayBox: TX wireless profile AA viewport=" + w + "x" + h + " autoConn=1")
                 send(CarPlayBoxMessages.wirelessProfile(w, h, System.currentTimeMillis() / 1000)) // CarLink 10181: the box's clock

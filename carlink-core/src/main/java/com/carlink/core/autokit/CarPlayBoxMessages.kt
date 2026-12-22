@@ -19,6 +19,10 @@ object CarPlayBoxMessages {
     /** The box's Bluetooth name, sent once after it starts: UTF-8, NUL-ended, 16 bytes at most. */
     const val TYPE_BOX_BT_NAME = 0x0D
     const val TYPE_MULTI_TOUCH = 0x17
+    /** CarLink 10182: the CarPlay logo the box shows (the maker's app sends 1, the box's own). */
+    const val TYPE_CARPLAY_LOGO = 0x09
+    /** CarLink 10182: the car maker's id and a second value, both 0 in the maker's app by default. */
+    const val TYPE_MANUFACTURER_INFO = 0x14
     const val TYPE_BOX_SETTINGS = 0x19
     const val TYPE_SEND_FILE = 0x99
     const val TYPE_HEARTBEAT = 0xAA
@@ -38,6 +42,10 @@ object CarPlayBoxMessages {
     /** node-carplay's /tmp/hand_drive_mode value for a left-hand drive car. */
     const val HAND_DRIVE_LEFT = 0
     const val AUDIO_HEADER_SIZE = 12
+    const val CARPLAY_LOGO_BOX = 1
+    /** The name the maker's app puts in the box's CarPlay setup before the box has told its own. */
+    const val DEFAULT_BOX_NAME = "Auto Box"
+    const val AIRPLAY_CONF = "/etc/airplay.conf"
 
     private fun le(size: Int): ByteBuffer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
 
@@ -74,6 +82,23 @@ object CarPlayBoxMessages {
     }
 
     fun sendFileInt(path: String, value: Int): ByteArray = sendFile(path, le(4).putInt(value).array())
+
+    fun carPlayLogo(type: Int): ByteArray = CarPlayBoxFrameCodec.encode(TYPE_CARPLAY_LOGO, le(4).putInt(type).array())
+
+    fun manufacturerInfo(maker: Int, model: Int): ByteArray =
+        CarPlayBoxFrameCodec.encode(TYPE_MANUFACTURER_INFO, le(8).putInt(maker).putInt(model).array())
+
+    /**
+     * CarLink 10182: the box's CarPlay setup, as the maker's app writes it at every connection
+     * (the iPhone drops while it identifies the box over Bluetooth, before Wi-Fi, with CarLink):
+     * the box's own Bluetooth [boxName] (unchanged, so the phones' pairing stays) and the maker's
+     * model line. The icon path is the maker's app's; no icon is sent, as by default there.
+     */
+    fun airplayConf(boxName: String?): ByteArray {
+        val name = boxName?.takeIf { it.isNotBlank() && '\n' !in it } ?: DEFAULT_BOX_NAME
+        val text = "oemIconVisible = 1\nname = $name\nmodel = Magic-Car-Link-1.00\noemIconPath = /etc/oem_icon.png\n"
+        return sendFile(AIRPLAY_CONF, text.toByteArray(Charsets.UTF_8))
+    }
 
     fun touch(action: Int, x: Int, y: Int, flags: Int): ByteArray =
         CarPlayBoxFrameCodec.encode(TYPE_TOUCH, le(16).putInt(action).putInt(x).putInt(y).putInt(flags).array())
