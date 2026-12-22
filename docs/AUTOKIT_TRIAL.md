@@ -119,3 +119,11 @@ Nothing sent to the box changes. Not tried in the car.
 - While an iPhone is connected (phone type 3) CarLink asks for a picture every 5 s, as node-carplay; none for Android Auto. Logged once per connection (`CarPlay picture requests every 5 s`).
 - Not sent on purpose: node-carplay's box name (renames the box's Bluetooth and Wi-Fi, breaking the phones' pairing), night mode (could force CarPlay's theme), Wi-Fi band and enable commands (the Wi-Fi already works), charge mode.
 Not tried in the car.
+
+## 10182: the box's CarPlay setup as the maker's app sends it (release/cs75-2.5.1, from 10181)
+- Source: the maker's AutoKit app (2024.04.29.1049, the owner's copy), read for what it sends the box at every connection. The iPhone that works with it drops with CarLink at phase 13 during Bluetooth, 2 to 5 s after phone type 3, before Wi-Fi (car logs 2026-12-21 22:43-22:44).
+- CarPlay picture: back to the full screen (1920x720), the maker's app's default and what direct CarPlay in CarLink uses; 10181's 1280x480 came from an approximate "HD". Android Auto through the box worked at both (car log 2026-12-22 07:49-07:56 on 10181).
+- After the open echo, before the box settings, in the maker's app's order: car maker info (0, 0), CarPlay logo type 1, `/etc/airplay.conf` (`oemIconVisible = 1`, the box's own Bluetooth name, or "Auto Box" before it, `model = Magic-Car-Link-1.00`, the maker's icon path; no icon sent, as by default there), `/tmp/night_mode` 2 (automatic), `/tmp/charge_mode` 0, command 25 (Wi-Fi 5 GHz).
+- Not sent: the maker's app's device info message (serial number and address), `/etc/android_work_mode` (Android Auto works without it), a new box name.
+- 10181's picture request every 5 s for CarPlay stays (node-carplay; the maker's app does not send it).
+Not tried in the car; not built until the owner's 10181 iPhone log.
