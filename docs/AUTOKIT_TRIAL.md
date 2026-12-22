@@ -163,4 +163,5 @@ Not tried in the car.
 - Owner: the box's CarPlay was too large in 10185 (CarLink sent no size; the box used its own). Automatic sizes are now direct's: CarPlay sends direct CarPlay's size (290 x 109 mm in this car's direct log of 2026-12-19, Medium 300 mm by default); Android Auto sends direct Android Auto's density. Shown as Automatic (as direct).
 - Box Wi-Fi name (Boxes tab): sent as box settings `wifiName` (riddle.conf CustomWifiName). The box runs it in a shell unescaped, so only English letters, digits, space, dot, dash and underscore, 1 to 32, are sent; empty sends nothing. The name is not written to the log.
 - The box's Wi-Fi password: no documented setting (WifiPassword is not in the box settings table; hostapd keeps its own), so it is not offered.
+- First launch: the car question reads Which car is this?, says what the CS75 Plus choice does, and its buttons name the choices.
 Not tried in the car.
