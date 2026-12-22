@@ -393,6 +393,10 @@ class CarPlayBoxManager(
                 send(CarPlayBoxMessages.manufacturerInfo(0, 0))
                 send(CarPlayBoxMessages.carPlayLogo(CarPlayBoxMessages.CARPLAY_LOGO_BOX))
                 send(CarPlayBoxMessages.airplayConf(boxBtNameFlow.value))
+                log("CarPlayBox: TX night mode 2, charge mode 0, Wi-Fi 5 GHz (command 25)")
+                send(CarPlayBoxMessages.sendFileInt("/tmp/night_mode", CarPlayBoxMessages.NIGHT_MODE_AUTO))
+                send(CarPlayBoxMessages.sendFileInt("/tmp/charge_mode", CarPlayBoxMessages.CHARGE_MODE_DEFAULT))
+                send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_WIFI_5G))
                 val (w, h) = displaySize()
                 log("CarPlayBox: TX wireless profile AA viewport=" + w + "x" + h + " autoConn=1")
                 send(CarPlayBoxMessages.wirelessProfile(w, h, System.currentTimeMillis() / 1000)) // CarLink 10181: the box's clock

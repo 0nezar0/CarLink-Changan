@@ -43,6 +43,10 @@ object CarPlayBoxMessages {
     const val HAND_DRIVE_LEFT = 0
     const val AUDIO_HEADER_SIZE = 12
     const val CARPLAY_LOGO_BOX = 1
+    /** CarLink 10182: the maker's app's defaults: night mode 2 (automatic), charge mode 0, Wi-Fi 5 GHz. */
+    const val NIGHT_MODE_AUTO = 2
+    const val CHARGE_MODE_DEFAULT = 0
+    const val CMD_WIFI_5G = 25
     /** The name the maker's app puts in the box's CarPlay setup before the box has told its own. */
     const val DEFAULT_BOX_NAME = "Auto Box"
     const val AIRPLAY_CONF = "/etc/airplay.conf"

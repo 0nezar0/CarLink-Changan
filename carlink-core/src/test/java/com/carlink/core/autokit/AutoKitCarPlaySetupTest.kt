@@ -39,4 +39,11 @@ class AutoKitCarPlaySetupTest {
         assertEquals(0x14, maker.type)
         assertArrayEquals(ByteArray(8), maker.payload)
     }
+
+    @Test fun makersDefaults() {
+        assertEquals("/tmp/night_mode", file(CarPlayBoxMessages.sendFileInt("/tmp/night_mode", CarPlayBoxMessages.NIGHT_MODE_AUTO)).first)
+        val n = frame(CarPlayBoxMessages.sendFileInt("/tmp/night_mode", CarPlayBoxMessages.NIGHT_MODE_AUTO)).payload
+        assertArrayEquals(byteArrayOf(2, 0, 0, 0), n.copyOfRange(n.size - 4, n.size))
+        assertArrayEquals(byteArrayOf(25, 0, 0, 0), frame(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_WIFI_5G)).payload)
+    }
 }
