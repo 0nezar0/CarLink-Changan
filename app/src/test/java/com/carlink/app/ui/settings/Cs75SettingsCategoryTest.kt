@@ -83,8 +83,12 @@ class Cs75SettingsCategoryTest {
             ?: File("../src/main/res/values-ar/carlink_strings_settings.xml")
         val match = Regex("""<string name="carlink_cs75_first_launch_title">([^<]+)</string>""").find(xml.readText())
             ?: error("missing carlink_cs75_first_launch_title")
-        // The Latin model is isolated (FSI/PDI) so the question mark stays on the Arabic side.
-        assertEquals("هل سيارتك شانجان \\u2068CS75 Plus 2023\\u2069؟", match.groupValues[1])
+        // CarLink 10187 (owner's wording): the question names no model; the body and the Yes button carry it.
+        assertEquals("ما نوع سيارتك؟", match.groupValues[1])
+        // The Latin model stays isolated (FSI/PDI) so it reads correctly inside the Arabic sentence.
+        val body = Regex("""<string name="carlink_cs75_first_launch_body">([^<]+)</string>""").find(xml.readText())
+            ?: error("missing carlink_cs75_first_launch_body")
+        assertTrue(body.groupValues[1].contains("\\u2068CS75 Plus 2023\\u2069"))
     }
 
     @Test fun arabicExperimentalTagIsExact() {
