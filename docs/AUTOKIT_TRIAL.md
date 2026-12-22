@@ -127,3 +127,9 @@ Not tried in the car.
 - Not sent: the maker's app's device info message (serial number and address), `/etc/android_work_mode` (Android Auto works without it), a new box name.
 - 10181's picture request every 5 s for CarPlay stays (node-carplay; the maker's app does not send it).
 Not tried in the car; not built until the owner's 10181 iPhone log.
+
+## 10183: the box's own log, when an iPhone drops (release/cs75-2.5.1, from 10182)
+- Car log 2026-12-22 21:46-21:48 on 10182: the maker's app's CarPlay setup reached the box, Android Auto still works, but the iPhone dropped seven times as before: phone type 3, phase 7, phase 13 about 2.3 s later, unplugged; the box gives no reason. The maker's app ignores phase 13 too.
+- Diagnostic (owner's approval of a new USB message): as the maker's app, CarLink sends message 136 value 1 (box log on) after the open echo, and after phase 13 with an iPhone 136 value 2 (send the log), at most 3 times a session, then value 1 again. A file the box sends (message 153) whose name holds "log" is kept in the app's private files (the newest 512 KB, addresses masked) and added to the log export as "AutoKit box log", masked again like the system log. The log shows `TX box log on`, `TX box log request`, `RX box log reply` and `RX box file <name> bytes=N`.
+- Not known: whether this firmware sends its log for 136 value 2 (the maker's app's upload flow does this); a log over 1 MB in one message would end the session with `bad frame length`.
+Not tried in the car.
