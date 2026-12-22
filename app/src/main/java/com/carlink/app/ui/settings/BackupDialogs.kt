@@ -93,6 +93,7 @@ internal fun Cs75FirstLaunchDialog(onAnswer: (Boolean) -> Unit) {
     AlertDialog(
         onDismissRequest = { onAnswer(false) },
         title = { Text(stringResource(R.string.carlink_cs75_first_launch_title)) },
+        text = { Text(stringResource(R.string.carlink_cs75_first_launch_body)) }, // CarLink: owner's wording request
         confirmButton = { IonButton(stringResource(R.string.carlink_cs75_first_launch_yes), { onAnswer(true) }) },
         dismissButton = { GlassButton(stringResource(R.string.carlink_cs75_first_launch_no), { onAnswer(false) }) },
         containerColor = scheme.surfaceContainerHigh,
