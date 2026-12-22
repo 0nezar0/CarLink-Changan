@@ -383,8 +383,7 @@ class CarPlayBoxManager(
                 send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_AUDIO_OVER_USB))
             }
             Action.SendOpen -> {
-                // CarLink 10181: the CarPlay picture at HD, as the maker's app the owner used
-                val (w, h) = CarPlayBoxMessages.carPlayHdSize(displaySize().first, displaySize().second)
+                val (w, h) = CarPlayBoxMessages.openSize(displaySize().first, displaySize().second)
                 log("CarPlayBox: TX open ${w}x$h fps=$requestedFps")
                 send(CarPlayBoxMessages.open(w, h, requestedFps, 5, 49152, 2))
             }
