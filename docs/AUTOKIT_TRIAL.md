@@ -158,3 +158,9 @@ Not tried in the car.
 - The exported log's summary has the newest box session.
 - Not done: keeping direct wireless CarPlay off before the box appears. In the 10185 log the box came on USB 90 s after the car started, after the driver had stopped direct CarPlay, so nothing showed it delaying the box.
 Not tried in the car.
+
+## 10187: sizes as direct, the box's Wi-Fi name (release/cs75-2.5.1, from 10186)
+- Owner: the box's CarPlay was too large in 10185 (CarLink sent no size; the box used its own). Automatic sizes are now direct's: CarPlay sends direct CarPlay's size (290 x 109 mm in this car's direct log of 2026-12-19, Medium 300 mm by default); Android Auto sends direct Android Auto's density. Shown as Automatic (as direct).
+- Box Wi-Fi name (Boxes tab): sent as box settings `wifiName` (riddle.conf CustomWifiName). The box runs it in a shell unescaped, so only English letters, digits, space, dot, dash and underscore, 1 to 32, are sent; empty sends nothing. The name is not written to the log.
+- The box's Wi-Fi password: no documented setting (WifiPassword is not in the box settings table; hostapd keeps its own), so it is not offered.
+Not tried in the car.

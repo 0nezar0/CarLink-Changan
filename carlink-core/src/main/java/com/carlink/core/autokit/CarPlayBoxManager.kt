@@ -38,6 +38,7 @@ class CarPlayBoxManager(
     private val micGainDb: () -> Int = { 0 },
     /** CarLink 10186: the CarPlay size (screen width in mm) to send this session, null for none. */
     private val carPlayWidthMm: () -> Int? = { null },
+    private val boxWifiName: () -> String? = { null }, // CarLink 10187
 ) {
 
     private val lifecycleLock = Any()
@@ -432,7 +433,9 @@ class CarPlayBoxManager(
                 // CarLink 10186: CarPlay size, only when chosen (or once to go back to automatic)
                 val physical = carPlayWidthMm()?.let { AutoKitCarPlaySize.physical(it, w, h) }
                 if (physical != null) log("CarPlayBox: TX CarPlay size " + physical.first + "x" + physical.second + " mm")
-                send(CarPlayBoxMessages.wirelessProfile(w, h, System.currentTimeMillis() / 1000, physical)) // CarLink 10181: the box's clock
+                val wifiName = boxWifiName()?.let { AutoKitBoxWifi.clean(it) }?.takeIf { it.isNotEmpty() }
+                if (wifiName != null) log("CarPlayBox: TX box Wi-Fi name (${wifiName.length} characters)") // CarLink 10187: not the name
+                send(CarPlayBoxMessages.wirelessProfile(w, h, System.currentTimeMillis() / 1000, physical, wifiName)) // CarLink 10181: the box's clock
             }
             Action.ConnectWireless -> {
                 if ((phaseFlow.value as? Phase.Linked)?.phoneConnected == false) {

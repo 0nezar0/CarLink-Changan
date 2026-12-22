@@ -319,7 +319,8 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
             requestedFps = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(this)) com.shilapi.xcertplay.airplay.AiBoxVideoProfile.fps(this, autoKit = true) else 30,
             callLevelDb = { AutoKitBoxAudio.callLevelDb(this) },
             micGainDb = { AutoKitBoxAudio.micGainDb(this) }, // CarLink 10181: the box's own levels
-            carPlayWidthMm = { AutoKitCarPlaySize.takeForSession(this) }) // CarLink 10186: CarPlay size
+            carPlayWidthMm = { AutoKitCarPlaySize.takeForSession(this) }, // CarLink 10186: CarPlay size
+            boxWifiName = { AutoKitBoxWifi.forSession(this) }) // CarLink 10187: the box's Wi-Fi name
         manager = box
         activePointer = -1
         inputQueue.clear()

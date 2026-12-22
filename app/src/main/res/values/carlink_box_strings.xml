@@ -64,4 +64,9 @@
     <string name="carlink_box_pair_again_title">The iPhone refuses the box</string>
     <string name="carlink_box_pair_again_body">The iPhone stopped CarPlay through the %1$s box several times. On the iPhone, forget the box in Settings, General, CarPlay and in Bluetooth, then pair it again.</string>
     <string name="carlink_box_size_auto_direct">Automatic (as direct)</string>
+    <string name="carlink_box_wifi_name">Box Wi-Fi name</string>
+    <string name="carlink_box_wifi_name_detail">The name of the box\'s own Wi-Fi, which the phone joins. It may show only after the box restarts (turn the car off and on). The box\'s Wi-Fi password cannot be changed from CarLink.</string>
+    <string name="carlink_box_wifi_name_box">The box\'s own</string>
+    <string name="carlink_box_wifi_name_sheet">English letters, digits, spaces, dots, dashes and underscores, up to 32. After a change, the phone may need to pair with the box again.</string>
+    <string name="carlink_box_wifi_name_error">Use English letters, digits, space, dot, dash or underscore, up to 32.</string>
 </resources>

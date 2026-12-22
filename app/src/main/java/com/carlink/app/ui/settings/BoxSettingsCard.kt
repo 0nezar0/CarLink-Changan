@@ -13,6 +13,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.carlink.app.R
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.alpha
+import com.carlink.app.ui.premium.GlassButton
+import com.carlink.app.ui.premium.IonButton
 import com.shilapi.xcertplay.airplay.AiBoxVideoProfile
 
 /** Per-box switches and settings; read on the next matching USB-box session. */
@@ -31,6 +35,7 @@ internal fun BoxSettingsCard() {
     // CarLink 10186: CarPlay size through the box, as direct CarPlay's CarPlay size
     var kitSize by remember { mutableStateOf(com.carlink.core.autokit.AutoKitCarPlaySize.widthMm(context)) }
     // CarLink 10186: Android Auto size through the box, direct Android Auto's DPI choices
+    var kitWifi by remember { mutableStateOf(com.carlink.core.autokit.AutoKitBoxWifi.name(context)) } // CarLink 10187
     var kitDpi by remember { mutableStateOf(com.carlink.core.autokit.AutoKitAndroidAutoDpi.dpi(context)) }
     // CarLink 10175: the AutoKit box's version as it last sent it; display only.
     val boxVersion = remember(sheet) { com.carlink.core.autokit.AutoKitBoxInfo.version(context) }
@@ -112,6 +117,9 @@ internal fun BoxSettingsCard() {
             ChoiceRow(stringResource(R.string.carlink_box_aa_dpi), dpiLabel(kitDpi),
                 { sheet = "autokit-dpi" }, description = stringResource(R.string.carlink_box_aa_dpi_detail))
             GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_wifi_name), if (kitWifi.isEmpty()) stringResource(R.string.carlink_box_wifi_name_box) else kitWifi,
+                { sheet = "autokit-wifi" }, description = stringResource(R.string.carlink_box_wifi_name_detail))
+            GroupDivider()
             ChoiceRow(stringResource(R.string.carlink_box_call_level), levelLabel(kitCallDb),
                 { sheet = "autokit-call" }, description = stringResource(R.string.carlink_box_call_level_detail))
             GroupDivider()
@@ -168,6 +176,11 @@ internal fun BoxSettingsCard() {
             onDismiss = { sheet = "" },
         )
     }
+    if (sheet == "autokit-wifi") {
+        BoxWifiNameSheet(kitWifi, onSave = { v ->
+            if (com.carlink.core.autokit.AutoKitBoxWifi.setName(context, v)) { kitWifi = com.carlink.core.autokit.AutoKitBoxWifi.name(context); sheet = "" }
+        }, onDismiss = { sheet = "" })
+    }
     if (sheet == "autokit-dpi") {
         ChoiceSheet(
             title = "AutoKit · " + stringResource(R.string.carlink_box_aa_dpi),
@@ -208,6 +221,24 @@ internal fun BoxSettingsCard() {
         ).joinToString("\n")
         SettingsSheet({ sheet = "" }) {
             SheetTitle(title = "AutoKit · " + stringResource(R.string.carlink_box_info_title), body = body, nextConnection = false)
+        }
+    }
+}
+
+/** CarLink 10187: the AutoKit box's Wi-Fi name; empty keeps the box's own. Only names the box can take safely. */
+@Composable
+private fun BoxWifiNameSheet(initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initial) }
+    val valid = com.carlink.core.autokit.AutoKitBoxWifi.clean(name) != null
+    SettingsSheet(onDismiss) {
+        SheetTitle(stringResource(R.string.carlink_box_wifi_name), stringResource(R.string.carlink_box_wifi_name_sheet), nextConnection = true)
+        WifiField(name, { name = it }, stringResource(R.string.carlink_settings_wifi_name), R.drawable.carlink_ic_wifi,
+            error = if (valid) null else stringResource(R.string.carlink_box_wifi_name_error))
+        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(com.carlink.app.ui.theme.CarLinkTokens.dimens.gutter * 1.5f))
+        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(com.carlink.app.ui.theme.CarLinkTokens.dimens.targetGap)) {
+            IonButton(stringResource(R.string.carlink_settings_wifi_save), { if (valid) onSave(name) },
+                androidx.compose.ui.Modifier.alpha(if (valid) 1f else 0.4f), icon = R.drawable.carlink_ic_check)
+            if (initial.isNotEmpty()) GlassButton(stringResource(R.string.carlink_box_wifi_name_box), { onSave("") }, icon = R.drawable.carlink_ic_delete)
         }
     }
 }
