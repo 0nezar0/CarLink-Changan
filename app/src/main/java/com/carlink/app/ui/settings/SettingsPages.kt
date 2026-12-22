@@ -75,22 +75,17 @@ internal fun CategoryPage(
             SettingsCategory.NAVIGATION -> NavigationEssentials(ui, actions)
             SettingsCategory.CAR -> CarEssentials(ui, actions, openSheet)
             SettingsCategory.GENERAL -> GeneralEssentials(ui, actions, openSheet, versionTaps, onVersionTap)
-            // CarLink 10173 (owner's request): the box settings lead the last tab (CS75 or added features).
-            SettingsCategory.CHANGAN_CS75 -> { BoxesFirst(); ChanganSettingsSection(ui, actions) }
-            SettingsCategory.ADDED_FEATURES -> { BoxesFirst(); AddedFeaturesSection(ui, actions) }
+            // CarLink 10182 (owner's request): the box settings have their own tab (10173 had them lead the last one).
+            SettingsCategory.BOXES -> BoxSettingsCard()
+            SettingsCategory.CHANGAN_CS75 -> ChanganSettingsSection(ui, actions)
+            SettingsCategory.ADDED_FEATURES -> AddedFeaturesSection(ui, actions)
         }
-        // CS75 and added-features panes have no Advanced/Lab engine rows.
-        if (category != SettingsCategory.CHANGAN_CS75 && category != SettingsCategory.ADDED_FEATURES) {
+        // The boxes, CS75 and added-features panes have no Advanced/Lab engine rows.
+        if (category != SettingsCategory.BOXES && category != SettingsCategory.CHANGAN_CS75 && category != SettingsCategory.ADDED_FEATURES) {
             if (ui.unified.showAdvanced) EngineSection(category, Tier.ADVANCED, ui, actions, openSheet)
             if (ui.unified.labUnlocked) EngineSection(category, Tier.LAB, ui, actions, openSheet)
         }
     }
-}
-
-/** CarLink 10173: AutoKit and AI Box settings, where box support exists; moved from Connection. */
-@Composable
-private fun BoxesFirst() {
-    if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(LocalContext.current)) BoxSettingsCard()
 }
 
 // ---- Essentials -----------------------------------------------------------------------------

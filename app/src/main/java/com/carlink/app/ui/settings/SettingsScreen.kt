@@ -308,7 +308,7 @@ fun SettingsContent(
     Atmosphere(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(appChromeInsets())) {
             val wide = maxWidth >= 720.dp
-            val categories = categoryOrder(ui.carBrand)
+            val categories = settingsCategories(ui.carBrand)
             val visibleSelected = selected?.takeIf { it in categories }
             BackHandler(enabled = !wide && visibleSelected != null) { selected = null }
             if (wide) {
@@ -336,7 +336,7 @@ private fun WideSettings(
             ui.liveEngine?.let { ReturnButton(it, onReturn); Spacer(Modifier.width(dimens.gutter)) }
             AdvancedPill(ui.unified.showAdvanced, setAdvanced)
         }
-        val categories = categoryOrder(ui.carBrand)
+        val categories = settingsCategories(ui.carBrand)
         val current = selected.takeIf { it in categories } ?: categories.first()
         Row(Modifier.fillMaxSize().padding(start = margin, end = margin)) {
             Column(
@@ -344,9 +344,8 @@ private fun WideSettings(
                 verticalArrangement = Arrangement.spacedBy(if (isCar) 12.dp else 8.dp),
             ) {
                 categories.forEach { category ->
-                    val titleLines = if (category == SettingsCategory.CHANGAN_CS75) 2 else 1
                     RailTile(stringResource(category.title), if (category == current) category.selectedIcon else category.icon,
-                        category == current, { onSelect(category) }, titleMaxLines = titleLines)
+                        category == current, { onSelect(category) }, titleMaxLines = 1)
                 }
                 Spacer(Modifier.height(if (isCar) 8.dp else 4.dp))
                 RailTile(stringResource(R.string.carlink_settings_about), R.drawable.carlink_ic_info, false, onAbout,
@@ -385,7 +384,7 @@ private fun NarrowSettings(
                 Header(stringResource(R.string.carlink_settings_title), onBack, margin)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = margin)
                     .padding(top = 8.dp, bottom = dimens.gutter * 2), verticalArrangement = Arrangement.spacedBy(dimens.targetGap)) {
-                    val categories = categoryOrder(ui.carBrand)
+                    val categories = settingsCategories(ui.carBrand)
                     ui.liveEngine?.let { ReturnButton(it, onReturn, Modifier.fillMaxWidth()) }
                     GlassGroup {
                         SwitchRow(stringResource(R.string.carlink_settings_show_advanced), ui.unified.showAdvanced, setAdvanced,
@@ -397,9 +396,8 @@ private fun NarrowSettings(
                             row.forEach { item ->
                                 val tileModifier = Modifier.weight(1f).fillMaxHeight()
                                 if (item != null) {
-                                    val titleLines = if (item == SettingsCategory.CHANGAN_CS75) 2 else 1
                                     GridTile(stringResource(item.title), stringResource(item.summary), item.icon, { onSelect(item) }, tileModifier,
-                                        titleMaxLines = titleLines)
+                                        titleMaxLines = 1)
                                 } else {
                                     GridTile(stringResource(R.string.carlink_settings_about), stringResource(R.string.carlink_settings_about_summary),
                                         R.drawable.carlink_ic_info, onAbout, tileModifier)
@@ -410,7 +408,7 @@ private fun NarrowSettings(
                 }
             } else {
                 Header(stringResource(category.title), { onSelect(null) }, margin,
-                    titleMaxLines = if (category == SettingsCategory.CHANGAN_CS75) 2 else 1)
+                    titleMaxLines = 1)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = margin)
                     .padding(top = 8.dp, bottom = dimens.gutter * 2)) {
                     Text(stringResource(category.summary), style = MaterialTheme.typography.bodyMedium,

@@ -20,6 +20,8 @@
     <string name="carlink_settings_cat_car_summary">جهة القيادة وأدوات التحكم</string>
     <string name="carlink_settings_cat_general_summary">مظهر CarLink والمساعدة والإصدار</string>
     <string name="carlink_settings_cat_added_features">مزايا إضافية</string>
+    <string name="carlink_settings_cat_boxes">دعم القطع</string>
+    <string name="carlink_settings_cat_boxes_summary">قطعة AutoKit وAI Box: التشغيل والصورة وصوت المكالمات وبرنامج القطعة</string>
     <string name="carlink_settings_cat_added_features_summary">مزايا هذه النسخة، مثل شريط التنقّل وإخفاء شريط إشعارات السيارة</string>
     <string name="carlink_settings_hide_app_status_bar">إخفاء شريط الحالة في CarLink</string>
     <string name="carlink_settings_hide_app_status_bar_detail">يخفي شريط الإشعارات داخل هذا التطبيق فقط. سحبة من الأعلى تظهره مؤقتاً. ما يخفي الشريط في التطبيقات الثانية.</string>

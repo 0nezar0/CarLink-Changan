@@ -353,6 +353,15 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
     GalleryEntry("settings", "root-ar", locale = "ar") {
         SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {})
     },
+    // CarLink 10182: box support in its own tab; the CS75 tab titled "Extra features" like other cars.
+    GalleryEntry("settings", "boxes-tab-ar", configs = setOf("cs75-1920x720"), locale = "ar") {
+        SettingsContent(settingsPreviewUi(carBrand = CarBrand.CHANGAN_CS75_PLUS), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.BOXES)
+    },
+    GalleryEntry("settings", "cs75-extra-features-ar", configs = setOf("cs75-1920x720"), locale = "ar") {
+        SettingsContent(settingsPreviewUi(carBrand = CarBrand.CHANGAN_CS75_PLUS), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.CHANGAN_CS75)
+    },
     // Opened from the car tile in Android Auto / CarPlay: the way back to the live picture.
     GalleryEntry("settings", "from-car-live") {
         SettingsContent(settingsPreviewUi().copy(liveEngine = "Android Auto"), SettingsPreviewActions, onBack = {})
