@@ -6,6 +6,28 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+## [2.5.2] - 2026-12-23 (test)
+
+نسخة تجريبية للاختبار على CS75 Plus 2023 (رقم البناء 10192). التطبيق صار اسمه **CarLink Box**، وفيه دعم قطع CarPlay و Android Auto اللاسلكية.
+
+**الجديد**
+- **الاسم والأيقونة:** CarLink Box بأيقونة جديدة. مجلد التحديثات والسجلات صار «CarLink Box». والاسم اللي يشوفه الجوال يبقى CarLink.
+- **دعم القطع:** تبويب جديد في الإعدادات لقطعة AutoKit وقطعة AI Box: التشغيل، والصورة، وصوت المكالمات، واسم شبكة القطعة، وإصدار برنامجها.
+- **زر عائم للقطعة:** فيه الوضع الليلي والنهاري، والحجم، والتعتيم، وقطع الاتصال.
+- **«طبّق الآن» للحجم:** تغيّر حجم واجهة CarPlay أو Android Auto عبر القطعة، وتضغط «طبّق الآن»، فتعيد القطعة التشغيل وترجع خلال 15 ثانية تقريباً بالحجم الجديد، بدون ما تطفي الشاشة.
+- **الحجم التلقائي:** حجم الواجهة عبر القطعة يتبع حجم CarPlay و Android Auto المباشر.
+
+**إصلاحات صورة CarPlay عبر القطعة**
+- ما تعلّق الصورة لما ترجع تفتح القطعة بعد قطع الاتصال.
+- الصورة ترجع على صورة كاملة بس، وفك الصورة يتجهّز بنفس إعدادات CarPlay المباشر، ويتنظّف مع كل صورة كاملة، فالتكسّر يختفي بنفسه خلال ثواني.
+
+**للتجربة**
+1. شغّل CarPlay عن طريق القطعة، ولاحظ إذا طلع تكسّر وكم يبقى.
+2. غيّر الحجم من الزر العائم واضغط «طبّق الآن»، وتأكد إن القطعة ترجع والواجهة تنفتح لحالها.
+3. صدّر السجل الكامل وأرسله.
+
+بعض هذي التغييرات ما انجرّبت في السيارة للحين.
+
 ## [CS75 Plus 2023 v2.0.5] - 2026-12-08 (test)
 
 Test build from `main` (merge of `trial/2.0.4-bt-direct`), versionCode 10098. Everything from v2.0.4 stays; v2.0.4 itself was only a local test build and was never published, so its changes (quieter status-bar hiding, the update re-check before install, the version-code guard in GitHub Actions) arrive with this release. All of the changes below were tried in the car on the CS75 Plus.
