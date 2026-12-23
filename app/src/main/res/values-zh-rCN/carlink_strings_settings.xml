@@ -150,7 +150,7 @@
     <string name="carlink_settings_hide_car_status_bar">隐藏车辆状态栏</string>
     <string name="carlink_settings_hide_car_status_bar_detail">在 CarPlay 或 Android Auto 位于前台时隐藏车辆悬浮状态栏，以免挡住投屏画面。立即生效。关闭后状态栏保持显示。此测试选项仅适用于长安 CS75 Plus。</string>
     <string name="carlink_settings_save_log">保存完整报告</string>
-    <string name="carlink_settings_save_log_detail">将应用版本、设备、设置、手机会话和完整日志保存为一个文本文件：若已插入 USB 闪存盘则保存到该盘，否则保存到“下载/CarLink”。不会包含已保存的密码。可离线使用。</string>
+    <string name="carlink_settings_save_log_detail">将应用版本、设备、设置、手机会话和完整日志保存为一个文本文件：若已插入 USB 闪存盘则保存到该盘，否则保存到“下载/CarLink Box”。不会包含已保存的密码。可离线使用。</string>
     <string name="carlink_settings_share_log">分享错误日志</string>
     <string name="carlink_settings_share_log_detail">通过此屏幕上的其他应用发送同一文件</string>
     <string name="carlink_settings_group_sound">声音</string>

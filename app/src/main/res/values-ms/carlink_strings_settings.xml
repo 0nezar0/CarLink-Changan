@@ -150,7 +150,7 @@
     <string name="carlink_settings_hide_car_status_bar">Sembunyikan bar status kereta</string>
     <string name="carlink_settings_hide_car_status_bar_detail">Menyembunyikan bar status terapung kereta semasa CarPlay atau Android Auto dipaparkan, supaya ia tidak menutup unjuran. Digunakan segera. Dimatikan: bar kekal kelihatan. Tetapan ujian ini hanya untuk Changan CS75 Plus.</string>
     <string name="carlink_settings_save_log">Simpan laporan penuh</string>
-    <string name="carlink_settings_save_log_detail">Menyimpan versi apl, peranti, tetapan, sesi telefon dan log penuh dalam satu fail teks: pada pemacu kilat USB jika dimasukkan, atau Muat turun/CarLink. Kata laluan tersimpan ditinggalkan. Berfungsi luar talian.</string>
+    <string name="carlink_settings_save_log_detail">Menyimpan versi apl, peranti, tetapan, sesi telefon dan log penuh dalam satu fail teks: pada pemacu kilat USB jika dimasukkan, atau Muat turun/CarLink Box. Kata laluan tersimpan ditinggalkan. Berfungsi luar talian.</string>
     <string name="carlink_settings_share_log">Kongsi log ralat</string>
     <string name="carlink_settings_share_log_detail">Menghantar fail yang sama melalui apl lain pada skrin ini</string>
     <string name="carlink_settings_group_sound">Bunyi</string>

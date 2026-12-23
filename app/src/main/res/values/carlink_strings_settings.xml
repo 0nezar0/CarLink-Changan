@@ -180,7 +180,7 @@
     <string name="carlink_settings_hide_car_status_bar">Hide the car\'s status bar</string>
     <string name="carlink_settings_hide_car_status_bar_detail">Hides the car\'s floating notification bar while CarPlay or Android Auto is on screen, so it does not cover the projection. Applies at once. Off: the bar stays visible. Requires a car system that supports this command.</string>
     <string name="carlink_settings_save_log">Save full report</string>
-    <string name="carlink_settings_save_log_detail">Saves the app version, device, settings, phone sessions and the full log in one text file: on a USB flash drive if one is in, else Downloads/CarLink. Saved passwords are left out. Works offline.</string>
+    <string name="carlink_settings_save_log_detail">Saves the app version, device, settings, phone sessions and the full log in one text file: on a USB flash drive if one is in, else Downloads/CarLink Box. Saved passwords are left out. Works offline.</string>
     <string name="carlink_settings_share_log">Share error log</string>
     <string name="carlink_settings_share_log_detail">Sends the same file through another app on this screen</string>
 

@@ -150,7 +150,7 @@
     <string name="carlink_settings_hide_car_status_bar">Az autó állapotsávjának elrejtése</string>
     <string name="carlink_settings_hide_car_status_bar_detail">Elrejti az autó lebegő állapotsávját, amíg a CarPlay vagy az Android Auto van a képernyőn, hogy ne takarja a vetítést. Azonnal érvényesül. Ki: a sáv látható marad. Ez a tesztbeállítás csak a Changan CS75 Plusra vonatkozik.</string>
     <string name="carlink_settings_save_log">Teljes jelentés mentése</string>
-    <string name="carlink_settings_save_log_detail">Az alkalmazásverziót, az eszközt, a beállításokat, a telefonmunkameneteket és a teljes naplót egy szövegfájlba menti: USB-meghajtóra, ha be van dugva, különben a Letöltések/CarLink mappába. A mentett jelszavak kimaradnak. Offline is működik.</string>
+    <string name="carlink_settings_save_log_detail">Az alkalmazásverziót, az eszközt, a beállításokat, a telefonmunkameneteket és a teljes naplót egy szövegfájlba menti: USB-meghajtóra, ha be van dugva, különben a Letöltések/CarLink Box mappába. A mentett jelszavak kimaradnak. Offline is működik.</string>
     <string name="carlink_settings_share_log">Hibanapló megosztása</string>
     <string name="carlink_settings_share_log_detail">Ugyanazt a fájlt elküldi a képernyő egy másik alkalmazásán keresztül</string>
     <string name="carlink_settings_group_sound">Hang</string>

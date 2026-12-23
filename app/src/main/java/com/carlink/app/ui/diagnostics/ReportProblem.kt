@@ -152,21 +152,21 @@ internal suspend fun saveConnectionLog(context: Context, inputs: IssueReporter.I
                 android.os.Environment.isExternalStorageRemovable(it) &&
                 android.os.Environment.getExternalStorageState(it) == android.os.Environment.MEDIA_MOUNTED }
             if (usb != null) {
-                java.io.File(usb, "CarLink").let { dir -> dir.mkdirs(); file.copyTo(java.io.File(dir, file.name), overwrite = true).absolutePath }
+                java.io.File(usb, com.carlink.app.update.UpdateFiles.FOLDER_NAME).let { dir -> dir.mkdirs(); file.copyTo(java.io.File(dir, file.name), overwrite = true).absolutePath }
             } else if (android.os.Build.VERSION.SDK_INT >= 29) {
                 val values = android.content.ContentValues().apply {
                     put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, file.name)
                     put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/CarLink")
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/" + com.carlink.app.update.UpdateFiles.FOLDER_NAME)
                 }
                 val resolver = context.contentResolver
                 val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
                 resolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
-                "${android.os.Environment.DIRECTORY_DOWNLOADS}/CarLink/${file.name}"
+                "${android.os.Environment.DIRECTORY_DOWNLOADS}/${com.carlink.app.update.UpdateFiles.FOLDER_NAME}/${file.name}"
             } else {
                 val publicDir = runCatching {
                     @Suppress("DEPRECATION")
-                    java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "CarLink")
+                    java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), com.carlink.app.update.UpdateFiles.FOLDER_NAME)
                 }.getOrNull()
                 val granted = androidx.core.content.ContextCompat.checkSelfPermission(context,
                     android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED

@@ -18,7 +18,7 @@ import java.io.File
  */
 object UpdateFiles {
     /** The folder's name inside Downloads: the same Downloads/CarLink as the full reports. */
-    const val FOLDER_NAME = "CarLink"
+    const val FOLDER_NAME = "CarLink Box" // CarLink Box trial: its own folder name (owner, 2026-12-23)
 
     /** The one place the update folder is chosen: Downloads/CarLink. */
     fun folder(context: Context): File {

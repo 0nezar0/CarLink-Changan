@@ -150,7 +150,7 @@
     <string name="carlink_settings_hide_car_status_bar">Statusleiste des Autos ausblenden</string>
     <string name="carlink_settings_hide_car_status_bar_detail">Blendet die schwebende Statusleiste des Autos aus, solange CarPlay oder Android Auto im Vordergrund ist, damit sie nicht über der Projektion liegt. Gilt sofort. Aus: die Leiste bleibt sichtbar. Diese Testeinstellung gilt nur für den Changan CS75 Plus.</string>
     <string name="carlink_settings_save_log">Vollständigen Bericht speichern</string>
-    <string name="carlink_settings_save_log_detail">Speichert App-Version, Gerät, Einstellungen, Telefonsitzungen und das vollständige Protokoll in einer Textdatei: auf einem USB-Stick, falls einer steckt, sonst in Downloads/CarLink. Gespeicherte Passwörter werden ausgelassen. Funktioniert offline.</string>
+    <string name="carlink_settings_save_log_detail">Speichert App-Version, Gerät, Einstellungen, Telefonsitzungen und das vollständige Protokoll in einer Textdatei: auf einem USB-Stick, falls einer steckt, sonst in Downloads/CarLink Box. Gespeicherte Passwörter werden ausgelassen. Funktioniert offline.</string>
     <string name="carlink_settings_share_log">Fehlerprotokoll teilen</string>
     <string name="carlink_settings_share_log_detail">Sendet dieselbe Datei über eine andere App auf diesem Bildschirm</string>
     <string name="carlink_settings_group_sound">Ton</string>

@@ -150,7 +150,7 @@
     <string name="carlink_settings_hide_car_status_bar">Masquer la barre d’état de la voiture</string>
     <string name="carlink_settings_hide_car_status_bar_detail">Masque la barre d’état flottante de la voiture pendant que CarPlay ou Android Auto est à l’écran, pour qu’elle ne recouvre pas la projection. Prend effet immédiatement. Désactivé : la barre reste visible. Ce réglage d’essai concerne uniquement le Changan CS75 Plus.</string>
     <string name="carlink_settings_save_log">Enregistrer le rapport complet</string>
-    <string name="carlink_settings_save_log_detail">Enregistre la version de l’appli, l’appareil, les réglages, les sessions du téléphone et le journal complet dans un fichier texte : sur une clé USB si elle est insérée, sinon dans Téléchargements/CarLink. Les mots de passe enregistrés sont exclus. Fonctionne hors ligne.</string>
+    <string name="carlink_settings_save_log_detail">Enregistre la version de l’appli, l’appareil, les réglages, les sessions du téléphone et le journal complet dans un fichier texte : sur une clé USB si elle est insérée, sinon dans Téléchargements/CarLink Box. Les mots de passe enregistrés sont exclus. Fonctionne hors ligne.</string>
     <string name="carlink_settings_share_log">Partager le journal d’erreurs</string>
     <string name="carlink_settings_share_log_detail">Envoie le même fichier via une autre appli de cet écran</string>
     <string name="carlink_settings_group_sound">Son</string>

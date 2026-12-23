@@ -150,7 +150,7 @@
     <string name="carlink_settings_hide_car_status_bar">Arabanın durum çubuğunu gizle</string>
     <string name="carlink_settings_hide_car_status_bar_detail">CarPlay veya Android Auto ekrandayken arabanın yüzen durum çubuğunu gizler, böylece görüntünün üstünde kalmaz. Hemen uygulanır. Kapalı: çubuk görünür kalır. Bu deneme ayarı yalnızca Changan CS75 Plus içindir.</string>
     <string name="carlink_settings_save_log">Tam raporu kaydet</string>
-    <string name="carlink_settings_save_log_detail">Uygulama sürümünü, cihazı, ayarları, telefon oturumlarını ve tam günlüğü bir metin dosyasında kaydeder: takılıysa bir USB bellek, değilse İndirilenler/CarLink. Kayıtlı parolalar dahil edilmez. Çevrimdışı çalışır.</string>
+    <string name="carlink_settings_save_log_detail">Uygulama sürümünü, cihazı, ayarları, telefon oturumlarını ve tam günlüğü bir metin dosyasında kaydeder: takılıysa bir USB bellek, değilse İndirilenler/CarLink Box. Kayıtlı parolalar dahil edilmez. Çevrimdışı çalışır.</string>
     <string name="carlink_settings_share_log">Hata günlüğünü paylaş</string>
     <string name="carlink_settings_share_log_detail">Aynı dosyayı bu ekrandaki başka bir uygulama üzerinden gönderir</string>
     <string name="carlink_settings_group_sound">Ses</string>
