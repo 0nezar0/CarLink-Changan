@@ -556,16 +556,16 @@ The local UUID list and Binder descriptor cannot identify an SDP record owner by
 ### Isolated AI Box trial 10147
 - Restored 10143 AA USB/permission handling, automatic USB switching and wireless-only head-unit ping policy after a customer reported failed recognition with 10144. AutoKit has its independent 10146 recovery and aspect-ratio fixes; the current private package and signing identity are retained.
 
-### AI Box trial review on 10154 (branch claude/aibox-review-10154, not tried in the car)
+### AI Box trial review on 10154 (not tried in the car)
 - DiPlay `IphoneUsbHost.kt`: `isExperimentalAiBox` also requires a non-Apple VID (`isAiBoxIdentity`). Without it a direct iPhone in CarPlay mode has the same USBMUX + NCM + Apple Ethernet signature, so `CarPlayController` forced `USE` (skipping the #335 `REQUEST_TRANSITION`) and the private build applied the AI Box video profile to it. Matches the 10141 intent ("non-Apple USB hardware"); Apple discovery is unchanged (`matches()` runs first). Test: `IphoneUsbAiBoxIdentityTest`.
 - DiPlay `AiBoxAccessUnits.kt` / `ScreenStream.kt`: `AiBoxVideoMeter`, one AI Box main-screen line per 30 s (frames, keyframes, max keyframe gap, max sender-time gap, rejected, resyncs) and `waitedMs` on restore. Diagnostic only; the keyframe check is now computed once per AI Box frame. Test: `AiBoxVideoMeterTest`.
 - DiPlay `AiBoxVideoProfile.kt` / `CarPlayController.kt`: the AI Box profile line also logs the first hardware HEVC decoder and whether it reports the session size and FPS. Diagnostic only; the HEVC offer is unchanged.
 
-### AI Box trial 10156 (branch claude/aibox-diag-10156, from 10155; diagnostics and tests only, not tried in the car)
+### AI Box trial 10156 (from 10155; diagnostics and tests only, not tried in the car)
 - DiPlay `CarPlayController.kt`: one `AIBox-USB decision` line at the wired USB configuration decision (VID:PID, CarPlay signature, aiBox, action, re-enumeration count, previous session on this enumeration, remembered reuse, permission granted). The AI Box check is the same expression as in 10155, held in a value for the log; no USB read, delay or new call. Behaviour is unchanged.
 - Tests: `AiBoxUsbDecisionRegressionTest` (direct iPhone, 18d1:4ee1 with and without the CarPlay signature, 18d1:2d00/2d01, an Apple-VID box, AutoKit 1314:1520/1521, re-enumeration, several devices, detach/re-attach, denied permission, unchanged ADB scope, the configuration decision after a rejected or unanswered transition).
 
-### Box trial 10158 (branch claude/box-switch-10158, from 10157; not tried in the car)
+### Box trial 10158 (from 10157; not tried in the car)
 Requested by the owner: each box has a driver switch, off until turned on; off means CarLink does not recognise that box, and its settings show only while it is on.
 - DiPlay `AiBoxVideoProfile.kt`: `aiBoxEnabled` / `autoKitEnabled` / `setEnabled`, stored in `carlink_box_video` (`aibox_enabled`, `autokit_enabled`, default false, trial package only), read with `MODE_MULTI_PROCESS` because the `:aa` process also checks it.
 - DiPlay `IphoneUsbHost.kt`: `IphoneUsbMatcher.appleVendor(aiBoxEnabled)`; `matchesDevice` adds the box only while the switch is on. Apple discovery is unchanged; the default keeps the old behaviour for other callers.
@@ -575,10 +575,10 @@ Requested by the owner: each box has a driver switch, off until turned on; off m
 - With the AI Box switch off, 18d1:4ee1 before the box's CarPlay mode is still an ordinary Android USB device, as it was for any Android phone; only the box-specific handling is off.
 - Tests: `AiBoxUsbDecisionRegressionTest` (switch off rejects the box and keeps the direct iPhone; both switches off outside the trial package; no ADB grant while off).
 
-### Box trial 10159 (branch claude/box-switch-10159, from 10158; not tried in the car)
+### Box trial 10159 (from 10158; not tried in the car)
 - DiPlay `AiBoxVideoProfile.kt`: both box switches are on by default in the trial package (owner's decision, so the current customer keeps a working box after updating). Outside the trial package they stay off. Nothing else changed from 10158.
 
-### Box support in the official package 10160 (branch claude/box-official-10160, from 10159; not tried in the car, not published)
+### Box support in the official package 10160 (from 10159; not tried in the car, not published)
 Owner's request: a test build under the official package `com.carlink.app` (official key, installs over the official app) with box support, switches on by default. Built and handed to the owner only; publishing is the owner's.
 - DiPlay `AiBoxVideoProfile.kt`: `boxSupport(context)` = the trial packages or `com.carlink.app` (+ `.debug`). The switches, the box settings card, AI Box matching and video profile and AutoKit follow it.
 - DiPlay `CarPlayController.kt`: the AI Box video profile follows `aiBoxEnabled` (was `privateTrial`).
@@ -586,14 +586,14 @@ Owner's request: a test build under the official package `com.carlink.app` (offi
 - Unchanged from the trial and now in the official package too: the 2 s USB inventory scan in `UsbWatcher` (routes a device once when a head unit skips the attach broadcast) and the `AIBox-USB` log lines.
 - Test: `AiBoxUsbDecisionRegressionTest.boxSupportCoversTheOfficialPackageButTheAdbGrantStaysOnTheTrial`.
 
-### Box support in the official package 10161 (branch claude/box-official-10161, from 10160; not tried in the car, not published)
+### Box support in the official package 10161 (from 10160; not tried in the car, not published)
 - DiPlay `IphoneUsbAdbGrant.kt`: the AI Box ADB permission grant (18d1:4ee1/2d00/2d01) also for `com.carlink.app`, at the owner's request. The app asks only while the AI Box switch is on (`AiBoxUsbAdbPermission`), only through an ADB shell the owner already approved; a head unit without one answers UNSUPPORTED and the normal permission dialog follows. Known cost: a Google-VID Android phone (for example a Pixel at 18d1:4ee1) can get its USB permission this way too while the switch is on.
 - HEVC: not forced on every iPhone. The AI Box session already offers HEVC through its own setting (`AiBoxVideoProfile.apply`, default HEVC when the head unit has a hardware decoder), so direct iPhones keep the official codec behaviour.
 
-### Box support in the official package 10162 (branch claude/box-official-10162, from 10161; not tried in the car, not published)
+### Box support in the official package 10162 (from 10161; not tried in the car, not published)
 Car log 2026-12-19 (10143, aiboxtest): `AIBox USB permission UI=UNAVAILABLE`, then `authorized ADB initial grant result=GRANTED` and `accessory grant result=GRANTED`; Android Auto connected. The grant uses this app's own ADB key, kept in app data, so the official package needs its key trusted once.
 - DiPlay `IphoneUsbAdbGrant.kt`: `AiBoxUsbAdbPermission.adbAccess(context, ask)`; `ask` (may show "Allow USB debugging?") only from the driver's settings action, never from a connection.
 - CarLink `BoxSettingsCard.kt`: under AI Box, "AI Box USB permission" shows the key's state (checked without asking when the card opens) and asks once when tapped. Logged as `AIBox-USB ADB key check`.
 
-### Box support in the official package 10163 (branch claude/box-official-10163, from 10162; not tried in the car, not published)
+### Box support in the official package 10163 (from 10162; not tried in the car, not published)
 - 10160–10162 were built as `com.carlink.app`, but the published official app (carlink-releases v2.5.0, build.yml release mode) is `com.carlink.app.hudtest`, so they did not install over it. 10163 is built as `com.carlink.app.hudtest` with the same key; `AiBoxVideoProfile.OFFICIAL_PACKAGES` and `IphoneUsbAdbGrant.isAiBoxIdentity` include it. Nothing else changed.
