@@ -165,3 +165,9 @@ Not tried in the car.
 - The box's Wi-Fi password: no documented setting (WifiPassword is not in the box settings table; hostapd keeps its own), so it is not offered.
 - First launch: the car question reads Which car is this?, says what the CS75 Plus choice does, and its buttons name the choices.
 Not tried in the car.
+
+## 10188: the box's own floating button (release/cs75-2.5.1, from 10187)
+- Owner: a floating button for the box only. Over the box's screen while its picture is up; its own switch in the Boxes tab (on by default), separate from the floating switcher; needs the draw-over-apps permission.
+- Its panel: day and night (box commands 17 StopNightMode / 16 StartNightMode, which switch CarPlay mid-session per the CPC200-CCPA documentation; automatic is the night-mode file 2 sent since 10182), the box size (from the next connection), dimming, CarLink Home, the car's own screen, disconnect.
+- Not done: switching between CarPlay and Android Auto through the box (AutoConnect_By_BluetoothAddress is documented but never sent to this box); a trial of its own later.
+Not tried in the car.
