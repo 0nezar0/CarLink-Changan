@@ -58,6 +58,7 @@ class CarPlayBoxManager(
     private val settingsCounts = HashMap<Int, Int>()
     private val carPlayFrames = AutoKitCarPlayFrames() // CarLink 10181
     @Volatile private var boxStreaming = false // CarLink 10190: the box sent its video setup this session
+    @Volatile private var aaKeyframeSkipLogged = false // CarLink 10191
     private val micGate = AutoKitMicGate() // CarLink 10184
     @Volatile private var micHeldLogged = false
     private val callAudio = AutoKitCallAudioReport() // CarLink 10177: diagnostic only
@@ -118,6 +119,7 @@ class CarPlayBoxManager(
             settingsCounts.clear()
             carPlayFrames.reset()
             boxStreaming = false // CarLink 10190
+            aaKeyframeSkipLogged = false
             micGate.reset()
             micHeldLogged = false
             callAudio.reset()
@@ -221,6 +223,14 @@ class CarPlayBoxManager(
     }
 
     private fun requestKeyframe(reason: String) {
+        // CarLink 10191: never to Android Auto. CPC200-CCPA documentation (video_protocol, Mar 2026): the frame
+        // command to an Android Auto phone resets its whole projection UI, not only the picture; the owner sees the
+        // side bar and the music vanish for a moment through the box. Only CarPlay answers it with a full frame.
+        val type = phoneTypeFlow.value ?: AutoKitRecovery.phoneTypeOrRemembered(null).takeIf { boxStreaming }
+        if (type == AutoKitRecovery.PHONE_TYPE_ANDROID_AUTO) {
+            if (!aaKeyframeSkipLogged) { aaKeyframeSkipLogged = true; log("CarPlayBox: picture request not sent to Android Auto ($reason)") }
+            return
+        }
         keyframeReason = reason
         feed(Event.DecoderAskedKeyframe)
     }
