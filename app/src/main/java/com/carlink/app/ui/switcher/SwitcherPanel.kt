@@ -38,6 +38,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +66,7 @@ import com.carlink.app.ui.components.isolate
 import com.carlink.app.ui.components.rememberElapsedMillis
 import com.carlink.app.ui.premium.Eyebrow
 import com.carlink.app.ui.premium.GlassButton
+import com.carlink.app.ui.premium.IonButton
 import com.carlink.app.ui.premium.GlassCard
 import com.carlink.app.ui.premium.GlyphDisc
 import com.carlink.app.ui.settings.NextConnectionTag
@@ -577,6 +579,8 @@ data class BoxSwitcherUi(
     val nightMode: Int = 0,
     /** The size chosen for this engine through the box, as shown (applies from the next connection). */
     val sizeLabel: String = "",
+    /** Preview only: shows Apply now without a box (CarLink 10191). */
+    val canApplySize: Boolean = false,
     val edge: Edge = Edge.RIGHT,
     val safePadding: PaddingValues = PaddingValues(),
 )
@@ -589,6 +593,8 @@ interface BoxSwitcherActions {
     fun disconnect()
     fun cycleDimmer()
     fun openStereoLauncher()
+    /** CarLink 10191: restarts the box so the chosen size applies now. */
+    fun applySize() { if (com.carlink.core.autokit.BoxLink.restartBox()) close() }
 }
 
 /** The box's floating panel: only what belongs to the box (owner's request), docked on the bubble's side. */
@@ -634,31 +640,25 @@ fun BoxSwitcherOverlay(ui: BoxSwitcherUi, actions: BoxSwitcherActions, modifier:
                 com.carlink.app.ui.settings.RoundGlassButton(R.drawable.carlink_ic_close, stringResource(R.string.carlink_switcher_close), actions::close)
             }
             Spacer(Modifier.height(dimens.gutter))
+            // CarLink 10191: only what the driver needs (owner): day/night, size, dimmer, disconnect.
             val night = when (ui.nightMode) { 1 -> DayNight.DAY; 2 -> DayNight.NIGHT; else -> DayNight.AUTOMATIC }
+            var sizeChanged by remember { mutableStateOf(false) }
             Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(dimens.targetGap)) {
                 QuickTile(dayNightIcon(night), stringResource(R.string.carlink_switcher_night), dayNightLabel(night),
                     active = night != DayNight.AUTOMATIC, actions::cycleNightMode, Modifier.weight(1f))
                 QuickTile(R.drawable.carlink_ic_display_settings, stringResource(R.string.carlink_box_floating_size),
-                    ui.sizeLabel, active = false, actions::cycleSize, Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.carlink_box_floating_size_next), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(dimens.targetGap))
-            Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(dimens.targetGap)) {
+                    ui.sizeLabel, active = sizeChanged, { actions.cycleSize(); sizeChanged = true }, Modifier.weight(1f))
                 QuickTile(R.drawable.carlink_ic_display_settings, stringResource(R.string.carlink_switcher_dimmer),
                     if (ui.dimmer == 0) stringResource(R.string.carlink_switcher_dimmer_off)
                     else stringResource(R.string.carlink_switcher_dimmer_level, ui.dimmer), active = ui.dimmer > 0,
                     actions::cycleDimmer, Modifier.weight(1f))
-                QuickTile(R.drawable.carlink_ic_home, stringResource(R.string.carlink_switcher_stereo_home),
-                    stringResource(R.string.carlink_switcher_stereo_home_value), active = false,
-                    actions::openStereoLauncher, Modifier.weight(1f))
             }
-            Spacer(Modifier.height(dimens.gutter))
-            val home = @Composable { m: Modifier -> GlassButton(stringResource(R.string.carlink_switcher_home), actions::openHome, m, icon = R.drawable.carlink_ic_home) }
-            val off = @Composable { m: Modifier -> GlassButton(stringResource(R.string.carlink_home_disconnect), actions::disconnect, m, icon = R.drawable.carlink_ic_link_off) }
-            if (car) Column(verticalArrangement = Arrangement.spacedBy(dimens.targetGap)) { home(Modifier.fillMaxWidth()); off(Modifier.fillMaxWidth()) }
-            else Row(horizontalArrangement = Arrangement.spacedBy(dimens.targetGap)) { home(Modifier.weight(1f)); off(Modifier.weight(1f)) }
+            if ((sizeChanged && com.carlink.core.autokit.BoxLink.canRestart()) || ui.canApplySize) {
+                Spacer(Modifier.height(dimens.targetGap))
+                IonButton(stringResource(R.string.carlink_box_size_apply_now), actions::applySize, Modifier.fillMaxWidth(), icon = R.drawable.carlink_ic_restart_alt)
+            }
+            Spacer(Modifier.height(dimens.targetGap))
+            GlassButton(stringResource(R.string.carlink_home_disconnect), actions::disconnect, Modifier.fillMaxWidth(), icon = R.drawable.carlink_ic_link_off)
         }
     }
 }

@@ -358,6 +358,24 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
         SettingsContent(settingsPreviewUi(carBrand = CarBrand.CHANGAN_CS75_PLUS), SettingsPreviewActions, onBack = {},
             startCategory = SettingsCategory.BOXES)
     },
+    // CarLink 10191: the box's size with Apply now while the box is connected.
+    GalleryEntry("settings", "box-size-apply-ar", configs = setOf("cs75-1920x720"), locale = "ar", opensWindow = true) {
+        com.carlink.app.ui.settings.BoxSizeSheet("AutoKit · حجم واجهة CarPlay", androidx.compose.ui.res.stringResource(com.carlink.app.R.string.carlink_box_carplay_size_detail),
+            listOf(0, 1, 2, 3).zip(listOf(com.carlink.app.R.string.carlink_box_size_auto_direct, com.carlink.app.R.string.carlink_box_size_large,
+                com.carlink.app.R.string.carlink_box_size_medium, com.carlink.app.R.string.carlink_box_size_small))
+                .map { (v, r) -> com.carlink.app.ui.settings.Preset(v, androidx.compose.ui.res.stringResource(r)) },
+            selected = 0, onSelect = {}, onDismiss = {}, previewConnected = true)
+    },
+    // CarLink 10191: the box's floating panel, only what the driver needs, with Apply now after a size change.
+    GalleryEntry("settings", "box-panel-ar", configs = setOf("cs75-1920x720"), locale = "ar") {
+        com.carlink.app.ui.switcher.BoxSwitcherOverlay(
+            com.carlink.app.ui.switcher.BoxSwitcherUi("AutoKit", com.carlink.core.core.Engine.CARPLAY, null,
+                sizeLabel = "كبير", canApplySize = true),
+            object : com.carlink.app.ui.switcher.BoxSwitcherActions {
+                override fun cycleNightMode() {}; override fun cycleSize() {}; override fun close() {}
+                override fun openHome() {}; override fun disconnect() {}; override fun cycleDimmer() {}; override fun openStereoLauncher() {}
+            })
+    },
     GalleryEntry("settings", "cs75-extra-features-ar", configs = setOf("cs75-1920x720"), locale = "ar") {
         SettingsContent(settingsPreviewUi(carBrand = CarBrand.CHANGAN_CS75_PLUS), SettingsPreviewActions, onBack = {},
             startCategory = SettingsCategory.CHANGAN_CS75)
