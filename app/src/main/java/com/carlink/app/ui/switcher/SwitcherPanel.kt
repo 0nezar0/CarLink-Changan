@@ -660,7 +660,7 @@ fun BoxSwitcherOverlay(ui: BoxSwitcherUi, actions: BoxSwitcherActions, modifier:
             Spacer(Modifier.height(dimens.targetGap))
             // CarLink 10193 (owner): Home beside Disconnect.
             Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(dimens.targetGap)) {
-                GlassButton(stringResource(R.string.carlink_switcher_home), actions::openHome, Modifier.weight(1f), icon = R.drawable.carlink_ic_home)
+                GlassButton(stringResource(R.string.carlink_box_panel_home), actions::openHome, Modifier.weight(1f), icon = R.drawable.carlink_ic_home)
                 GlassButton(stringResource(R.string.carlink_home_disconnect), actions::disconnect, Modifier.weight(1f), icon = R.drawable.carlink_ic_link_off)
             }
         }
