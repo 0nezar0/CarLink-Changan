@@ -564,3 +564,84 @@ fun switchCandidates(phones: List<PairedPhone>, currentAddress: String?, current
             // USB sessions have no address; the name is all CarLink knows.
             !(currentAddress == null && currentName != null && phone.name == currentName)
     }
+
+// ---- CarLink 10188: the box's own panel -------------------------------------------------------------
+
+/** What the box's floating panel shows: the box, its engine, how long it has been connected. */
+data class BoxSwitcherUi(
+    val boxName: String,
+    val engine: Engine?,
+    val connectedSince: Long?,
+    val dimmer: Int = 0,
+    val edge: Edge = Edge.RIGHT,
+    val safePadding: PaddingValues = PaddingValues(),
+)
+
+interface BoxSwitcherActions {
+    fun close()
+    fun openHome()
+    fun disconnect()
+    fun cycleDimmer()
+    fun openStereoLauncher()
+}
+
+/** The box's floating panel: only what belongs to the box (owner's request), docked on the bubble's side. */
+@Composable
+fun BoxSwitcherOverlay(ui: BoxSwitcherUi, actions: BoxSwitcherActions, modifier: Modifier = Modifier) {
+    val dimens = CarLinkTokens.dimens
+    val car = CarLinkTokens.profile == UiProfile.CAR
+    val noRipple = remember { MutableInteractionSource() }
+    val scheme = MaterialTheme.colorScheme
+    val colors = CarLinkTokens.colors
+    BoxWithConstraints(
+        modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f))
+            .clickable(noRipple, indication = null, onClick = actions::close)
+            .padding(ui.safePadding).padding(dimens.gutter),
+    ) {
+        val width = (if (car) 560.dp else 400.dp).coerceAtMost(maxWidth)
+        val shape = MaterialTheme.shapes.extraLarge
+        Column(
+            Modifier.align(if (ui.edge == Edge.LEFT) Alignment.CenterStart else Alignment.CenterEnd).width(width)
+                .heightIn(max = maxHeight).clip(shape).background(scheme.surfaceContainer)
+                .border(com.carlink.app.ui.premium.glassBorder(), shape)
+                .pointerInput(Unit) { detectTapGestures {} }
+                .verticalScroll(rememberScrollState()).padding(dimens.gutter * 1.25f),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                com.carlink.app.ui.premium.IconTile(R.drawable.carlink_ic_box, tint = colors.success, size = dimens.avatarRow)
+                Spacer(Modifier.width(dimens.gutter))
+                Column(Modifier.weight(1f)) {
+                    Text(ui.boxName, style = MaterialTheme.typography.titleLarge, color = scheme.onSurface, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+                    ui.engine?.let { Text(engineName(it), style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant, maxLines = 1) }
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(if (car) 12.dp else 8.dp).clip(CircleShape).background(colors.success))
+                        Spacer(Modifier.width(8.dp))
+                        val elapsed by rememberElapsedMillis(ui.connectedSince)
+                        Text(stringResource(R.string.carlink_switcher_connected_for, formatElapsed(elapsed)),
+                            style = MaterialTheme.typography.labelMedium, color = scheme.onSurface, maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                com.carlink.app.ui.settings.RoundGlassButton(R.drawable.carlink_ic_close, stringResource(R.string.carlink_switcher_close), actions::close)
+            }
+            Spacer(Modifier.height(dimens.gutter))
+            Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(dimens.targetGap)) {
+                QuickTile(R.drawable.carlink_ic_display_settings, stringResource(R.string.carlink_switcher_dimmer),
+                    if (ui.dimmer == 0) stringResource(R.string.carlink_switcher_dimmer_off)
+                    else stringResource(R.string.carlink_switcher_dimmer_level, ui.dimmer), active = ui.dimmer > 0,
+                    actions::cycleDimmer, Modifier.weight(1f))
+                QuickTile(R.drawable.carlink_ic_home, stringResource(R.string.carlink_switcher_stereo_home),
+                    stringResource(R.string.carlink_switcher_stereo_home_value), active = false,
+                    actions::openStereoLauncher, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(dimens.gutter))
+            val home = @Composable { m: Modifier -> GlassButton(stringResource(R.string.carlink_switcher_home), actions::openHome, m, icon = R.drawable.carlink_ic_home) }
+            val off = @Composable { m: Modifier -> GlassButton(stringResource(R.string.carlink_home_disconnect), actions::disconnect, m, icon = R.drawable.carlink_ic_link_off) }
+            if (car) Column(verticalArrangement = Arrangement.spacedBy(dimens.targetGap)) { home(Modifier.fillMaxWidth()); off(Modifier.fillMaxWidth()) }
+            else Row(horizontalArrangement = Arrangement.spacedBy(dimens.targetGap)) { home(Modifier.weight(1f)); off(Modifier.weight(1f)) }
+        }
+    }
+}

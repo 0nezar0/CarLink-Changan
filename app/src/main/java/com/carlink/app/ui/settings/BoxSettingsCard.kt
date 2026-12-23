@@ -35,6 +35,7 @@ internal fun BoxSettingsCard() {
     // CarLink 10186: CarPlay size through the box, as direct CarPlay's CarPlay size
     var kitSize by remember { mutableStateOf(com.carlink.core.autokit.AutoKitCarPlaySize.widthMm(context)) }
     // CarLink 10186: Android Auto size through the box, direct Android Auto's DPI choices
+    var kitFloating by remember { mutableStateOf(com.carlink.core.autokit.AutoKitFloatingButton.enabled(context)) } // CarLink 10188
     var kitWifi by remember { mutableStateOf(com.carlink.core.autokit.AutoKitBoxWifi.name(context)) } // CarLink 10187
     var kitDpi by remember { mutableStateOf(com.carlink.core.autokit.AutoKitAndroidAutoDpi.dpi(context)) }
     // CarLink 10175: the AutoKit box's version as it last sent it; display only.
@@ -102,6 +103,11 @@ internal fun BoxSettingsCard() {
             { autoKitOn = it; AiBoxVideoProfile.setEnabled(context, autoKit = true, enabled = it) },
             description = stringResource(R.string.carlink_box_autokit_enable_detail))
         if (autoKitOn) {
+            GroupDivider()
+            // CarLink 10188: the box's own floating button over its screen
+            SwitchRow(stringResource(R.string.carlink_box_floating), kitFloating,
+                { kitFloating = it; com.carlink.core.autokit.AutoKitFloatingButton.setEnabled(context, it) },
+                description = stringResource(R.string.carlink_box_floating_detail))
             GroupDivider()
             ChoiceRow(stringResource(R.string.carlink_box_fps), "$autoKitFps FPS",
                 { sheet = "autokit" }, description = next)

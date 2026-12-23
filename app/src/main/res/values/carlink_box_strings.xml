@@ -69,4 +69,6 @@
     <string name="carlink_box_wifi_name_box">The box\'s own</string>
     <string name="carlink_box_wifi_name_sheet">English letters, digits, spaces, dots, dashes and underscores, up to 32. After a change, the phone may need to pair with the box again.</string>
     <string name="carlink_box_wifi_name_error">Use English letters, digits, space, dot, dash or underscore, up to 32.</string>
+    <string name="carlink_box_floating">Box floating button</string>
+    <string name="carlink_box_floating_detail">A small button over the box\'s CarPlay and Android Auto: open CarLink, disconnect the box, dim the screen or open the car\'s own screen. Separate from the floating switcher. Needs the permission to show over other apps.</string>
 </resources>

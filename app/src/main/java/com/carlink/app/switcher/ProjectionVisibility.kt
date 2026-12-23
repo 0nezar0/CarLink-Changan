@@ -23,6 +23,8 @@ data class FrontState(
     val projections: Set<Engine> = emptySet(),
     /** Resumed CarLink screens in the main process (Home and anything it opens). */
     val carLinkScreens: Int = 0,
+    /** CarLink 10188: the AutoKit box screen is resumed (main process). */
+    val box: Boolean = false,
 ) {
     val carLinkScreenInFront: Boolean get() = carLinkScreens > 0
 }
@@ -100,6 +102,7 @@ object ProjectionVisibility {
     private fun update(activity: Activity, resumed: Boolean) {
         when {
             activity is CarPlayHostActivity -> setProjection(Engine.CARPLAY, resumed)
+            activity is com.carlink.core.autokit.AutoKitActivity -> _front.value = _front.value.copy(box = resumed) // CarLink 10188
             // Activities of the main process other than the projection: CarLink's own screens.
             isCarLinkScreen(activity) -> _front.value = _front.value.let {
                 it.copy(carLinkScreens = (it.carLinkScreens + if (resumed) 1 else -1).coerceAtLeast(0))

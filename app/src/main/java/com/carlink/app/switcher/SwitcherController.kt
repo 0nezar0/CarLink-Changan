@@ -119,6 +119,7 @@ object SwitcherController {
         installed = true
         app = application
         ProjectionVisibility.installInMainProcess(application)
+        scope.launch { com.carlink.core.autokit.BoxLink.state.collect { evaluate() } } // CarLink 10188
         scope.launch {
             ProjectionVisibility.front.collect { state ->
                 front = state
@@ -261,8 +262,14 @@ object SwitcherController {
         val request = pending
         if (request != null && SwitcherRules.shouldShowSwitchPrompt(request, canDrawOverlays())) showPrompt(request)
         else removePrompt()
-        val show = SwitcherRules.shouldShow(session, front.projections, front.carLinkScreenInFront,
+        val direct = SwitcherRules.shouldShow(session, front.projections, front.carLinkScreenInFront,
             canDrawOverlays(), preferences.floatingSwitcher, promptShowing = prompt != null)
+        // CarLink 10188: the box's own button, with its own switch and panel
+        val box = !direct && SwitcherRules.shouldShowBox(com.carlink.core.autokit.BoxLink.state.value.connected, front.box,
+            front.carLinkScreenInFront, canDrawOverlays(), com.carlink.core.autokit.AutoKitFloatingButton.enabled(app), prompt != null)
+        if (boxMode != box && (direct || box)) { closePanel(reevaluate = false); closeBoxPanel(reevaluate = false) }
+        boxMode = box
+        val show = direct || box
         val inputs = "show=$show phase=${(session as? com.carlink.core.connection.SessionState.Active)?.phase?.javaClass?.simpleName} " +
             "projections=${front.projections} carLinkInFront=${front.carLinkScreenInFront} overlay=${canDrawOverlays()} " +
             "enabled=${preferences.floatingSwitcher} prompt=${prompt != null}"
@@ -281,9 +288,11 @@ object SwitcherController {
         }
         if (!show) {
             closePanel(reevaluate = false)
+            closeBoxPanel(reevaluate = false)
             removeBubble()
             return
         }
+        if (boxMode) { if (boxPanel == null) showBubble(); return }
         if (panel != null) refreshPanel() else showBubble()
     }
 
@@ -312,7 +321,7 @@ object SwitcherController {
     }
 
     private val bubbleCallbacks = object : BubbleWindow.Callbacks {
-        override fun onTap() = openPanel()
+        override fun onTap() = if (boxMode) openBoxPanel() else openPanel()
         override fun onTouchStart() = wake()
         override fun onDrag(x: Int, y: Int): Pair<Int, Int> = geometry().clampDrag(x, y)
         override fun onRelease(x: Int, y: Int) {
@@ -538,6 +547,71 @@ object SwitcherController {
 
         override fun openStereoLauncher() {
             closePanel()
+            runCatching {
+                app.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.onFailure { Log.w(TAG, "cannot open the stereo's launcher", it) }
+        }
+    }
+
+    // ---- CarLink 10188: the box's own panel ---------------------------------------------------
+
+    private var boxMode = false
+    private var boxPanel: PanelWindow? = null
+    private var boxUi by mutableStateOf<com.carlink.app.ui.switcher.BoxSwitcherUi?>(null)
+
+    private fun openBoxPanel() {
+        if (boxPanel != null) return
+        val state = com.carlink.core.autokit.BoxLink.state.value
+        val geometry = geometry()
+        safeInsets = geometry.insets
+        boxUi = com.carlink.app.ui.switcher.BoxSwitcherUi(
+            boxName = state.kind?.label ?: "AutoKit", engine = state.engine,
+            connectedSince = state.connectedAt,
+            dimmer = ScreenDimmer.level,
+            edge = bubble?.let { if (it.params.x + geometry.bubble / 2 < geometry.screenWidth / 2) Edge.LEFT else Edge.RIGHT } ?: Edge.RIGHT,
+        )
+        val view = PanelWindow(themedContext(), windowManager, onBack = { closeBoxPanel() }) {
+            Themed {
+                val ui = boxUi ?: return@Themed
+                val density = LocalDensity.current
+                val insets = safeInsets
+                val padding = with(density) { PaddingValues(insets.left.toDp(), insets.top.toDp(), insets.right.toDp(), insets.bottom.toDp()) }
+                com.carlink.app.ui.switcher.BoxSwitcherOverlay(ui.copy(safePadding = padding), boxActions)
+            }
+        }
+        runCatching { view.show() }.onFailure { Log.w(TAG, "cannot add the box panel", it); return }
+        boxPanel = view
+        removeBubble()
+    }
+
+    private fun closeBoxPanel(reevaluate: Boolean = true) {
+        val view = boxPanel ?: return
+        boxPanel = null
+        view.remove()
+        boxUi = null
+        if (reevaluate) evaluate()
+    }
+
+    private val boxActions = object : com.carlink.app.ui.switcher.BoxSwitcherActions {
+        override fun close() = closeBoxPanel()
+        override fun openHome() {
+            closeBoxPanel()
+            runCatching {
+                app.startActivity(Intent(app, HomeActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            }.onFailure { Log.w(TAG, "cannot open Home", it) }
+        }
+        override fun disconnect() {
+            closeBoxPanel()
+            com.carlink.core.diagnostics.EventLog.add("Switcher", "box disconnected from the floating button")
+            com.carlink.core.autokit.BoxLink.cancelSession()
+        }
+        override fun cycleDimmer() {
+            ScreenDimmer.set(app, com.carlink.app.ui.switcher.nextDimLevel(ScreenDimmer.level, ScreenDimmer.ALPHAS.size))
+            boxUi = boxUi?.copy(dimmer = ScreenDimmer.level)
+        }
+        override fun openStereoLauncher() {
+            closeBoxPanel()
             runCatching {
                 app.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }.onFailure { Log.w(TAG, "cannot open the stereo's launcher", it) }

@@ -32,6 +32,20 @@ object SwitcherRules {
     }
 
     /**
+     * CarLink 10188: the box's own floating button (owner: one only for the box). Shown while the box's
+     * picture is up and its screen is in front, never over CarLink's own screens, only with its own switch
+     * on and Android letting CarLink draw over other apps. Independent of the direct switcher's setting.
+     */
+    fun shouldShowBox(
+        boxConnected: Boolean,
+        boxInFront: Boolean,
+        carLinkScreenInFront: Boolean,
+        canDrawOverlays: Boolean,
+        enabled: Boolean,
+        promptShowing: Boolean = false,
+    ): Boolean = enabled && canDrawOverlays && !carLinkScreenInFront && !promptShowing && boxConnected && boxInFront
+
+    /**
      * The "Switch to <phone>?" prompt (another phone plugged in during a session) shows whenever
      * the session offers a switch and CarLink may draw over other apps: over the projection, over
      * CarLink's own screens, and independent of the floating-switcher setting (it is a question,

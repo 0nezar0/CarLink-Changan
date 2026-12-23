@@ -110,3 +110,20 @@ class SwitcherRulesTest {
         assertEquals(listOf(iphone, pixel), switchCandidates(all, null, null))
     }
 }
+
+// CarLink 10188: the box's own floating button.
+class BoxSwitcherRulesTest {
+    private fun show(connected: Boolean = true, front: Boolean = true, carLink: Boolean = false, permission: Boolean = true,
+                     enabled: Boolean = true, prompt: Boolean = false) =
+        SwitcherRules.shouldShowBox(connected, front, carLink, permission, enabled, prompt)
+
+    @Test fun showsOverTheBoxPictureOnly() {
+        assertTrue(show())
+        assertFalse(show(connected = false))
+        assertFalse(show(front = false))
+        assertFalse(show(carLink = true))
+        assertFalse(show(permission = false))
+        assertFalse(show(enabled = false))
+        assertFalse(show(prompt = true))
+    }
+}
