@@ -70,5 +70,7 @@
     <string name="carlink_box_wifi_name_sheet">حروف إنجليزية وأرقام ومسافات ونقاط وشرطات، إلى 32 حرف. بعد التغيير ممكن يحتاج الجوال يقترن بالقطعة من جديد.</string>
     <string name="carlink_box_wifi_name_error">استخدم حروف إنجليزية أو أرقام أو مسافة أو نقطة أو شرطة، إلى 32 حرف.</string>
     <string name="carlink_box_floating">الزر العائم للقطعة</string>
-    <string name="carlink_box_floating_detail">زر صغير فوق CarPlay وAndroid Auto عبر القطعة: فتح CarLink أو قطع اتصال القطعة أو تعتيم الشاشة أو فتح شاشة السيارة. منفصل عن المبدّل العائم. يحتاج إذن العرض فوق التطبيقات الأخرى.</string>
+    <string name="carlink_box_floating_detail">زر صغير فوق CarPlay وAndroid Auto عبر القطعة: الوضع الليلي والنهاري، والحجم، والتعتيم، وفتح CarLink أو شاشة السيارة، وقطع اتصال القطعة. منفصل عن المبدّل العائم. يحتاج إذن العرض فوق التطبيقات الأخرى.</string>
+    <string name="carlink_box_floating_size">الحجم</string>
+    <string name="carlink_box_floating_size_next">الوضع الليلي يتغيّر في CarPlay على طول، والحجم من الاتصال الجاي (أو بعد إعادة تشغيل القطعة).</string>
 </resources>

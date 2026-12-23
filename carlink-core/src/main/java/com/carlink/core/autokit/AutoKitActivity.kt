@@ -183,6 +183,8 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
             waiting = runCatching { BoxLink.waitingView?.invoke(this@AutoKitActivity) }.getOrNull()
             waiting?.let { addView(it, FrameLayout.LayoutParams(-1,-1)) }
         }
+        // CarLink 10188: day/night from the box's floating button, off the main thread as keys are
+        BoxLink.nightMode = { mode -> manager?.let { box -> if (!input.isShutdown) runCatching { input.execute { box.setNightMode(mode) } } } }
         BoxLink.cancel = { runOnUiThread { if (!isFinishing) { AutoKitRoute.driverLeft(); EventLog.add("AutoKit", "cancelled from Home"); finish() } } }
         BoxLink.step(BoxKind.AUTOKIT, 1)
         setContentView(container)
@@ -320,7 +322,8 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
             callLevelDb = { AutoKitBoxAudio.callLevelDb(this) },
             micGainDb = { AutoKitBoxAudio.micGainDb(this) }, // CarLink 10181: the box's own levels
             carPlayWidthMm = { AutoKitCarPlaySize.takeForSession(this) }, // CarLink 10186: CarPlay size
-            boxWifiName = { AutoKitBoxWifi.forSession(this) }) // CarLink 10187: the box's Wi-Fi name
+            boxWifiName = { AutoKitBoxWifi.forSession(this) }, // CarLink 10187: the box's Wi-Fi name
+            nightModeChosen = { AutoKitNightMode.command(AutoKitNightMode.mode(this)) }) // CarLink 10188
         manager = box
         activePointer = -1
         inputQueue.clear()
@@ -450,6 +453,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
         closing = true
         if (reserved) {
             BoxLink.cancel = null
+            BoxLink.nightMode = null
             BoxLink.ended(BoxKind.AUTOKIT, runCatching { usb.deviceList.values.any { AutoKitIdentity.matches(it) } }.getOrDefault(false))
         }
         val box = manager

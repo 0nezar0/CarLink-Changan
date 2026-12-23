@@ -573,11 +573,17 @@ data class BoxSwitcherUi(
     val engine: Engine?,
     val connectedSince: Long?,
     val dimmer: Int = 0,
+    /** com.carlink.core.autokit.AutoKitNightMode: 0 automatic, 1 day, 2 night. */
+    val nightMode: Int = 0,
+    /** The size chosen for this engine through the box, as shown (applies from the next connection). */
+    val sizeLabel: String = "",
     val edge: Edge = Edge.RIGHT,
     val safePadding: PaddingValues = PaddingValues(),
 )
 
 interface BoxSwitcherActions {
+    fun cycleNightMode()
+    fun cycleSize()
     fun close()
     fun openHome()
     fun disconnect()
@@ -628,6 +634,17 @@ fun BoxSwitcherOverlay(ui: BoxSwitcherUi, actions: BoxSwitcherActions, modifier:
                 com.carlink.app.ui.settings.RoundGlassButton(R.drawable.carlink_ic_close, stringResource(R.string.carlink_switcher_close), actions::close)
             }
             Spacer(Modifier.height(dimens.gutter))
+            val night = when (ui.nightMode) { 1 -> DayNight.DAY; 2 -> DayNight.NIGHT; else -> DayNight.AUTOMATIC }
+            Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(dimens.targetGap)) {
+                QuickTile(dayNightIcon(night), stringResource(R.string.carlink_switcher_night), dayNightLabel(night),
+                    active = night != DayNight.AUTOMATIC, actions::cycleNightMode, Modifier.weight(1f))
+                QuickTile(R.drawable.carlink_ic_display_settings, stringResource(R.string.carlink_box_floating_size),
+                    ui.sizeLabel, active = false, actions::cycleSize, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.carlink_box_floating_size_next), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(dimens.targetGap))
             Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(dimens.targetGap)) {
                 QuickTile(R.drawable.carlink_ic_display_settings, stringResource(R.string.carlink_switcher_dimmer),
                     if (ui.dimmer == 0) stringResource(R.string.carlink_switcher_dimmer_off)

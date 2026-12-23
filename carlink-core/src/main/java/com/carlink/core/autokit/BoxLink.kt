@@ -45,6 +45,9 @@ object BoxLink {
     /** Ends the box session the driver is looking at (Home's Cancel or Disconnect); set by the box screen. */
     @Volatile internal var cancel: (() -> Unit)? = null
 
+    /** CarLink 10188: the box session's day/night (AutoKitNightMode), set by the box screen. */
+    @Volatile internal var nightMode: ((Int) -> Unit)? = null
+
     fun attached(kind: BoxKind) = _state.update { if (it.kind == kind) it else if (it.inSession) it else BoxLinkState(kind, pairAgain = it.pairAgain) }
 
     /** A detach in the middle of a session is the box restarting; the session decides when it ended. */

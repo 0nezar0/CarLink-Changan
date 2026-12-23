@@ -39,6 +39,7 @@ class CarPlayBoxManager(
     /** CarLink 10186: the CarPlay size (screen width in mm) to send this session, null for none. */
     private val carPlayWidthMm: () -> Int? = { null },
     private val boxWifiName: () -> String? = { null }, // CarLink 10187
+    private val nightModeChosen: () -> Int? = { null }, // CarLink 10188: command 16/17, null for automatic
 ) {
 
     private val lifecycleLock = Any()
@@ -207,6 +208,14 @@ class CarPlayBoxManager(
         if (!keyGuard.allow(n, clock())) { log("CarPlayBox: key $logicalCode same press, not sent again"); return } // CarLink 10174
         log("CarPlayBox: TX key $logicalCode -> command $n")
         send(CarPlayBoxMessages.command(n))
+    }
+
+    /** CarLink 10188: day/night for CarPlay through the box (AutoKitNightMode), mid-session. */
+    fun setNightMode(mode: Int) {
+        if (!live) return
+        val n = AutoKitNightMode.command(mode)
+        if (n != null) { log("CarPlayBox: TX night mode command $n"); send(CarPlayBoxMessages.command(n)) }
+        else { log("CarPlayBox: TX night mode 2 (automatic)"); send(CarPlayBoxMessages.sendFileInt("/tmp/night_mode", CarPlayBoxMessages.NIGHT_MODE_AUTO)) }
     }
 
     private fun requestKeyframe(reason: String) {
@@ -428,6 +437,7 @@ class CarPlayBoxManager(
                 send(CarPlayBoxMessages.sendFileInt("/tmp/night_mode", CarPlayBoxMessages.NIGHT_MODE_AUTO))
                 send(CarPlayBoxMessages.sendFileInt("/tmp/charge_mode", CarPlayBoxMessages.CHARGE_MODE_DEFAULT))
                 send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_WIFI_5G))
+                nightModeChosen()?.let { n -> log("CarPlayBox: TX night mode command $n (chosen)"); send(CarPlayBoxMessages.command(n)) } // CarLink 10188
                 val (w, h) = displaySize()
                 log("CarPlayBox: TX wireless profile AA viewport=" + w + "x" + h + " autoConn=1")
                 // CarLink 10186: CarPlay size, only when chosen (or once to go back to automatic)

@@ -568,6 +568,8 @@ object SwitcherController {
             boxName = state.kind?.label ?: "AutoKit", engine = state.engine,
             connectedSince = state.connectedAt,
             dimmer = ScreenDimmer.level,
+            nightMode = com.carlink.core.autokit.AutoKitNightMode.mode(app),
+            sizeLabel = boxSizeLabel(state.engine),
             edge = bubble?.let { if (it.params.x + geometry.bubble / 2 < geometry.screenWidth / 2) Edge.LEFT else Edge.RIGHT } ?: Edge.RIGHT,
         )
         val view = PanelWindow(themedContext(), windowManager, onBack = { closeBoxPanel() }) {
@@ -582,6 +584,22 @@ object SwitcherController {
         runCatching { view.show() }.onFailure { Log.w(TAG, "cannot add the box panel", it); return }
         boxPanel = view
         removeBubble()
+    }
+
+    /** The box size for [engine] as the Boxes tab names it (CarPlay's mm presets or Android Auto's DPI). */
+    private fun boxSizeLabel(engine: Engine?): String {
+        val auto = app.getString(R.string.carlink_box_size_auto_direct)
+        if (engine == Engine.ANDROID_AUTO) return when (val d = com.carlink.core.autokit.AutoKitAndroidAutoDpi.dpi(app)) {
+            com.carlink.core.autokit.AutoKitAndroidAutoDpi.AUTO -> auto
+            com.carlink.core.autokit.AutoKitAndroidAutoDpi.WIDE -> app.getString(R.string.carlink_box_aa_dpi_wide)
+            else -> "$d DPI"
+        }
+        return when (com.carlink.core.autokit.AutoKitCarPlaySize.widthMm(app)) {
+            com.carlink.core.autokit.AutoKitCarPlaySize.LARGE -> app.getString(R.string.carlink_box_size_large)
+            com.carlink.core.autokit.AutoKitCarPlaySize.MEDIUM -> app.getString(R.string.carlink_box_size_medium)
+            com.carlink.core.autokit.AutoKitCarPlaySize.SMALL -> app.getString(R.string.carlink_box_size_small)
+            else -> auto
+        }
     }
 
     private fun closeBoxPanel(reevaluate: Boolean = true) {
@@ -609,6 +627,24 @@ object SwitcherController {
         override fun cycleDimmer() {
             ScreenDimmer.set(app, com.carlink.app.ui.switcher.nextDimLevel(ScreenDimmer.level, ScreenDimmer.ALPHAS.size))
             boxUi = boxUi?.copy(dimmer = ScreenDimmer.level)
+        }
+        override fun cycleNightMode() {
+            val next = com.carlink.core.autokit.AutoKitNightMode.next(com.carlink.core.autokit.AutoKitNightMode.mode(app))
+            com.carlink.core.autokit.AutoKitNightMode.setMode(app, next)
+            boxUi = boxUi?.copy(nightMode = next)
+        }
+        override fun cycleSize() {
+            val engine = com.carlink.core.autokit.BoxLink.state.value.engine
+            if (engine == Engine.ANDROID_AUTO) {
+                val list = com.carlink.core.autokit.AutoKitAndroidAutoDpi.CHOICES
+                val now = com.carlink.core.autokit.AutoKitAndroidAutoDpi.dpi(app)
+                com.carlink.core.autokit.AutoKitAndroidAutoDpi.setDpi(app, list[(list.indexOf(now) + 1).mod(list.size)])
+            } else {
+                val list = com.carlink.core.autokit.AutoKitCarPlaySize.CHOICES
+                val now = com.carlink.core.autokit.AutoKitCarPlaySize.widthMm(app)
+                com.carlink.core.autokit.AutoKitCarPlaySize.setWidthMm(app, list[(list.indexOf(now) + 1).mod(list.size)])
+            }
+            boxUi = boxUi?.copy(sizeLabel = boxSizeLabel(engine))
         }
         override fun openStereoLauncher() {
             closeBoxPanel()
