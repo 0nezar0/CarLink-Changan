@@ -768,7 +768,6 @@ class AndroidMediaSink(
         // Keep the experimental MTK mode on the main CarPlay picture only. Mirrors and the
         // cluster have separate timing and must retain their established decoder configuration.
         mtkDecoderTuningEnabled = mtkDecoderTuningEnabled && type == MAIN_SCREEN_TYPE && statsLabel == null,
-        avcRefresh = type == MAIN_SCREEN_TYPE && statsLabel == null, // CarLink
     ).also { if (startImmediately) it.start() }
 
     @Synchronized
@@ -822,8 +821,6 @@ class AndroidMediaSink(
 
 /** CarPlay's main screen stream type. */
 private const val MAIN_SCREEN_TYPE = 110
-/** CarLink: as the AutoKit box's CarPlay picture requests (AutoKitCarPlayFrames). */
-private const val AVC_REFRESH_EVERY_NS = 5_000_000_000L
 
 /**
  * An offscreen consumer a parked decoder renders to while its SurfaceView is gone. It drops each image
@@ -991,13 +988,6 @@ private class VideoDecoder(
      */
     private val framesAtOnce: Boolean = false,
     private val mtkDecoderTuningEnabled: Boolean = false,
-    /**
-     * CarLink: the main screen's H.264 picture gets a full frame every [AVC_REFRESH_EVERY_NS] and the decoder is
-     * flushed just before each one. The car's H.264 decoder (Allwinner T7) breaks the iPhone's picture now and
-     * then and the blocks stay until the screen is redrawn; never with HEVC (owner, in the car). The same
-     * refresh through the AutoKit box ran an hour without visible breakup (owner, 2.5.2). HEVC is untouched.
-     */
-    private val avcRefresh: Boolean = false,
 ) : Closeable {
     private val pacer = FramePacer()
     private val pacingDelay = if (pacingDelayNanos > 0) PacingDelay(pacingDelayNanos) else null
@@ -1200,7 +1190,6 @@ private class VideoDecoder(
                     if (outputThread == null) decoder?.let(::drainOutput)
                     stats.logIfDue()?.let(report)
                     if (referenceChain.needsKeyFrame && lastConfig != null && outputSurface != null) requestKeyFrameIfDue()
-                    askFullFrameIfDue() // CarLink
                 } catch (error: Exception) {
                     onJobFailure(job?.javaClass?.simpleName ?: "drain", error)
                 } catch (error: LinkageError) {
@@ -1634,7 +1623,6 @@ private class VideoDecoder(
             requestKeyFrameIfDue()
             return
         }
-        refreshBeforeFullFrame(codec, annexB) // CarLink
         if (!submittedFrameLogged) {
             submittedFrameLogged = true
             Log.i(
@@ -1688,37 +1676,6 @@ private class VideoDecoder(
             return
         }
         if (outputThread == null) drainOutput(codec)
-    }
-
-    // CarLink: avcRefresh state, on the worker thread. Flushed only after this codec showed a frame (a flush
-    // before the first output can drop its codec-specific data) and without a dedicated output thread.
-    private var avcShown = false
-    private var avcRefreshedNs = 0L
-    private var avcAskedNs = 0L
-    private var avcRefreshLogged = false
-    private fun avcRefreshOn(): Boolean =
-        avcRefresh && outputThread == null && lastConfig?.codec == VideoCodec.H264 && avcShown
-
-    /** CarLink: flushes before a full frame, at most once a second; the screen keeps the last picture. */
-    private fun refreshBeforeFullFrame(codec: MediaCodec, annexB: ByteArray) {
-        if (!avcRefreshOn() || !MediaCodecSupport.isRandomAccess(annexB, VideoCodec.H264)) return
-        val now = System.nanoTime()
-        if (now - avcRefreshedNs < 1_000_000_000L) return
-        avcRefreshedNs = now
-        codec.flush()
-        framesInDecoder = 0
-        if (!avcRefreshLogged) { avcRefreshLogged = true; report("CarLink: H.264 decoder refreshed at a full frame (then at each, not logged)") }
-    }
-
-    /** CarLink: asks the iPhone for a full frame every [AVC_REFRESH_EVERY_NS] while the H.264 picture runs. */
-    private fun askFullFrameIfDue() {
-        if (!avcRefreshOn() || referenceChain.needsKeyFrame || decoder == null || outputSurface == null) return
-        val now = System.nanoTime()
-        if (avcAskedNs == 0L) { avcAskedNs = now; return }
-        if (now - avcAskedNs < AVC_REFRESH_EVERY_NS) return
-        avcAskedNs = now
-        lastKeyFrameRequestNs = now
-        requestKeyFrame()
     }
 
     /** CarLink: frames queued to the decoder and not yet out; the video loop polls fast only while some are. */
@@ -1794,7 +1751,6 @@ private class VideoDecoder(
                     codec.releaseOutputBuffer(index, render)
                 }
                 if (shown) {
-                    avcShown = true // CarLink
                     stats.onRendered()
                     liveRendered.incrementAndGet()
                 }
@@ -1842,8 +1798,6 @@ private class VideoDecoder(
     private fun releaseDecoder() {
         backlogRecovery.reset()
         framesInDecoder = 0 // CarLink
-        avcShown = false // CarLink
-        avcAskedNs = 0L // CarLink
         val codec: MediaCodec?
         synchronized(outputLock) {
             codec = decoder

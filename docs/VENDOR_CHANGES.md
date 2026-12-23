@@ -597,6 +597,3 @@ Car log 2026-12-19 (10143, aiboxtest): `AIBox USB permission UI=UNAVAILABLE`, th
 
 ### Box support in the official package 10163 (from 10162; not tried in the car, not published)
 - 10160–10162 were built as `com.carlink.app`, but the published official app (carlink-releases v2.5.0, build.yml release mode) is `com.carlink.app.hudtest`, so they did not install over it. 10163 is built as `com.carlink.app.hudtest` with the same key; `AiBoxVideoProfile.OFFICIAL_PACKAGES` and `IphoneUsbAdbGrant.isAiBoxIdentity` include it. Nothing else changed.
-
-### Direct CarPlay H.264 refresh (2.5.3, from 2.5.2; not tried in the car)
-- DiPlay `AndroidMediaSink.kt` (`VideoDecoder`, `avcRefresh`, main screen only): while the main picture is H.264, after the codec showed a frame and without a dedicated output thread, the iPhone is asked for a full frame (`forceKeyFrame`) every 5 s and the decoder is flushed just before each full frame, at most once a second. The car's H.264 decoder (Allwinner T7) breaks the iPhone's picture with HEVC off, never with HEVC on (owner, in the car); the same refresh through the AutoKit box ran an hour without visible breakup (owner, 2.5.2). HEVC, mirrors and the cluster are untouched.
