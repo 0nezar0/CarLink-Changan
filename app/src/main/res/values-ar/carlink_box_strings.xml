@@ -73,4 +73,6 @@
     <string name="carlink_box_floating_detail">زر صغير فوق CarPlay وAndroid Auto عبر القطعة: الوضع الليلي والنهاري، والحجم، والتعتيم، وفتح CarLink أو شاشة السيارة، وقطع اتصال القطعة. منفصل عن المبدّل العائم. يحتاج إذن العرض فوق التطبيقات الأخرى.</string>
     <string name="carlink_box_floating_size">الحجم</string>
     <string name="carlink_box_floating_size_next">الوضع الليلي يتغيّر في CarPlay على طول، والحجم من الاتصال الجاي (أو بعد إعادة تشغيل القطعة).</string>
+    <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->
+    <string name="carlink_box_app_name">CarLink Box</string>
 </resources>

@@ -73,4 +73,6 @@
     <string name="carlink_box_floating_detail">A small button over the box\'s CarPlay and Android Auto: day and night, size, dimming, open CarLink or the car\'s own screen, disconnect the box. Separate from the floating switcher. Needs the permission to show over other apps.</string>
     <string name="carlink_box_floating_size">Size</string>
     <string name="carlink_box_floating_size_next">Night mode switches CarPlay now; the size applies from the next connection (or after the box restarts).</string>
+    <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->
+    <string name="carlink_box_app_name">CarLink Box</string>
 </resources>

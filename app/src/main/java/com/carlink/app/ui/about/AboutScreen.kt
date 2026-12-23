@@ -237,7 +237,7 @@ private fun Identity(facts: AboutFacts, stacked: Boolean) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).semantics(mergeDescendants = true) {}) {
             CarLinkMark(Modifier.size(if (isCar) 120.dp else 80.dp))
             Spacer(Modifier.height(if (isCar) 20.dp else 12.dp))
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displayMedium, color = scheme.onSurface,
+            Text(stringResource(R.string.carlink_box_app_name), style = MaterialTheme.typography.displayMedium, color = scheme.onSurface,
                 modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.carlink_about_tagline), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)

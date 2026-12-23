@@ -530,7 +530,7 @@ private fun TopBar(onSettings: () -> Unit) {
     ) {
         CarLinkMark(Modifier.size(if (car) 34.dp else 24.dp))
         Spacer(Modifier.width(if (car) 16.dp else 12.dp))
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium,
+        Text(stringResource(R.string.carlink_box_app_name), style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
         Spacer(Modifier.weight(1f))
         RoundGlassIconButton(R.drawable.carlink_ic_settings, stringResource(R.string.carlink_home_settings), onSettings)
