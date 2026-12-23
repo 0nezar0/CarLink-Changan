@@ -497,7 +497,7 @@ internal object NavigationBarButtons {
         view.button(context, R.drawable.carlink_ic_arrow_back, R.string.carlink_cs75_nav_back, action = onBack)
         view.button(context, R.drawable.carlink_ic_home, R.string.carlink_cs75_nav_home, action = onHome)
         view.button(context, R.drawable.carlink_ic_dashboard, R.string.carlink_cs75_nav_apps, action = onApps)
-        view.button(context, R.mipmap.ic_launcher, R.string.app_name, tintWhite = false, action = onCarLink)
+        view.button(context, R.mipmap.carlink_box_launcher, R.string.app_name, tintWhite = false, action = onCarLink)
         view.button(context, R.drawable.carlink_ic_settings, R.string.carlink_cs75_nav_settings, action = onAndroidSettings)
     }
 
