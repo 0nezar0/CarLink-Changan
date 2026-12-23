@@ -75,13 +75,14 @@ class AutoKitVideo(
         // CarLink 10186: for CarPlay, no change-only frames into a fresh decoder or after a dropped one:
         // they draw green and broken blocks. The picture waits (keyframe asked) until a full frame.
         if (waitFullFrame && holdUntilFullFrame()) {
-            if (!AutoKitKeyframeGate.startsPicture(buf, off, len, streamCodec)) {
+            if (AutoKitKeyframeGate.startsPicture(buf, off, len, streamCodec)) {
+                if (held > 0) EventLog.add("AutoKit", "picture resumed on a full frame after $held held")
+                held = 0
+                waitFullFrame = false
+            } else if (!AutoKitKeyframeGate.carriesSetup(buf, off, len, streamCodec)) {
                 held++; ask("waiting for a full frame, held $held"); return
-            }
-            if (held > 0) EventLog.add("AutoKit", "picture resumed on a full frame after $held held")
-            held = 0
-        }
-        waitFullFrame = false
+            } // CarLink 10190: the setup alone goes to the decoder, and the wait goes on
+        } else waitFullFrame = false
         try {
             val c = codec ?: MediaCodec.createDecoderByType(streamCodec.mime).also {
                 try {
@@ -103,7 +104,7 @@ class AutoKitVideo(
             if (index < 0) { dropped++; waitFullFrame = true; ask("input busy, dropped $dropped"); return }
             val b = c.getInputBuffer(index)
             if (b == null || len > b.capacity()) {
-                c.queueInputBuffer(index, 0, 0, 0, 0); ask("input too large"); return
+                c.queueInputBuffer(index, 0, 0, 0, 0); waitFullFrame = true; ask("input too large"); return // CarLink 10190: a frame left out, as a drop
             }
             b.clear(); b.put(buf, off, len)
             c.queueInputBuffer(index, 0, len, System.nanoTime() / 1000, 0)
