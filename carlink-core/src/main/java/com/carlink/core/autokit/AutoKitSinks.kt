@@ -48,6 +48,7 @@ class AutoKitVideo(
     @Synchronized fun attachSurface(target: Surface): Boolean {
         if (ended || surface === target) return false
         release(); surface = target; first = true; lastAsk = 0L
+        warmUp() // CarLink 10190
         ask("screen shown")
         return true
     }
@@ -59,6 +60,39 @@ class AutoKitVideo(
         release()
         this.width = width; this.height = height; streamCodec = codecType; first = true
         EventLog.add("AutoKit", "decoder configured for source ${width}x$height codec=$streamCodec")
+        warmUp() // CarLink 10190
+    }
+
+    /**
+     * CarLink 10190: the decoder as the direct CarPlay engine sets it up (DiPlay AndroidMediaSink.buildFormat,
+     * proven in the car): an input size from the picture and real-time priority. Started as soon as the
+     * picture's size and a surface are known, not on the first frame: started then, the car's decoder was
+     * still busy and the first frame was dropped at every connection (car logs, `input busy, dropped 1`).
+     */
+    private fun openCodec(target: Surface): MediaCodec =
+        MediaCodec.createDecoderByType(streamCodec.mime).also {
+            try {
+                val format = MediaFormat.createVideoFormat(streamCodec.mime, width, height).apply {
+                    setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, inputSize(width, height))
+                    setInteger(MediaFormat.KEY_PRIORITY, 0)
+                }
+                it.configure(format, target, null, 0)
+                it.start()
+                codec = it
+            } catch (e: Exception) { runCatching { it.release() }; throw e }
+        }
+
+    private fun warmUp() {
+        val target = surface
+        if (ended || codec != null || target == null || !target.isValid || width <= 0 || height <= 0) return
+        runCatching { openCodec(target) }.onFailure { EventLog.add("AutoKit", "decoder not started early: " + it.javaClass.simpleName) }
+    }
+
+    /** DiPlay's videoInputSize: half a 4:2:0 picture, 256 KB to 8 MB. */
+    private fun inputSize(width: Int, height: Int): Int {
+        val w = (width + 15) / 16 * 16L
+        val h = (height + 15) / 16 * 16L
+        return (w * h * 3 / 2 / 2).coerceIn(256L * 1024, 8L * 1024 * 1024).toInt()
     }
     private var codec: MediaCodec? = null
     private var ended = false
@@ -84,13 +118,7 @@ class AutoKitVideo(
             } // CarLink 10190: the setup alone goes to the decoder, and the wait goes on
         } else waitFullFrame = false
         try {
-            val c = codec ?: MediaCodec.createDecoderByType(streamCodec.mime).also {
-                try {
-                    it.configure(MediaFormat.createVideoFormat(streamCodec.mime, width, height), surface, null, 0)
-                    it.start()
-                    codec = it
-                } catch (e: Exception) { runCatching { it.release() }; throw e }
-            }
+            val c = codec ?: openCodec(surface)
             // CarLink 10176: wait up to INPUT_WAIT_TRIES x 5 ms for an input buffer, draining the output between
             // tries, before dropping the frame. A dropped frame breaks the ones after it until the next keyframe:
             // the owner saw the map pixelate for a moment after each connection (car log 2026-12-21: two
