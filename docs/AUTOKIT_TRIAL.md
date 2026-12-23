@@ -177,3 +177,9 @@ Not tried in the car.
 - The owner's icon (a larger screen cut straight beside the phone, the phone with an island, a USB dongle inside the screen), the same mark in the app, the box symbol as a dongle; the name CarLink Box in the launcher, the header, About and every message; logs and manual updates in Download/CarLink Box.
 - Kept: the name phones see (CarPlay and Android Auto, Wi-Fi Direct) stays CarLink, so no new pairing; file names and log lines.
 Not tried in the car.
+
+## 10190: the box's CarPlay picture (release/cs75-2.5.1, from 10189)
+- Freeze: reopened right after the floating button's disconnect, the box went on with its CarPlay session and never said the phone was connected again, so the 5 s picture requests never started (car log 2026-12-23: 20 s and 13 s without a picture). They start now when the box's video is under way and the iPhone is remembered.
+- Broken picture: the owner sees it in direct CarPlay too with HEVC off, never with HEVC on; the car's H.264 decoder breaks the iPhone's picture, and the box offers only H.264. Changes: the picture waits for a real full frame (not the stream's setup alone); a frame too large is a drop; the decoder is set up as direct CarPlay's (input size, real-time priority) and started before the first frame (no drop at every connection); and the decoder is flushed at each full frame (every 5 s), which keeps the last picture on screen, so no blank or flash.
+- No new box command, no timing change.
+Not tried in the car.
