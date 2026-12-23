@@ -57,6 +57,7 @@ class CarPlayBoxManager(
     private val audioCommandCounts = HashMap<Int, Int>()
     private val settingsCounts = HashMap<Int, Int>()
     private val carPlayFrames = AutoKitCarPlayFrames() // CarLink 10181
+    @Volatile private var boxStreaming = false // CarLink 10190: the box sent its video setup this session
     private val micGate = AutoKitMicGate() // CarLink 10184
     @Volatile private var micHeldLogged = false
     private val callAudio = AutoKitCallAudioReport() // CarLink 10177: diagnostic only
@@ -116,6 +117,7 @@ class CarPlayBoxManager(
             audioCommandCounts.clear()
             settingsCounts.clear()
             carPlayFrames.reset()
+            boxStreaming = false // CarLink 10190
             micGate.reset()
             micHeldLogged = false
             callAudio.reset()
@@ -342,6 +344,7 @@ class CarPlayBoxManager(
             lastVideoSize = size
             videoSizeFlow.value = size
             log("CarPlayBox: video ${header.width}x${header.height} codec=$streamCodec")
+            boxStreaming = true // CarLink 10190
         }
         if (len > 0) videoSink.decode(payload, CarPlayBoxMessages.VIDEO_HEADER_SIZE, len)
     }
@@ -388,9 +391,16 @@ class CarPlayBoxManager(
      * [AutoKitCarPlayFrames.EVERY_MS], as node-carplay does for CarPlay only; Android Auto gets none.
      */
     private fun carPlayFrameTick() {
-        val connected = (phaseFlow.value as? Phase.Linked)?.phoneConnected == true
-        when (carPlayFrames.due(phoneTypeFlow.value, connected, clock())) {
-            AutoKitCarPlayFrames.Due.FIRST -> { log("CarPlayBox: CarPlay picture requests every 5 s"); send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_KEYFRAME)) }
+        val linked = (phaseFlow.value as? Phase.Linked)?.phoneConnected == true
+        // CarLink 10190: reopened while the box's CarPlay session went on (car log 2026-12-23 09:47:40 and
+        // 09:48:06, after "box disconnected from the floating button"), the box sends its video setup but no
+        // phone connected or phone type again, so the requests never started: no picture for 20 s, then 13 s.
+        // The iPhone remembered from this process and the box's video under way count as connected.
+        val resumed = !linked && boxStreaming && phoneTypeFlow.value == null &&
+            AutoKitRecovery.phoneTypeOrRemembered(null) == AutoKitCarPlayFrames.CARPLAY
+        val type = if (resumed) AutoKitCarPlayFrames.CARPLAY else phoneTypeFlow.value
+        when (carPlayFrames.due(type, linked || resumed, clock())) {
+            AutoKitCarPlayFrames.Due.FIRST -> { log("CarPlayBox: CarPlay picture requests every 5 s" + if (resumed) " (box session already running)" else ""); send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_KEYFRAME)) }
             AutoKitCarPlayFrames.Due.AGAIN -> send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_KEYFRAME))
             AutoKitCarPlayFrames.Due.NO -> {}
         }
