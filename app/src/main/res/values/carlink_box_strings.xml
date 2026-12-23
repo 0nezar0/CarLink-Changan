@@ -48,12 +48,12 @@
     <string name="carlink_box_mic_level">Microphone level</string>
     <string name="carlink_box_mic_level_detail">Your voice to the caller and the assistant through the box only. Direct CarPlay and Android Auto keep their own level.</string>
     <string name="carlink_box_carplay_size">CarPlay size</string>
-    <string name="carlink_box_carplay_size_detail">The size of CarPlay\'s icons and text through the box. Automatic uses direct CarPlay\'s size. While the box is connected, Apply now restarts it (about 15 seconds) and CarPlay comes back in the new size.</string>
+    <string name="carlink_box_carplay_size_detail">The size of CarPlay\'s icons and text through the box. Automatic uses direct CarPlay\'s size. While the box is connected, Apply now restarts it (about 30 seconds) and CarPlay comes back in the new size.</string>
     <string name="carlink_box_size_large">Large</string>
     <string name="carlink_box_size_medium">Medium</string>
     <string name="carlink_box_size_small">Small</string>
     <string name="carlink_box_aa_dpi">Android Auto size (DPI)</string>
-    <string name="carlink_box_aa_dpi_detail">Android Auto through the box: a higher DPI makes the controls larger; on a wide screen, 100 shows media beside the map. Automatic uses direct Android Auto\'s size. While the box is connected, Apply now restarts it (about 15 seconds) and Android Auto comes back in the new size.</string>
+    <string name="carlink_box_aa_dpi_detail">Android Auto through the box: a higher DPI makes the controls larger; on a wide screen, 100 shows media beside the map. Automatic uses direct Android Auto\'s size. While the box is connected, Apply now restarts it (about 30 seconds) and Android Auto comes back in the new size.</string>
     <string name="carlink_box_aa_dpi_wide">100 (wide layout)</string>
     <string name="carlink_box_info_title">Box information</string>
     <string name="carlink_box_info_detail">As the box sent it at its last connection.</string>
@@ -65,7 +65,7 @@
     <string name="carlink_box_pair_again_body">The iPhone stopped CarPlay through the %1$s box several times. On the iPhone, forget the box in Settings, General, CarPlay and in Bluetooth, then pair it again.</string>
     <string name="carlink_box_size_auto_direct">Automatic</string>
     <string name="carlink_box_size_apply_now">Apply now</string>
-    <string name="carlink_box_size_applying">The box is restarting; the phone comes back in the new size in about 15 seconds.</string>
+    <string name="carlink_box_size_applying">The box is restarting; the phone comes back in the new size in about 30 seconds.</string>
     <string name="carlink_box_wifi_name">Box Wi-Fi name</string>
     <string name="carlink_box_wifi_name_detail">The name of the box\'s own Wi-Fi, which the phone joins. It may show only after the box restarts (turn the car off and on). The box\'s Wi-Fi password cannot be changed from CarLink Box.</string>
     <string name="carlink_box_wifi_name_box">The box\'s own</string>

@@ -234,7 +234,7 @@ internal fun BoxSettingsCard() {
 
 /** CarLink 10187: the AutoKit box's Wi-Fi name; empty keeps the box's own. Only names the box can take safely. */
 /**
- * CarLink 10191: a box size, with "Apply now" while the box is connected: the box restarts (about 15 s) and the
+ * CarLink 10191: a box size, with "Apply now" while the box is connected: the box restarts and the
  * phone connects again in the new size, instead of turning the screen off and on (owner).
  */
 @Composable
