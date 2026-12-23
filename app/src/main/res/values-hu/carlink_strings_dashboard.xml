@@ -56,7 +56,7 @@
     <string name="carlink_home_chip_phone">Telefon</string>
     <string name="carlink_home_bt_chip_on">Be</string>
     <string name="carlink_home_forget_title">Elfelejti: %1$s?</string>
-    <string name="carlink_home_forget_body">A CarLink leválasztja ennek a képernyőnek a Bluetoothjáról, és elfelejti, hogyan csatlakozott. Ha az Android ezt nem engedi, a Bluetooth-beállítások nyílnak meg a leválasztáshoz. Külön Bluetooth-modulos sztereó esetén távolítsa el a sztereó saját Bluetooth-beállításaiban is.</string>
+    <string name="carlink_home_forget_body">A CarLink Box leválasztja ennek a képernyőnek a Bluetoothjáról, és elfelejti, hogyan csatlakozott. Ha az Android ezt nem engedi, a Bluetooth-beállítások nyílnak meg a leválasztáshoz. Külön Bluetooth-modulos sztereó esetén távolítsa el a sztereó saját Bluetooth-beállításaiban is.</string>
     <string name="carlink_home_forget_action">Elfelejtés</string>
     <string name="carlink_home_add_phone">Új telefon hozzáadása</string>
     <string name="carlink_home_new_iphone">Új iPhone csatlakoztatása (a sztereó Bluetoothján keresztül)</string>
@@ -71,7 +71,7 @@
     <string name="carlink_choose_bt_android">Ennek a képernyőnek a Bluetoothja</string>
     <string name="carlink_choose_bt_android_body">Az Android saját Bluetoothja; párosítsa a telefonokat az Android beállításaiban</string>
     <string name="carlink_home_bt_chip_module">Sztereómodul</string>
-    <string name="carlink_home_ready_module_body">Ennek a sztereónak a Bluetoothja külön modul. Párosítsa a telefonját a sztereó saját Bluetooth-beállításaiban vagy telefonalkalmazásában; az első csatlakozás után a CarLink itt listázza.</string>
+    <string name="carlink_home_ready_module_body">Ennek a sztereónak a Bluetoothja külön modul. Párosítsa a telefonját a sztereó saját Bluetooth-beállításaiban vagy telefonalkalmazásában; az első csatlakozás után a CarLink Box itt listázza.</string>
     <string name="carlink_home_bt_chip_off">Ki</string>
     <string name="carlink_home_bt_no_permission">Engedély kell</string>
     <string name="carlink_home_bt_chip_unsupported">Nem érhető el</string>
@@ -104,7 +104,7 @@
     <string name="carlink_home_path_usb">USB</string>
     <string name="carlink_home_same_wifi_title">Jelszó ehhez: %1$s</string>
     <string name="carlink_home_wifi_dialog_title">Adja hozzá a Wi-Fijét</string>
-    <string name="carlink_home_wifi_dialog_body">A CarLink ezen a képernyőn menti, és újra csatlakozik.</string>
+    <string name="carlink_home_wifi_dialog_body">A CarLink Box ezen a képernyőn menti, és újra csatlakozik.</string>
     <string name="carlink_home_same_wifi_password">Wi-Fi-jelszó</string>
     <string name="carlink_home_same_wifi_save">Mentés</string>
     <string name="carlink_home_same_wifi_enter">Jelszó megadása</string>
@@ -134,7 +134,7 @@
     <string name="carlink_home_error_location_off_body">Ha a helymeghatározás ki van kapcsolva, az Android elrejti a Wi-Fi-neveket és a közeli eszközöket, ezért a vezeték nélküli kapcsolat nem tud elindulni. Kapcsolja be, majd térjen vissza.</string>
     <string name="carlink_home_error_permissions_title">Engedélyek szükségesek</string>
     <string name="carlink_home_error_permissions_body">A CarLinknek a Közeli eszközök, a Helymeghatározás és a Mikrofon kell a telefon csatlakoztatásához.</string>
-    <string name="carlink_home_error_overlay_title">Engedélyezze, hogy a CarLink más alkalmazások felett nyíljon meg</string>
+    <string name="carlink_home_error_overlay_title">Engedélyezze, hogy a CarLink Box más alkalmazások felett nyíljon meg</string>
     <string name="carlink_home_error_overlay_body">Hogy a CarPlay vagy az Android Auto azonnal megjelenjen, amint a telefon csatlakozik.</string>
     <string name="carlink_home_error_vpn_title">Engedélyezze a CarPlay-kapcsolatot</string>
     <string name="carlink_home_error_vpn_body">A vezetékes CarPlay egy privát kapcsolaton fut. Az Android egyszer kér engedélyt.</string>
@@ -215,17 +215,17 @@ A vezeték nélküli kapcsolathoz a telefonnak ennek a képernyőnek a Bluetooth
     <string name="carlink_home_open_aa_settings">Android Auto-beállítások megnyitása</string>
     <string name="carlink_home_error_hu_server_title">Indítsa el az Android Auto fejegység-kiszolgálóját</string>
     <string name="carlink_home_error_hu_server_stuck_title">Indítsa újra az Android Auto fejegység-kiszolgálóját</string>
-    <string name="carlink_home_error_hu_server_stuck_body">Az Android Auto fejegység-kiszolgálója fogadta a kapcsolatot, de soha nem válaszolt. Egy korábbi kapcsolaton beragadt, és nem áll helyre magától, ezért a CarLink abbahagyta a próbálkozást.
+    <string name="carlink_home_error_hu_server_stuck_body">Az Android Auto fejegység-kiszolgálója fogadta a kapcsolatot, de soha nem válaszolt. Egy korábbi kapcsolaton beragadt, és nem áll helyre magától, ezért a CarLink Box abbahagyta a próbálkozást.
 1. Koppintson az Android Auto-beállítások megnyitása gombra.
 2. Nyissa meg a jobb felső ⋮ menüt, és koppintson a Fejegység-kiszolgáló leállítása, majd a Fejegység-kiszolgáló indítása elemre.
-3. Térjen vissza ide: a CarLink magától újra próbálkozik.</string>
-    <string name="carlink_home_error_hu_server_stuck_body_phone">Az Android Auto fejegység-kiszolgálója a telefonon elfogadta a kapcsolatot, de soha nem válaszolt. Egy korábbi kapcsolaton beragadt, és magától nem áll helyre, ezért a CarLink abbahagyta a próbálkozást.\n1. A telefonon nyissa meg az Android Auto beállításait.\n2. Nyissa meg a ⋮ menüt, és koppintson a Stop head unit server, majd a Start head unit server elemre.\n3. Térjen ide vissza, és koppintson az Újrapróbálás gombra.</string>
+3. Térjen vissza ide: a CarLink Box magától újra próbálkozik.</string>
+    <string name="carlink_home_error_hu_server_stuck_body_phone">Az Android Auto fejegység-kiszolgálója a telefonon elfogadta a kapcsolatot, de soha nem válaszolt. Egy korábbi kapcsolaton beragadt, és magától nem áll helyre, ezért a CarLink Box abbahagyta a próbálkozást.\n1. A telefonon nyissa meg az Android Auto beállításait.\n2. Nyissa meg a ⋮ menüt, és koppintson a Stop head unit server, majd a Start head unit server elemre.\n3. Térjen ide vissza, és koppintson az Újrapróbálás gombra.</string>
     <string name="carlink_home_error_hu_server_body_no_app">Az Android Auto ezen a képernyőn az Android Auto fejegység-kiszolgálóját igényli, és az ki van kapcsolva. Ezen a fejegységen nincs megnyitható Android Auto alkalmazás. Koppintson az Újrapróbálás gombra, vagy kapcsolja ki a Beállításokban az „Android Auto ezen a képernyőn” opciót.</string>
     <string name="carlink_home_error_hu_server_body">Az ezen a képernyőn futó Android Autónak szüksége van az Android Auto fejegység-kiszolgálójára, és az ki van kapcsolva.
 1. Koppintson az Android Auto-beállítások megnyitása gombra.
 2. Görgessen a Verzióhoz, koppintson rá 10-szer, majd engedélyezze a fejlesztői beállításokat.
 3. Nyissa meg a jobb felső ⋮ menüt, és koppintson a Fejegység-kiszolgáló indítása elemre.
-4. Térjen vissza ide: a CarLink magától újra próbálkozik.</string>
+4. Térjen vissza ide: a CarLink Box magától újra próbálkozik.</string>
     <string name="carlink_home_fail_step_bluetooth">Bluetooth</string>
     <string name="carlink_home_fail_step_cable">Kábel</string>
     <string name="carlink_home_fail_step_handshake">Kézfogás</string>
@@ -234,7 +234,7 @@ A vezeték nélküli kapcsolathoz a telefonnak ennek a képernyőnek a Bluetooth
     <string name="carlink_home_fail_step_picture">Kép</string>
     <string name="carlink_repair_action">Elfelejtés és újrapárosítás</string>
     <string name="carlink_repair_title">Elfelejti és újrapárosítja: %1$s?</string>
-    <string name="carlink_repair_body">A CarLink elfelejti ezt a telefont: a Bluetooth-párosítását, a legutóbb működő kapcsolatot és a kapcsolattörténetét. Ezután megnyílnak a Bluetooth-beállítások: ott párosítsa újra a telefont. A telefonon felejtse el ezt az autót a Bluetooth-listájában is.</string>
+    <string name="carlink_repair_body">A CarLink Box elfelejti ezt a telefont: a Bluetooth-párosítását, a legutóbb működő kapcsolatot és a kapcsolattörténetét. Ezután megnyílnak a Bluetooth-beállítások: ott párosítsa újra a telefont. A telefonon felejtse el ezt az autót a Bluetooth-listájában is.</string>
     <string name="carlink_repair_confirm">Elfelejtés és újrapárosítás</string>
     <string name="carlink_repair_settings_detail">Ha a vezeték nélküli kapcsolat elakad: kezdje újra egy telefonnal</string>
     <string name="carlink_home_error_iphone_hotspot_body">Csatlakoztasd az iPhone-t és az autót egy másik hálózathoz, például egy routerhez vagy egy másik telefonhoz</string>

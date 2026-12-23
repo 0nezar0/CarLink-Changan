@@ -8,7 +8,7 @@
     <string name="carlink_home_eyebrow_connected">Bağlı</string>
     <string name="carlink_home_eyebrow_problem">Dikkat gerekli</string>
     <string name="carlink_home_permission_title">Hızlı bir izin</string>
-    <string name="carlink_home_permission_body">CarLink, telefonunuzu bulmak ve CarPlay veya Android Auto çalıştırmak için yakındaki cihazlara, konuma ve mikrofona ihtiyaç duyar.</string>
+    <string name="carlink_home_permission_body">CarLink Box, telefonunuzu bulmak ve CarPlay veya Android Auto çalıştırmak için yakındaki cihazlara, konuma ve mikrofona ihtiyaç duyar.</string>
     <string name="carlink_home_permission_action">İzin ver</string>
     <string name="carlink_home_bt_off_title">Bluetooth kapalı</string>
     <string name="carlink_home_bt_off_body">Kablosuz bağlanmak için açın veya telefonunuzu bir kabloyla takın.</string>
@@ -46,7 +46,7 @@
     <string name="carlink_home_error_hotspot_off_body">Bu ekranın erişim noktasını açın veya erişim noktası gerektirmeyen Wi-Fi Direct’i kullanın.</string>
     <string name="carlink_home_error_hotspot_off_body_no_direct">Bu ekranda Wi-Fi Direct yok, bu yüzden kablosuz bağlantı erişim noktasını gerektirir. Açın veya bir USB kablosuyla bağlayın.</string>
     <string name="carlink_home_error_wifi_details_title">Wi-Fi parolasını ekleyin</string>
-    <string name="carlink_home_error_wifi_details_body">Ayarlar › Bağlantı’da “Aynı Wi-Fi” seçili. CarLink ağın adını ve parolasını bir kez ister.</string>
+    <string name="carlink_home_error_wifi_details_body">Ayarlar › Bağlantı’da “Aynı Wi-Fi” seçili. CarLink Box ağın adını ve parolasını bir kez ister.</string>
     <string name="carlink_home_error_wifi_not_joined_title">Bu ekran sizin Wi-Fi’nizde değil</string>
     <string name="carlink_home_error_wifi_not_joined_body">“Aynı Wi-Fi”, bu ekranın Ayarlar › Bağlantı’da kaydedilen ağda olmasını ister. O ağa katılın veya Wi-Fi Direct’i kullanın.</string>
     <string name="carlink_home_error_engine_title">Bağlanılamadı</string>
@@ -56,7 +56,7 @@
     <string name="carlink_home_chip_phone">Telefon</string>
     <string name="carlink_home_bt_chip_on">Açık</string>
     <string name="carlink_home_forget_title">%1$s unutulsun mu?</string>
-    <string name="carlink_home_forget_body">CarLink bunu bu ekranın Bluetooth’undan koparır ve nasıl bağlandığını unutur. Android izin vermezse, orada kaldırmak için Bluetooth ayarları açılır. Ayrı bir Bluetooth modülü olan bir stereoda, stereonun kendi Bluetooth ayarlarından da kaldırın.</string>
+    <string name="carlink_home_forget_body">CarLink Box bunu bu ekranın Bluetooth’undan koparır ve nasıl bağlandığını unutur. Android izin vermezse, orada kaldırmak için Bluetooth ayarları açılır. Ayrı bir Bluetooth modülü olan bir stereoda, stereonun kendi Bluetooth ayarlarından da kaldırın.</string>
     <string name="carlink_home_forget_action">Unut</string>
     <string name="carlink_home_add_phone">Yeni telefon ekle</string>
     <string name="carlink_home_new_iphone">Yeni bir iPhone bağla (stereonun Bluetooth’u üzerinden)</string>
@@ -71,7 +71,7 @@
     <string name="carlink_choose_bt_android">Bu ekranın Bluetooth’u</string>
     <string name="carlink_choose_bt_android_body">Android’in kendi Bluetooth’u; telefonları Android ayarlarında eşleştirin</string>
     <string name="carlink_home_bt_chip_module">Stereo modülü</string>
-    <string name="carlink_home_ready_module_body">Bu stereonun Bluetooth’u ayrı bir modüldür. Telefonunuzu stereonun kendi Bluetooth ayarlarında veya telefon uygulamasında eşleştirin; ilk bağlantısından sonra CarLink onu burada listeler.</string>
+    <string name="carlink_home_ready_module_body">Bu stereonun Bluetooth’u ayrı bir modüldür. Telefonunuzu stereonun kendi Bluetooth ayarlarında veya telefon uygulamasında eşleştirin; ilk bağlantısından sonra CarLink Box onu burada listeler.</string>
     <string name="carlink_home_bt_chip_off">Kapalı</string>
     <string name="carlink_home_bt_no_permission">İzin gerekli</string>
     <string name="carlink_home_bt_chip_unsupported">Kullanılamıyor</string>
@@ -104,7 +104,7 @@
     <string name="carlink_home_path_usb">USB</string>
     <string name="carlink_home_same_wifi_title">%1$s parolası</string>
     <string name="carlink_home_wifi_dialog_title">Wi-Fi’nizi ekleyin</string>
-    <string name="carlink_home_wifi_dialog_body">CarLink bunu bu ekranda kaydeder ve yeniden bağlanır.</string>
+    <string name="carlink_home_wifi_dialog_body">CarLink Box bunu bu ekranda kaydeder ve yeniden bağlanır.</string>
     <string name="carlink_home_same_wifi_password">Wi-Fi parolası</string>
     <string name="carlink_home_same_wifi_save">Kaydet</string>
     <string name="carlink_home_same_wifi_enter">Parola ekle</string>
@@ -133,8 +133,8 @@
     <string name="carlink_home_error_location_off_title">Konum kapalı</string>
     <string name="carlink_home_error_location_off_body">Konum kapalıyken Android, Wi-Fi adlarını ve yakındaki cihazları gizler, bu yüzden kablosuz bağlantı başlayamaz. Açın, sonra geri dönün.</string>
     <string name="carlink_home_error_permissions_title">İzinler gerekli</string>
-    <string name="carlink_home_error_permissions_body">CarLink, telefonunuzu bağlamak için Yakındaki cihazlar, Konum ve Mikrofon ister.</string>
-    <string name="carlink_home_error_overlay_title">CarLink’in diğer uygulamaların üzerinde açılmasına izin verin</string>
+    <string name="carlink_home_error_permissions_body">CarLink Box, telefonunuzu bağlamak için Yakındaki cihazlar, Konum ve Mikrofon ister.</string>
+    <string name="carlink_home_error_overlay_title">CarLink Box’in diğer uygulamaların üzerinde açılmasına izin verin</string>
     <string name="carlink_home_error_overlay_body">Telefonunuz bağlanır bağlanmaz CarPlay veya Android Auto görünsün diye.</string>
     <string name="carlink_home_error_vpn_title">CarPlay bağlantısına izin verin</string>
     <string name="carlink_home_error_vpn_body">Kablolu CarPlay özel bir bağlantı üzerinden çalışır. Android bir kez izin ister.</string>
@@ -215,17 +215,17 @@ Kablosuz için telefonunuzun bu ekranın Bluetooth’uyla konuşması gerekir. B
     <string name="carlink_home_open_aa_settings">Android Auto ayarlarını aç</string>
     <string name="carlink_home_error_hu_server_title">Android Auto’nun ana ünite sunucusunu başlatın</string>
     <string name="carlink_home_error_hu_server_stuck_title">Android Auto’nun ana ünite sunucusunu yeniden başlatın</string>
-    <string name="carlink_home_error_hu_server_stuck_body">Android Auto’nun ana ünite sunucusu bağlantıyı aldı ama hiç yanıt vermedi. Önceki bir bağlantıda takılı kalmıştır ve kendiliğinden toparlanmaz, bu yüzden CarLink denemeyi bıraktı.
+    <string name="carlink_home_error_hu_server_stuck_body">Android Auto’nun ana ünite sunucusu bağlantıyı aldı ama hiç yanıt vermedi. Önceki bir bağlantıda takılı kalmıştır ve kendiliğinden toparlanmaz, bu yüzden CarLink Box denemeyi bıraktı.
 1. Android Auto ayarlarını aç’a dokunun.
 2. Sağ üstteki ⋮ menüsünü açıp Ana ünite sunucusunu durdur, sonra Ana ünite sunucusunu başlat’a dokunun.
-3. Buraya dönün: CarLink kendiliğinden yeniden dener.</string>
-    <string name="carlink_home_error_hu_server_stuck_body_phone">Telefondaki Android Auto ana ünite sunucusu bağlantıyı kabul etti ancak hiç yanıt vermedi. Önceki bir bağlantıda takılı kaldı ve kendiliğinden düzelmez, bu yüzden CarLink denemeyi durdurdu.\n1. Telefonda Android Auto ayarlarını açın.\n2. ⋮ menüsünü açıp Stop head unit server, ardından Start head unit server öğesine dokunun.\n3. Buraya dönüp Yeniden dene öğesine dokunun.</string>
+3. Buraya dönün: CarLink Box kendiliğinden yeniden dener.</string>
+    <string name="carlink_home_error_hu_server_stuck_body_phone">Telefondaki Android Auto ana ünite sunucusu bağlantıyı kabul etti ancak hiç yanıt vermedi. Önceki bir bağlantıda takılı kaldı ve kendiliğinden düzelmez, bu yüzden CarLink Box denemeyi durdurdu.\n1. Telefonda Android Auto ayarlarını açın.\n2. ⋮ menüsünü açıp Stop head unit server, ardından Start head unit server öğesine dokunun.\n3. Buraya dönüp Yeniden dene öğesine dokunun.</string>
     <string name="carlink_home_error_hu_server_body_no_app">Bu ekrandaki Android Auto, Android Auto ana ünite sunucusuna ihtiyaç duyar ve sunucu kapalıdır. Bu ünitede açılacak bir Android Auto uygulaması yok. Yeniden dene öğesine dokunun veya Ayarlar’da “Bu ekranda Android Auto” seçeneğini kapatın.</string>
     <string name="carlink_home_error_hu_server_body">Bu ekrandaki Android Auto, Android Auto’nun ana ünite sunucusuna ihtiyaç duyar ve o kapalıdır.
 1. Android Auto ayarlarını aç’a dokunun.
 2. Sürüm’e kaydırıp 10 kez dokunun, sonra geliştirici ayarlarına izin verin.
 3. Sağ üstteki ⋮ menüsünü açıp Ana ünite sunucusunu başlat’a dokunun.
-4. Buraya dönün: CarLink kendiliğinden yeniden dener.</string>
+4. Buraya dönün: CarLink Box kendiliğinden yeniden dener.</string>
     <string name="carlink_home_fail_step_bluetooth">Bluetooth</string>
     <string name="carlink_home_fail_step_cable">Kablo</string>
     <string name="carlink_home_fail_step_handshake">El sıkışma</string>
@@ -234,7 +234,7 @@ Kablosuz için telefonunuzun bu ekranın Bluetooth’uyla konuşması gerekir. B
     <string name="carlink_home_fail_step_picture">Görüntü</string>
     <string name="carlink_repair_action">Unut ve yeniden eşleştir</string>
     <string name="carlink_repair_title">%1$s unutulup yeniden eşleştirilsin mi?</string>
-    <string name="carlink_repair_body">CarLink bu telefonu unutur: Bluetooth eşlemesini, en son işe yarayan bağlantıyı ve bağlantı geçmişini. Ardından Bluetooth ayarları açılır: telefonu orada yeniden eşleştirin. Telefonda, Bluetooth listesinde bu arabayı da unutun.</string>
+    <string name="carlink_repair_body">CarLink Box bu telefonu unutur: Bluetooth eşlemesini, en son işe yarayan bağlantıyı ve bağlantı geçmişini. Ardından Bluetooth ayarları açılır: telefonu orada yeniden eşleştirin. Telefonda, Bluetooth listesinde bu arabayı da unutun.</string>
     <string name="carlink_repair_confirm">Unut ve yeniden eşleştir</string>
     <string name="carlink_repair_settings_detail">Kablosuz takılıp kalırsa: bir telefonla baştan başlayın</string>
     <string name="carlink_home_error_iphone_hotspot_body">iPhone\'u ve arabayı yönlendirici ya da başka bir telefon gibi başka bir ağa bağlayın</string>

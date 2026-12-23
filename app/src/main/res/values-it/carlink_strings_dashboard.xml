@@ -8,7 +8,7 @@
     <string name="carlink_home_eyebrow_connected">Connesso</string>
     <string name="carlink_home_eyebrow_problem">Richiede attenzione</string>
     <string name="carlink_home_permission_title">Un’autorizzazione rapida</string>
-    <string name="carlink_home_permission_body">CarLink necessita di dispositivi vicini, posizione e microfono per trovare il telefono ed eseguire CarPlay o Android Auto.</string>
+    <string name="carlink_home_permission_body">CarLink Box necessita di dispositivi vicini, posizione e microfono per trovare il telefono ed eseguire CarPlay o Android Auto.</string>
     <string name="carlink_home_permission_action">Consenti</string>
     <string name="carlink_home_bt_off_title">Bluetooth è disattivato</string>
     <string name="carlink_home_bt_off_body">Attivalo per connetterti in wireless, oppure collega il telefono con un cavo.</string>
@@ -46,7 +46,7 @@
     <string name="carlink_home_error_hotspot_off_body">Attiva l’hotspot di questo schermo, oppure usa Wi-Fi Direct, che non richiede un hotspot.</string>
     <string name="carlink_home_error_hotspot_off_body_no_direct">Questo schermo non ha Wi-Fi Direct, quindi il wireless richiede il suo hotspot. Attivalo, oppure collega un cavo USB.</string>
     <string name="carlink_home_error_wifi_details_title">Aggiungi la password Wi-Fi</string>
-    <string name="carlink_home_error_wifi_details_body">In Impostazioni › Connessione è selezionato “Stessa Wi-Fi”. CarLink richiede una volta il nome e la password della rete.</string>
+    <string name="carlink_home_error_wifi_details_body">In Impostazioni › Connessione è selezionato “Stessa Wi-Fi”. CarLink Box richiede una volta il nome e la password della rete.</string>
     <string name="carlink_home_error_wifi_not_joined_title">Questo schermo non è sul tuo Wi-Fi</string>
     <string name="carlink_home_error_wifi_not_joined_body">“Stessa Wi-Fi” richiede che questo schermo sia sulla rete salvata in Impostazioni › Connessione. Collegati a quella rete, oppure usa Wi-Fi Direct.</string>
     <string name="carlink_home_error_engine_title">Connessione non riuscita</string>
@@ -56,7 +56,7 @@
     <string name="carlink_home_chip_phone">Telefono</string>
     <string name="carlink_home_bt_chip_on">Attivo</string>
     <string name="carlink_home_forget_title">Dimenticare %1$s?</string>
-    <string name="carlink_home_forget_body">CarLink lo dissocia dal Bluetooth di questo schermo e dimentica come si è connesso. Se Android non lo consente, si aprono le impostazioni Bluetooth per dissociarlo lì. Su uno stereo con un modulo Bluetooth separato, rimuovilo anche nelle impostazioni Bluetooth dello stereo.</string>
+    <string name="carlink_home_forget_body">CarLink Box lo dissocia dal Bluetooth di questo schermo e dimentica come si è connesso. Se Android non lo consente, si aprono le impostazioni Bluetooth per dissociarlo lì. Su uno stereo con un modulo Bluetooth separato, rimuovilo anche nelle impostazioni Bluetooth dello stereo.</string>
     <string name="carlink_home_forget_action">Dimentica</string>
     <string name="carlink_home_add_phone">Aggiungi un nuovo telefono</string>
     <string name="carlink_home_new_iphone">Connetti un nuovo iPhone (tramite il Bluetooth dello stereo)</string>
@@ -71,7 +71,7 @@
     <string name="carlink_choose_bt_android">Bluetooth di questo schermo</string>
     <string name="carlink_choose_bt_android_body">Il Bluetooth di Android; associa i telefoni nelle impostazioni di Android</string>
     <string name="carlink_home_bt_chip_module">Modulo dello stereo</string>
-    <string name="carlink_home_ready_module_body">Il Bluetooth di questo stereo è un modulo separato. Associa il telefono nelle impostazioni Bluetooth dello stereo o nella sua app; dopo la prima connessione, CarLink lo elenca qui.</string>
+    <string name="carlink_home_ready_module_body">Il Bluetooth di questo stereo è un modulo separato. Associa il telefono nelle impostazioni Bluetooth dello stereo o nella sua app; dopo la prima connessione, CarLink Box lo elenca qui.</string>
     <string name="carlink_home_bt_chip_off">Disattivo</string>
     <string name="carlink_home_bt_no_permission">Serve l’autorizzazione</string>
     <string name="carlink_home_bt_chip_unsupported">Non disponibile</string>
@@ -104,7 +104,7 @@
     <string name="carlink_home_path_usb">USB</string>
     <string name="carlink_home_same_wifi_title">Password di %1$s</string>
     <string name="carlink_home_wifi_dialog_title">Aggiungi la tua Wi-Fi</string>
-    <string name="carlink_home_wifi_dialog_body">CarLink lo salva su questo schermo e si riconnette.</string>
+    <string name="carlink_home_wifi_dialog_body">CarLink Box lo salva su questo schermo e si riconnette.</string>
     <string name="carlink_home_same_wifi_password">Password Wi-Fi</string>
     <string name="carlink_home_same_wifi_save">Salva</string>
     <string name="carlink_home_same_wifi_enter">Aggiungi password</string>
@@ -133,8 +133,8 @@
     <string name="carlink_home_error_location_off_title">La posizione è disattivata</string>
     <string name="carlink_home_error_location_off_body">Con la posizione disattivata, Android nasconde i nomi Wi-Fi e i dispositivi vicini, quindi il collegamento wireless non può avviarsi. Attivala, poi torna qui.</string>
     <string name="carlink_home_error_permissions_title">Autorizzazioni necessarie</string>
-    <string name="carlink_home_error_permissions_body">CarLink necessita di Dispositivi vicini, Posizione e Microfono per connettere il telefono.</string>
-    <string name="carlink_home_error_overlay_title">Consenti a CarLink di aprirsi sopra altre app</string>
+    <string name="carlink_home_error_permissions_body">CarLink Box necessita di Dispositivi vicini, Posizione e Microfono per connettere il telefono.</string>
+    <string name="carlink_home_error_overlay_title">Consenti a CarLink Box di aprirsi sopra altre app</string>
     <string name="carlink_home_error_overlay_body">Così CarPlay o Android Auto compaiono appena il telefono si connette.</string>
     <string name="carlink_home_error_vpn_title">Consenti la connessione CarPlay</string>
     <string name="carlink_home_error_vpn_body">CarPlay via cavo funziona su un collegamento privato. Android chiede il permesso una volta.</string>
@@ -215,17 +215,17 @@ Il wireless richiede che il telefono dialoghi con il Bluetooth di questo schermo
     <string name="carlink_home_open_aa_settings">Apri impostazioni di Android Auto</string>
     <string name="carlink_home_error_hu_server_title">Avvia il server dell’unità principale di Android Auto</string>
     <string name="carlink_home_error_hu_server_stuck_title">Riavvia il server dell’unità principale di Android Auto</string>
-    <string name="carlink_home_error_hu_server_stuck_body">Il server dell’unità principale di Android Auto ha preso la connessione ma non ha mai risposto. È bloccato su una connessione precedente e non si riprende da solo, quindi CarLink ha smesso di tentare.
+    <string name="carlink_home_error_hu_server_stuck_body">Il server dell’unità principale di Android Auto ha preso la connessione ma non ha mai risposto. È bloccato su una connessione precedente e non si riprende da solo, quindi CarLink Box ha smesso di tentare.
 1. Tocca Apri impostazioni di Android Auto.
 2. Apri il menu ⋮ in alto a destra e tocca Arresta server unità principale, poi Avvia server unità principale.
-3. Torna qui: CarLink riprova da solo.</string>
-    <string name="carlink_home_error_hu_server_stuck_body_phone">Il server dell’unità principale di Android Auto sul telefono ha accettato la connessione ma non ha mai risposto. È bloccato su una connessione precedente e non si riprende da solo, quindi CarLink ha smesso di riprovare.\n1. Sul telefono, apri le impostazioni di Android Auto.\n2. Apri il menu ⋮ e tocca Stop head unit server, poi Start head unit server.\n3. Torna qui e tocca Riprova.</string>
+3. Torna qui: CarLink Box riprova da solo.</string>
+    <string name="carlink_home_error_hu_server_stuck_body_phone">Il server dell’unità principale di Android Auto sul telefono ha accettato la connessione ma non ha mai risposto. È bloccato su una connessione precedente e non si riprende da solo, quindi CarLink Box ha smesso di riprovare.\n1. Sul telefono, apri le impostazioni di Android Auto.\n2. Apri il menu ⋮ e tocca Stop head unit server, poi Start head unit server.\n3. Torna qui e tocca Riprova.</string>
     <string name="carlink_home_error_hu_server_body_no_app">Android Auto su questa schermata richiede il server dell’unità principale di Android Auto, ed è spento. Su questa unità non c’è un’app Android Auto da aprire. Tocca Riprova, oppure disattiva «Android Auto su questa schermata» nelle Impostazioni.</string>
     <string name="carlink_home_error_hu_server_body">Android Auto su questo schermo richiede il server dell’unità principale di Android Auto, ed è spento.
 1. Tocca Apri impostazioni di Android Auto.
 2. Scorri fino a Versione e toccala 10 volte, poi consenti le impostazioni sviluppatore.
 3. Apri il menu ⋮ in alto a destra e tocca Avvia server unità principale.
-4. Torna qui: CarLink riprova da solo.</string>
+4. Torna qui: CarLink Box riprova da solo.</string>
     <string name="carlink_home_fail_step_bluetooth">Bluetooth</string>
     <string name="carlink_home_fail_step_cable">Cavo</string>
     <string name="carlink_home_fail_step_handshake">Handshake</string>
@@ -234,7 +234,7 @@ Il wireless richiede che il telefono dialoghi con il Bluetooth di questo schermo
     <string name="carlink_home_fail_step_picture">Immagine</string>
     <string name="carlink_repair_action">Dimentica e associa di nuovo</string>
     <string name="carlink_repair_title">Dimenticare %1$s e associarlo di nuovo?</string>
-    <string name="carlink_repair_body">CarLink dimentica questo telefono: la sua associazione Bluetooth, la connessione che ha funzionato l’ultima volta e la cronologia delle connessioni. Poi si aprono le impostazioni Bluetooth: associa di nuovo il telefono lì. Sul telefono, dimentica anche questa auto nell’elenco Bluetooth.</string>
+    <string name="carlink_repair_body">CarLink Box dimentica questo telefono: la sua associazione Bluetooth, la connessione che ha funzionato l’ultima volta e la cronologia delle connessioni. Poi si aprono le impostazioni Bluetooth: associa di nuovo il telefono lì. Sul telefono, dimentica anche questa auto nell’elenco Bluetooth.</string>
     <string name="carlink_repair_confirm">Dimentica e associa di nuovo</string>
     <string name="carlink_repair_settings_detail">Se il wireless continua a bloccarsi: ricomincia con un telefono</string>
     <string name="carlink_home_error_iphone_hotspot_body">Collega l\'iPhone e l\'auto a un\'altra rete, ad esempio un router o un altro telefono</string>

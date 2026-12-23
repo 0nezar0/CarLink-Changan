@@ -8,7 +8,7 @@
     <string name="carlink_home_eyebrow_connected">Ligado</string>
     <string name="carlink_home_eyebrow_problem">Precisa de atenção</string>
     <string name="carlink_home_permission_title">Uma permissão rápida</string>
-    <string name="carlink_home_permission_body">O CarLink precisa de dispositivos próximos, localização e do microfone para encontrar o seu telemóvel e executar o CarPlay ou o Android Auto.</string>
+    <string name="carlink_home_permission_body">O CarLink Box precisa de dispositivos próximos, localização e do microfone para encontrar o seu telemóvel e executar o CarPlay ou o Android Auto.</string>
     <string name="carlink_home_permission_action">Permitir</string>
     <string name="carlink_home_bt_off_title">O Bluetooth está desligado</string>
     <string name="carlink_home_bt_off_body">Ligue-o para ligar sem fios, ou ligue o telemóvel com um cabo.</string>
@@ -46,7 +46,7 @@
     <string name="carlink_home_error_hotspot_off_body">Ligue o hotspot deste ecrã, ou use o Wi-Fi Direct, que não precisa de hotspot.</string>
     <string name="carlink_home_error_hotspot_off_body_no_direct">Este ecrã não tem Wi-Fi Direct, por isso a ligação sem fios precisa do respetivo hotspot. Ligue-o, ou ligue com um cabo USB.</string>
     <string name="carlink_home_error_wifi_details_title">Adicione a palavra-passe do Wi-Fi</string>
-    <string name="carlink_home_error_wifi_details_body">Em Definições › Ligação está escolhido «Mesmo Wi-Fi». O CarLink precisa do nome e da palavra-passe da rede uma vez.</string>
+    <string name="carlink_home_error_wifi_details_body">Em Definições › Ligação está escolhido «Mesmo Wi-Fi». O CarLink Box precisa do nome e da palavra-passe da rede uma vez.</string>
     <string name="carlink_home_error_wifi_not_joined_title">Este ecrã não está no seu Wi-Fi</string>
     <string name="carlink_home_error_wifi_not_joined_body">«Mesmo Wi-Fi» precisa que este ecrã esteja na rede guardada em Definições › Ligação. Junte-se a essa rede, ou use o Wi-Fi Direct.</string>
     <string name="carlink_home_error_engine_title">Não foi possível ligar</string>
@@ -56,7 +56,7 @@
     <string name="carlink_home_chip_phone">Telemóvel</string>
     <string name="carlink_home_bt_chip_on">Ligado</string>
     <string name="carlink_home_forget_title">Esquecer %1$s?</string>
-    <string name="carlink_home_forget_body">O CarLink desvincula-o do Bluetooth deste ecrã e esquece como se ligou. Se o Android não o permitir, as definições de Bluetooth abrem-se para o desvincular lá. Num estéreo com um módulo Bluetooth separado, remova-o também nas definições de Bluetooth do estéreo.</string>
+    <string name="carlink_home_forget_body">O CarLink Box desvincula-o do Bluetooth deste ecrã e esquece como se ligou. Se o Android não o permitir, as definições de Bluetooth abrem-se para o desvincular lá. Num estéreo com um módulo Bluetooth separado, remova-o também nas definições de Bluetooth do estéreo.</string>
     <string name="carlink_home_forget_action">Esquecer</string>
     <string name="carlink_home_add_phone">Adicionar um telemóvel novo</string>
     <string name="carlink_home_new_iphone">Ligar um iPhone novo (através do Bluetooth do estéreo)</string>
@@ -71,7 +71,7 @@
     <string name="carlink_choose_bt_android">Bluetooth deste ecrã</string>
     <string name="carlink_choose_bt_android_body">O Bluetooth do próprio Android; emparelhe os telemóveis nas definições do Android</string>
     <string name="carlink_home_bt_chip_module">Módulo do estéreo</string>
-    <string name="carlink_home_ready_module_body">O Bluetooth deste estéreo é um módulo separado. Emparelhe o telemóvel nas definições de Bluetooth do estéreo ou na respetiva aplicação; após a primeira ligação, o CarLink lista-o aqui.</string>
+    <string name="carlink_home_ready_module_body">O Bluetooth deste estéreo é um módulo separado. Emparelhe o telemóvel nas definições de Bluetooth do estéreo ou na respetiva aplicação; após a primeira ligação, o CarLink Box lista-o aqui.</string>
     <string name="carlink_home_bt_chip_off">Desligado</string>
     <string name="carlink_home_bt_no_permission">Precisa de permissão</string>
     <string name="carlink_home_bt_chip_unsupported">Não disponível</string>
@@ -104,7 +104,7 @@
     <string name="carlink_home_path_usb">USB</string>
     <string name="carlink_home_same_wifi_title">Palavra-passe de %1$s</string>
     <string name="carlink_home_wifi_dialog_title">Adicione o seu Wi-Fi</string>
-    <string name="carlink_home_wifi_dialog_body">O CarLink guarda-o neste ecrã e liga novamente.</string>
+    <string name="carlink_home_wifi_dialog_body">O CarLink Box guarda-o neste ecrã e liga novamente.</string>
     <string name="carlink_home_same_wifi_password">Palavra-passe Wi-Fi</string>
     <string name="carlink_home_same_wifi_save">Guardar</string>
     <string name="carlink_home_same_wifi_enter">Adicionar palavra-passe</string>
@@ -133,8 +133,8 @@
     <string name="carlink_home_error_location_off_title">A localização está desligada</string>
     <string name="carlink_home_error_location_off_body">Com a localização desligada, o Android oculta os nomes Wi-Fi e os dispositivos próximos, por isso a ligação sem fios não consegue começar. Ligue-a e volte.</string>
     <string name="carlink_home_error_permissions_title">São necessárias permissões</string>
-    <string name="carlink_home_error_permissions_body">O CarLink precisa de Dispositivos próximos, Localização e Microfone para ligar o seu telemóvel.</string>
-    <string name="carlink_home_error_overlay_title">Permita que o CarLink se abra sobre outras aplicações</string>
+    <string name="carlink_home_error_permissions_body">O CarLink Box precisa de Dispositivos próximos, Localização e Microfone para ligar o seu telemóvel.</string>
+    <string name="carlink_home_error_overlay_title">Permita que o CarLink Box se abra sobre outras aplicações</string>
     <string name="carlink_home_error_overlay_body">Para que o CarPlay ou o Android Auto apareçam assim que o telemóvel se ligar.</string>
     <string name="carlink_home_error_vpn_title">Permita a ligação do CarPlay</string>
     <string name="carlink_home_error_vpn_body">O CarPlay por cabo funciona numa ligação privada. O Android pede permissão uma vez.</string>
@@ -215,17 +215,17 @@ A ligação sem fios precisa que o telemóvel fale com o Bluetooth deste ecrã. 
     <string name="carlink_home_open_aa_settings">Abrir definições do Android Auto</string>
     <string name="carlink_home_error_hu_server_title">Inicie o servidor da unidade principal do Android Auto</string>
     <string name="carlink_home_error_hu_server_stuck_title">Reinicie o servidor da unidade principal do Android Auto</string>
-    <string name="carlink_home_error_hu_server_stuck_body">O servidor da unidade principal do Android Auto aceitou a ligação mas nunca respondeu. Está preso numa ligação anterior e não recupera sozinho, por isso o CarLink deixou de tentar.
+    <string name="carlink_home_error_hu_server_stuck_body">O servidor da unidade principal do Android Auto aceitou a ligação mas nunca respondeu. Está preso numa ligação anterior e não recupera sozinho, por isso o CarLink Box deixou de tentar.
 1. Toque em Abrir definições do Android Auto.
 2. Abra o menu ⋮ no canto superior direito e toque em Parar servidor da unidade principal, depois Iniciar servidor da unidade principal.
-3. Volte aqui: o CarLink tenta novamente sozinho.</string>
-    <string name="carlink_home_error_hu_server_stuck_body_phone">O servidor da unidade principal do Android Auto no telefone aceitou a ligação mas nunca respondeu. Está preso numa ligação anterior e não recupera sozinho, por isso o CarLink deixou de tentar.\n1. No telefone, abra as definições do Android Auto.\n2. Abra o menu ⋮ e toque em Stop head unit server e depois em Start head unit server.\n3. Volte aqui e toque em Tentar novamente.</string>
+3. Volte aqui: o CarLink Box tenta novamente sozinho.</string>
+    <string name="carlink_home_error_hu_server_stuck_body_phone">O servidor da unidade principal do Android Auto no telefone aceitou a ligação mas nunca respondeu. Está preso numa ligação anterior e não recupera sozinho, por isso o CarLink Box deixou de tentar.\n1. No telefone, abra as definições do Android Auto.\n2. Abra o menu ⋮ e toque em Stop head unit server e depois em Start head unit server.\n3. Volte aqui e toque em Tentar novamente.</string>
     <string name="carlink_home_error_hu_server_body_no_app">O Android Auto neste ecrã precisa do servidor da unidade principal do Android Auto, e ele está desligado. Nesta unidade não há uma app do Android Auto para abrir. Toque em Tentar novamente, ou desative “Android Auto neste ecrã” nas Definições.</string>
     <string name="carlink_home_error_hu_server_body">O Android Auto neste ecrã precisa do servidor da unidade principal do Android Auto, e está desligado.
 1. Toque em Abrir definições do Android Auto.
 2. Deslize até Versão e toque 10 vezes, depois permita as definições de programador.
 3. Abra o menu ⋮ no canto superior direito e toque em Iniciar servidor da unidade principal.
-4. Volte aqui: o CarLink tenta novamente sozinho.</string>
+4. Volte aqui: o CarLink Box tenta novamente sozinho.</string>
     <string name="carlink_home_fail_step_bluetooth">Bluetooth</string>
     <string name="carlink_home_fail_step_cable">Cabo</string>
     <string name="carlink_home_fail_step_handshake">Handshake</string>
@@ -234,7 +234,7 @@ A ligação sem fios precisa que o telemóvel fale com o Bluetooth deste ecrã. 
     <string name="carlink_home_fail_step_picture">Imagem</string>
     <string name="carlink_repair_action">Esquecer e voltar a emparelhar</string>
     <string name="carlink_repair_title">Esquecer %1$s e voltar a emparelhá-lo?</string>
-    <string name="carlink_repair_body">O CarLink esquece este telemóvel: o respetivo emparelhamento Bluetooth, a ligação que funcionou da última vez e o histórico de ligações. Em seguida abrem-se as definições de Bluetooth: volte a emparelhar o telemóvel lá. No telemóvel, esqueça também este carro na lista de Bluetooth.</string>
+    <string name="carlink_repair_body">O CarLink Box esquece este telemóvel: o respetivo emparelhamento Bluetooth, a ligação que funcionou da última vez e o histórico de ligações. Em seguida abrem-se as definições de Bluetooth: volte a emparelhar o telemóvel lá. No telemóvel, esqueça também este carro na lista de Bluetooth.</string>
     <string name="carlink_repair_confirm">Esquecer e voltar a emparelhar</string>
     <string name="carlink_repair_settings_detail">Quando a ligação sem fios fica presa: recomece com um telemóvel</string>
     <string name="carlink_home_error_iphone_hotspot_body">Ligue o iPhone e o carro a outra rede, como um router ou outro telemóvel</string>

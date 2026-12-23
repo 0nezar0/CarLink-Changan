@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Spanish (es) translation of carlink_strings_switcher.xml. -->
 <resources>
-    <string name="carlink_switcher_bubble">Selector de CarLink</string>
+    <string name="carlink_switcher_bubble">Selector de CarLink Box</string>
     <string name="carlink_switcher_bubble_action">Abrir el selector de teléfonos</string>
-    <string name="carlink_switcher_panel_window">Panel del selector de CarLink</string>
-    <string name="carlink_switcher_dimmer_window">Atenuador de CarLink</string>
+    <string name="carlink_switcher_panel_window">Panel del selector de CarLink Box</string>
+    <string name="carlink_switcher_dimmer_window">Atenuador de CarLink Box</string>
     <string name="carlink_switcher_connected_for">Conectado · %1$s</string>
     <string name="carlink_switcher_switch_title">Cambiar de teléfono</string>
     <string name="carlink_switcher_no_phones">No hay otros teléfonos emparejados</string>
     <string name="carlink_switcher_no_phones_hint">Empareja otro teléfono en los ajustes de Bluetooth para cambiar a él aquí.</string>
     <string name="carlink_switcher_switching">Cambiando…</string>
-    <string name="carlink_switcher_home">Inicio de CarLink</string>
+    <string name="carlink_switcher_home">Inicio de CarLink Box</string>
     <string name="carlink_switcher_size_reconnects">Al cambiarlo, se vuelve a conectar unos segundos</string>
     <string name="carlink_switcher_size_upright">En vertical, Android Auto se detiene en %1$s</string>
     <string name="carlink_switcher_next_connection">La sesión actual mantiene su conexión.</string>

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Simplified Chinese (zh-CN) translation of carlink_strings.xml. -->
 <resources>
-    <string name="app_name">CarLink</string>
-    <string name="notification_channel_launch">打开 CarLink</string>
+    <string name="app_name">CarLink Box</string>
+    <string name="notification_channel_launch">打开 CarLink Box</string>
     <string name="notification_phone_ready">%1$s 在附近。点按即可连接。</string>
-    <string name="notification_open">点按以打开 CarLink。</string>
+    <string name="notification_open">点按以打开 CarLink Box。</string>
     <string name="carlink_notification_channel_android_auto">Android Auto 连接</string>
     <string name="carlink_back">返回</string>
     <string name="carlink_engine_carplay">CarPlay</string>

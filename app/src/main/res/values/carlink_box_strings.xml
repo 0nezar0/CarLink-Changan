@@ -8,9 +8,9 @@
     <string name="carlink_box_codec_detail">HEVC is selected by default; uses H.264 if unsupported. Select H.264 for compatibility. Applies next connection.</string>
     <string name="carlink_box_autokit_codec_detail">AutoKit firmware selects the codec; received codec and software version are logged in the full report.</string>
     <string name="carlink_box_aibox_enable">AI Box support</string>
-    <string name="carlink_box_aibox_enable_detail">Off: CarLink ignores the AI Box. Turn it on, then unplug and replug the box.</string>
+    <string name="carlink_box_aibox_enable_detail">Off: CarLink Box ignores the AI Box. Turn it on, then unplug and replug the box.</string>
     <string name="carlink_box_autokit_enable">AutoKit support</string>
-    <string name="carlink_box_autokit_enable_detail">Off: CarLink ignores the AutoKit dongle. Turn it on, then unplug and replug the dongle.</string>
+    <string name="carlink_box_autokit_enable_detail">Off: CarLink Box ignores the AutoKit dongle. Turn it on, then unplug and replug the dongle.</string>
     <string name="carlink_box_adb">AI Box USB permission</string>
     <string name="carlink_box_adb_detail">For head units that never show the USB permission dialog. Tap once, then allow USB debugging and tick Always allow.</string>
     <string name="carlink_box_adb_ready">Ready</string>
@@ -40,7 +40,7 @@
     <string name="carlink_box_step_answered">Box answered</string>
     <!-- CarLink 10173 -->
     <string name="carlink_box_permission_title">USB permission not given</string>
-    <string name="carlink_box_permission_body">The system did not let CarLink use the %1$s box. Unplug it, plug it back in and allow access, or tap Cancel.</string>
+    <string name="carlink_box_permission_body">The system did not let CarLink Box use the %1$s box. Unplug it, plug it back in and allow access, or tap Cancel.</string>
     <!-- CarLink 10175, 10186: the box's information as it sends it (display only). -->
     <string name="carlink_box_version_unknown">After the first connection</string>
     <string name="carlink_box_call_level">Call volume</string>
@@ -65,12 +65,12 @@
     <string name="carlink_box_pair_again_body">The iPhone stopped CarPlay through the %1$s box several times. On the iPhone, forget the box in Settings, General, CarPlay and in Bluetooth, then pair it again.</string>
     <string name="carlink_box_size_auto_direct">Automatic (as direct)</string>
     <string name="carlink_box_wifi_name">Box Wi-Fi name</string>
-    <string name="carlink_box_wifi_name_detail">The name of the box\'s own Wi-Fi, which the phone joins. It may show only after the box restarts (turn the car off and on). The box\'s Wi-Fi password cannot be changed from CarLink.</string>
+    <string name="carlink_box_wifi_name_detail">The name of the box\'s own Wi-Fi, which the phone joins. It may show only after the box restarts (turn the car off and on). The box\'s Wi-Fi password cannot be changed from CarLink Box.</string>
     <string name="carlink_box_wifi_name_box">The box\'s own</string>
     <string name="carlink_box_wifi_name_sheet">English letters, digits, spaces, dots, dashes and underscores, up to 32. After a change, the phone may need to pair with the box again.</string>
     <string name="carlink_box_wifi_name_error">Use English letters, digits, space, dot, dash or underscore, up to 32.</string>
     <string name="carlink_box_floating">Box floating button</string>
-    <string name="carlink_box_floating_detail">A small button over the box\'s CarPlay and Android Auto: day and night, size, dimming, open CarLink or the car\'s own screen, disconnect the box. Separate from the floating switcher. Needs the permission to show over other apps.</string>
+    <string name="carlink_box_floating_detail">A small button over the box\'s CarPlay and Android Auto: day and night, size, dimming, open CarLink Box or the car\'s own screen, disconnect the box. Separate from the floating switcher. Needs the permission to show over other apps.</string>
     <string name="carlink_box_floating_size">Size</string>
     <string name="carlink_box_floating_size_next">Night mode switches CarPlay now; the size applies from the next connection (or after the box restarts).</string>
     <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->

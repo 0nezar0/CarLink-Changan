@@ -10,7 +10,7 @@
     <string name="carlink_home_eyebrow_problem">Needs attention</string>
 
     <string name="carlink_home_permission_title">One quick permission</string>
-    <string name="carlink_home_permission_body">CarLink needs nearby devices, location and the microphone to find your phone and run CarPlay or Android Auto.</string>
+    <string name="carlink_home_permission_body">CarLink Box needs nearby devices, location and the microphone to find your phone and run CarPlay or Android Auto.</string>
     <string name="carlink_home_permission_action">Allow</string>
 
     <string name="carlink_home_bt_off_title">Bluetooth is off</string>
@@ -55,7 +55,7 @@
     <string name="carlink_home_error_hotspot_off_body">Turn on this screen’s hotspot, or use Wi-Fi Direct, which needs no hotspot.</string>
     <string name="carlink_home_error_hotspot_off_body_no_direct">This screen has no Wi-Fi Direct, so wireless needs its hotspot. Turn the hotspot on, or connect with a USB cable.</string>
     <string name="carlink_home_error_wifi_details_title">Add your Wi-Fi password</string>
-    <string name="carlink_home_error_wifi_details_body">Same Wi-Fi is chosen in Settings › Connection. CarLink needs the network’s name and password once.</string>
+    <string name="carlink_home_error_wifi_details_body">Same Wi-Fi is chosen in Settings › Connection. CarLink Box needs the network’s name and password once.</string>
     <string name="carlink_home_error_wifi_not_joined_title">This screen isn’t on your Wi-Fi</string>
     <string name="carlink_home_error_wifi_not_joined_body">Same Wi-Fi needs this screen on the network saved in Settings › Connection. Join that network, or use Wi-Fi Direct.</string>
     <string name="carlink_home_error_engine_title">Couldn’t connect</string>
@@ -66,7 +66,7 @@
     <string name="carlink_home_chip_phone">Phone</string>
     <string name="carlink_home_bt_chip_on">On</string>
     <string name="carlink_home_forget_title">Forget %1$s?</string>
-    <string name="carlink_home_forget_body">CarLink unpairs it from this screen’s Bluetooth and forgets how it connected. If Android does not allow that, Bluetooth settings open to unpair it there. On a stereo with a separate Bluetooth module, remove it in the stereo’s own Bluetooth settings too.</string>
+    <string name="carlink_home_forget_body">CarLink Box unpairs it from this screen’s Bluetooth and forgets how it connected. If Android does not allow that, Bluetooth settings open to unpair it there. On a stereo with a separate Bluetooth module, remove it in the stereo’s own Bluetooth settings too.</string>
     <string name="carlink_home_forget_action">Forget</string>
     <string name="carlink_home_add_phone">Add a new phone</string>
     <string name="carlink_home_new_iphone">Connect a new iPhone (through the stereo’s Bluetooth)</string>
@@ -81,7 +81,7 @@
     <string name="carlink_choose_bt_android">This screen’s Bluetooth</string>
     <string name="carlink_choose_bt_android_body">Android’s own Bluetooth; pair phones in Android’s settings</string>
     <string name="carlink_home_bt_chip_module">Stereo’s module</string>
-    <string name="carlink_home_ready_module_body">This stereo’s Bluetooth is a separate module. Pair your phone in the stereo’s own Bluetooth settings or phone app; after its first connection CarLink lists it here.</string>
+    <string name="carlink_home_ready_module_body">This stereo’s Bluetooth is a separate module. Pair your phone in the stereo’s own Bluetooth settings or phone app; after its first connection CarLink Box lists it here.</string>
     <string name="carlink_home_bt_chip_off">Off</string>
     <string name="carlink_home_bt_no_permission">Needs permission</string>
     <string name="carlink_home_bt_chip_unsupported">Not available</string>
@@ -115,7 +115,7 @@
 
     <string name="carlink_home_same_wifi_title">Password for %1$s</string>
     <string name="carlink_home_wifi_dialog_title">Add your Wi-Fi</string>
-    <string name="carlink_home_wifi_dialog_body">CarLink saves it on this screen and connects again.</string>
+    <string name="carlink_home_wifi_dialog_body">CarLink Box saves it on this screen and connects again.</string>
     <string name="carlink_home_same_wifi_password">Wi-Fi password</string>
     <string name="carlink_home_same_wifi_save">Save</string>
     <string name="carlink_home_same_wifi_enter">Add password</string>
@@ -148,8 +148,8 @@
     <string name="carlink_home_error_location_off_title">Location is off</string>
     <string name="carlink_home_error_location_off_body">While Location is off, Android hides Wi-Fi names and nearby devices, so the wireless link can’t start. Turn it on, then come back.</string>
     <string name="carlink_home_error_permissions_title">Permissions needed</string>
-    <string name="carlink_home_error_permissions_body">CarLink needs Nearby devices, Location and Microphone to connect your phone.</string>
-    <string name="carlink_home_error_overlay_title">Allow CarLink to open over other apps</string>
+    <string name="carlink_home_error_permissions_body">CarLink Box needs Nearby devices, Location and Microphone to connect your phone.</string>
+    <string name="carlink_home_error_overlay_title">Allow CarLink Box to open over other apps</string>
     <string name="carlink_home_error_overlay_body">So CarPlay or Android Auto can appear as soon as your phone connects.</string>
     <string name="carlink_home_error_vpn_title">Allow the CarPlay connection</string>
     <string name="carlink_home_error_vpn_body">Wired CarPlay runs over a private link. Android asks once to allow it.</string>
@@ -235,10 +235,10 @@
     <string name="carlink_home_open_aa_settings">Open Android Auto settings</string>
     <string name="carlink_home_error_hu_server_title">Start Android Auto’s head unit server</string>
     <string name="carlink_home_error_hu_server_stuck_title">Restart Android Auto’s head unit server</string>
-    <string name="carlink_home_error_hu_server_stuck_body">Android Auto’s head unit server is stuck on an earlier connection.\n1. Tap Open Android Auto settings.\n2. In the ⋮ menu, tap Stop head unit server, then Start head unit server.\n3. Come back here: CarLink tries again by itself.</string>
-    <string name="carlink_home_error_hu_server_stuck_body_phone">Android Auto’s head unit server on the phone accepted the connection but never answered. It is stuck on an earlier connection and does not recover by itself, so CarLink stopped trying.\n1. On the phone, open Android Auto’s settings.\n2. Open the ⋮ menu and tap Stop head unit server, then Start head unit server.\n3. Come back here and tap Try again.</string>
+    <string name="carlink_home_error_hu_server_stuck_body">Android Auto’s head unit server is stuck on an earlier connection.\n1. Tap Open Android Auto settings.\n2. In the ⋮ menu, tap Stop head unit server, then Start head unit server.\n3. Come back here: CarLink Box tries again by itself.</string>
+    <string name="carlink_home_error_hu_server_stuck_body_phone">Android Auto’s head unit server on the phone accepted the connection but never answered. It is stuck on an earlier connection and does not recover by itself, so CarLink Box stopped trying.\n1. On the phone, open Android Auto’s settings.\n2. Open the ⋮ menu and tap Stop head unit server, then Start head unit server.\n3. Come back here and tap Try again.</string>
     <string name="carlink_home_error_hu_server_body_no_app">Android Auto on this screen needs Android Auto’s head unit server, and it is off. This head unit has no Android Auto app to open. Tap Try again, or turn off “Android Auto on this screen” in Settings.</string>
-    <string name="carlink_home_error_hu_server_body">Android Auto on this screen needs Android Auto’s head unit server, and it is off.\n1. Tap Open Android Auto settings.\n2. Scroll to Version and tap it 10 times, then allow developer settings.\n3. Open the ⋮ menu at the top right and tap Start head unit server.\n4. Come back here: CarLink tries again by itself.</string>
+    <string name="carlink_home_error_hu_server_body">Android Auto on this screen needs Android Auto’s head unit server, and it is off.\n1. Tap Open Android Auto settings.\n2. Scroll to Version and tap it 10 times, then allow developer settings.\n3. Open the ⋮ menu at the top right and tap Start head unit server.\n4. Come back here: CarLink Box tries again by itself.</string>
     <!-- A failure's timeline: the step it stopped on is red. -->
     <string name="carlink_home_fail_step_bluetooth">Bluetooth</string>
     <string name="carlink_home_fail_step_cable">Cable</string>
@@ -249,7 +249,7 @@
     <!-- Forget and re-pair (Home's failure card, Settings › Connection). -->
     <string name="carlink_repair_action">Forget and re-pair</string>
     <string name="carlink_repair_title">Forget %1$s and pair again?</string>
-    <string name="carlink_repair_body">CarLink forgets this phone: its Bluetooth pairing, the connection that worked last and its connection history. Bluetooth settings open next: pair the phone again there. On the phone, forget this car in its Bluetooth list too.</string>
+    <string name="carlink_repair_body">CarLink Box forgets this phone: its Bluetooth pairing, the connection that worked last and its connection history. Bluetooth settings open next: pair the phone again there. On the phone, forget this car in its Bluetooth list too.</string>
     <string name="carlink_repair_confirm">Forget and re-pair</string>
     <string name="carlink_repair_settings_detail">When wireless keeps getting stuck: start over with one phone</string>
     <string name="carlink_home_error_iphone_hotspot_body">Connect the iPhone and the car to another network, such as a router or another phone</string>

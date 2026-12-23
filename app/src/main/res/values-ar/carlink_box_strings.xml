@@ -8,9 +8,9 @@
     <string name="carlink_box_codec_detail">HEVC هو الافتراضي. إذا لم تدعمه الشاشة يستخدم H.264. يمكنك اختيار H.264 للتوافق. يطبق عند الاتصال التالي.</string>
     <string name="carlink_box_autokit_codec_detail">تحدد برمجية القطعة الترميز، ويسجل التقرير الشامل الترميز المستلم وإصدار القطعة.</string>
     <string name="carlink_box_aibox_enable">دعم AI Box</string>
-    <string name="carlink_box_aibox_enable_detail">عند الإيقاف يتجاهل CarLink قطعة AI Box. فعّله ثم افصل القطعة وأعد توصيلها.</string>
+    <string name="carlink_box_aibox_enable_detail">عند الإيقاف يتجاهل CarLink Box قطعة AI Box. فعّله ثم افصل القطعة وأعد توصيلها.</string>
     <string name="carlink_box_autokit_enable">دعم AutoKit</string>
-    <string name="carlink_box_autokit_enable_detail">عند الإيقاف يتجاهل CarLink قطعة AutoKit. فعّله ثم افصل القطعة وأعد توصيلها.</string>
+    <string name="carlink_box_autokit_enable_detail">عند الإيقاف يتجاهل CarLink Box قطعة AutoKit. فعّله ثم افصل القطعة وأعد توصيلها.</string>
     <string name="carlink_box_adb">صلاحية USB لقطعة AI Box</string>
     <string name="carlink_box_adb_detail">للشاشات التي لا تظهر فيها نافذة صلاحية USB. اضغط مرة واحدة ثم وافق على السماح بتصحيح USB مع اختيار السماح دائمًا.</string>
     <string name="carlink_box_adb_ready">جاهزة</string>
@@ -40,7 +40,7 @@
     <string name="carlink_box_step_answered">القطعة ردّت</string>
     <!-- CarLink 10173 -->
     <string name="carlink_box_permission_title">لم تُمنح صلاحية USB</string>
-    <string name="carlink_box_permission_body">لم يسمح النظام لـ CarLink باستخدام قطعة %1$s. افصل القطعة وأعد توصيلها ووافق على الصلاحية، أو اضغط «إلغاء».</string>
+    <string name="carlink_box_permission_body">لم يسمح النظام لـ CarLink Box باستخدام قطعة %1$s. افصل القطعة وأعد توصيلها ووافق على الصلاحية، أو اضغط «إلغاء».</string>
     <!-- CarLink 10175: إصدار القطعة وطريقة تحديثها (عرض فقط). -->
     <string name="carlink_box_version_unknown">بعد أول اتصال</string>
     <string name="carlink_box_call_level">صوت المكالمات</string>
@@ -70,7 +70,7 @@
     <string name="carlink_box_wifi_name_sheet">حروف إنجليزية وأرقام ومسافات ونقاط وشرطات، إلى 32 حرف. بعد التغيير ممكن يحتاج الجوال يقترن بالقطعة من جديد.</string>
     <string name="carlink_box_wifi_name_error">استخدم حروف إنجليزية أو أرقام أو مسافة أو نقطة أو شرطة، إلى 32 حرف.</string>
     <string name="carlink_box_floating">الزر العائم للقطعة</string>
-    <string name="carlink_box_floating_detail">زر صغير فوق CarPlay وAndroid Auto عبر القطعة: الوضع الليلي والنهاري، والحجم، والتعتيم، وفتح CarLink أو شاشة السيارة، وقطع اتصال القطعة. منفصل عن المبدّل العائم. يحتاج إذن العرض فوق التطبيقات الأخرى.</string>
+    <string name="carlink_box_floating_detail">زر صغير فوق CarPlay وAndroid Auto عبر القطعة: الوضع الليلي والنهاري، والحجم، والتعتيم، وفتح CarLink Box أو شاشة السيارة، وقطع اتصال القطعة. منفصل عن المبدّل العائم. يحتاج إذن العرض فوق التطبيقات الأخرى.</string>
     <string name="carlink_box_floating_size">الحجم</string>
     <string name="carlink_box_floating_size_next">الوضع الليلي يتغيّر في CarPlay على طول، والحجم من الاتصال الجاي (أو بعد إعادة تشغيل القطعة).</string>
     <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->

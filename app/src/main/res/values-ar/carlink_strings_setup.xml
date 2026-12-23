@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Arabic (ar) translation of carlink_strings_setup.xml. CarLink follows the device language. -->
 <resources>
-    <string name="carlink_setup_title">إعداد CarLink</string>
+    <string name="carlink_setup_title">إعداد CarLink Box</string>
     <string name="carlink_setup_close">تخطي الإعداد</string>
     <string name="carlink_setup_back">رجوع</string>
     <string name="carlink_setup_continue">متابعة</string>
@@ -13,7 +13,7 @@
     <string name="carlink_setup_step_done">تم</string>
     <string name="carlink_setup_welcome_eyebrow">مرحباً</string>
     <string name="carlink_setup_welcome_title">لنوصّل جوالك</string>
-    <string name="carlink_setup_welcome_body">يشغّل CarLink خدمة Apple CarPlay للـ iPhone وAndroid Auto لجوالات Android، بالكابل أو لاسلكياً. يستغرق الإعداد نحو دقيقتين.</string>
+    <string name="carlink_setup_welcome_body">يشغّل CarLink Box خدمة Apple CarPlay للـ iPhone وAndroid Auto لجوالات Android، بالكابل أو لاسلكياً. يستغرق الإعداد نحو دقيقتين.</string>
     <string name="carlink_setup_welcome_start">ابدأ</string>
     <string name="carlink_setup_plan_access">السماح بالوصول</string>
     <string name="carlink_setup_plan_access_detail">Bluetooth وWi-Fi وبضعة مفاتيح، دفعة واحدة</string>
@@ -22,7 +22,7 @@
     <string name="carlink_setup_plan_pair">أقرن جوالك</string>
     <string name="carlink_setup_plan_pair_detail">مرة واحدة، من إعدادات Bluetooth في الجوال</string>
     <string name="carlink_setup_permissions_eyebrow">الوصول</string>
-    <string name="carlink_setup_permissions_title">اسمح بما يحتاجه CarLink</string>
+    <string name="carlink_setup_permissions_title">اسمح بما يحتاجه CarLink Box</string>
     <string name="carlink_setup_permissions_body">يطلب Android كل إذن مرة واحدة. اسمح بالمُستحسن الآن حتى لا يُطلب منك شيء أثناء القيادة؛ والاختياري يمكنه الانتظار.</string>
     <string name="carlink_setup_permissions_all">السماح للكل</string>
     <string name="carlink_setup_permissions_done">كل ما يلزم مسموح به</string>
@@ -42,9 +42,9 @@
     <string name="carlink_setup_perm_microphone">الميكروفون</string>
     <string name="carlink_setup_perm_microphone_detail">Siri وGoogle Assistant والمكالمات</string>
     <string name="carlink_setup_perm_notifications">الإشعارات</string>
-    <string name="carlink_setup_perm_notifications_detail">يظهر أن CarLink متصل ويتيح لك إيقافه</string>
+    <string name="carlink_setup_perm_notifications_detail">يظهر أن CarLink Box متصل ويتيح لك إيقافه</string>
     <string name="carlink_setup_perm_overlay">العرض فوق التطبيقات الأخرى</string>
-    <string name="carlink_setup_perm_overlay_detail">يتيح لـ CarLink أن يفتح من تلقاء نفسه عند اتصال جوالك</string>
+    <string name="carlink_setup_perm_overlay_detail">يتيح لـ CarLink Box أن يفتح من تلقاء نفسه عند اتصال جوالك</string>
     <string name="carlink_setup_perm_battery">التشغيل في الخلفية</string>
     <string name="carlink_setup_perm_battery_detail">يبقي الاتصال قائماً عندما تنام الشاشة</string>
     <string name="carlink_setup_perm_vpn">رابط CarPlay السلكي</string>
@@ -84,8 +84,8 @@
     <string name="carlink_setup_pair_wireless">الإقران عبر Bluetooth بدلاً من ذلك</string>
     <string name="carlink_setup_pair_skip">تخطي</string>
     <string name="carlink_setup_pair_cable_title">صِل جوالك بهذه الشاشة</string>
-    <string name="carlink_setup_pair_cable_body">استخدم كابل شحن الجوال في منفذ USB لهذه الشاشة. افتح الجوال؛ يبدأ CarLink من تلقاء نفسه.</string>
-    <string name="carlink_setup_pair_cable_prompts">عند التوصيل، يطلب Android مرة واحدة السماح لـ CarLink — ضع علامة على «فتح CarLink دائماً» — ويطلب الـ iPhone الوثوق بهذه الشاشة.</string>
+    <string name="carlink_setup_pair_cable_body">استخدم كابل شحن الجوال في منفذ USB لهذه الشاشة. افتح الجوال؛ يبدأ CarLink Box من تلقاء نفسه.</string>
+    <string name="carlink_setup_pair_cable_prompts">عند التوصيل، يطلب Android مرة واحدة السماح لـ CarLink Box — ضع علامة على «فتح CarLink Box دائماً» — ويطلب الـ iPhone الوثوق بهذه الشاشة.</string>
     <string name="carlink_setup_pair_cable_waiting">بانتظار جوال على الكابل…</string>
     <string name="carlink_setup_pair_name_label">اسم Bluetooth لهذه الشاشة</string>
     <string name="carlink_setup_pair_name_unknown">شغّل Bluetooth لرؤيته</string>
@@ -108,7 +108,7 @@
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
     <string name="carlink_setup_network_eyebrow">الشبكة</string>
     <string name="carlink_setup_network_title">الإعداد الأولي للشبكة</string>
-    <string name="carlink_setup_network_body">يحتاج CarLink اسم الشبكة وكلمة السر عشان يتصل الجوال لاسلكياً. تلقاها في إعدادات نقطة الاتصال بالسيارة وبالجوال.</string>
+    <string name="carlink_setup_network_body">يحتاج CarLink Box اسم الشبكة وكلمة السر عشان يتصل الجوال لاسلكياً. تلقاها في إعدادات نقطة الاتصال بالسيارة وبالجوال.</string>
     <string name="carlink_setup_network_car_hotspot">نقطة اتصال السيارة</string>
     <string name="carlink_setup_network_car_hotspot_hint">الشبكة اللي تشغّلها الشاشة.</string>
     <string name="carlink_setup_network_same_wifi">نفس الشبكة</string>

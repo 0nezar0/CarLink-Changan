@@ -8,7 +8,7 @@
     <string name="carlink_home_eyebrow_connected">Disambungkan</string>
     <string name="carlink_home_eyebrow_problem">Perlu perhatian</string>
     <string name="carlink_home_permission_title">Satu kebenaran pantas</string>
-    <string name="carlink_home_permission_body">CarLink memerlukan peranti berdekatan, lokasi dan mikrofon untuk mencari telefon anda serta menjalankan CarPlay atau Android Auto.</string>
+    <string name="carlink_home_permission_body">CarLink Box memerlukan peranti berdekatan, lokasi dan mikrofon untuk mencari telefon anda serta menjalankan CarPlay atau Android Auto.</string>
     <string name="carlink_home_permission_action">Benarkan</string>
     <string name="carlink_home_bt_off_title">Bluetooth dimatikan</string>
     <string name="carlink_home_bt_off_body">Hidupkannya untuk menyambung secara wayarles, atau palamkan telefon anda dengan kabel.</string>
@@ -46,7 +46,7 @@
     <string name="carlink_home_error_hotspot_off_body">Hidupkan hotspot skrin ini, atau guna Wi-Fi Direct, yang tidak memerlukan hotspot.</string>
     <string name="carlink_home_error_hotspot_off_body_no_direct">Skrin ini tiada Wi-Fi Direct, jadi wayarles memerlukan hotspotnya. Hidupkan hotspot, atau sambungkan dengan kabel USB.</string>
     <string name="carlink_home_error_wifi_details_title">Tambah kata laluan Wi-Fi</string>
-    <string name="carlink_home_error_wifi_details_body">Dalam Tetapan › Sambungan, «Wi-Fi yang sama» dipilih. CarLink memerlukan nama dan kata laluan rangkaian sekali.</string>
+    <string name="carlink_home_error_wifi_details_body">Dalam Tetapan › Sambungan, «Wi-Fi yang sama» dipilih. CarLink Box memerlukan nama dan kata laluan rangkaian sekali.</string>
     <string name="carlink_home_error_wifi_not_joined_title">Skrin ini tidak pada Wi-Fi anda</string>
     <string name="carlink_home_error_wifi_not_joined_body">«Wi-Fi yang sama» memerlukan skrin ini berada pada rangkaian yang disimpan dalam Tetapan › Sambungan. Sertai rangkaian itu, atau guna Wi-Fi Direct.</string>
     <string name="carlink_home_error_engine_title">Tidak dapat disambungkan</string>
@@ -56,7 +56,7 @@
     <string name="carlink_home_chip_phone">Telefon</string>
     <string name="carlink_home_bt_chip_on">Hidup</string>
     <string name="carlink_home_forget_title">Lupakan %1$s?</string>
-    <string name="carlink_home_forget_body">CarLink menyahpasangkannya daripada Bluetooth skrin ini dan melupakan cara ia disambungkan. Jika Android tidak membenarkannya, tetapan Bluetooth dibuka untuk menyahpasangkannya di sana. Pada stereo dengan modul Bluetooth berasingan, buangkannya juga dalam tetapan Bluetooth stereo.</string>
+    <string name="carlink_home_forget_body">CarLink Box menyahpasangkannya daripada Bluetooth skrin ini dan melupakan cara ia disambungkan. Jika Android tidak membenarkannya, tetapan Bluetooth dibuka untuk menyahpasangkannya di sana. Pada stereo dengan modul Bluetooth berasingan, buangkannya juga dalam tetapan Bluetooth stereo.</string>
     <string name="carlink_home_forget_action">Lupakan</string>
     <string name="carlink_home_add_phone">Tambah telefon baharu</string>
     <string name="carlink_home_new_iphone">Sambungkan iPhone baharu (melalui Bluetooth stereo)</string>
@@ -71,7 +71,7 @@
     <string name="carlink_choose_bt_android">Bluetooth skrin ini</string>
     <string name="carlink_choose_bt_android_body">Bluetooth Android sendiri; pasangkan telefon dalam tetapan Android</string>
     <string name="carlink_home_bt_chip_module">Modul stereo</string>
-    <string name="carlink_home_ready_module_body">Bluetooth stereo ini ialah modul berasingan. Pasangkan telefon anda dalam tetapan Bluetooth stereo atau apl telefonnya; selepas sambungan pertamanya, CarLink menyenaraikannya di sini.</string>
+    <string name="carlink_home_ready_module_body">Bluetooth stereo ini ialah modul berasingan. Pasangkan telefon anda dalam tetapan Bluetooth stereo atau apl telefonnya; selepas sambungan pertamanya, CarLink Box menyenaraikannya di sini.</string>
     <string name="carlink_home_bt_chip_off">Mati</string>
     <string name="carlink_home_bt_no_permission">Perlu kebenaran</string>
     <string name="carlink_home_bt_chip_unsupported">Tidak tersedia</string>
@@ -104,7 +104,7 @@
     <string name="carlink_home_path_usb">USB</string>
     <string name="carlink_home_same_wifi_title">Kata laluan untuk %1$s</string>
     <string name="carlink_home_wifi_dialog_title">Tambah Wi-Fi anda</string>
-    <string name="carlink_home_wifi_dialog_body">CarLink menyimpannya pada skrin ini dan menyambung semula.</string>
+    <string name="carlink_home_wifi_dialog_body">CarLink Box menyimpannya pada skrin ini dan menyambung semula.</string>
     <string name="carlink_home_same_wifi_password">Kata laluan Wi-Fi</string>
     <string name="carlink_home_same_wifi_save">Simpan</string>
     <string name="carlink_home_same_wifi_enter">Tambah kata laluan</string>
@@ -133,8 +133,8 @@
     <string name="carlink_home_error_location_off_title">Lokasi dimatikan</string>
     <string name="carlink_home_error_location_off_body">Apabila Lokasi dimatikan, Android menyembunyikan nama Wi-Fi dan peranti berdekatan, jadi pautan wayarles tidak dapat dimulakan. Hidupkannya, kemudian kembali.</string>
     <string name="carlink_home_error_permissions_title">Kebenaran diperlukan</string>
-    <string name="carlink_home_error_permissions_body">CarLink memerlukan Peranti berdekatan, Lokasi dan Mikrofon untuk menyambungkan telefon anda.</string>
-    <string name="carlink_home_error_overlay_title">Benarkan CarLink dibuka di atas apl lain</string>
+    <string name="carlink_home_error_permissions_body">CarLink Box memerlukan Peranti berdekatan, Lokasi dan Mikrofon untuk menyambungkan telefon anda.</string>
+    <string name="carlink_home_error_overlay_title">Benarkan CarLink Box dibuka di atas apl lain</string>
     <string name="carlink_home_error_overlay_body">Supaya CarPlay atau Android Auto muncul sebaik telefon anda disambungkan.</string>
     <string name="carlink_home_error_vpn_title">Benarkan sambungan CarPlay</string>
     <string name="carlink_home_error_vpn_body">CarPlay berwayar berjalan melalui pautan peribadi. Android meminta kebenaran sekali.</string>
@@ -215,17 +215,17 @@ Wayarles memerlukan telefon anda berkomunikasi dengan Bluetooth skrin ini. Pada 
     <string name="carlink_home_open_aa_settings">Buka tetapan Android Auto</string>
     <string name="carlink_home_error_hu_server_title">Mulakan pelayan unit kepala Android Auto</string>
     <string name="carlink_home_error_hu_server_stuck_title">Mulakan semula pelayan unit kepala Android Auto</string>
-    <string name="carlink_home_error_hu_server_stuck_body">Pelayan unit kepala Android Auto mengambil sambungan tetapi tidak pernah menjawab. Ia tersekat pada sambungan terdahulu dan tidak pulih sendiri, jadi CarLink berhenti mencuba.
+    <string name="carlink_home_error_hu_server_stuck_body">Pelayan unit kepala Android Auto mengambil sambungan tetapi tidak pernah menjawab. Ia tersekat pada sambungan terdahulu dan tidak pulih sendiri, jadi CarLink Box berhenti mencuba.
 1. Ketik Buka tetapan Android Auto.
 2. Buka menu ⋮ di bahagian atas kanan dan ketik Hentikan pelayan unit kepala, kemudian Mulakan pelayan unit kepala.
-3. Kembali ke sini: CarLink cuba lagi sendiri.</string>
-    <string name="carlink_home_error_hu_server_stuck_body_phone">Pelayan unit kepala Android Auto pada telefon menerima sambungan tetapi tidak pernah menjawab. Ia tersekat pada sambungan terdahulu dan tidak pulih sendiri, jadi CarLink berhenti mencuba.\n1. Pada telefon, buka tetapan Android Auto.\n2. Buka menu ⋮ dan ketik Stop head unit server, kemudian Start head unit server.\n3. Kembali ke sini dan ketik Cuba lagi.</string>
+3. Kembali ke sini: CarLink Box cuba lagi sendiri.</string>
+    <string name="carlink_home_error_hu_server_stuck_body_phone">Pelayan unit kepala Android Auto pada telefon menerima sambungan tetapi tidak pernah menjawab. Ia tersekat pada sambungan terdahulu dan tidak pulih sendiri, jadi CarLink Box berhenti mencuba.\n1. Pada telefon, buka tetapan Android Auto.\n2. Buka menu ⋮ dan ketik Stop head unit server, kemudian Start head unit server.\n3. Kembali ke sini dan ketik Cuba lagi.</string>
     <string name="carlink_home_error_hu_server_body_no_app">Android Auto pada skrin ini memerlukan pelayan unit kepala Android Auto, dan ia dimatikan. Unit kepala ini tiada apl Android Auto untuk dibuka. Ketik Cuba lagi, atau matikan “Android Auto pada skrin ini” dalam Tetapan.</string>
     <string name="carlink_home_error_hu_server_body">Android Auto pada skrin ini memerlukan pelayan unit kepala Android Auto, dan ia dimatikan.
 1. Ketik Buka tetapan Android Auto.
 2. Tatal ke Versi dan ketiknya 10 kali, kemudian benarkan tetapan pembangun.
 3. Buka menu ⋮ di bahagian atas kanan dan ketik Mulakan pelayan unit kepala.
-4. Kembali ke sini: CarLink cuba lagi sendiri.</string>
+4. Kembali ke sini: CarLink Box cuba lagi sendiri.</string>
     <string name="carlink_home_fail_step_bluetooth">Bluetooth</string>
     <string name="carlink_home_fail_step_cable">Kabel</string>
     <string name="carlink_home_fail_step_handshake">Handshake</string>
@@ -234,7 +234,7 @@ Wayarles memerlukan telefon anda berkomunikasi dengan Bluetooth skrin ini. Pada 
     <string name="carlink_home_fail_step_picture">Gambar</string>
     <string name="carlink_repair_action">Lupakan dan pasangkan semula</string>
     <string name="carlink_repair_title">Lupakan %1$s dan pasangkan semula?</string>
-    <string name="carlink_repair_body">CarLink melupakan telefon ini: pemasangan Bluetoothnya, sambungan yang berjaya terakhir dan sejarah sambungannya. Tetapan Bluetooth dibuka seterusnya: pasangkan telefon semula di sana. Pada telefon, lupakan juga kereta ini dalam senarai Bluetoothnya.</string>
+    <string name="carlink_repair_body">CarLink Box melupakan telefon ini: pemasangan Bluetoothnya, sambungan yang berjaya terakhir dan sejarah sambungannya. Tetapan Bluetooth dibuka seterusnya: pasangkan telefon semula di sana. Pada telefon, lupakan juga kereta ini dalam senarai Bluetoothnya.</string>
     <string name="carlink_repair_confirm">Lupakan dan pasangkan semula</string>
     <string name="carlink_repair_settings_detail">Apabila wayarles terus tersekat: mula semula dengan satu telefon</string>
     <string name="carlink_home_error_iphone_hotspot_body">Sambungkan iPhone dan kereta ke rangkaian lain, seperti penghala atau telefon lain</string>

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Hungarian (hu) translation of carlink_strings.xml. -->
 <resources>
-    <string name="app_name">CarLink</string>
-    <string name="notification_channel_launch">CarLink megnyitása</string>
+    <string name="app_name">CarLink Box</string>
+    <string name="notification_channel_launch">CarLink Box megnyitása</string>
     <string name="notification_phone_ready">%1$s a közelben van. Koppintson a csatlakozáshoz.</string>
-    <string name="notification_open">Koppintson a CarLink megnyitásához.</string>
+    <string name="notification_open">Koppintson a CarLink Box megnyitásához.</string>
     <string name="carlink_notification_channel_android_auto">Android Auto-kapcsolat</string>
     <string name="carlink_back">Vissza</string>
     <string name="carlink_engine_carplay">CarPlay</string>

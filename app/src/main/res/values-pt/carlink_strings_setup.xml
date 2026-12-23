@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Portuguese (pt) translation of carlink_strings_setup.xml. -->
 <resources>
-    <string name="carlink_setup_title">Configurar o CarLink</string>
+    <string name="carlink_setup_title">Configurar o CarLink Box</string>
     <string name="carlink_setup_close">Saltar configuração</string>
     <string name="carlink_setup_back">Voltar</string>
     <string name="carlink_setup_continue">Continuar</string>
@@ -13,7 +13,7 @@
     <string name="carlink_setup_step_done">Concluído</string>
     <string name="carlink_setup_welcome_eyebrow">Bem-vindo</string>
     <string name="carlink_setup_welcome_title">Vamos ligar o seu telemóvel</string>
-    <string name="carlink_setup_welcome_body">O CarLink executa o Apple CarPlay para iPhone e o Android Auto para telemóveis Android, por cabo ou sem fios. A configuração demora cerca de dois minutos.</string>
+    <string name="carlink_setup_welcome_body">O CarLink Box executa o Apple CarPlay para iPhone e o Android Auto para telemóveis Android, por cabo ou sem fios. A configuração demora cerca de dois minutos.</string>
     <string name="carlink_setup_welcome_start">Começar</string>
     <string name="carlink_setup_plan_access">Permitir o acesso</string>
     <string name="carlink_setup_plan_access_detail">Bluetooth, Wi-Fi e alguns interruptores, tudo de uma vez</string>
@@ -22,7 +22,7 @@
     <string name="carlink_setup_plan_pair">Emparelhe o seu telemóvel</string>
     <string name="carlink_setup_plan_pair_detail">Uma vez, nas definições de Bluetooth do telemóvel</string>
     <string name="carlink_setup_permissions_eyebrow">Acesso</string>
-    <string name="carlink_setup_permissions_title">Permita o que o CarLink precisa</string>
+    <string name="carlink_setup_permissions_title">Permita o que o CarLink Box precisa</string>
     <string name="carlink_setup_permissions_body">O Android pede cada um uma vez. Permita já os recomendados para nada pedir enquanto conduz; os opcionais podem esperar.</string>
     <string name="carlink_setup_permissions_all">Permitir tudo</string>
     <string name="carlink_setup_permissions_done">Tudo o que é necessário já está permitido</string>
@@ -42,9 +42,9 @@
     <string name="carlink_setup_perm_microphone">Microfone</string>
     <string name="carlink_setup_perm_microphone_detail">Siri, Google Assistant e chamadas</string>
     <string name="carlink_setup_perm_notifications">Notificações</string>
-    <string name="carlink_setup_perm_notifications_detail">Mostra que o CarLink está ligado e permite-lhe interrompê-lo</string>
+    <string name="carlink_setup_perm_notifications_detail">Mostra que o CarLink Box está ligado e permite-lhe interrompê-lo</string>
     <string name="carlink_setup_perm_overlay">Mostrar sobre outras aplicações</string>
-    <string name="carlink_setup_perm_overlay_detail">Permite que o CarLink se abra sozinho quando o telemóvel se liga</string>
+    <string name="carlink_setup_perm_overlay_detail">Permite que o CarLink Box se abra sozinho quando o telemóvel se liga</string>
     <string name="carlink_setup_perm_battery">Executar em segundo plano</string>
     <string name="carlink_setup_perm_battery_detail">Mantém a ligação quando o ecrã entra em suspensão</string>
     <string name="carlink_setup_perm_vpn">Ligação CarPlay por cabo</string>
@@ -84,8 +84,8 @@
     <string name="carlink_setup_pair_wireless">Emparelhar por Bluetooth em vez disso</string>
     <string name="carlink_setup_pair_skip">Saltar</string>
     <string name="carlink_setup_pair_cable_title">Ligue o telemóvel a este ecrã</string>
-    <string name="carlink_setup_pair_cable_body">Use o cabo de carregamento do telemóvel na porta USB deste ecrã. Desbloqueie o telemóvel; o CarLink inicia sozinho.</string>
-    <string name="carlink_setup_pair_cable_prompts">Ao ligar, o Android pede uma vez permissão para o CarLink — selecione “Abrir sempre o CarLink” — e um iPhone pede-lhe para Confiar neste ecrã.</string>
+    <string name="carlink_setup_pair_cable_body">Use o cabo de carregamento do telemóvel na porta USB deste ecrã. Desbloqueie o telemóvel; o CarLink Box inicia sozinho.</string>
+    <string name="carlink_setup_pair_cable_prompts">Ao ligar, o Android pede uma vez permissão para o CarLink Box — selecione “Abrir sempre o CarLink Box” — e um iPhone pede-lhe para Confiar neste ecrã.</string>
     <string name="carlink_setup_pair_cable_waiting">A aguardar um telemóvel no cabo…</string>
     <string name="carlink_setup_pair_name_label">Nome Bluetooth deste ecrã</string>
     <string name="carlink_setup_pair_name_unknown">Ligue o Bluetooth para o ver</string>
@@ -108,7 +108,7 @@
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
     <string name="carlink_setup_network_eyebrow">Rede</string>
     <string name="carlink_setup_network_title">Configuração inicial da rede</string>
-    <string name="carlink_setup_network_body">O CarLink precisa do nome da rede e da palavra-passe para ligar o seu telemóvel sem fios. Encontra-os nas definições do hotspot do carro e do telemóvel.</string>
+    <string name="carlink_setup_network_body">O CarLink Box precisa do nome da rede e da palavra-passe para ligar o seu telemóvel sem fios. Encontra-os nas definições do hotspot do carro e do telemóvel.</string>
     <string name="carlink_setup_network_car_hotspot">Hotspot do carro</string>
     <string name="carlink_setup_network_car_hotspot_hint">A rede que este ecrã transmite.</string>
     <string name="carlink_setup_network_same_wifi">Mesma rede Wi-Fi</string>

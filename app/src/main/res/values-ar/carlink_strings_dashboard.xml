@@ -8,7 +8,7 @@
     <string name="carlink_home_eyebrow_connected">متصل</string>
     <string name="carlink_home_eyebrow_problem">يحتاج انتباهاً</string>
     <string name="carlink_home_permission_title">إذن سريع</string>
-    <string name="carlink_home_permission_body">يحتاج CarLink إلى الأجهزة القريبة والموقع والميكروفون للعثور على جوالك وتشغيل CarPlay أو Android Auto.</string>
+    <string name="carlink_home_permission_body">يحتاج CarLink Box إلى الأجهزة القريبة والموقع والميكروفون للعثور على جوالك وتشغيل CarPlay أو Android Auto.</string>
     <string name="carlink_home_permission_action">السماح</string>
     <string name="carlink_home_bt_off_title">Bluetooth متوقف</string>
     <string name="carlink_home_bt_off_body">شغّله للاتصال لاسلكياً، أو صِل جوالك بكابل.</string>
@@ -46,7 +46,7 @@
     <string name="carlink_home_error_hotspot_off_body">شغّل نقطة اتصال هذه الشاشة، أو استخدم Wi-Fi Direct الذي لا يحتاج نقطة اتصال.</string>
     <string name="carlink_home_error_hotspot_off_body_no_direct">هذه الشاشة لا تدعم Wi-Fi Direct، لذلك يحتاج الاتصال اللاسلكي إلى نقطة اتصالها. شغّل نقطة الاتصال، أو صِل بكابل USB.</string>
     <string name="carlink_home_error_wifi_details_title">أضف كلمة سر Wi-Fi</string>
-    <string name="carlink_home_error_wifi_details_body">تم اختيار «نفس شبكة Wi-Fi» في الإعدادات ثم الاتصال. يحتاج CarLink إلى اسم الشبكة وكلمتها السرية مرة واحدة.</string>
+    <string name="carlink_home_error_wifi_details_body">تم اختيار «نفس شبكة Wi-Fi» في الإعدادات ثم الاتصال. يحتاج CarLink Box إلى اسم الشبكة وكلمتها السرية مرة واحدة.</string>
     <string name="carlink_home_error_wifi_not_joined_title">هذه الشاشة ليست على شبكة Wi-Fi لديك</string>
     <string name="carlink_home_error_wifi_not_joined_body">خيار «نفس شبكة Wi-Fi» يحتاج هذه الشاشة على الشبكة المحفوظة في الإعدادات ثم الاتصال. انضم إلى تلك الشبكة، أو استخدم Wi-Fi Direct.</string>
     <string name="carlink_home_error_engine_title">تعذّر الاتصال</string>
@@ -56,7 +56,7 @@
     <string name="carlink_home_chip_phone">الجوال</string>
     <string name="carlink_home_bt_chip_on">تشغيل</string>
     <string name="carlink_home_forget_title">نسيان %1$s؟</string>
-    <string name="carlink_home_forget_body">يلغي CarLink إقرانه من Bluetooth هذه الشاشة وينسى طريقة اتصاله. إذا لم يسمح Android بذلك، تُفتح إعدادات Bluetooth لإلغاء الإقران هناك. وعلى شاشة بوحدة Bluetooth منفصلة، احذفه أيضاً من إعدادات Bluetooth الخاصة بالشاشة.</string>
+    <string name="carlink_home_forget_body">يلغي CarLink Box إقرانه من Bluetooth هذه الشاشة وينسى طريقة اتصاله. إذا لم يسمح Android بذلك، تُفتح إعدادات Bluetooth لإلغاء الإقران هناك. وعلى شاشة بوحدة Bluetooth منفصلة، احذفه أيضاً من إعدادات Bluetooth الخاصة بالشاشة.</string>
     <string name="carlink_home_forget_action">نسيان</string>
     <string name="carlink_home_add_phone">إضافة جوال جديد</string>
     <string name="carlink_home_new_iphone">توصيل iPhone جديد (عبر Bluetooth الشاشة)</string>
@@ -71,7 +71,7 @@
     <string name="carlink_choose_bt_android">Bluetooth هذه الشاشة</string>
     <string name="carlink_choose_bt_android_body">Bluetooth الخاص بـ Android؛ أقرن الجوالات من إعدادات Android</string>
     <string name="carlink_home_bt_chip_module">وحدة الشاشة</string>
-    <string name="carlink_home_ready_module_body">وحدة Bluetooth في هذه الشاشة منفصلة. أقرن جوالك من إعدادات Bluetooth أو تطبيق الجوال الخاص بالشاشة؛ بعد أول اتصال يظهره CarLink هنا.</string>
+    <string name="carlink_home_ready_module_body">وحدة Bluetooth في هذه الشاشة منفصلة. أقرن جوالك من إعدادات Bluetooth أو تطبيق الجوال الخاص بالشاشة؛ بعد أول اتصال يظهره CarLink Box هنا.</string>
     <string name="carlink_home_bt_chip_off">إيقاف</string>
     <string name="carlink_home_bt_no_permission">يحتاج إذناً</string>
     <string name="carlink_home_bt_chip_unsupported">غير متاح</string>
@@ -108,7 +108,7 @@
     <string name="carlink_home_path_usb">USB</string>
     <string name="carlink_home_same_wifi_title">كلمة السر لـ %1$s</string>
     <string name="carlink_home_wifi_dialog_title">أضف شبكة Wi-Fi</string>
-    <string name="carlink_home_wifi_dialog_body">يحفظها CarLink على هذه الشاشة ويتصل بها مرة أخرى.</string>
+    <string name="carlink_home_wifi_dialog_body">يحفظها CarLink Box على هذه الشاشة ويتصل بها مرة أخرى.</string>
     <string name="carlink_home_same_wifi_password">كلمة سر Wi-Fi</string>
     <string name="carlink_home_same_wifi_save">حفظ</string>
     <string name="carlink_home_same_wifi_enter">إضافة كلمة السر</string>
@@ -137,8 +137,8 @@
     <string name="carlink_home_error_location_off_title">الموقع متوقف</string>
     <string name="carlink_home_error_location_off_body">عندما يكون الموقع متوقفاً، يخفي Android أسماء شبكات Wi-Fi والأجهزة القريبة، فلا يبدأ الرابط اللاسلكي. شغّله ثم عد إلى هنا.</string>
     <string name="carlink_home_error_permissions_title">يلزم منح الأذونات</string>
-    <string name="carlink_home_error_permissions_body">يحتاج CarLink إلى الأجهزة القريبة والموقع والميكروفون لتوصيل جوالك.</string>
-    <string name="carlink_home_error_overlay_title">اسمح لـ CarLink بالظهور فوق التطبيقات الأخرى</string>
+    <string name="carlink_home_error_permissions_body">يحتاج CarLink Box إلى الأجهزة القريبة والموقع والميكروفون لتوصيل جوالك.</string>
+    <string name="carlink_home_error_overlay_title">اسمح لـ CarLink Box بالظهور فوق التطبيقات الأخرى</string>
     <string name="carlink_home_error_overlay_body">حتى يظهر CarPlay أو Android Auto فور اتصال جوالك.</string>
     <string name="carlink_home_error_vpn_title">السماح باتصال CarPlay</string>
     <string name="carlink_home_error_vpn_body">CarPlay السلكي يعمل عبر رابط خاص. يطلب Android السماح به مرة واحدة.</string>
@@ -222,10 +222,10 @@
 1. اضغط «فتح إعدادات Android Auto».
 2. مرّر إلى Version واضغطه 10 مرات، ثم اسمح بإعدادات المطوّر.
 3. افتح قائمة ⋮ في أعلى الشاشة واضغط Start head unit server.
-4. عد إلى هنا: يحاول CarLink مرة أخرى تلقائياً.</string>
+4. عد إلى هنا: يحاول CarLink Box مرة أخرى تلقائياً.</string>
     <string name="carlink_home_error_hu_server_stuck_title">أعد تشغيل خادم الوحدة الرئيسية في Android Auto</string>
-    <string name="carlink_home_error_hu_server_stuck_body">استقبل خادم الوحدة الرئيسية في Android Auto الاتصال لكنه لم يرد. الخادم عالق على اتصال سابق ولا يتعافى من نفسه، لذلك أوقف CarLink المحاولة.\n1. اضغط «فتح إعدادات Android Auto».\n2. افتح قائمة ⋮ في أعلى الشاشة واضغط Stop head unit server ثم Start head unit server.\n3. عد إلى هنا: يحاول CarLink مرة أخرى تلقائياً.</string>
-    <string name="carlink_home_error_hu_server_stuck_body_phone">استقبل خادم الوحدة الرئيسية في Android Auto على الجوال الاتصال لكنه لم يرد. الخادم عالق على اتصال سابق ولا يتعافى من نفسه، لذلك أوقف CarLink المحاولة.\n1. على الجوال، افتح إعدادات Android Auto.\n2. افتح قائمة ⋮ واضغط Stop head unit server ثم Start head unit server.\n3. عد إلى هنا واضغط «إعادة المحاولة».</string>
+    <string name="carlink_home_error_hu_server_stuck_body">استقبل خادم الوحدة الرئيسية في Android Auto الاتصال لكنه لم يرد. الخادم عالق على اتصال سابق ولا يتعافى من نفسه، لذلك أوقف CarLink Box المحاولة.\n1. اضغط «فتح إعدادات Android Auto».\n2. افتح قائمة ⋮ في أعلى الشاشة واضغط Stop head unit server ثم Start head unit server.\n3. عد إلى هنا: يحاول CarLink Box مرة أخرى تلقائياً.</string>
+    <string name="carlink_home_error_hu_server_stuck_body_phone">استقبل خادم الوحدة الرئيسية في Android Auto على الجوال الاتصال لكنه لم يرد. الخادم عالق على اتصال سابق ولا يتعافى من نفسه، لذلك أوقف CarLink Box المحاولة.\n1. على الجوال، افتح إعدادات Android Auto.\n2. افتح قائمة ⋮ واضغط Stop head unit server ثم Start head unit server.\n3. عد إلى هنا واضغط «إعادة المحاولة».</string>
     <string name="carlink_home_error_hu_server_body_no_app">يحتاج Android Auto على هذه الشاشة إلى خادم الوحدة الرئيسية في Android Auto، وهو متوقف. ما فيه تطبيق Android Auto على هذه الشاشة لفتح إعداداته. اضغط «إعادة المحاولة»، أو أوقف «Android Auto على هذه الشاشة» من الإعدادات.</string>
     <string name="carlink_home_fail_step_bluetooth">البلوتوث</string>
     <string name="carlink_home_fail_step_cable">الكابل</string>
@@ -235,7 +235,7 @@
     <string name="carlink_home_fail_step_picture">الصورة</string>
     <string name="carlink_repair_action">نسيان وإعادة الإقران</string>
     <string name="carlink_repair_title">نسيان %1$s وإقرانه مرة أخرى؟</string>
-    <string name="carlink_repair_body">يحذف CarLink بيانات هذا الجوال: إقران Bluetooth، وآخر اتصال نجح، وسجل الاتصالات. تُفتح إعدادات Bluetooth بعد ذلك: أقرن الجوال هناك مرة أخرى. وعلى الجوال، احذف هذه السيارة من قائمة Bluetooth أيضاً.</string>
+    <string name="carlink_repair_body">يحذف CarLink Box بيانات هذا الجوال: إقران Bluetooth، وآخر اتصال نجح، وسجل الاتصالات. تُفتح إعدادات Bluetooth بعد ذلك: أقرن الجوال هناك مرة أخرى. وعلى الجوال، احذف هذه السيارة من قائمة Bluetooth أيضاً.</string>
     <string name="carlink_repair_confirm">نسيان وإعادة الإقران</string>
     <string name="carlink_repair_settings_detail">عندما يتكرر تعثّر الاتصال اللاسلكي: ابدأ من جديد مع جوال واحد</string>
     <string name="carlink_home_error_iphone_hotspot_body">وصّل الآيفون والسيارة على شبكة ثانية، مثل راوتر أو جوال آخر</string>

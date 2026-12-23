@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Arabic (ar) translation of carlink_strings_switcher.xml. CarLink follows the device language. -->
 <resources>
-    <string name="carlink_switcher_bubble">مبدّل CarLink</string>
+    <string name="carlink_switcher_bubble">مبدّل CarLink Box</string>
     <string name="carlink_switcher_bubble_action">فتح مبدّل الجوال</string>
-    <string name="carlink_switcher_panel_window">لوحة مبدّل CarLink</string>
-    <string name="carlink_switcher_dimmer_window">تعتيم CarLink</string>
+    <string name="carlink_switcher_panel_window">لوحة مبدّل CarLink Box</string>
+    <string name="carlink_switcher_dimmer_window">تعتيم CarLink Box</string>
     <string name="carlink_switcher_connected_for">متصل · %1$s</string>
     <string name="carlink_switcher_switch_title">تبديل الجوال</string>
     <string name="carlink_switcher_no_phones">لا توجد جوالات مقترنة أخرى</string>
     <string name="carlink_switcher_no_phones_hint">أقرن جوالاً آخر من إعدادات Bluetooth للتبديل إليه هنا.</string>
     <string name="carlink_switcher_switching">جارٍ التبديل…</string>
-    <string name="carlink_switcher_home">رئيسية CarLink</string>
+    <string name="carlink_switcher_home">رئيسية CarLink Box</string>
     <string name="carlink_switcher_size_reconnects">تغييره يعيد الاتصال لعدة ثوانٍ</string>
     <string name="carlink_switcher_size_upright">والجهاز عمودي، يتوقف Android Auto عند %1$s</string>
     <string name="carlink_switcher_next_connection">تبقى الجلسة الحالية متصلة.</string>

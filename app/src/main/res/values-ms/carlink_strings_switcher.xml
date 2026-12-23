@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Malay (ms) translation of carlink_strings_switcher.xml. -->
 <resources>
-    <string name="carlink_switcher_bubble">Penukar CarLink</string>
+    <string name="carlink_switcher_bubble">Penukar CarLink Box</string>
     <string name="carlink_switcher_bubble_action">Buka penukar telefon</string>
-    <string name="carlink_switcher_panel_window">Panel penukar CarLink</string>
-    <string name="carlink_switcher_dimmer_window">Redup CarLink</string>
+    <string name="carlink_switcher_panel_window">Panel penukar CarLink Box</string>
+    <string name="carlink_switcher_dimmer_window">Redup CarLink Box</string>
     <string name="carlink_switcher_connected_for">Disambungkan · %1$s</string>
     <string name="carlink_switcher_switch_title">Tukar telefon</string>
     <string name="carlink_switcher_no_phones">Tiada telefon berpasangan yang lain</string>
     <string name="carlink_switcher_no_phones_hint">Pasangkan telefon lain dalam tetapan Bluetooth untuk bertukar kepadanya di sini.</string>
     <string name="carlink_switcher_switching">Menaik taraf…</string>
-    <string name="carlink_switcher_home">Laman utama CarLink</string>
+    <string name="carlink_switcher_home">Laman utama CarLink Box</string>
     <string name="carlink_switcher_size_reconnects">Mengubahnya menyambung semula selama beberapa saat</string>
     <string name="carlink_switcher_size_upright">Dalam orientasi tegak, Android Auto berhenti di %1$s</string>
     <string name="carlink_switcher_next_connection">Sesi semasa mengekalkan sambungannya.</string>

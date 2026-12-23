@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Simplified Chinese (zh-CN) translation of carlink_strings_setup.xml. -->
 <resources>
-    <string name="carlink_setup_title">设置 CarLink</string>
+    <string name="carlink_setup_title">设置 CarLink Box</string>
     <string name="carlink_setup_close">跳过设置</string>
     <string name="carlink_setup_back">返回</string>
     <string name="carlink_setup_continue">继续</string>
@@ -13,7 +13,7 @@
     <string name="carlink_setup_step_done">完成</string>
     <string name="carlink_setup_welcome_eyebrow">欢迎</string>
     <string name="carlink_setup_welcome_title">来连接您的手机</string>
-    <string name="carlink_setup_welcome_body">CarLink 可为 iPhone 运行 Apple CarPlay，为 Android 手机运行 Android Auto，支持线缆或无线。设置大约需要两分钟。</string>
+    <string name="carlink_setup_welcome_body">CarLink Box 可为 iPhone 运行 Apple CarPlay，为 Android 手机运行 Android Auto，支持线缆或无线。设置大约需要两分钟。</string>
     <string name="carlink_setup_welcome_start">开始</string>
     <string name="carlink_setup_plan_access">授予权限</string>
     <string name="carlink_setup_plan_access_detail">蓝牙、Wi-Fi 和几项开关，一次完成</string>
@@ -22,7 +22,7 @@
     <string name="carlink_setup_plan_pair">配对您的手机</string>
     <string name="carlink_setup_plan_pair_detail">只需一次，在手机的蓝牙设置中完成</string>
     <string name="carlink_setup_permissions_eyebrow">权限</string>
-    <string name="carlink_setup_permissions_title">授予 CarLink 所需的权限</string>
+    <string name="carlink_setup_permissions_title">授予 CarLink Box 所需的权限</string>
     <string name="carlink_setup_permissions_body">Android 会逐项询问一次。请先允许“建议”的权限，以免开车时弹出提示；“可选”的可以稍后再说。</string>
     <string name="carlink_setup_permissions_all">全部允许</string>
     <string name="carlink_setup_permissions_done">所需权限均已授予</string>
@@ -42,9 +42,9 @@
     <string name="carlink_setup_perm_microphone">麦克风</string>
     <string name="carlink_setup_perm_microphone_detail">用于 Siri、Google 助理和电话通话</string>
     <string name="carlink_setup_perm_notifications">通知</string>
-    <string name="carlink_setup_perm_notifications_detail">显示 CarLink 已连接，并让您可以停止它</string>
+    <string name="carlink_setup_perm_notifications_detail">显示 CarLink Box 已连接，并让您可以停止它</string>
     <string name="carlink_setup_perm_overlay">在其他应用上层显示</string>
-    <string name="carlink_setup_perm_overlay_detail">让 CarLink 在手机连接时自动打开</string>
+    <string name="carlink_setup_perm_overlay_detail">让 CarLink Box 在手机连接时自动打开</string>
     <string name="carlink_setup_perm_battery">在后台运行</string>
     <string name="carlink_setup_perm_battery_detail">屏幕休眠时保持连接</string>
     <string name="carlink_setup_perm_vpn">有线 CarPlay 连接</string>
@@ -84,8 +84,8 @@
     <string name="carlink_setup_pair_wireless">改为通过蓝牙配对</string>
     <string name="carlink_setup_pair_skip">跳过</string>
     <string name="carlink_setup_pair_cable_title">将手机插入此屏幕</string>
-    <string name="carlink_setup_pair_cable_body">请将手机充电线插入此屏幕的 USB 口。解锁手机后，CarLink 会自动启动。</string>
-    <string name="carlink_setup_pair_cable_prompts">插入时，Android 会询问一次是否允许 CarLink——请勾选“始终打开 CarLink”；iPhone 则会请您信任此屏幕。</string>
+    <string name="carlink_setup_pair_cable_body">请将手机充电线插入此屏幕的 USB 口。解锁手机后，CarLink Box 会自动启动。</string>
+    <string name="carlink_setup_pair_cable_prompts">插入时，Android 会询问一次是否允许 CarLink Box——请勾选“始终打开 CarLink Box”；iPhone 则会请您信任此屏幕。</string>
     <string name="carlink_setup_pair_cable_waiting">正在等待线缆上的手机…</string>
     <string name="carlink_setup_pair_name_label">此屏幕的蓝牙名称</string>
     <string name="carlink_setup_pair_name_unknown">打开蓝牙即可查看</string>
@@ -108,7 +108,7 @@
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
     <string name="carlink_setup_network_eyebrow">网络</string>
     <string name="carlink_setup_network_title">初始网络设置</string>
-    <string name="carlink_setup_network_body">CarLink 需要网络名称和密码才能以无线方式连接您的手机。您可以在车辆和手机的热点设置中找到它们。</string>
+    <string name="carlink_setup_network_body">CarLink Box 需要网络名称和密码才能以无线方式连接您的手机。您可以在车辆和手机的热点设置中找到它们。</string>
     <string name="carlink_setup_network_car_hotspot">车载热点</string>
     <string name="carlink_setup_network_car_hotspot_hint">此屏幕广播的网络。</string>
     <string name="carlink_setup_network_same_wifi">同一 Wi-Fi</string>

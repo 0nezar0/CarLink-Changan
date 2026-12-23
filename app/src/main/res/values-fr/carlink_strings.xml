@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- French (fr) translation of carlink_strings.xml. -->
 <resources>
-    <string name="app_name">CarLink</string>
-    <string name="notification_channel_launch">Ouvrir CarLink</string>
+    <string name="app_name">CarLink Box</string>
+    <string name="notification_channel_launch">Ouvrir CarLink Box</string>
     <string name="notification_phone_ready">%1$s est à proximité. Appuyez pour vous connecter.</string>
-    <string name="notification_open">Appuyez pour ouvrir CarLink.</string>
+    <string name="notification_open">Appuyez pour ouvrir CarLink Box.</string>
     <string name="carlink_notification_channel_android_auto">Connexion Android Auto</string>
     <string name="carlink_back">Retour</string>
     <string name="carlink_engine_carplay">CarPlay</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Malay (ms) translation of carlink_strings_setup.xml. -->
 <resources>
-    <string name="carlink_setup_title">Sediakan CarLink</string>
+    <string name="carlink_setup_title">Sediakan CarLink Box</string>
     <string name="carlink_setup_close">Langkau persediaan</string>
     <string name="carlink_setup_back">Kembali</string>
     <string name="carlink_setup_continue">Teruskan</string>
@@ -13,7 +13,7 @@
     <string name="carlink_setup_step_done">Selesai</string>
     <string name="carlink_setup_welcome_eyebrow">Selamat datang</string>
     <string name="carlink_setup_welcome_title">Mari sambungkan telefon anda</string>
-    <string name="carlink_setup_welcome_body">CarLink menjalankan Apple CarPlay untuk iPhone dan Android Auto untuk telefon Android, melalui kabel atau secara wayarles. Persediaan mengambil kira-kira dua minit.</string>
+    <string name="carlink_setup_welcome_body">CarLink Box menjalankan Apple CarPlay untuk iPhone dan Android Auto untuk telefon Android, melalui kabel atau secara wayarles. Persediaan mengambil kira-kira dua minit.</string>
     <string name="carlink_setup_welcome_start">Mula</string>
     <string name="carlink_setup_plan_access">Benarkan akses</string>
     <string name="carlink_setup_plan_access_detail">Bluetooth, Wi-Fi dan beberapa suis, semuanya sekali gus</string>
@@ -22,7 +22,7 @@
     <string name="carlink_setup_plan_pair">Pasangkan telefon anda</string>
     <string name="carlink_setup_plan_pair_detail">Sekali, dari tetapan Bluetooth telefon</string>
     <string name="carlink_setup_permissions_eyebrow">Akses</string>
-    <string name="carlink_setup_permissions_title">Benarkan apa yang CarLink perlukan</string>
+    <string name="carlink_setup_permissions_title">Benarkan apa yang CarLink Box perlukan</string>
     <string name="carlink_setup_permissions_body">Android meminta setiap satu sekali. Benarkan yang disyorkan sekarang supaya tiada permintaan semasa anda memandu; yang pilihan boleh menunggu.</string>
     <string name="carlink_setup_permissions_all">Benarkan semua</string>
     <string name="carlink_setup_permissions_done">Semua yang diperlukan sudah dibenarkan</string>
@@ -42,9 +42,9 @@
     <string name="carlink_setup_perm_microphone">Mikrofon</string>
     <string name="carlink_setup_perm_microphone_detail">Siri, Google Assistant dan panggilan telefon</string>
     <string name="carlink_setup_perm_notifications">Pemberitahuan</string>
-    <string name="carlink_setup_perm_notifications_detail">Menunjukkan CarLink disambungkan dan membolehkan anda menghentikannya</string>
+    <string name="carlink_setup_perm_notifications_detail">Menunjukkan CarLink Box disambungkan dan membolehkan anda menghentikannya</string>
     <string name="carlink_setup_perm_overlay">Paparan di atas apl lain</string>
-    <string name="carlink_setup_perm_overlay_detail">Membolehkan CarLink dibuka sendiri apabila telefon disambungkan</string>
+    <string name="carlink_setup_perm_overlay_detail">Membolehkan CarLink Box dibuka sendiri apabila telefon disambungkan</string>
     <string name="carlink_setup_perm_battery">Jalankan di latar belakang</string>
     <string name="carlink_setup_perm_battery_detail">Mengekalkan sambungan apabila skrin tidur</string>
     <string name="carlink_setup_perm_vpn">Pautan CarPlay berwayar</string>
@@ -84,8 +84,8 @@
     <string name="carlink_setup_pair_wireless">Pasangkan melalui Bluetooth sahaja</string>
     <string name="carlink_setup_pair_skip">Langkau</string>
     <string name="carlink_setup_pair_cable_title">Palamkan telefon anda ke skrin ini</string>
-    <string name="carlink_setup_pair_cable_body">Gunakan kabel cas telefon pada port USB skrin ini. Buka kunci telefon; CarLink bermula sendiri.</string>
-    <string name="carlink_setup_pair_cable_prompts">Apabila anda palamkan, Android meminta sekali untuk membenarkan CarLink — tandakan “Sentiasa buka CarLink” — dan iPhone meminta anda Mempercayai skrin ini.</string>
+    <string name="carlink_setup_pair_cable_body">Gunakan kabel cas telefon pada port USB skrin ini. Buka kunci telefon; CarLink Box bermula sendiri.</string>
+    <string name="carlink_setup_pair_cable_prompts">Apabila anda palamkan, Android meminta sekali untuk membenarkan CarLink Box — tandakan “Sentiasa buka CarLink Box” — dan iPhone meminta anda Mempercayai skrin ini.</string>
     <string name="carlink_setup_pair_cable_waiting">Menunggu telefon pada kabel…</string>
     <string name="carlink_setup_pair_name_label">Nama Bluetooth skrin ini</string>
     <string name="carlink_setup_pair_name_unknown">Hidupkan Bluetooth untuk melihatnya</string>
@@ -108,7 +108,7 @@
     <string name="carlink_setup_done_phone_value">%1$s · %2$s</string>
     <string name="carlink_setup_network_eyebrow">Rangkaian</string>
     <string name="carlink_setup_network_title">Persediaan awal rangkaian</string>
-    <string name="carlink_setup_network_body">CarLink memerlukan nama rangkaian dan kata laluan untuk menyambungkan telefon anda secara wayarles. Anda boleh menemuinya dalam tetapan hotspot kereta dan telefon.</string>
+    <string name="carlink_setup_network_body">CarLink Box memerlukan nama rangkaian dan kata laluan untuk menyambungkan telefon anda secara wayarles. Anda boleh menemuinya dalam tetapan hotspot kereta dan telefon.</string>
     <string name="carlink_setup_network_car_hotspot">Hotspot kereta</string>
     <string name="carlink_setup_network_car_hotspot_hint">Rangkaian yang disiarkan oleh skrin ini.</string>
     <string name="carlink_setup_network_same_wifi">Wi-Fi yang sama</string>
