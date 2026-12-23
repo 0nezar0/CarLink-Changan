@@ -41,7 +41,14 @@ object AutoKitRoute {
     // 2026-12-20: left at 14:33:01, reopened 14:33:14; left 14:33:27, reopened 14:33:41).
     @Volatile private var driverLeftAt = 0L
     const val DRIVER_LEFT_HOLD_MS = 60_000L
-    fun driverLeft() { driverLeftAt = android.os.SystemClock.elapsedRealtime() }
+    fun driverLeft() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (restartedAt != 0L && now - restartedAt in 0L until DRIVER_LEFT_HOLD_MS) return // CarLink 10191
+        driverLeftAt = now
+    }
+    /** CarLink 10191: the driver restarted the box (Apply now); its re-attach opens the box screen again. */
+    @Volatile private var restartedAt = 0L
+    fun boxRestarting() { restartedAt = android.os.SystemClock.elapsedRealtime(); driverLeftAt = 0L }
     internal fun heldAfterDriverLeft(now: Long, leftAt: Long) = leftAt != 0L && now - leftAt in 0L until DRIVER_LEFT_HOLD_MS
 
     /** Opens the AutoKit screen for an attached dongle on the driver's request; false if none is attached. */
@@ -184,6 +191,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
             waiting?.let { addView(it, FrameLayout.LayoutParams(-1,-1)) }
         }
         // CarLink 10188: day/night from the box's floating button, off the main thread as keys are
+        BoxLink.restart = { manager?.let { box -> if (!input.isShutdown) runCatching { input.execute { AutoKitRoute.boxRestarting(); if (box.restartBox()) EventLog.add("AutoKit", "box restart asked by the driver") } } } } // CarLink 10191
         BoxLink.nightMode = { mode -> manager?.let { box -> if (!input.isShutdown) runCatching { input.execute { box.setNightMode(mode) } } } }
         BoxLink.cancel = { runOnUiThread { if (!isFinishing) { AutoKitRoute.driverLeft(); EventLog.add("AutoKit", "cancelled from Home"); finish() } } }
         BoxLink.step(BoxKind.AUTOKIT, 1)
@@ -454,6 +462,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
         if (reserved) {
             BoxLink.cancel = null
             BoxLink.nightMode = null
+            BoxLink.restart = null
             BoxLink.ended(BoxKind.AUTOKIT, runCatching { usb.deviceList.values.any { AutoKitIdentity.matches(it) } }.getOrDefault(false))
         }
         val box = manager

@@ -48,6 +48,15 @@ object BoxLink {
     /** CarLink 10188: the box session's day/night (AutoKitNightMode), set by the box screen. */
     @Volatile internal var nightMode: ((Int) -> Unit)? = null
 
+    /** CarLink 10191: restarts the box so a new size applies (AutoKit, the driver's Apply now); set by the box screen. */
+    @Volatile internal var restart: (() -> Unit)? = null
+    fun canRestart(): Boolean = _state.value.inSession && _state.value.kind == BoxKind.AUTOKIT && restart != null
+    fun restartBox(): Boolean {
+        if (!canRestart()) return false
+        restart?.invoke() ?: return false
+        return true
+    }
+
     fun attached(kind: BoxKind) = _state.update { if (it.kind == kind) it else if (it.inSession) it else BoxLinkState(kind, pairAgain = it.pairAgain) }
 
     /** A detach in the middle of a session is the box restarting; the session decides when it ended. */

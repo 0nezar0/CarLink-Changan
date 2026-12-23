@@ -29,6 +29,8 @@ object CarPlayBoxMessages {
     const val TYPE_SEND_FILE = 0x99
     const val TYPE_HEARTBEAT = 0xAA
     const val TYPE_SOFTWARE_VERSION = 0xCC
+    /** CarLink 10191: HUDComand_A_Reboot (CPC200-CCPA usb_protocol, binary verified): the box saves its log and restarts, no payload. */
+    const val TYPE_BOX_REBOOT = 0xCD
 
     const val CMD_WIFI_CONNECT = 1002
     const val CMD_MIC_CAR = 7
@@ -80,6 +82,7 @@ object CarPlayBoxMessages {
     }
 
     fun heartbeat(): ByteArray = CarPlayBoxFrameCodec.encode(TYPE_HEARTBEAT)
+    fun reboot(): ByteArray = CarPlayBoxFrameCodec.encode(TYPE_BOX_REBOOT) // CarLink 10191
 
     fun command(n: Int): ByteArray =
         CarPlayBoxFrameCodec.encode(TYPE_COMMAND, le(4).putInt(n).array())

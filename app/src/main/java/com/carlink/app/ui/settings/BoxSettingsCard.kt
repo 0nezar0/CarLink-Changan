@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -173,12 +174,12 @@ internal fun BoxSettingsCard() {
         )
     }
     if (sheet == "autokit-size") {
-        ChoiceSheet(
+        BoxSizeSheet(
             title = "AutoKit · " + stringResource(R.string.carlink_box_carplay_size),
-            body = stringResource(R.string.carlink_box_carplay_size_detail), nextConnection = true,
+            body = stringResource(R.string.carlink_box_carplay_size_detail),
             options = com.carlink.core.autokit.AutoKitCarPlaySize.CHOICES.map { Preset(it, sizeLabels.getValue(it)) },
             selected = kitSize,
-            onSelect = { mm -> com.carlink.core.autokit.AutoKitCarPlaySize.setWidthMm(context, mm); kitSize = mm; sheet = "" },
+            onSelect = { mm -> com.carlink.core.autokit.AutoKitCarPlaySize.setWidthMm(context, mm); kitSize = mm },
             onDismiss = { sheet = "" },
         )
     }
@@ -188,12 +189,12 @@ internal fun BoxSettingsCard() {
         }, onDismiss = { sheet = "" })
     }
     if (sheet == "autokit-dpi") {
-        ChoiceSheet(
+        BoxSizeSheet(
             title = "AutoKit · " + stringResource(R.string.carlink_box_aa_dpi),
-            body = stringResource(R.string.carlink_box_aa_dpi_detail), nextConnection = true,
+            body = stringResource(R.string.carlink_box_aa_dpi_detail),
             options = com.carlink.core.autokit.AutoKitAndroidAutoDpi.CHOICES.map { Preset(it, dpiLabel(it)) },
             selected = kitDpi,
-            onSelect = { d -> com.carlink.core.autokit.AutoKitAndroidAutoDpi.setDpi(context, d); kitDpi = d; sheet = "" },
+            onSelect = { d -> com.carlink.core.autokit.AutoKitAndroidAutoDpi.setDpi(context, d); kitDpi = d },
             onDismiss = { sheet = "" },
         )
     }
@@ -232,6 +233,32 @@ internal fun BoxSettingsCard() {
 }
 
 /** CarLink 10187: the AutoKit box's Wi-Fi name; empty keeps the box's own. Only names the box can take safely. */
+/**
+ * CarLink 10191: a box size, with "Apply now" while the box is connected: the box restarts (about 15 s) and the
+ * phone connects again in the new size, instead of turning the screen off and on (owner).
+ */
+@Composable
+internal fun <T> BoxSizeSheet(
+    title: String, body: String, options: List<Preset<T>>, selected: T,
+    onSelect: (T) -> Unit, onDismiss: () -> Unit, previewConnected: Boolean = false,
+) {
+    val context = LocalContext.current
+    val box by com.carlink.core.autokit.BoxLink.state.collectAsState()
+    val canApply = previewConnected || (box.inSession && com.carlink.core.autokit.BoxLink.canRestart())
+    SettingsSheet(onDismiss) {
+        SheetTitle(title, body, nextConnection = !canApply)
+        PresetGrid(options, selected, onSelect)
+        if (canApply) {
+            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(com.carlink.app.ui.theme.CarLinkTokens.dimens.gutter * 1.5f))
+            IonButton(stringResource(R.string.carlink_box_size_apply_now), {
+                if (com.carlink.core.autokit.BoxLink.restartBox())
+                    android.widget.Toast.makeText(context, R.string.carlink_box_size_applying, android.widget.Toast.LENGTH_LONG).show()
+                onDismiss()
+            }, icon = R.drawable.carlink_ic_restart_alt)
+        }
+    }
+}
+
 @Composable
 private fun BoxWifiNameSheet(initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initial) }

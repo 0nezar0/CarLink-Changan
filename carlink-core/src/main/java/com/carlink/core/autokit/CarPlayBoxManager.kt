@@ -220,6 +220,18 @@ class CarPlayBoxManager(
         else { log("CarPlayBox: TX night mode 2 (automatic)"); send(CarPlayBoxMessages.sendFileInt("/tmp/night_mode", CarPlayBoxMessages.NIGHT_MODE_AUTO)) }
     }
 
+    /**
+     * CarLink 10191: the driver's "Apply now" for the size. The box gives the phone its size only when its own
+     * session starts, which a reconnect does not do (owner: only turning the screen off and on applied it). The
+     * box restarts (about 10-15 s) and attaches again, and the new session carries the new size. Sent only on
+     * the driver's press, never by CarLink itself.
+     */
+    fun restartBox(): Boolean {
+        if (!live) return false
+        log("CarPlayBox: TX box restart (the driver's Apply now)")
+        return send(CarPlayBoxMessages.reboot())
+    }
+
     private fun requestKeyframe(reason: String) {
         keyframeReason = reason
         feed(Event.DecoderAskedKeyframe)

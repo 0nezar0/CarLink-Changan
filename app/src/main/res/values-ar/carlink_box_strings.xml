@@ -48,12 +48,12 @@
     <string name="carlink_box_mic_level">مستوى الميكروفون</string>
     <string name="carlink_box_mic_level_detail">صوتك عند المتصل والمساعد عبر القطعة فقط. كاربلاي وأندرويد أوتو المباشر يبقى لهما مستواهما.</string>
     <string name="carlink_box_carplay_size">حجم واجهة CarPlay</string>
-    <string name="carlink_box_carplay_size_detail">حجم أيقونات وخطوط CarPlay عبر القطعة. التلقائي يستخدم حجم CarPlay المباشر. إذا ما تغيّر في الاتصال القادم، يتغيّر بعد إعادة تشغيل القطعة (طفِّ السيارة وشغّلها).</string>
+    <string name="carlink_box_carplay_size_detail">حجم أيقونات وخطوط CarPlay عبر القطعة. التلقائي يستخدم حجم CarPlay المباشر. والقطعة متصلة، «طبّق الآن» يعيد تشغيلها (تقريبًا 15 ثانية) ويرجع CarPlay بالحجم الجديد.</string>
     <string name="carlink_box_size_large">كبير</string>
     <string name="carlink_box_size_medium">متوسط</string>
     <string name="carlink_box_size_small">صغير</string>
     <string name="carlink_box_aa_dpi">حجم واجهة أندرويد أوتو (DPI)</string>
-    <string name="carlink_box_aa_dpi_detail">أندرويد أوتو عبر القطعة: رفع قيمة DPI يكبّر عناصر التحكّم، وعلى الشاشة العريضة تعرض القيمة 100 الوسائط بجانب الخريطة. التلقائي يستخدم حجم أندرويد أوتو المباشر.</string>
+    <string name="carlink_box_aa_dpi_detail">أندرويد أوتو عبر القطعة: رفع قيمة DPI يكبّر عناصر التحكّم، وعلى الشاشة العريضة تعرض القيمة 100 الوسائط بجانب الخريطة. التلقائي يستخدم حجم أندرويد أوتو المباشر. والقطعة متصلة، «طبّق الآن» يعيد تشغيلها (تقريبًا 15 ثانية) ويرجع أندرويد أوتو بالحجم الجديد.</string>
     <string name="carlink_box_aa_dpi_wide">100 (واجهة عريضة)</string>
     <string name="carlink_box_info_title">معلومات القطعة</string>
     <string name="carlink_box_info_detail">كما أرسلتها القطعة في آخر اتصال.</string>
@@ -63,7 +63,9 @@
     <string name="carlink_box_info_type">نوع القطعة: %1$s</string>
     <string name="carlink_box_pair_again_title">الآيفون يرفض القطعة</string>
     <string name="carlink_box_pair_again_body">الآيفون أوقف CarPlay عبر قطعة %1$s أكثر من مرة. في الآيفون، انسَ القطعة من الإعدادات ثم عام ثم CarPlay ومن البلوتوث، ثم اقرنها من جديد.</string>
-    <string name="carlink_box_size_auto_direct">تلقائي (مثل المباشر)</string>
+    <string name="carlink_box_size_auto_direct">تلقائي</string>
+    <string name="carlink_box_size_apply_now">طبّق الآن</string>
+    <string name="carlink_box_size_applying">القطعة تعيد التشغيل، والجوال يرجع بالحجم الجديد خلال 15 ثانية تقريبًا.</string>
     <string name="carlink_box_wifi_name">اسم شبكة القطعة</string>
     <string name="carlink_box_wifi_name_detail">اسم شبكة الواي فاي الخاصة بالقطعة اللي يتصل فيها الجوال. ممكن ما يتغيّر إلا بعد إعادة تشغيل القطعة (طفِّ السيارة وشغّلها). الرقم السري لشبكة القطعة ما يتغيّر من التطبيق.</string>
     <string name="carlink_box_wifi_name_box">اسم القطعة الأصلي</string>
@@ -72,7 +74,6 @@
     <string name="carlink_box_floating">الزر العائم للقطعة</string>
     <string name="carlink_box_floating_detail">زر صغير فوق CarPlay وAndroid Auto عبر القطعة: الوضع الليلي والنهاري، والحجم، والتعتيم، وفتح CarLink Box أو شاشة السيارة، وقطع اتصال القطعة. منفصل عن المبدّل العائم. يحتاج إذن العرض فوق التطبيقات الأخرى.</string>
     <string name="carlink_box_floating_size">الحجم</string>
-    <string name="carlink_box_floating_size_next">الوضع الليلي يتغيّر في CarPlay على طول، والحجم من الاتصال الجاي (أو بعد إعادة تشغيل القطعة).</string>
     <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->
     <string name="carlink_box_app_name">CarLink Box</string>
 </resources>
