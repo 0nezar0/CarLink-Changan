@@ -1,16 +1,16 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/carlink-mark-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/carlink-mark-light.svg">
-  <img alt="CarLink logo" src="docs/assets/carlink-mark-light.svg" width="120">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/carlink-box-mark-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/carlink-box-mark-light.svg">
+  <img alt="CarLink Box logo" src="docs/assets/carlink-box-mark-light.svg" width="130">
 </picture>
 &nbsp;&nbsp;&nbsp;
 <img alt="Changan" src="docs/assets/changan-logo.png" width="120">
 
 🌐 **[الموقع الرسمي / Website](https://0nezar0.github.io/carlink-releases/)**
 
-# CarLink
+# CarLink Box
 
 **CarPlay و Android Auto في تطبيق واحد لعموم الشاشات العاملة بنظام أندرويد، مع دعم وتخصيص خاص لشاشة شانجان CS75 Plus 2023.**
 
@@ -40,12 +40,12 @@
     <td width="50%"><a href="docs/screenshots/settings-main-ar.png"><img src="docs/screenshots/settings-main-ar.png" alt="الإعدادات"></a></td>
   </tr>
   <tr>
-    <td><a href="docs/screenshots/language-picker-ar.png"><img src="docs/screenshots/language-picker-ar.png" alt="اختيار اللغة"></a></td>
-    <td><a href="docs/screenshots/connection-status-ar.png"><img src="docs/screenshots/connection-status-ar.png" alt="حالة الاتصال"></a></td>
+    <td><a href="docs/screenshots/settings-boxes-ar.png"><img src="docs/screenshots/settings-boxes-ar.png" alt="دعم القطع: AutoKit و AI Box"></a></td>
+    <td><a href="docs/screenshots/box-panel-ar.png"><img src="docs/screenshots/box-panel-ar.png" alt="نافذة الزر العائم للقطعة"></a></td>
   </tr>
   <tr>
-    <td><a href="docs/screenshots/car-picker-ar.png"><img src="docs/screenshots/car-picker-ar.png" alt="اختيار السيارة"></a></td>
-    <td><a href="docs/screenshots/settings-display-ar.png"><img src="docs/screenshots/settings-display-ar.png" alt="الشاشة والهامش العلوي"></a></td>
+    <td><a href="docs/screenshots/box-size-ar.png"><img src="docs/screenshots/box-size-ar.png" alt="حجم الواجهة عبر القطعة مع «طبّق الآن»"></a></td>
+    <td><a href="docs/screenshots/settings-connection-ar.png"><img src="docs/screenshots/settings-connection-ar.png" alt="إعدادات الاتصال"></a></td>
   </tr>
 </table>
 
