@@ -171,3 +171,9 @@ Not tried in the car.
 - Its panel: day and night (box commands 17 StopNightMode / 16 StartNightMode, which switch CarPlay mid-session per the CPC200-CCPA documentation; automatic is the night-mode file 2 sent since 10182), the box size (from the next connection), dimming, CarLink Home, the car's own screen, disconnect.
 - Not done: switching between CarPlay and Android Auto through the box (AutoConnect_By_BluetoothAddress is documented but never sent to this box); a trial of its own later.
 Not tried in the car.
+
+## 10189: CarLink Box, its name and icon (release/cs75-2.5.1, from 10188)
+- Owner: the unified app (CarLink and box support in one) is CarLink Box, and this trial becomes the official one when released. Same package as 2.5.0 (com.carlink.app.hudtest), so it updates over it.
+- The owner's icon (a larger screen cut straight beside the phone, the phone with an island, a USB dongle inside the screen), the same mark in the app, the box symbol as a dongle; the name CarLink Box in the launcher, the header, About and every message; logs and manual updates in Download/CarLink Box.
+- Kept: the name phones see (CarPlay and Android Auto, Wi-Fi Direct) stays CarLink, so no new pairing; file names and log lines.
+Not tried in the car.
