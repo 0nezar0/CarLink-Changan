@@ -183,3 +183,8 @@ Not tried in the car.
 - Broken picture: the owner sees it in direct CarPlay too with HEVC off, never with HEVC on; the car's H.264 decoder breaks the iPhone's picture, and the box offers only H.264. Changes: the picture waits for a real full frame (not the stream's setup alone); a frame too large is a drop; the decoder is set up as direct CarPlay's (input size, real-time priority) and started before the first frame (no drop at every connection); and the decoder is flushed at each full frame (every 5 s), which keeps the last picture on screen, so no blank or flash.
 - No new box command, no timing change.
 Not tried in the car.
+
+## 10191: Apply now for the box's size (release/cs75-2.5.1, from 10190)
+- The box gives the phone its size only when its own session starts; a reconnect keeps it, so a new size needed the screen turned off and on (owner). While the box is connected, the size sheets and the floating panel offer Apply now, which sends the documented box restart (0xCD); the box comes back in about 15 s and the box screen reopens on its own. Sent only on the driver's press.
+- Automatic for both engines; the floating panel shows only day/night, size, dimmer and disconnect.
+Not tried in the car.
