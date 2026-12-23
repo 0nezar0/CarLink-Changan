@@ -119,6 +119,7 @@ class AutoKitVideo(
         } else waitFullFrame = false
         try {
             val c = codec ?: openCodec(surface)
+            refreshOnFullFrame(c, buf, off, len) // CarLink 10190
             // CarLink 10176: wait up to INPUT_WAIT_TRIES x 5 ms for an input buffer, draining the output between
             // tries, before dropping the frame. A dropped frame breaks the ones after it until the next keyframe:
             // the owner saw the map pixelate for a moment after each connection (car log 2026-12-21: two
@@ -151,6 +152,27 @@ class AutoKitVideo(
             } else if (n != MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) return
         }
     }
+    /**
+     * CarLink 10190: the car's H.264 decoder (Allwinner T7) breaks the iPhone's picture now and then, through the
+     * box and in direct CarPlay alike, and only HEVC (which the box does not offer) avoids it (owner, in the car);
+     * the broken blocks stay until that part of the screen is redrawn. The box's documentation: reset the decoder
+     * rather than wait for it to heal. At each full frame of a running CarPlay picture (one comes every 5 s, as asked)
+     * the decoder is flushed just before it: what it holds is dropped, the screen keeps the last picture (no
+     * blank, no flash: flush keeps the decoder and its surface) and the full frame draws a clean one. At most once a
+     * second, so the setup and the full frame that follows it are one reset.
+     */
+    private fun refreshOnFullFrame(c: MediaCodec, buf: ByteArray, off: Int, len: Int) {
+        if (first || !holdUntilFullFrame()) return
+        if (!AutoKitKeyframeGate.startsPicture(buf, off, len, streamCodec) &&
+            !AutoKitKeyframeGate.carriesSetup(buf, off, len, streamCodec)) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastRefresh < 1000) return
+        lastRefresh = now
+        c.flush()
+        if (refreshes++ == 0) EventLog.add("AutoKit", "decoder refreshed at a full frame (then at each, not logged)")
+    }
+    private var lastRefresh = 0L
+    private var refreshes = 0
     private var dropped = 0
     private var held = 0
     private var waitFullFrame = true
