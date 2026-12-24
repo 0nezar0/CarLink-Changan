@@ -1,46 +1,79 @@
 package com.carlink.app.diagnostics
 
 /**
- * CarLink 10186: the exported log's summary of the newest AutoKit box session (car logs 2026-12-22 said
- * "No session recorded" while a box session ran). From the box lines CarLink already writes: the phone
- * type, the box version, the video, how long the picture took, the iPhone's refusals (phase 13), frames
- * dropped or held, and how the session ended. Nothing is guessed: a missing line is "unknown".
+ * CarLink 10186: the exported log's summary of the AutoKit box sessions (car logs 2026-12-22 said
+ * "No session recorded" while a box session ran). From the box lines CarLink already writes.
+ *
+ * CarLink 10196 (owner's request, car log 2026-12-24): like the direct engines, one entry per phone
+ * type, the newest Android Auto and the newest CarPlay session through the box, each with its
+ * connection, video, decoder, first picture and end. The session's phone type comes from the box's
+ * "phone type=" line or the picture line's "phoneType=" (a reconnect to a known phone writes only the
+ * latter). Nothing is guessed: a missing line is "unknown".
  */
 internal object BoxSessionSummary {
     private const val START = "AutoKit: CarPlayBox: session start on "
-    private val PHONE = Regex("^AutoKit: CarPlayBox: phone type=(\\d+)")
+    private val BOX_ID = Regex("^AutoKit: CarPlayBox: session start on (\\S+)")
+    private val PHONE = Regex("^AutoKit: (?:CarPlayBox: phone type=|.*\\bphoneType=)(\\d+)")
     private val VERSION = Regex("^AutoKit: CarPlayBox: box version (\\S+)")
     private val VIDEO = Regex("^AutoKit: CarPlayBox: video (\\d+x\\d+) codec=(\\S+)")
+    private val DECODER = Regex("^AutoKit: decoder name=(\\S+)")
     private val LOST = Regex("^AutoKit: CarPlayBox: link lost \\((.*)\\)")
     private const val FIRST = "AutoKit: first video frame rendered"
     private const val REFUSED = "AutoKit: CarPlayBox: RX connection phase=13"
     private val DROPPED = Regex("^AutoKit: CarPlayBox: keyframe requested \\(input busy, dropped")
     private val HELD = Regex("^AutoKit: CarPlayBox: keyframe requested \\(waiting for a full frame")
 
+    private const val ANDROID_AUTO = 5
+    private const val CARPLAY = 3
+
+    private class Session(val lines: List<LogLine>) {
+        val phone: Int? = lines.firstNotNullOfOrNull { PHONE.find(it.text)?.groupValues?.get(1)?.toIntOrNull() }
+        val lost: String? = lines.firstNotNullOfOrNull { LOST.find(it.text)?.groupValues?.get(1) }
+    }
+
     /** [oldestFirst] all lines; null when the log has no box session. */
     fun summarize(oldestFirst: List<LogLine>): String? {
         val box = oldestFirst.filter { it.source == LogSource.CARLINK && it.text.startsWith("AutoKit: ") }
         val starts = box.indices.filter { box[it].text.startsWith(START) }
         if (starts.isEmpty()) return null
-        val window = box.subList(starts.last(), box.size)
-        val startAt = window.first().timeMillis
-        val phone = window.firstNotNullOfOrNull { PHONE.find(it.text)?.groupValues?.get(1)?.toIntOrNull() }
+        val sessions = starts.mapIndexed { i, s -> Session(box.subList(s, starts.getOrElse(i + 1) { box.size })) }
+        val newest = sessions.last()
         val version = box.lastOrNull { VERSION.containsMatchIn(it.text) }?.let { VERSION.find(it.text)!!.groupValues[1] }
-        val video = window.firstNotNullOfOrNull { VIDEO.find(it.text) }
-        val first = window.firstOrNull { it.text == FIRST }
-        val lost = window.firstNotNullOfOrNull { LOST.find(it.text)?.groupValues?.get(1) }
+        val boxId = BOX_ID.find(newest.lines.first().text)?.groupValues?.get(1)
+        val aa = sessions.count { it.phone == ANDROID_AUTO }
+        val cp = sessions.count { it.phone == CARPLAY }
         return buildString {
-            appendLine("AUTOKIT box" + if (lost != null) " (last session)" else " (current session)")
-            appendLine("  Box sessions in this log: ${starts.size}")
-            appendLine("  Phone: " + when (phone) { 3 -> "CarPlay (iPhone)"; 5 -> "Android Auto"; null -> "unknown (no phone type line)"; else -> "type $phone" })
+            appendLine("AUTOKIT box" + (boxId?.let { " $it" } ?: ""))
             appendLine("  Box version: " + (version ?: "unknown (no box version line)"))
-            appendLine("  Video codec: " + (video?.let { "${codecName(it.groupValues[2])} ${it.groupValues[1]}" } ?: "unknown (no video line)"))
-            appendLine("  First picture: " + (first?.let { "%.1f s after the session start".format(java.util.Locale.ROOT, (it.timeMillis - startAt) / 1000.0) }
-                ?: "none in this session"))
-            appendLine("  iPhone refusals (phase 13): ${window.count { it.text == REFUSED }} this session, ${box.count { it.text == REFUSED }} in the log")
-            appendLine("  Full frame asked (at most once a second): after a dropped frame ${window.count { DROPPED.containsMatchIn(it.text) }}, while the picture waited ${window.count { HELD.containsMatchIn(it.text) }}")
-            append("  Ended: " + (lost ?: "still running at export"))
-        }
+            appendLine("  Box sessions in this log: ${sessions.size} (Android Auto $aa, CarPlay $cp, no phone ${sessions.size - aa - cp})")
+            appendLine("  Newest session: " + phoneName(newest.phone) + if (newest.lost == null) ", still running at export" else ", ended (${newest.lost})")
+            for (type in listOf(ANDROID_AUTO, CARPLAY)) {
+                val s = sessions.lastOrNull { it.phone == type } ?: continue
+                append(describe(s, type, s === newest, box))
+            }
+        }.trimEnd()
+    }
+
+    private fun describe(s: Session, type: Int, isNewest: Boolean, box: List<LogLine>): String = buildString {
+        val w = s.lines
+        val startAt = w.first().timeMillis
+        val video = w.firstNotNullOfOrNull { VIDEO.find(it.text) }
+        val decoder = w.firstNotNullOfOrNull { DECODER.find(it.text)?.groupValues?.get(1) }
+        val first = w.firstOrNull { it.text == FIRST }
+        val engine = if (type == CARPLAY) "CARPLAY" else "ANDROID_AUTO"
+        appendLine("$engine through the box" + if (isNewest && s.lost == null) " (current session)" else " (last session)")
+        appendLine("  Connection type: the box on USB; the phone wireless to the box")
+        appendLine("  Video codec: " + (video?.let { "${codecName(it.groupValues[2])} ${it.groupValues[1]}" } ?: "unknown (no video line)"))
+        appendLine("  Decoder: " + (decoder ?: "unknown (no decoder name line for this session in the log)"))
+        appendLine("  First picture: " + (first?.let { "%.1f s after the session start".format(java.util.Locale.ROOT, (it.timeMillis - startAt) / 1000.0) }
+            ?: "none in this session"))
+        if (type == CARPLAY) appendLine("  iPhone refusals (phase 13): ${w.count { it.text == REFUSED }} this session, ${box.count { it.text == REFUSED }} in the log")
+        appendLine("  Full frame asked (at most once a second): after a dropped frame ${w.count { DROPPED.containsMatchIn(it.text) }}, while the picture waited ${w.count { HELD.containsMatchIn(it.text) }}")
+        appendLine("  Ended: " + (s.lost ?: "still running at export"))
+    }
+
+    private fun phoneName(type: Int?) = when (type) {
+        CARPLAY -> "CarPlay (iPhone)"; ANDROID_AUTO -> "Android Auto"; null -> "no phone yet"; else -> "phone type $type"
     }
 
     private fun codecName(codec: String) = when (codec.uppercase()) { "AVC" -> "H.264"; "HEVC" -> "H.265"; else -> codec }

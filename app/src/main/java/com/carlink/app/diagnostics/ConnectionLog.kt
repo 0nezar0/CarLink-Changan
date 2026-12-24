@@ -262,7 +262,8 @@ object ConnectionLog {
         )
         val privacy = ExportLogPrivacy(additionalPrivateValues + savedPasswords, savedNames)
         // The newest session of each engine: connection type, video standard and decoder, from the log lines.
-        val facts = runCatching { SessionFactsSummary.summarize(readAll(context)) }.getOrElse { "" }
+        // CarLink 10196: from the lines the export holds; the last 400 events counted 2 box sessions of 30 (car log 2026-12-24).
+        val facts = runCatching { SessionFactsSummary.summarize(readForExport(context)) }.getOrElse { "" }
         val diagnostics = savedSettings?.advancedDiagnostics ?: com.carlink.core.settings.AdvancedDiagnostics()
         val bluetooth = if (diagnostics.enabled && android.os.Build.VERSION.SDK_INT == 28 &&
             android.os.Build.HARDWARE == "sun8iw17p1" && android.os.Build.BOARD == "exdroid") readBluetoothLog(context, privacy::redact) else null

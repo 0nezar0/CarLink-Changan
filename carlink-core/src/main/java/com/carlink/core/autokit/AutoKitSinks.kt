@@ -71,6 +71,7 @@ class AutoKitVideo(
      */
     private fun openCodec(target: Surface): MediaCodec =
         MediaCodec.createDecoderByType(streamCodec.mime).also {
+            EventLog.add("AutoKit", "decoder name=" + it.name) // CarLink 10196: the log's box summary names it, as for the direct engines
             try {
                 val format = MediaFormat.createVideoFormat(streamCodec.mime, width, height).apply {
                     setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, inputSize(width, height))
