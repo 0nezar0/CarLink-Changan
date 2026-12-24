@@ -76,7 +76,7 @@ jobs:
   # Compare carlink.versionCode with published releases before the long test and APK jobs.
   # No signing or MFi secrets. Public repo API only (GITHUB_TOKEN is enough).
   version-code:
-    if: github.repository == '0nezar0/CarLink-Changan'
+    if: (github.repository == '0nezar0/CarLink-Changan' || github.repository == '0nezar0/CarLinkBox-Changan')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -92,7 +92,7 @@ jobs:
 
   # Gate every APK build on the complete pure/unit test suite. This job has no signing or MFi secrets.
   tests:
-    if: github.repository == '0nezar0/CarLink-Changan'
+    if: (github.repository == '0nezar0/CarLink-Changan' || github.repository == '0nezar0/CarLinkBox-Changan')
     needs: version-code
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -131,7 +131,7 @@ jobs:
 
   build:
     # Forks never run this (they also never receive the secrets).
-    if: github.repository == '0nezar0/CarLink-Changan'
+    if: (github.repository == '0nezar0/CarLink-Changan' || github.repository == '0nezar0/CarLinkBox-Changan')
     needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -256,7 +256,7 @@ jobs:
   # Parallel with "build". No secrets are referenced, so none are available to this job.
   # continue-on-error: a flake must not fail the workflow or block the APK.
   screenshots:
-    if: github.repository == '0nezar0/CarLink-Changan' && (github.event_name != 'workflow_dispatch' || inputs.screenshots == true)
+    if: (github.repository == '0nezar0/CarLink-Changan' || github.repository == '0nezar0/CarLinkBox-Changan') && (github.event_name != 'workflow_dispatch' || inputs.screenshots == true)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     continue-on-error: true

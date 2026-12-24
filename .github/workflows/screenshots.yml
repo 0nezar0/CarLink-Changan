@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   record:
-    if: github.repository == '0nezar0/CarLink-Changan'
+    if: (github.repository == '0nezar0/CarLink-Changan' || github.repository == '0nezar0/CarLinkBox-Changan')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
