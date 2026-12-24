@@ -66,11 +66,6 @@
     <string name="carlink_box_size_auto_direct">تلقائي</string>
     <string name="carlink_box_size_apply_now">طبّق الآن</string>
     <string name="carlink_box_size_applying">القطعة تعيد التشغيل، والجوال يرجع بالحجم الجديد خلال 30 ثانية تقريبًا.</string>
-    <string name="carlink_box_wifi_name">اسم شبكة القطعة</string>
-    <string name="carlink_box_wifi_name_detail">اسم شبكة الواي فاي الخاصة بالقطعة اللي يتصل فيها الجوال. ممكن ما يتغيّر إلا بعد إعادة تشغيل القطعة (طفِّ السيارة وشغّلها). الرقم السري لشبكة القطعة ما يتغيّر من التطبيق.</string>
-    <string name="carlink_box_wifi_name_box">اسم القطعة الأصلي</string>
-    <string name="carlink_box_wifi_name_sheet">حروف إنجليزية وأرقام ومسافات ونقاط وشرطات، إلى 32 حرف. بعد التغيير ممكن يحتاج الجوال يقترن بالقطعة من جديد.</string>
-    <string name="carlink_box_wifi_name_error">استخدم حروف إنجليزية أو أرقام أو مسافة أو نقطة أو شرطة، إلى 32 حرف.</string>
     <string name="carlink_box_floating">الزر العائم للقطعة</string>
     <string name="carlink_box_floating_detail">زر صغير فوق CarPlay وAndroid Auto عبر القطعة: الوضع الليلي والنهاري، والحجم، والتعتيم، وفتح CarLink Box أو شاشة السيارة، وقطع اتصال القطعة. منفصل عن المبدّل العائم. يحتاج إذن العرض فوق التطبيقات الأخرى.</string>
     <string name="carlink_box_floating_size">الحجم</string>

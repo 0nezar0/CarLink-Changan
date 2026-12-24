@@ -70,14 +70,12 @@ object CarPlayBoxMessages {
      * as node-carplay sends them in the same message (the box has no clock of its own); an iPhone
      * that worked with the maker's app dropped at the picture stage with CarLink.
      */
-    fun wirelessProfile(displayW: Int, displayH: Int, syncTimeSeconds: Long? = null, physicalMm: Pair<Int, Int>? = null, wifiName: String? = null): ByteArray {
+    fun wirelessProfile(displayW: Int, displayH: Int, syncTimeSeconds: Long? = null, physicalMm: Pair<Int, Int>? = null): ByteArray {
         val (w, h) = openSize(displayW.coerceIn(16, 4096), displayH.coerceIn(16, 4096))
         val clock = if (syncTimeSeconds != null) ""","mediaDelay":$MEDIA_DELAY_MS,"syncTime":$syncTimeSeconds""" else ""
         // CarLink 10186: CarPlay size, the screen's physical size in mm (0 x 0 = the box's default)
         val size = if (physicalMm != null) ""","screenPhysicalW":${physicalMm.first},"screenPhysicalH":${physicalMm.second}""" else ""
-        // CarLink 10187: the box's Wi-Fi name, only a name AutoKitBoxWifi.clean keeps (the box runs it in a shell)
-        val wifi = wifiName?.let { AutoKitBoxWifi.clean(it) }?.takeIf { it.isNotEmpty() }?.let { ""","wifiName":"$it"""" } ?: ""
-        val json = """{"androidAutoSizeW":$w,"androidAutoSizeH":$h,"autoConn":1$clock$size$wifi}"""
+        val json = """{"androidAutoSizeW":$w,"androidAutoSizeH":$h,"autoConn":1$clock$size}"""
         return CarPlayBoxFrameCodec.encode(TYPE_BOX_SETTINGS, json.toByteArray(Charsets.UTF_8))
     }
 

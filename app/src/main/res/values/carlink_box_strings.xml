@@ -66,11 +66,6 @@
     <string name="carlink_box_size_auto_direct">Automatic</string>
     <string name="carlink_box_size_apply_now">Apply now</string>
     <string name="carlink_box_size_applying">The box is restarting; the phone comes back in the new size in about 30 seconds.</string>
-    <string name="carlink_box_wifi_name">Box Wi-Fi name</string>
-    <string name="carlink_box_wifi_name_detail">The name of the box\'s own Wi-Fi, which the phone joins. It may show only after the box restarts (turn the car off and on). The box\'s Wi-Fi password cannot be changed from CarLink Box.</string>
-    <string name="carlink_box_wifi_name_box">The box\'s own</string>
-    <string name="carlink_box_wifi_name_sheet">English letters, digits, spaces, dots, dashes and underscores, up to 32. After a change, the phone may need to pair with the box again.</string>
-    <string name="carlink_box_wifi_name_error">Use English letters, digits, space, dot, dash or underscore, up to 32.</string>
     <string name="carlink_box_floating">Box floating button</string>
     <string name="carlink_box_floating_detail">A small button over the box\'s CarPlay and Android Auto: day and night, size, dimming, open CarLink Box or the car\'s own screen, disconnect the box. Separate from the floating switcher. Needs the permission to show over other apps.</string>
     <string name="carlink_box_floating_size">Size</string>

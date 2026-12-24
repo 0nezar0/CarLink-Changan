@@ -330,7 +330,6 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
             callLevelDb = { AutoKitBoxAudio.callLevelDb(this) },
             micGainDb = { AutoKitBoxAudio.micGainDb(this) }, // CarLink 10181: the box's own levels
             carPlayWidthMm = { AutoKitCarPlaySize.takeForSession(this) }, // CarLink 10186: CarPlay size
-            boxWifiName = { AutoKitBoxWifi.forSession(this) }, // CarLink 10187: the box's Wi-Fi name
             nightModeChosen = { AutoKitNightMode.command(AutoKitNightMode.mode(this)) }) // CarLink 10188
         manager = box
         activePointer = -1
