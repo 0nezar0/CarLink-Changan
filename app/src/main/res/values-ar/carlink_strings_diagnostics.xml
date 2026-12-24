@@ -128,7 +128,7 @@
     <string name="carlink_diag_summary_body">يعيد CarLink Box فحص هذا الجهاز في كل مرة تفتح فيها هذه الصفحة.</string>
     <string name="carlink_diag_open_settings">فتح الإعدادات</string>
     <string name="carlink_diag_log_title">سجل الاتصال</string>
-    <string name="carlink_diag_log_body">النشاط الأخير من CarPlay وAndroid Auto وCarLink، الأحدث أولاً. العناوين مخفية.</string>
+    <string name="carlink_diag_log_body">النشاط الأخير من CarPlay وAndroid Auto وCarLink Box، الأحدث أولاً. العناوين مخفية.</string>
     <string name="carlink_diag_log_filter_all">الكل</string>
     <string name="carlink_diag_log_share">مشاركة السجل</string>
     <string name="carlink_diag_log_copy">نسخ السجل كاملاً</string>

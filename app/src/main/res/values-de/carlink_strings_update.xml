@@ -28,7 +28,7 @@
     <string name="carlink_update_error_unreadable">Die heruntergeladene Datei ist keine gültige App. Sie wurde gelöscht.</string>
     <string name="carlink_update_error_package">Die heruntergeladene Datei ist nicht CarLink Box. Sie wurde gelöscht.</string>
     <string name="carlink_update_error_not_newer">Die heruntergeladene Datei ist nicht neuer als die installierte Version. Sie wurde gelöscht.</string>
-    <string name="carlink_update_error_signer">Die heruntergeladene Datei ist nicht mit CarLinks Veröffentlichungs-Schlüssel signiert und wurde daher nicht installiert. Sie wurde gelöscht.</string>
+    <string name="carlink_update_error_signer">Die heruntergeladene Datei ist nicht mit dem Veröffentlichungs-Schlüssel von CarLink Box signiert und wurde daher nicht installiert. Sie wurde gelöscht.</string>
     <string name="carlink_update_error_install">Android hat das Update nicht installiert. Versuchen Sie es erneut.</string>
     <string name="carlink_update_error_install_detail">Android hat das Update nicht installiert (%1$s). Versuchen Sie es erneut.</string>
     <string name="carlink_update_error_install_cancelled">Die Installation wurde abgebrochen.</string>
