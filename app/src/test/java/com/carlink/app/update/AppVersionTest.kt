@@ -43,8 +43,10 @@ class AppVersionTest {
         assertEquals("v1.1", AppVersion(1, 1).tag)
         assertEquals("v1.1.2", AppVersion(1, 1, 2).tag)
         assertEquals("CS75 Plus 2023 v1.1", AppVersion(1, 1).toString())
-        assertEquals("CarLink-CS75Plus2023-v1.1.apk", ReleaseRepo.apkName(AppVersion(1, 1)))
-        assertEquals("CarLink-CS75Plus2023-v1.1.apk.sha256", ReleaseRepo.checksumName(AppVersion(1, 1)))
+        assertEquals("CarLinkBox-CS75Plus2023-v1.1.apk", ReleaseRepo.apkName(AppVersion(1, 1)))
+        assertEquals("CarLinkBox-CS75Plus2023-v1.1.apk.sha256", ReleaseRepo.checksumName(AppVersion(1, 1)))
+        assertEquals(AppVersion(1, 1), ReleaseRepo.apkVersion("CarLinkBox-CS75Plus2023-v1.1.apk"))
+        // The old name is still read (releases carry both while builds up to 2.5.3 are installed).
         assertEquals(AppVersion(1, 1), ReleaseRepo.apkVersion("CarLink-CS75Plus2023-v1.1.apk"))
         assertEquals(AppVersion(1, 1), ReleaseRepo.apkVersion("CarLink-CS75Plus2023-v1.1.0.apk"))
         // Upstream CarLink's APKs are never picked.

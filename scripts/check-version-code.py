@@ -55,6 +55,8 @@ from apk_version_code import version_code_from_apk, version_code_from_manifest  
 
 DEFAULT_RELEASES_REPO = "0nezar0/carlink-releases"
 APK_PREFIX = "CarLink-CS75Plus2023-"
+# CarLink Box (2026-12-24): releases also carry the new name; either counts.
+APK_PREFIXES = ("CarLinkBox-CS75Plus2023-", APK_PREFIX)
 USER_AGENT = "CarLink-versioncode-guard (0nezar0/CarLink-Changan)"
 API_ACCEPT = "application/vnd.github+json"
 API_VERSION = "2022-11-28"
@@ -187,19 +189,17 @@ def official_apk_asset(release: dict) -> dict | None:
     matches = []
     for asset in assets:
         name = asset.get("name") or ""
-        if name.startswith(APK_PREFIX) and name.endswith(".apk") and not name.endswith(".apk.sha256"):
-            # Ignore leftover names such as archived-CarLink-...; only the updater's asset.
-            if not name.startswith(APK_PREFIX):
-                continue
+        if name.startswith(APK_PREFIXES) and name.endswith(".apk") and not name.endswith(".apk.sha256"):
             matches.append(asset)
     if not matches:
         return None
     # Prefer the asset whose name matches the tag: CarLink-CS75Plus2023-vX.Y.Z.apk
     tag = release.get("tag_name") or ""
-    expected = f"{APK_PREFIX}{tag}.apk"
-    for asset in matches:
-        if asset.get("name") == expected:
-            return asset
+    for prefix in APK_PREFIXES:
+        expected = f"{prefix}{tag}.apk"
+        for asset in matches:
+            if asset.get("name") == expected:
+                return asset
     return matches[0]
 
 

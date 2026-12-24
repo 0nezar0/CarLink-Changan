@@ -34,7 +34,9 @@ done
 [ -n "${CI:-}" ] && die "this script is for a release computer, not CI"
 [[ "$VERSION" =~ ^[0-9]{1,4}\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || die "version must be X.Y.Z (minor and patch below 100), got '$VERSION'"
 TAG="v$VERSION"
-APK_NAME="CarLink-CS75Plus2023-v$VERSION.apk"
+APK_NAME="CarLinkBox-CS75Plus2023-v$VERSION.apk"
+# Builds up to 2.5.3 look only for the old name: every release carries the same APK under both.
+OLD_APK_NAME="CarLink-CS75Plus2023-v$VERSION.apk"
 RELEASES_REPO="${CARLINK_RELEASES_REPO:-0nezar0/carlink-releases}"
 RELEASE_PACKAGE="com.carlink.app.hudtest"
 VERSION_NAME="CS75 Plus 2023 v$VERSION"
@@ -169,7 +171,8 @@ echo "not debuggable; $PACKAGE_LINE"
 step "7/8 dist/"
 mkdir -p dist
 cp "$APK" "dist/$APK_NAME"
-(cd dist && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
+cp "$APK" "dist/$OLD_APK_NAME"
+(cd dist && sha256sum "$APK_NAME" > "$APK_NAME.sha256" && sha256sum "$OLD_APK_NAME" > "$OLD_APK_NAME.sha256")
 echo "dist/$APK_NAME ($(du -h "dist/$APK_NAME" | cut -f1))"
 echo "dist/$APK_NAME.sha256: $(cut -d' ' -f1 "dist/$APK_NAME.sha256")"
 
@@ -200,11 +203,11 @@ grep -q '{{' "$PAGE_FILE" && die "release page still has an unfilled {{placehold
 # A pre-release reaches only copies with "Get test versions" on (releases/latest skips it);
 # promote it later with: gh release edit "$TAG" -R "$RELEASES_REPO" --prerelease=false --latest
 if [ "$PRERELEASE" = 1 ]; then
-  KIND=(--prerelease --latest=false); TITLE="CarLink CS75 Plus 2023 v$VERSION (تجريبي)"
+  KIND=(--prerelease --latest=false); TITLE="CarLink Box CS75 Plus 2023 v$VERSION (تجريبي)"
 else
-  KIND=(--latest); TITLE="CarLink CS75 Plus 2023 v$VERSION"
+  KIND=(--latest); TITLE="CarLink Box CS75 Plus 2023 v$VERSION"
 fi
-gh release create "$TAG" "dist/$APK_NAME" "dist/$APK_NAME.sha256" \
+gh release create "$TAG" "dist/$APK_NAME" "dist/$APK_NAME.sha256" "dist/$OLD_APK_NAME" "dist/$OLD_APK_NAME.sha256" \
   -R "$RELEASES_REPO" --title "$TITLE" --notes-file "$PAGE_FILE" "${KIND[@]}" \
   || die "gh release create failed; the tag $TAG is pushed, finish the release on GitHub or delete the tag"
 echo "published: $(gh release view "$TAG" -R "$RELEASES_REPO" --json url --jq .url)"

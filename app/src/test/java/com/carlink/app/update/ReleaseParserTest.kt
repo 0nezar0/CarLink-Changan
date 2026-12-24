@@ -44,6 +44,20 @@ class ReleaseParserTest {
         assertTrue(GitHubReleaseSource(http, AppVersion.parseVersionName("CS75 Plus 2023 v1.0")!!).latest() is CheckOutcome.Newer)
     }
 
+    // CarLink Box (2026-12-24): the new name alone, and both names in one release (the new one is taken).
+    @Test fun newFileNameAndBothNames() {
+        val renamed = fixture("release_ok.json").replace("CarLink-CS75Plus2023-v1.2", "CarLinkBox-CS75Plus2023-v1.2")
+        val only = (ReleaseParser.parse(renamed) as ParsedRelease.Usable).release
+        assertTrue(only.apkUrl.endsWith("/CarLinkBox-CS75Plus2023-v1.2.apk"))
+        assertTrue(only.checksumUrl.endsWith("/CarLinkBox-CS75Plus2023-v1.2.apk.sha256"))
+        val old = org.json.JSONObject(fixture("release_ok.json"))
+        val fresh = org.json.JSONObject(renamed).getJSONArray("assets")
+        for (i in 0 until fresh.length()) old.getJSONArray("assets").put(fresh.getJSONObject(i))
+        val both = (ReleaseParser.parse(old.toString()) as ParsedRelease.Usable).release
+        assertTrue(both.apkUrl.endsWith("/CarLinkBox-CS75Plus2023-v1.2.apk"))
+        assertTrue(both.checksumUrl.endsWith("/CarLinkBox-CS75Plus2023-v1.2.apk.sha256"))
+    }
+
     @Test fun releaseWithoutApkIsUnusable() = assertEquals(ParsedRelease.Reason.NO_APK, unusable("release_no_apk.json"))
 
     @Test fun releaseWithoutChecksumIsUnusable() = assertEquals(ParsedRelease.Reason.NO_CHECKSUM, unusable("release_no_sha.json"))

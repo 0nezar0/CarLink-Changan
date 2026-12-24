@@ -4,7 +4,7 @@
 > `ReleaseRepo.OWNER_REPO` (`app/.../update/ReleaseInfo.kt`, today `0nezar0/carlink-releases`)
 > without signing in, are built, signed and published from the maintainer's computer with
 > `scripts/release.sh`. A published release needs the tag `vX.Y` (or `vX.Y.Z`), the assets
-> `CarLink-CS75Plus2023-vX.Y.Z.apk` and `…apk.sha256`, a `carlink.versionCode` strictly higher
+> `CarLinkBox-CS75Plus2023-vX.Y.Z.apk` and `…apk.sha256` (and, while builds up to 2.5.3 are installed, the same APK as `CarLink-CS75Plus2023-vX.Y.Z.apk` with its `.sha256`), a `carlink.versionCode` strictly higher
 > than every already published release (including pre-releases), package
 > `com.carlink.app.hudtest`, and the signing key pinned in `ReleaseKey`
 > (`4B:19:4C:…:4A:6B`). There is also a manual GitHub Actions workflow, "Build CarLink"

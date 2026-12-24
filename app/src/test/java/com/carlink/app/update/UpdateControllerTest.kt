@@ -252,7 +252,7 @@ class UpdateControllerTest {
         assertEquals(UpdateState.Installing(release), c.state.value)
         assertEquals(apkBytes, installer.installed.single())
         // The verified APK stays in Downloads/CarLink under its release name.
-        val kept = File(downloadDir, "CarLink-CS75Plus2023-v1.1.apk")
+        val kept = File(downloadDir, "CarLinkBox-CS75Plus2023-v1.1.apk")
         assertEquals(listOf(kept), downloadDir.listFiles()!!.toList())
         assertEquals(apkBytes, kept.readText())
         c.onInstallStatus(InstallStatus.WaitingForUser)
@@ -262,7 +262,7 @@ class UpdateControllerTest {
         assertTrue("a cancelled install keeps the checked file", kept.exists())
     }
 
-    private val keptApk get() = File(downloadDir, "CarLink-CS75Plus2023-v1.1.apk")
+    private val keptApk get() = File(downloadDir, "CarLinkBox-CS75Plus2023-v1.1.apk")
 
     @Test fun manualInstallOpensTheVerifiedApkWhileInstalling() {
         val c = controller()
