@@ -39,8 +39,10 @@ class SystemEventReceiver : BroadcastReceiver() {
                 // A wake can arrive while CarPlay or Android Auto is on screen (a stereo that only
                 // dimmed): Home must not cover the picture then.
                 // A session of another CarLink process counts too (a quick boot left two main processes, CS75 2026-12-16).
+                // CarLink 10193: the box's session counts as well; the late wake covered its picture (CS75 2026-12-24 07:24:08).
                 val running = on && (runCatching { Connection.get(context).state.value.isActive }.getOrDefault(false) ||
-                    runCatching { SharedOwner.get(context).liveSession() != null }.getOrDefault(false))
+                    runCatching { SharedOwner.get(context).liveSession() != null }.getOrDefault(false) ||
+                    com.carlink.core.autokit.AutoKitRoute.holdsSession())
                 // #23: a report must show whether this stereo sends any wake broadcast at all.
                 EventLog.add("CarLink", ProcessTag.append("wake broadcast ${intent.action}; start with the car " +
                     when { !on -> "off"; running -> "on: a session is running, Home stays behind"; else -> "on: opening Home" }))
@@ -99,6 +101,11 @@ class SystemEventReceiver : BroadcastReceiver() {
         if (!running.isActive && runCatching { SharedOwner.get(context).liveSession() != null }.getOrDefault(false)) {
             EventLog.add("CarLink", ProcessTag.append("phone Bluetooth connected ($kind) during a session of another CarLink process; Home stays behind"))
             Connection.get(context).onBluetoothPhone(address, kind, runCatching { device.name }.getOrNull())
+            return
+        }
+        // CarLink 10193: the box holds the screen; Home over it hid the picture (CS75 2026-12-24 07:24:14).
+        if (com.carlink.core.autokit.AutoKitRoute.holdsSession()) {
+            EventLog.add("CarLink", ProcessTag.append("phone Bluetooth connected ($kind) during a box session; Home stays behind"))
             return
         }
         if (running.isActive) {
