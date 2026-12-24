@@ -283,10 +283,18 @@ class ConnectionLogTest {
         val regular = (1L..500L).map { EventLog.Entry(it + 100, "CarLink", "line $it") }
         val tail = initial.copy(timeMillis = 520, message = "p2p channel=close owner=releaseAndroidAutoGroup.read")
         val exported = ConnectionLog.exportEvents(listOf(initial) + regular.take(419) + tail + regular.drop(419))
-        assertEquals(402, exported.size)
+        assertEquals(502, exported.size)
         assertEquals(10L, exported.first().timeMillis)
         assertEquals(600L, exported.last().timeMillis)
         assertEquals(2, exported.count { it.text.startsWith("CarLink-P2P:") })
+    }
+
+    // CarLink 10193: a day's box sessions were cut at 400 events (CS75 log 2026-12-24).
+    @Test fun exportKeepsMoreThanTheLiveScreensEvents() {
+        val regular = (1L..9_000L).map { EventLog.Entry(it, "AutoKit", "line $it") }
+        val exported = ConnectionLog.exportEvents(regular)
+        assertEquals(ConnectionLog.EXPORT_EVENT_LINES, exported.size)
+        assertEquals(9_000L, exported.last().timeMillis)
     }
 
     @Test fun sessionFactsFollowTheHeaderAfterARealBlankLine() {

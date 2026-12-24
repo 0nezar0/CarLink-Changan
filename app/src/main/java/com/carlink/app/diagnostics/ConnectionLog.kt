@@ -33,6 +33,7 @@ object ConnectionLog {
     /** Lines kept per source; the screen shows the newest first. */
     const val LINES_PER_SOURCE = 400
     internal const val AA_EXPORT_LINES = 8_000
+    internal const val EXPORT_EVENT_LINES = 8_000
     private const val AA_EXPORT_TAIL_BYTES = 1024 * 1024L
     private const val TAIL_BYTES = 192 * 1024L
 
@@ -65,7 +66,10 @@ object ConnectionLog {
 
     /** Preserve the chronological cross-process P2P trace separately from ordinary CarLink events. */
     internal fun exportEvents(entries: List<EventLog.Entry>): List<LogLine> =
-        (events(entries.filterNot { it.tag == "CarLink-P2P" || it.tag == "AIBox-USB" }) +
+        // CarLink 10193: the export kept only the last 400 events, so a day's box sessions were cut
+        // (CS75 log 2026-12-24: exactly 400 lines, from 21:29; the iPhone sessions earlier were lost).
+        (entries.filterNot { it.tag == "CarLink-P2P" || it.tag == "AIBox-USB" }.takeLast(EXPORT_EVENT_LINES)
+            .map { LogLine(it.timeMillis, LogSource.CARLINK, null, "${it.tag}: ${it.message}") } +
             entries.filter { it.tag == "AIBox-USB" }.takeLast(4_000).map { LogLine(it.timeMillis, LogSource.CARLINK, null, "${it.tag}: ${it.message}") } +
             entries.filter { it.tag == "CarLink-P2P" }.takeLast(1200).map {
                 LogLine(it.timeMillis, LogSource.CARLINK, null, "${it.tag}: ${it.message}")
