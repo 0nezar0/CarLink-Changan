@@ -1,0 +1,73 @@
+# Temporary: a side-by-side trial APK of 0nezar0/CarLink at one exact commit (upstream PR #155 with the
+# review's changes), for a CS75 Plus 2023. Own package name, so it never replaces the installed app.
+# CarPlay's MFi files come from this repository's secrets as in build.yml. The installed app's signing
+# key is not used: the APK is signed with a key made for this run. No release is created.
+name: PR 155 car trial
+on:
+  push:
+    branches: [test/pr155-car-trial]
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: c47fc30c71186fee88c8ccfbb6f5dfbda280d225
+  PACKAGE: com.carlink.app.fcetest
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: 0nezar0/CarLink
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: CarPlay MFi files from secrets
+        env:
+          MFI_PK8_B64: ${{ secrets.CARLINK_MFI_IDENTITY_PK8_B64 }}
+          MFI_P7B_B64: ${{ secrets.CARLINK_MFI_CERTIFICATE_P7B_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MFI_PK8_B64" ] || [ -z "$MFI_P7B_B64" ]; then echo "::error::MFi secrets are missing"; exit 1; fi
+          umask 077
+          mkdir -p "$RUNNER_TEMP/mfi/offline-mfi"
+          printf '%s' "$MFI_PK8_B64" | base64 -d > "$RUNNER_TEMP/mfi/offline-mfi/identity.pk8"
+          printf '%s' "$MFI_P7B_B64" | base64 -d > "$RUNNER_TEMP/mfi/offline-mfi/certificate.p7b"
+          echo "DIPLAY_AUTH_ASSETS_DIR=$RUNNER_TEMP/mfi" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          set -euo pipefail
+          # The only source change: the name under the icon, to tell it from the installed app.
+          sed -i 's|<string name="app_name">CarLink</string>|<string name="app_name">CarLink Test</string>|' app/src/main/res/values/carlink_strings.xml
+          grep -q 'CarLink Test' app/src/main/res/values/carlink_strings.xml
+          keytool -genkeypair -keystore "$RUNNER_TEMP/trial.jks" -storepass trialtrial -keypass trialtrial -alias trial \
+            -keyalg RSA -keysize 2048 -validity 3650 -dname CN=CarLinkTrial
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/trial.jks" ANDROID_KEYSTORE_PASSWORD=trialtrial ANDROID_KEY_ALIAS=trial ANDROID_KEY_PASSWORD=trialtrial
+          ./gradlew --no-daemon --console=plain :app:assembleRelease -Pcarlink.applicationId="$PACKAGE"
+          cp "$(ls app/build/outputs/apk/release/*.apk | head -1)" "$RUNNER_TEMP/CarLink-Test-PR155.apk"
+      - name: Check the APK
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/CarLink-Test-PR155.apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify "$apk"
+          info=$("$tools/aapt2" dump badging "$apk")
+          grep -q "package: name='$PACKAGE'" <<< "$info"
+          for f in identity.pk8 certificate.p7b; do
+            unzip -p "$apk" "assets/offline-mfi/$f" | cmp -s - "$DIPLAY_AUTH_ASSETS_DIR/offline-mfi/$f" || { echo "::error::$f does not match"; exit 1; }
+          done
+          if unzip -Z1 "$apk" | grep -E '\.(jks|keystore)$'; then echo "::error::a key file is inside"; exit 1; fi
+          echo "::notice::$(head -1 <<< "$info") sha256=$(sha256sum "$apk" | cut -d' ' -f1)"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: CarLink-Test-PR155
+          path: ${{ runner.temp }}/CarLink-Test-PR155.apk
+          retention-days: 1
+          if-no-files-found: error
+      - name: Remove the secrets from the runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/mfi" app/build/generated/carlinkAuthAssets
