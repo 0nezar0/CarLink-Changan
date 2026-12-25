@@ -749,21 +749,62 @@ class SessionManagerTest {
     }
 
     @Test fun usbSessionEndsWhenThePhoneStaysUnplugged() {
+        usbPresent = true
         val m = manager()
         m.onUsbPhone(PhoneKind.ANDROID, "Pixel", null); idle()
+        usbPresent = false
         m.onUsbDetached()
-        advance(SessionManager.USB_GONE_GRACE_MILLIS + 1)
+        advance(SessionManager.USB_GONE_AA_START_GRACE_MILLIS - 1)
+        assertTrue(m.state.value is SessionState.Active)
+        advance(2)
         assertEquals(SessionState.Idle, m.state.value)
         assertEquals(listOf("ANDROID_AUTO stop", "home"), log.takeLast(2))
+        assertTrue(env.autoConnectPaused)
     }
 
     @Test fun usbSessionSurvivesAReenumerationDetach() {
         usbPresent = true
         val m = manager()
         m.onUsbPhone(PhoneKind.ANDROID, "Pixel", null); idle()
+        usbPresent = false
+        m.onUsbDetached()
+        // 10208 ended the session after 3.5 s, before the box came back at 5–6 s.
+        advance(6_000)
+        assertTrue(m.state.value is SessionState.Active)
+        m.onBluetoothPhone("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        m.onHomeShown("CC:DD", PhoneKind.ANDROID, "Phone"); idle()
+        assertEquals(listOf("ANDROID_AUTO start USB null"), starts)
+        assertEquals(null, m.pendingSwitch.value)
+        usbPresent = true
+        m.onUsbPhone(PhoneKind.ANDROID, "Pixel", null); idle()
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        advance(SessionManager.USB_GONE_AA_START_GRACE_MILLIS + 1)
+        assertEquals(SessionState.Phase.Connected, active(m).phase)
+        assertEquals(listOf("ANDROID_AUTO start USB null"), starts)
+        assertTrue(notes.none { "unplugged; ending" in it })
+        assertTrue(log.none { it == "ANDROID_AUTO stop" })
+    }
+
+    @Test fun wiredCarPlayStillUsesTheOriginalStartupDetachGrace() {
+        usbPresent = true
+        val m = manager()
+        m.onUsbPhone(PhoneKind.IPHONE, "iPhone", null); idle()
+        usbPresent = false
         m.onUsbDetached()
         advance(SessionManager.USB_GONE_GRACE_MILLIS + 1)
-        assertTrue(m.state.value is SessionState.Active)
+        assertEquals(SessionState.Idle, m.state.value)
+    }
+
+    @Test fun unpluggingWiredAndroidAutoAfterTheFirstPictureStillReturnsHomeQuickly() {
+        usbPresent = true
+        val m = manager()
+        m.onUsbPhone(PhoneKind.ANDROID, "Pixel", null); idle()
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        usbPresent = false
+        m.onUsbDetached()
+        advance(SessionManager.USB_GONE_CONNECTED_GRACE_MILLIS + 1)
+        assertEquals(SessionState.Idle, m.state.value)
+        assertEquals(listOf("ANDROID_AUTO stop", "home"), log.takeLast(2))
     }
 
     @Test fun anOrphanedSessionIsStoppedAtStartup() {

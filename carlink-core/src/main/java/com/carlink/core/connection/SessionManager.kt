@@ -778,8 +778,15 @@ class SessionManager(
         // While connecting, the engines re-enumerate the phone on purpose; once projecting they do
         // not, so an unplug then returns to Home almost at once (user request, 2026-10-09). A
         // session that showed a picture and is now retrying is past its re-enumeration too (K15).
-        val grace = if (current.phase == SessionState.Phase.Connected || everConnected) USB_GONE_CONNECTED_GRACE_MILLIS
-            else USB_GONE_GRACE_MILLIS
+        val grace = when {
+            current.phase == SessionState.Phase.Connected || everConnected -> USB_GONE_CONNECTED_GRACE_MILLIS
+            // The AA accessory can disappear for 5–6 s when an AI Box reconnects (10208,
+            // 2026-12-26, #s4/#s8/#s10/#s14). Its Android IDs also belong to ordinary phones.
+            // Keep the first wired AA session alive for the same window as USB priority.
+            // Never extend a disconnect after a picture, or change CarPlay's grace.
+            current.request.engine == Engine.ANDROID_AUTO -> USB_GONE_AA_START_GRACE_MILLIS
+            else -> USB_GONE_GRACE_MILLIS
+        }
         main.postDelayed(usbGoneCheck, grace)
     }
 
@@ -1897,6 +1904,9 @@ class SessionManager(
 
         /** Longer than CarPlay's configuration switch and Android Auto's accessory switch. */
         const val USB_GONE_GRACE_MILLIS = 3_500L
+
+        /** Initial wired Android Auto re-enumeration uses the same grace as automatic USB priority. */
+        const val USB_GONE_AA_START_GRACE_MILLIS = UsbPriorityHold.ABSENT_GRACE_MS
 
         /** How long a phone may stay silent before Home says it is not answering (USB too). */
         const val NOT_ANSWERING_MILLIS = AdaptiveDeadlines.HINT_MILLIS
