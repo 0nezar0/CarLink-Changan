@@ -92,4 +92,25 @@ class BoxSessionSummaryTest {
     }
 
     @Test fun noBoxSessionGivesNothing() = assertNull(BoxSessionSummary.summarize(listOf(line(1, "CarLink: process started"))))
+
+    /** CarLink 10201: the box's pictures a second, from its meter lines of that session only. */
+    @Test fun thePictureCountIsSummedPerSession() {
+        val text = BoxSessionSummary.summarize(listOf(
+            line(1, "AutoKit: CarPlayBox: session start on 1314:1521"),
+            line(2, "AutoKit: CarPlayBox: phone type=5"),
+            line(5_000, "AutoKit: video window=5000ms received=100 shown=90 dropped=5 held=0 hidden=0"),
+            line(10_000, "AutoKit: video window=5000ms received=120 shown=110 dropped=3 held=0 hidden=4"),
+            line(20_000, "AutoKit: CarPlayBox: session start on 1314:1521"),
+            line(20_001, "AutoKit: CarPlayBox: phone type=3"),
+            line(25_000, "AutoKit: video window=5000ms received=150 shown=148 dropped=0 held=2 hidden=0"),
+        ))!!
+        assertTrue(text, text.contains("ANDROID_AUTO through the box (last session)"))
+        assertTrue(text, text.contains("  Picture from the box: 20.0 frames a second shown on average, 22.0 received, 8 dropped, 0 held, 4 while hidden, over 10 s\n"))
+        assertTrue(text, text.contains("  Picture from the box: 29.6 frames a second shown on average, 30.0 received, 0 dropped, 2 held, 0 while hidden, over 5 s\n"))
+    }
+
+    @Test fun noMeterLineMeansNoPictureCount() {
+        val text = BoxSessionSummary.summarize(listOf(line(1, "AutoKit: CarPlayBox: session start on 1314:1521"), line(2, "AutoKit: CarPlayBox: phone type=3")))!!
+        assertFalse(text, text.contains("Picture from the box"))
+    }
 }

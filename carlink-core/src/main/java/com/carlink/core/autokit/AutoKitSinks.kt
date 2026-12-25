@@ -106,7 +106,11 @@ class AutoKitVideo(
     @Synchronized override fun resetPicture() { if (!ended) { release(); first = true } }
     @Synchronized override fun decode(buf: ByteArray, off: Int, len: Int) {
         val surface = surface
-        if (ended || surface == null || !surface.isValid || width <= 0 || height <= 0) return
+        if (ended) return
+        // CarLink 10201: the 5 s picture count (AutoKitVideoMeter), written while frames come.
+        meter.take(android.os.SystemClock.elapsedRealtime())?.let { EventLog.add("AutoKit", it) }
+        meter.received()
+        if (surface == null || !surface.isValid || width <= 0 || height <= 0) { meter.hidden(); return }
         // CarLink 10186: for CarPlay, no change-only frames into a fresh decoder or after a dropped one:
         // they draw green and broken blocks. The picture waits (keyframe asked) until a full frame.
         if (waitFullFrame && holdUntilFullFrame()) {
@@ -115,7 +119,7 @@ class AutoKitVideo(
                 held = 0
                 waitFullFrame = false
             } else if (!AutoKitKeyframeGate.carriesSetup(buf, off, len, streamCodec)) {
-                held++; ask("waiting for a full frame, held $held"); return
+                held++; meter.held(); ask("waiting for a full frame, held $held"); return
             } // CarLink 10190: the setup alone goes to the decoder, and the wait goes on
         } else waitFullFrame = false
         try {
@@ -131,10 +135,10 @@ class AutoKitVideo(
                 index = c.dequeueInputBuffer(INPUT_WAIT_US)
                 if (index >= 0) break
             }
-            if (index < 0) { dropped++; waitFullFrame = true; ask("input busy, dropped $dropped"); return }
+            if (index < 0) { dropped++; meter.dropped(); waitFullFrame = true; ask("input busy, dropped $dropped"); return }
             val b = c.getInputBuffer(index)
             if (b == null || len > b.capacity()) {
-                c.queueInputBuffer(index, 0, 0, 0, 0); waitFullFrame = true; ask("input too large"); return // CarLink 10190: a frame left out, as a drop
+                c.queueInputBuffer(index, 0, 0, 0, 0); meter.dropped(); waitFullFrame = true; ask("input too large"); return // CarLink 10190: a frame left out, as a drop
             }
             b.clear(); b.put(buf, off, len)
             c.queueInputBuffer(index, 0, len, System.nanoTime() / 1000, 0)
@@ -149,6 +153,7 @@ class AutoKitVideo(
             val n = c.dequeueOutputBuffer(info, 0)
             if (n >= 0) {
                 c.releaseOutputBuffer(n, true)
+                meter.shown() // CarLink 10201
                 if (first) { first = false; EventLog.add("AutoKit", "first video frame rendered"); onPicture() }
             } else if (n != MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) return
         }
@@ -176,6 +181,7 @@ class AutoKitVideo(
     private var refreshes = 0
     private var dropped = 0
     private var held = 0
+    private val meter = AutoKitVideoMeter() // CarLink 10201
     private var waitFullFrame = true
     private fun ask(reason: String) {
         val now = android.os.SystemClock.elapsedRealtime()

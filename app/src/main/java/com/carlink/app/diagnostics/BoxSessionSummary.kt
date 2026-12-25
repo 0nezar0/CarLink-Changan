@@ -22,6 +22,8 @@ internal object BoxSessionSummary {
     private const val REFUSED = "AutoKit: CarPlayBox: RX connection phase=13"
     private val DROPPED = Regex("^AutoKit: CarPlayBox: keyframe requested \\(input busy, dropped")
     private val HELD = Regex("^AutoKit: CarPlayBox: keyframe requested \\(waiting for a full frame")
+    // CarLink 10201: AutoKitVideoMeter's 5 s picture count.
+    private val METER = Regex("^AutoKit: video window=(\\d+)ms received=(\\d+) shown=(\\d+) dropped=(\\d+) held=(\\d+) hidden=(\\d+)")
 
     private const val ANDROID_AUTO = 5
     private const val CARPLAY = 3
@@ -69,7 +71,18 @@ internal object BoxSessionSummary {
             ?: "none in this session"))
         if (type == CARPLAY) appendLine("  iPhone refusals (phase 13): ${w.count { it.text == REFUSED }} this session, ${box.count { it.text == REFUSED }} in the log")
         appendLine("  Full frame asked (at most once a second): after a dropped frame ${w.count { DROPPED.containsMatchIn(it.text) }}, while the picture waited ${w.count { HELD.containsMatchIn(it.text) }}")
+        meter(w)?.let { appendLine(it) }
         appendLine("  Ended: " + (s.lost ?: "still running at export"))
+    }
+
+    /** CarLink 10201: pictures a second through the box, from this session's meter lines; null without one. */
+    private fun meter(w: List<LogLine>): String? {
+        val windows = w.mapNotNull { METER.find(it.text)?.groupValues?.drop(1)?.map(String::toLong) }
+        val millis = windows.sumOf { it[0] }
+        if (millis <= 0) return null
+        fun perSecond(i: Int) = windows.sumOf { it[i] } * 1000.0 / millis
+        return "  Picture from the box: %.1f frames a second shown on average, %.1f received, %d dropped, %d held, %d while hidden, over %d s"
+            .format(java.util.Locale.ROOT, perSecond(2), perSecond(1), windows.sumOf { it[3] }, windows.sumOf { it[4] }, windows.sumOf { it[5] }, millis / 1000)
     }
 
     private fun phoneName(type: Int?) = when (type) {
