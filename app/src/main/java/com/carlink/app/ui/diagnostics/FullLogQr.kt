@@ -61,6 +61,7 @@ internal fun fullLogPageTexts(context: Context): FullLogOnPhone.PageTexts {
         download = context.getString(R.string.carlink_fulllog_page_download),
         loading = context.getString(R.string.carlink_fulllog_page_loading),
         loadFailed = context.getString(R.string.carlink_fulllog_page_load_failed),
+        retry = context.getString(R.string.carlink_fulllog_retry),
     )
 }
 
@@ -103,8 +104,9 @@ internal fun rememberFullLogOnPhone(vm: CarLinkViewModel, onReport: () -> Unit):
             }
             if (started is FullLogOnPhone.Start.Started) {
                 scope.launch(Dispatchers.IO) {
-                    pending.complete(runCatching { exportCleanLog(context, vm::savedSecrets) }
-                        .getOrElse { "The full log could not be prepared (${it.javaClass.simpleName})." })
+                    runCatching { exportCleanLog(context, vm::savedSecrets) }
+                        .onSuccess(pending::complete)
+                        .onFailure { pending.cancel() }
                 }
             }
             if (attempt != mine) {

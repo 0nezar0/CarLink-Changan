@@ -389,7 +389,7 @@
     <string name="carlink_fulllog_page_copy_failed">ما قدرنا ننسخ تلقائياً. حدّد كل النص في المربع وانسخه.</string>
     <string name="carlink_fulllog_page_download">تنزيل</string>
     <string name="carlink_fulllog_page_loading">جارٍ تحميل السجل…</string>
-    <string name="carlink_fulllog_page_load_failed">تعذّر الوصول لشاشة السيارة. تأكد أن الجوال ما زال على نفس الشبكة ثم أعد تحميل الصفحة.</string>
+    <string name="carlink_fulllog_page_load_failed">تعذّر تجهيز السجل أو تحميله. حاول مرة ثانية، وإذا استمرت المشكلة أعد فتح الباركود من شاشة السيارة وتأكد من اتصال الجوال بنفس الشبكة.</string>
     <string name="carlink_advanced_diagnostics">التشخيص المتقدم</string>
     <string name="carlink_advanced_diagnostics_description">يسجّل فحوصات إضافية من محاولة الاتصال الجاية. قد يبطّئ الاتصال قليلًا.</string>
     <string name="carlink_status_picture_background">متوقف (الصورة في الخلفية)</string>

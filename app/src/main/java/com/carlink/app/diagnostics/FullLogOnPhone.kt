@@ -2,6 +2,8 @@ package com.carlink.app.diagnostics
 
 import com.shilapi.xcertplay.backup.SettingsBackupServer
 import com.shilapi.xcertplay.backup.SettingsImportOutcome
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Diagnostics › QR for the full log (v1.7.11): the whole connection log ("Copy full log") on a phone
@@ -15,12 +17,14 @@ import com.shilapi.xcertplay.backup.SettingsImportOutcome
  * the link written under the QR code opens the log directly. Its settings export/import routes are
  * not used: export answers "{}" and import refuses everything.
  *
- * The log is exported and passed through [GitHubIssueReport.clean] (saved Wi-Fi passwords, owners'
- * names, serial numbers, addresses) once, before the server starts; the page shows that text.
+ * The log is exported and cleaned once per QR session; the page waits for that snapshot, with a
+ * bounded wait so the browser can retry without starting another export.
  */
 object FullLogOnPhone {
     /** Ten minutes without a request, as DiPlay's own phone page. */
     const val IDLE_TIMEOUT_MILLIS = SettingsBackupServer.IDLE_TIMEOUT_MILLIS
+    internal const val REPORT_WAIT_MILLIS = 30_000L
+    internal const val BROWSER_TIMEOUT_MILLIS = 40_000
 
     /** What the sheet shows: the link in the QR code (also typed as is) and the same link on other addresses. */
     data class Endpoint(val url: String, val otherUrls: List<String> = emptyList())
@@ -37,6 +41,7 @@ object FullLogOnPhone {
         val download: String,
         val loading: String,
         val loadFailed: String,
+        val retry: String,
     )
 
     sealed interface Start {
@@ -63,24 +68,24 @@ object FullLogOnPhone {
      * request waits for it, so the phone's page shows its "loading" text until the log is ready and
      * then the whole log, as before. [cancel] (the page stopped) releases a waiting request.
      */
-    class PendingLog {
-        private val ready = java.util.concurrent.CountDownLatch(1)
+    class PendingLog(private val waitMillis: Long = REPORT_WAIT_MILLIS) {
+        private val ready = CountDownLatch(1)
         @Volatile private var bytes: ByteArray? = null
 
+        @Synchronized
         fun complete(text: String) {
-            if (bytes == null) bytes = text.toByteArray(Charsets.UTF_8)
+            if (ready.count == 0L) return
+            bytes = text.toByteArray(Charsets.UTF_8)
             ready.countDown()
         }
 
+        // A failed or closed export must not masquerade as a successfully downloaded log.
+        @Synchronized
         fun cancel() = ready.countDown()
 
         internal fun await(): ByteArray {
-            ready.await()
-            return bytes ?: NOT_READY
-        }
-
-        companion object {
-            internal val NOT_READY = "The full log was not ready; open the QR code again.".toByteArray(Charsets.UTF_8)
+            check(ready.await(waitMillis, TimeUnit.MILLISECONDS)) { "Full log preparation timed out" }
+            return checkNotNull(bytes) { "Full log preparation failed or was cancelled" }
         }
     }
 
@@ -167,6 +172,8 @@ textarea { width:100%; box-sizing:border-box; height:60vh; padding:12px; border-
   background:#0b0f13; color:#e8eaed; font:12px/1.4 ui-monospace,Menlo,Consolas,monospace; direction:ltr; text-align:left; }
 #status { min-height:20px; font-size:14px; color:#81c995; margin-bottom:10px; }
 #status.bad { color:#f28b82; }
+progress { display:block; width:100%; height:6px; margin-bottom:10px; accent-color:#a8c7fa; }
+[hidden] { display:none !important; }
 """
 
     /** The page the QR link opens: the log in a text box, Copy and Download. */
@@ -187,11 +194,13 @@ textarea { width:100%; box-sizing:border-box; height:60vh; padding:12px; border-
     <button id="copy" disabled>${html(t.copy)}</button>
     <button id="download" class="alt" disabled>${html(t.download)}</button>
   </div>
-  <div id="status">${html(t.loading)}</div>
+  <div id="status" role="status" aria-live="polite">${html(t.loading)}</div>
+  <progress id="progress" aria-label="${html(t.loading)}"></progress>
+  <div class="row" id="retryRow" hidden><button id="retry" class="alt">${html(t.retry)}</button></div>
   <textarea id="log" spellcheck="false" autocomplete="off"></textarea>
 </main>
 <script>
-var T = {copied:${js(t.copied)}, copyFailed:${js(t.copyFailed)}, loadFailed:${js(t.loadFailed)}};
+var T = {copied:${js(t.copied)}, copyFailed:${js(t.copyFailed)}, loading:${js(t.loading)}, loadFailed:${js(t.loadFailed)}};
 var $ = function(id) { return document.getElementById(id); };
 var text = "";
 function status(message, bad) { $("status").textContent = message; $("status").className = bad ? "bad" : ""; }
@@ -215,13 +224,30 @@ $("download").addEventListener("click", function() {
   document.body.appendChild(link); link.click();
   setTimeout(function() { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
 });
-fetch("report", {cache: "no-store"}).then(function(r) {
-  if (!r.ok) throw new Error(r.status);
-  return r.text();
-}).then(function(body) {
-  text = body; $("log").value = body; status("", false);
-  $("copy").disabled = false; $("download").disabled = false;
-}).catch(function() { status(T.loadFailed, true); });
+function loadReport() {
+  $("retryRow").hidden = true;
+  $("progress").hidden = false;
+  $("copy").disabled = true; $("download").disabled = true;
+  status(T.loading, false);
+  var request = new XMLHttpRequest();
+  function failed() {
+    $("progress").hidden = true;
+    $("retryRow").hidden = false;
+    status(T.loadFailed, true);
+  }
+  request.open("GET", "report");
+  request.timeout = ${BROWSER_TIMEOUT_MILLIS};
+  request.onload = function() {
+    if (request.status !== 200) { failed(); return; }
+    text = request.responseText; $("log").value = text; status("", false);
+    $("progress").hidden = true;
+    $("copy").disabled = false; $("download").disabled = false;
+  };
+  request.onerror = request.ontimeout = request.onabort = failed;
+  request.send();
+}
+$("retry").addEventListener("click", loadReport);
+loadReport();
 </script>
 </body>
 </html>

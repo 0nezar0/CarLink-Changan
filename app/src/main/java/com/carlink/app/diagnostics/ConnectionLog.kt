@@ -263,14 +263,15 @@ object ConnectionLog {
         val privacy = ExportLogPrivacy(additionalPrivateValues + savedPasswords, savedNames)
         // The newest session of each engine: connection type, video standard and decoder, from the log lines.
         // CarLink 10196: from the lines the export holds; the last 400 events counted 2 box sessions of 30 (car log 2026-12-24).
-        val facts = runCatching { SessionFactsSummary.summarize(readForExport(context)) }.getOrElse { "" }
+        val entries = readForExport(context)
+        val facts = runCatching { SessionFactsSummary.summarize(entries) }.getOrElse { "" }
         val diagnostics = savedSettings?.advancedDiagnostics ?: com.carlink.core.settings.AdvancedDiagnostics()
         val bluetooth = if (diagnostics.enabled && android.os.Build.VERSION.SDK_INT == 28 &&
             android.os.Build.HARDWARE == "sun8iw17p1" && android.os.Build.BOARD == "exdroid") readBluetoothLog(context, privacy::redact) else null
         val rfcomm = RfcommProbeSnapshot.format(context, diagnostics.enabled) + (bluetooth?.let { "\n${it.status}" } ?: "")
         val probe = "${diagnostics.header()}\n$rfcomm"
         val usbInventory = com.carlink.core.entry.AiBoxUsbTrace.inventory(context)
-        val combined = format(readForExport(context), withFacts(withProbe(withProbe(withProbe(header, stereo), probe), usbInventory), facts))
+        val combined = format(entries, withFacts(withProbe(withProbe(withProbe(header, stereo), probe), usbInventory), facts))
         val sanitized = combined.lineSequence().joinToString("\n", transform = privacy::redact)
         return File(dir, "carlink-connection-log-$stamp.txt").apply {
             // Keep the original write/append path. Never write an unfiltered report to the cache.
@@ -367,20 +368,36 @@ object ConnectionLog {
     }.getOrElse { BluetoothLog(emptyList(), "logcat-unavailable") }
 
     private fun logcat(command: List<String>, redact: (String) -> String): String = runCatching {
-        val process = ProcessBuilder(command)
-            .redirectErrorStream(true).start()
-        val reader = process.inputStream.bufferedReader()
-        val out = StringBuilder()
-        val started = System.currentTimeMillis()
-        reader.useLines { lines ->
-            for (line in lines) {
-                out.append(redact(line)).append('\n')
-                if (System.currentTimeMillis() - started > LOGCAT_TIMEOUT_MILLIS) { out.append("[cut: logcat took too long]\n"); break }
+        readLogcatProcess(ProcessBuilder(command).redirectErrorStream(true).start(), redact)
+    }.getOrElse { "(logcat unavailable: ${it.javaClass.simpleName})\n" }
+
+    /** A blocking readLine() can outlive the deadline on Android 9. Read on a worker and enforce
+     * the deadline independently. Keep only already-redacted complete lines on timeout. */
+    internal fun readLogcatProcess(
+        process: Process,
+        redact: (String) -> String,
+        timeoutMillis: Long = LOGCAT_TIMEOUT_MILLIS,
+    ): String {
+        val out = StringBuffer()
+        val reader = java.util.concurrent.FutureTask {
+            process.inputStream.bufferedReader().useLines { lines ->
+                for (line in lines) {
+                    if (Thread.currentThread().isInterrupted) break
+                    out.append(redact(line) + "\n")
+                }
             }
         }
-        process.destroy()
-        out.toString().ifBlank { "(empty)\n" }
-    }.getOrElse { "(logcat unavailable: ${it.javaClass.simpleName})\n" }
+        try {
+            Thread(reader, "carlink-logcat-export").apply { isDaemon = true }.start()
+            reader.get(timeoutMillis, java.util.concurrent.TimeUnit.MILLISECONDS)
+            return out.toString().ifBlank { "(empty)\n" }
+        } catch (_: java.util.concurrent.TimeoutException) {
+            return out.toString() + "[cut: logcat took too long]\n"
+        } finally {
+            reader.cancel(true)
+            if (process.isAlive) process.destroyForcibly()
+        }
+    }
 
     /** Bluetooth/Wi-Fi addresses (LogMasking) and anything that looks like a password or key value. */
     fun maskLogcat(line: String): String = LogMasking.mask(line).replace(SECRET) { "${it.groupValues[1]}=[hidden]" }

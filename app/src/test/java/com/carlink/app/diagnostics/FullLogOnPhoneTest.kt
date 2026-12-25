@@ -13,7 +13,7 @@ import org.junit.Test
 class FullLogOnPhoneTest {
     private val texts = FullLogOnPhone.PageTexts(
         lang = "ar", rtl = true, title = "السجل <الكامل>", hint = "hint", copy = "نسخ", copied = "copied \"ok\"",
-        copyFailed = "fail</script><script>alert(1)</script>", download = "dl", loading = "loading", loadFailed = "lf",
+        copyFailed = "fail</script><script>alert(1)</script>", download = "dl", loading = "loading", loadFailed = "lf", retry = "retry",
     )
     private val log = "CarLink full log\n2026-11-28 17:00:00.000  CP E  فشل الاتصال\n"
     private var session: FullLogOnPhone.Session? = null
@@ -175,8 +175,33 @@ class FullLogOnPhoneTest {
     fun stoppingThePageReleasesAReportWaitingForTheLog() {
         val pending = FullLogOnPhone.PendingLog()
         pending.cancel()
-        assertEquals(String(FullLogOnPhone.PendingLog.NOT_READY, Charsets.UTF_8), String(pending.await(), Charsets.UTF_8))
+        assertTrue(runCatching { pending.await() }.isFailure)
         pending.complete("late")
-        assertEquals("late", String(pending.await(), Charsets.UTF_8))
+        assertTrue(runCatching { pending.await() }.isFailure)
+    }
+
+    @Test
+    fun aLargeLogIsServedWithoutTruncatingItsContents() {
+        val full = ("CarLink: synthetic diagnostic event with masked values ****\n".repeat(31_000))
+        val pending = FullLogOnPhone.PendingLog()
+        pending.complete(full)
+        val started = FullLogOnPhone.startPending(pending, texts, listOf("127.0.0.1")) as FullLogOnPhone.Start.Started
+        session = started.session
+        assertEquals(full, request(started.session.endpoint.url + "report").body)
+    }
+
+    @Test
+    fun anUnreadyLogReturnsAnErrorAndTheSameLinkCanBeRetried() {
+        val pending = FullLogOnPhone.PendingLog(waitMillis = 80)
+        val started = FullLogOnPhone.startPending(pending, texts, listOf("127.0.0.1")) as FullLogOnPhone.Start.Started
+        session = started.session
+        val url = started.session.endpoint.url
+        val page = request(url).body
+        assertTrue(page.contains("request.timeout = ${FullLogOnPhone.BROWSER_TIMEOUT_MILLIS}"))
+        assertTrue(page.contains("id=\"progress\"") && page.contains("id=\"retry\""))
+        assertTrue(request(url + "report").status >= 400)
+        pending.complete(log)
+        pending.complete("a second export must not replace the snapshot")
+        assertEquals(log, request(url + "report").body)
     }
 }

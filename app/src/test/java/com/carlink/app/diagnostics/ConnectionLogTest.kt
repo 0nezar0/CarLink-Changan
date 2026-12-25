@@ -18,6 +18,30 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29], application = Application::class)
 class ConnectionLogTest {
+    @Test fun logcatDeadlineDoesNotWaitForAProcessThatNeverWrites() {
+        val process = ProcessBuilder("sh", "-c", "exec sleep 30").start()
+        val started = System.nanoTime()
+        val output = ConnectionLog.readLogcatProcess(process, { it }, timeoutMillis = 150)
+        val elapsed = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
+        assertTrue(output.contains("[cut: logcat took too long]"))
+        assertTrue("read blocked for ${elapsed}ms", elapsed < 5_000)
+        assertTrue(process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS))
+    }
+
+    @Test fun logcatTimeoutKeepsAlreadyMaskedLines() {
+        val process = ProcessBuilder("sh", "-c", "printf 'private-value\\n'; exec sleep 30").start()
+        val output = ConnectionLog.readLogcatProcess(process, { it.replace("private-value", "****") }, timeoutMillis = 1_500)
+        assertTrue(output.startsWith("****\n"))
+        assertTrue(output.contains("[cut: logcat took too long]"))
+        assertTrue("private-value" !in output)
+    }
+
+    @Test fun logcatReadsCompleteLinesAndMasksThemBeforeReturning() {
+        val process = ProcessBuilder("sh", "-c", "printf 'private-value\\nsecond line\\n'").start()
+        val output = ConnectionLog.readLogcatProcess(process, { it.replace("private-value", "****") })
+        assertEquals("****\nsecond line\n", output)
+    }
+
     private val context: Application get() = RuntimeEnvironment.getApplication()
 
     @After fun clearEvents() = EventLog.clear()
