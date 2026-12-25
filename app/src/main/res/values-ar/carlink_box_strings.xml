@@ -72,4 +72,7 @@
     <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->
     <string name="carlink_box_app_name">CarLink Box</string>
     <string name="carlink_box_panel_home">الرئيسية</string>
+    <string name="carlink_box_aibox_size_detail">حجم واجهة CarPlay عبر قطعة AI Box فقط. التلقائي يعتمد على قياس الشاشة. أعد توصيل القطعة لتطبيق التغيير.</string>
+    <string name="carlink_box_aibox_call_detail">مستوى صوت المتصل عبر قطعة AI Box في وضع CarPlay فقط. لا يتغير صوت الاتصال المباشر أو AutoKit.</string>
+    <string name="carlink_box_aibox_mic_detail">مستوى الميكروفون عبر قطعة AI Box في وضع CarPlay فقط. لا يتغير ميكروفون الاتصال المباشر أو AutoKit.</string>
 </resources>

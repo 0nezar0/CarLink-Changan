@@ -73,13 +73,14 @@ object AiBoxVideoProfile {
         "hevcDecoder=${info.name} size=${width}x$height sizeSupported=$size fps=$fps rateSupported=$rate"
     }.getOrElse { "hevcDecoder=query-failed:${it.javaClass.simpleName}" }
 
-    /** Never change display geometry, audio, authentication, routing or global preferences. */
+    /** CarLink: apply only to a confirmed wired AI Box; never change pixel geometry, routing or global preferences. */
     fun apply(context: Context, base: AirPlayConfig): AirPlayConfig {
         val offer = when (codec(context)) {
             AVC -> false
             HEVC -> hardwareHevc() || base.hevc
             else -> base.hevc
         }
-        return base.copy(main = base.main.copy(fps = fps(context)), hevc = offer, aiBoxVideoRecovery = recovery(context))
+        val selected = AiBoxSettings.forSession(context, base) // CarLink: box-specific levels and physical interface size
+        return selected.copy(main = selected.main.copy(fps = fps(context)), hevc = offer, aiBoxVideoRecovery = recovery(context))
     }
 }

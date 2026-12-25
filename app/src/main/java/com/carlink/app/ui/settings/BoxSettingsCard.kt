@@ -17,6 +17,7 @@ import com.carlink.app.R
 import androidx.compose.foundation.layout.height
 import com.carlink.app.ui.premium.IonButton
 import com.shilapi.xcertplay.airplay.AiBoxVideoProfile
+import com.shilapi.xcertplay.airplay.AiBoxSettings
 
 /** Per-box switches and settings; read on the next matching USB-box session. */
 @Composable
@@ -29,6 +30,9 @@ internal fun BoxSettingsCard() {
     var aiBoxOn by remember { mutableStateOf(AiBoxVideoProfile.aiBoxEnabled(context)) }
     var autoKitOn by remember { mutableStateOf(AiBoxVideoProfile.autoKitEnabled(context)) }
     var sheet by remember { mutableStateOf("") }
+    var aiSize by remember { mutableStateOf(AiBoxSettings.widthMm(context)) }
+    var aiCallDb by remember { mutableStateOf(AiBoxSettings.callLevelDb(context)) }
+    var aiMicDb by remember { mutableStateOf(AiBoxSettings.micGainDb(context)) }
     var kitCallDb by remember { mutableStateOf(com.carlink.core.autokit.AutoKitBoxAudio.callLevelDb(context)) }
     var kitMicDb by remember { mutableStateOf(com.carlink.core.autokit.AutoKitBoxAudio.micGainDb(context)) }
     // CarLink 10186: CarPlay size through the box, as direct CarPlay's CarPlay size
@@ -82,6 +86,15 @@ internal fun BoxSettingsCard() {
             GroupDivider()
             ChoiceRow(stringResource(R.string.carlink_box_codec), codecLabel(codec),
                 { sheet = "codec" }, description = next)
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_carplay_size), sizeLabels.getValue(aiSize),
+                { sheet = "aibox-size" }, description = stringResource(R.string.carlink_box_aibox_size_detail))
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_call_level), levelLabel(aiCallDb),
+                { sheet = "aibox-call" }, description = stringResource(R.string.carlink_box_aibox_call_detail))
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_mic_level), levelLabel(aiMicDb),
+                { sheet = "aibox-mic" }, description = stringResource(R.string.carlink_box_aibox_mic_detail))
             GroupDivider()
             LinkRow(stringResource(R.string.carlink_box_adb), { if (adb != "CHECKING") checkAdb(ask = true) },
                 stringResource(R.string.carlink_box_adb_detail), value = when (adb) {
@@ -145,6 +158,32 @@ internal fun BoxSettingsCard() {
             onSelect = { fps ->
                 AiBoxVideoProfile.setFps(context, fps, kit)
                 if (kit) autoKitFps = fps else aiFps = fps
+                sheet = ""
+            },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "aibox-size") {
+        ChoiceSheet(
+            title = "AI Box · " + stringResource(R.string.carlink_box_carplay_size),
+            body = stringResource(R.string.carlink_box_aibox_size_detail), nextConnection = true,
+            options = AiBoxSettings.SIZE_CHOICES.map { Preset(it, sizeLabels.getValue(it)) },
+            selected = aiSize,
+            onSelect = { mm -> AiBoxSettings.setWidthMm(context, mm); aiSize = mm; sheet = "" },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "aibox-call" || sheet == "aibox-mic") {
+        val call = sheet == "aibox-call"
+        ChoiceSheet(
+            title = "AI Box · " + stringResource(if (call) R.string.carlink_box_call_level else R.string.carlink_box_mic_level),
+            body = stringResource(if (call) R.string.carlink_box_aibox_call_detail else R.string.carlink_box_aibox_mic_detail),
+            nextConnection = true,
+            options = (if (call) AiBoxSettings.CALL_CHOICES else AiBoxSettings.MIC_CHOICES).map { Preset(it, levelLabel(it)) },
+            selected = if (call) aiCallDb else aiMicDb,
+            onSelect = { db ->
+                if (call) { AiBoxSettings.setCallLevelDb(context, db); aiCallDb = db }
+                else { AiBoxSettings.setMicGainDb(context, db); aiMicDb = db }
                 sheet = ""
             },
             onDismiss = { sheet = "" },

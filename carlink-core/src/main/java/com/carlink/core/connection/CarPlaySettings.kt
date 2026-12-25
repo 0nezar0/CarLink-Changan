@@ -330,6 +330,7 @@ object CarPlaySettingsPolicy {
         // Read by each new audio stream and microphone; null hooks leave DiPlay's audio untouched.
         HostAudio.playbackPcm = AudioLevels.carPlayPlayback(values.mediaLevelDb, values.navigationLevelDb, values.callLevelDb)
         HostAudio.microphonePcm = AudioLevels.pcmGain(values.micGainDb)
+        HostAudio.aiBoxPcmGain = AudioLevels::pcmGain
         HostAudio.callsAsMedia = values.callAudioAsMedia
         HostAudio.duckMediaForPrompts = values.duckMusicForDirections
         HostAudio.legacyStreamTypes = values.legacyStreamTypes

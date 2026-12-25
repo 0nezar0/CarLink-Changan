@@ -2731,6 +2731,7 @@ class CarPlayController(
         wiredBoxVideoConfig = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(appContext) && IphoneUsbMatcher.isExperimentalAiBox(device)) {
             com.shilapi.xcertplay.airplay.AiBoxVideoProfile.apply(appContext, airPlayConfig).also {
                 connectionDiagnostic("AIBox video profile fps=${it.main.fps} hevc=${it.hevc} recovery=${it.aiBoxVideoRecovery} " +
+                    "physical=${it.main.widthPhysicalMm}x${it.main.heightPhysicalMm}mm callDb=${it.aiBoxCallLevelDb} micDb=${it.aiBoxMicGainDb} " + // CarLink
                     com.shilapi.xcertplay.airplay.AiBoxVideoProfile.hevcCapability(it.main.widthPixels, it.main.heightPixels, it.main.fps)) // CarLink
             }
         } else null
