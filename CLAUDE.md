@@ -57,3 +57,23 @@ happen broke CarPlay's source release:
   installation defaults to OFF; after migration the user can enable it manually and that later
   choice must persist. Trial builds must not trigger the stable-release migration. Basic errors
   and the normal diagnostic log remain available. Add upgrade and restart tests before release.
+
+## Build lineage and regression guard (owner, 2026-12-25)
+
+- Before modifying or building, fetch the repository and identify the latest **owner-approved
+  experimental baseline** from its exact signed successful GitHub Actions run, versionCode,
+  branch and source SHA. A higher build number alone does not mean a newer code base.
+- Work from that verified commit, not an older release branch or a stale checkout. Do not
+  assume `release/cs75-2.5.1`, `main`, or a prior trial is up to date. If a new trial must be
+  based on an older commit, obtain the owner's explicit approval and explain what will be lost.
+- Before starting CI, show the base SHA and the candidate SHA, and verify their actual tree diff
+  (`git diff <verified-base> <candidate>`, not only commits since a merge base). Preserve all
+  previously approved fixes, diagnostics, privacy, settings and instructions. Bring over only
+  the approved new change; do not silently drop or import pending experimental work.
+- Before deliver/publish, verify the Actions run built the exact candidate SHA, that versionCode
+  is higher than preceding trials, and tests, APK build and signer checks passed. Report the
+  baseline and changes, and state what was not tested in the car.
+- Concrete lesson: 10205 at `239018d6` was built from 10200 (`5694c79e`), although 10204
+  (`71507c42`) was the newer successful baseline; it omitted the 10203/10204 frame diagnostics
+  and the documented official-release diagnostics reset requirement. Never repeat this rollback.
+  Pending changes on separate branches are not automatically approved for integration.
