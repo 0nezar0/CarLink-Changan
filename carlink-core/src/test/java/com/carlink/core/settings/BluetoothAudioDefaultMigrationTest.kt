@@ -2,7 +2,6 @@ package com.carlink.core.settings
 
 import android.app.Application
 import android.content.Context
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before

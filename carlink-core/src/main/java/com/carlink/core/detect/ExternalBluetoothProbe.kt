@@ -361,7 +361,6 @@ object ExternalBluetoothProbe {
         zjSocket = SocketCheck(::checkZjSocket),
     )
 
-
     private fun checkPort(host: String, port: Int, timeoutMillis: Int): PortState = try {
         Socket().use { it.connect(InetSocketAddress(host, port), timeoutMillis) }
         PortState.OPEN

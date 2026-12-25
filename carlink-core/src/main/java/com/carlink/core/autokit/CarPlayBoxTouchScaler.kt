@@ -2,7 +2,6 @@
 // See docs/AUTOKIT_TRIAL.md and docs/licenses/Open-Headunit-AGPL-3.0.txt.
 package com.carlink.core.autokit
 
-
 /** Scales a touch in box video pixels to the box's 0..10000 range on each axis. */
 object CarPlayBoxTouchScaler {
 

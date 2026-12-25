@@ -61,7 +61,6 @@ enum class Problem {
     PAIRING_LOST,
 }
 
-
 /** What CarLink shows. Exactly one session exists at a time. */
 sealed interface SessionState {
     data object Idle : SessionState

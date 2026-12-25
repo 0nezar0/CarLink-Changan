@@ -5,7 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import com.carlink.core.core.Engine
 import com.carlink.core.core.PhoneKind
-import com.carlink.core.core.Transport
 import com.carlink.core.settings.WirelessPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
