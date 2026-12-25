@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** CarLink 10201: the AutoKit box's 5 s picture count. */
+/** CarLink 10203: the AutoKit box's 5 s picture count. */
 class AutoKitVideoMeterTest {
     @Test fun oneLinePerWindowThenTheCountsStartAgain() {
         val m = AutoKitVideoMeter()

@@ -93,7 +93,7 @@ class BoxSessionSummaryTest {
 
     @Test fun noBoxSessionGivesNothing() = assertNull(BoxSessionSummary.summarize(listOf(line(1, "CarLink: process started"))))
 
-    /** CarLink 10201: the box's pictures a second, from its meter lines of that session only. */
+    /** CarLink 10203: the box's pictures a second, from its meter lines of that session only. */
     @Test fun thePictureCountIsSummedPerSession() {
         val text = BoxSessionSummary.summarize(listOf(
             line(1, "AutoKit: CarPlayBox: session start on 1314:1521"),

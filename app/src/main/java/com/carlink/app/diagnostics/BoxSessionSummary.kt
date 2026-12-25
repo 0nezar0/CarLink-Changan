@@ -22,7 +22,7 @@ internal object BoxSessionSummary {
     private const val REFUSED = "AutoKit: CarPlayBox: RX connection phase=13"
     private val DROPPED = Regex("^AutoKit: CarPlayBox: keyframe requested \\(input busy, dropped")
     private val HELD = Regex("^AutoKit: CarPlayBox: keyframe requested \\(waiting for a full frame")
-    // CarLink 10201: AutoKitVideoMeter's 5 s picture count.
+    // CarLink 10203: AutoKitVideoMeter's 5 s picture count.
     private val METER = Regex("^AutoKit: video window=(\\d+)ms received=(\\d+) shown=(\\d+) dropped=(\\d+) held=(\\d+) hidden=(\\d+)")
 
     private const val ANDROID_AUTO = 5
@@ -75,7 +75,7 @@ internal object BoxSessionSummary {
         appendLine("  Ended: " + (s.lost ?: "still running at export"))
     }
 
-    /** CarLink 10201: pictures a second through the box, from this session's meter lines; null without one. */
+    /** CarLink 10203: pictures a second through the box, from this session's meter lines; null without one. */
     private fun meter(w: List<LogLine>): String? {
         val windows = w.mapNotNull { METER.find(it.text)?.groupValues?.drop(1)?.map(String::toLong) }
         val millis = windows.sumOf { it[0] }

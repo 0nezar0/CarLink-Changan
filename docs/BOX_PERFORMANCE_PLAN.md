@@ -53,7 +53,7 @@
 
 ## 3. CPC200-CCPA: سطر قياس الصور في الثانية
 
-**الحالة:** منفّذ في بناء 10201 (فرع `claude/autokit-fps-10201`)، ما انجرّب في السيارة للحين. السطر: `AutoKit: video window=…ms received=… shown=… dropped=… held=… hidden=…`.
+**الحالة:** منفّذ في بناء 10203 (فرع `claude/box-fps-10203`)، ما انجرّب في السيارة للحين. السطر: `AutoKit: video window=…ms received=… shown=… dropped=… held=… hidden=…`.
 
 **الدليل اللي عندنا** (سجل 2026-12-24، 81c26dec):
 - التطبيق يطلب من القطعة `1920x720 fps=30`، وهو مقاس الشاشة بالضبط.

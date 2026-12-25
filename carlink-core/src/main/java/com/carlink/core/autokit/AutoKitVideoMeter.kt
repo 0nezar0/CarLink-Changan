@@ -1,7 +1,7 @@
 package com.carlink.core.autokit
 
 /**
- * CarLink 10201 (owner's request, docs/BOX_PERFORMANCE_PLAN.md item 3): how many pictures a second come
+ * CarLink 10203 (owner's request, docs/BOX_PERFORMANCE_PLAN.md item 3): how many pictures a second come
  * from the AutoKit box and reach the screen. The direct Android Auto engine writes its own count
  * (Throughput lines); the box path wrote none, so its speed could not be read from a car log.
  *
