@@ -160,10 +160,6 @@ object PhoneClassifier {
         return PhoneKind.UNKNOWN
     }
 
-    /** A2DP source/sink/advanced audio and AVRCP (0x110A-0x110F): every phone has them. */
-    private val MEDIA_ONLY_UUIDS: Set<UUID> = (0x110A..0x110F)
-        .map { UUID.fromString("0000%04x-0000-1000-8000-00805f9b34fb".format(it)) }.toSet()
-
     /**
      * Whether a kind is backed by proof worth remembering (an iPhone's iAP2 or name; Android Auto's
      * record, Object Push or an Android default name), as opposed to the v1.6.5 "records without

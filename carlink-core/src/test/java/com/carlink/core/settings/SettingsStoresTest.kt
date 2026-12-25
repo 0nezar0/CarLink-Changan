@@ -163,7 +163,6 @@ class SettingsStoresTest {
         }
     }
 
-
     @Test fun hideCarStatusBarModeDefaultsOff() {
         val loaded = UnifiedSettingsStore(app).load()
         assertEquals(HideCarStatusBarMode.OFF, loaded.hideCarStatusBarMode)

@@ -71,7 +71,6 @@ import com.carlink.core.core.Engine
 import com.carlink.core.core.LinkStage
 import com.carlink.core.core.LinkState
 import com.carlink.core.core.Transport
-import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.diagnostics.CarPlayAuthSource
 import com.carlink.app.diagnostics.CheckFix
 import com.carlink.app.diagnostics.CheckId
@@ -102,14 +101,12 @@ import com.carlink.app.ui.components.ltr
 import com.carlink.app.ui.components.transportName
 import com.carlink.app.ui.premium.GlassButton
 import com.carlink.app.ui.premium.GlassCard
-import com.carlink.app.ui.premium.GlyphDisc
 import com.carlink.app.ui.premium.PremiumScreen
 import com.carlink.app.ui.settings.GlassGroup
 import com.carlink.app.ui.settings.GroupDivider
 import com.carlink.app.ui.settings.GroupHeader
 import com.carlink.app.ui.settings.RowGlyph
 import com.carlink.app.ui.settings.SelectableGlass
-import com.carlink.app.ui.settings.Tag
 import com.carlink.app.ui.settings.isCar
 import com.carlink.app.ui.settings.rowPadding
 import com.carlink.app.ui.theme.CarLinkTheme

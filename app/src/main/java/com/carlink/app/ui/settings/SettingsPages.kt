@@ -42,7 +42,6 @@ import com.carlink.core.settings.Control
 import com.carlink.core.settings.DayNight
 import com.carlink.core.settings.LiteMode
 import com.carlink.core.settings.LiteModeMemory
-import com.carlink.core.settings.CarBrand
 import com.carlink.core.settings.SettingsCategory
 import com.carlink.core.settings.Tier
 import com.carlink.app.ui.Route
