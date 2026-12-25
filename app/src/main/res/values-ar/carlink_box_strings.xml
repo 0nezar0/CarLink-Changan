@@ -72,4 +72,6 @@
     <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->
     <string name="carlink_box_app_name">CarLink Box</string>
     <string name="carlink_box_panel_home">الرئيسية</string>
+    <string name="carlink_box_aibox_shared_detail">مشترك مع CarPlay وأندرويد أوتو المباشر، ويطبق عند الاتصال التالي. تحتفظ AutoKit بإعداداتها الخاصة.</string>
+    <string name="carlink_box_aibox_shared_call_detail">مشترك مع مستوى صوت مكالمات CarPlay المباشر. المكالمات عبر بلوتوث السيارة تخضع لتحكم الصوت في السيارة.</string>
 </resources>

@@ -17,10 +17,11 @@ import com.carlink.app.R
 import androidx.compose.foundation.layout.height
 import com.carlink.app.ui.premium.IonButton
 import com.shilapi.xcertplay.airplay.AiBoxVideoProfile
+import com.carlink.core.settings.UnifiedSettings
 
 /** Per-box switches and settings; read on the next matching USB-box session. */
 @Composable
-internal fun BoxSettingsCard() {
+internal fun BoxSettingsCard(unified: UnifiedSettings, openSheet: (String) -> Unit) {
     val context = LocalContext.current
     var aiFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context)) }
     var autoKitFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context, autoKit = true)) }
@@ -82,6 +83,22 @@ internal fun BoxSettingsCard() {
             GroupDivider()
             ChoiceRow(stringResource(R.string.carlink_box_codec), codecLabel(codec),
                 { sheet = "codec" }, description = next)
+            GroupDivider()
+            // AI Box uses the direct engines. Reopen their actual settings instead of copying values.
+            ChoiceRow(stringResource(R.string.carlink_settings_interface_size), interfaceSizeLabel(unified.interfaceSize),
+                { openSheet(SheetKey.of(EssentialSheet.INTERFACE_SIZE)) },
+                description = stringResource(R.string.carlink_box_aibox_shared_detail),
+                icon = R.drawable.carlink_ic_text_fields)
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_call_level), levelLabel(unified.callLevelDb),
+                { openSheet(SheetKey.of(EssentialSheet.CALL_LEVEL)) },
+                description = stringResource(R.string.carlink_box_aibox_shared_call_detail),
+                icon = R.drawable.carlink_ic_call, tags = { NextConnectionTag() })
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_mic_level), levelLabel(unified.micGainDb),
+                { openSheet(SheetKey.of(EssentialSheet.MIC_GAIN)) },
+                description = stringResource(R.string.carlink_box_aibox_shared_detail),
+                icon = R.drawable.carlink_ic_mic, tags = { NextConnectionTag() })
             GroupDivider()
             LinkRow(stringResource(R.string.carlink_box_adb), { if (adb != "CHECKING") checkAdb(ask = true) },
                 stringResource(R.string.carlink_box_adb_detail), value = when (adb) {

@@ -75,7 +75,7 @@ internal fun CategoryPage(
             SettingsCategory.CAR -> CarEssentials(ui, actions, openSheet)
             SettingsCategory.GENERAL -> GeneralEssentials(ui, actions, openSheet, versionTaps, onVersionTap)
             // CarLink 10182 (owner's request): the box settings have their own tab (10173 had them lead the last one).
-            SettingsCategory.BOXES -> BoxSettingsCard()
+            SettingsCategory.BOXES -> BoxSettingsCard(ui.unified, openSheet)
             SettingsCategory.CHANGAN_CS75 -> ChanganSettingsSection(ui, actions)
             SettingsCategory.ADDED_FEATURES -> AddedFeaturesSection(ui, actions)
         }

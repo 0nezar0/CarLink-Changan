@@ -72,4 +72,6 @@
     <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->
     <string name="carlink_box_app_name">CarLink Box</string>
     <string name="carlink_box_panel_home">Home</string>
+    <string name="carlink_box_aibox_shared_detail">Shared with direct CarPlay and Android Auto; applies on the next connection. AutoKit keeps its own settings.</string>
+    <string name="carlink_box_aibox_shared_call_detail">Shared with direct CarPlay call volume. Calls routed through the car Bluetooth use the car volume controls.</string>
 </resources>
