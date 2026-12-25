@@ -60,33 +60,47 @@ internal object SessionFactsSummary {
     /** [lines] newest first, as [ConnectionLog.read] returns them. */
     fun summarize(lines: List<LogLine>): String {
         val oldestFirst = lines.sortedBy { it.timeMillis }
-        val facts = Engine.entries.mapNotNull { facts(oldestFirst, it) }
         val box = BoxSessionSummary.summarize(oldestFirst) // CarLink 10186
+        // CarLink 10199: the AI Box's sessions are the engines' own USB sessions; the newest of each is
+        // written once, under the box.
+        val aiBoxSessions = AiBoxSessionSummary.sessions(oldestFirst)
+        val aiBox = AiBoxSessionSummary.summarize(oldestFirst, aiBoxSessions) { s -> facts(oldestFirst, s.engine, s.startIndex)?.let(::videoLines).orEmpty() }
+        val underTheBox = AiBoxSessionSummary.newestOfEach(aiBoxSessions).map { it.startIndex }
+        val facts = Engine.entries.mapNotNull { engine ->
+            val start = lastStart(oldestFirst, engine)
+            if (start in underTheBox) null else facts(oldestFirst, engine, start)
+        }
         return buildString {
             appendLine(HEADING)
-            if (facts.isEmpty() && box == null) appendLine("No session recorded in this log.")
+            if (facts.isEmpty() && box == null && aiBox == null) appendLine("No session recorded in this log.")
             box?.let { appendLine(it) }
+            aiBox?.let { appendLine(it) }
             for (f in facts) {
                 val mark = if (f.ended) " (last session)" else " (current session)"
                 appendLine("${f.engine}${f.session?.let { " #s$it" } ?: ""}$mark")
                 appendLine("  Connection type: " + (f.connection?.let { c -> c + (f.connectionNote?.let { " ($it)" } ?: "") }
                     ?: "unknown (no path line for this session in the log)"))
                 appendLine("  IP standard: " + ipStandard(f))
-                appendLine("  Video codec: " + (f.standard?.let { it + (f.resolution?.let { r -> " $r" } ?: "") }
-                    ?: f.resolution?.let { "unknown codec, $it" }
-                    ?: "unknown (no decoder or codec line for this session in the log)"))
-                appendLine("  Decoder: " + (f.decoder?.let {
-                    it + if (f.decoderFromAutomaticPicture) " (Automatic picture choice; no decoder line from the engine)" else ""
-                } ?: "unknown (no decoder line for this session in the log)"))
-                f.videoStage?.let { appendLine("  Video stage: " + it) }
+                videoLines(f).forEach { appendLine(it) }
             }
         }.trimEnd()
     }
 
-    private fun facts(lines: List<LogLine>, engine: Engine): Facts? {
-        val startIndex = lines.indexOfLast {
-            it.source == LogSource.CARLINK && START.find(it.text)?.groupValues?.get(1) == engine.name
-        }
+    private fun videoLines(f: Facts): List<String> = listOfNotNull(
+        "  Video codec: " + (f.standard?.let { it + (f.resolution?.let { r -> " $r" } ?: "") }
+            ?: f.resolution?.let { "unknown codec, $it" }
+            ?: "unknown (no decoder or codec line for this session in the log)"),
+        "  Decoder: " + (f.decoder?.let {
+            it + if (f.decoderFromAutomaticPicture) " (Automatic picture choice; no decoder line from the engine)" else ""
+        } ?: "unknown (no decoder line for this session in the log)"),
+        f.videoStage?.let { "  Video stage: $it" },
+    )
+
+    private fun lastStart(lines: List<LogLine>, engine: Engine): Int = lines.indexOfLast {
+        it.source == LogSource.CARLINK && START.find(it.text)?.groupValues?.get(1) == engine.name
+    }
+
+    private fun facts(lines: List<LogLine>, engine: Engine, startIndex: Int): Facts? {
         if (startIndex < 0) return null
         val start = START.find(lines[startIndex].text)!!
         val transport = start.groupValues[2]
