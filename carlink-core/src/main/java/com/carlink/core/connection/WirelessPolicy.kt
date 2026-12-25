@@ -9,19 +9,10 @@ import com.carlink.core.settings.WirelessPath
 import com.carlink.core.settings.isValid
 
 /**
- * Which wireless paths a session tries, in order (design/REBUILD_V2.md §3).
- *
- * The receiver's own link comes first because it is what every shipping product uses and what
- * the engines' authors recommend: Open Headunit rates Wi-Fi Direct "Best for stability. No
- * hotspot required", and it is the path proven for both engines on the user's tablet (DA§3,
- * DP§11.1). A head unit's own hotspot is preferred for CarPlay when its details are known (DiPlay's
- * maintainer recommends it on 5 GHz). The shared router ("Same Wi-Fi") is never chosen
- * automatically for Android Auto: it takes the phone off its Wi-Fi internet and needs a typed
- * password and the exact BSSID (DA§10.2). For CarPlay it is, after the car's hotspot and before
- * Wi-Fi Direct, only when this screen is on the saved network and no iPhone has failed on it
- * ([sameWifiReady]): on the CS75 an iPhone connects only on the car's hotspot or a shared network,
- * and the driver should not have to switch the method at every phone change. CarPlay still needs a
- * router that passes multicast DNS (DP§3.4), so a failure there moves on to the next path.
+ * Automatic network preference (owner, 2026-12-26): car hotspot, the saved joined
+ * shared network, then Wi-Fi Direct. USB arbitration happens in SessionManager.
+ * A phone's historical route is diagnostic only in Automatic; manual methods keep their path.
+ * The phone head unit server is a transport fallback on an existing network, not a new topology.
  */
 object WirelessPolicy {
     /** What the policy needs to know about this device and the phone. */
@@ -35,6 +26,8 @@ object WirelessPolicy {
         val lastWorking: WirelessPath? = null,
         /** False when this screen has no Wi-Fi Direct (WifiDirectSupport). */
         val wifiDirect: Boolean = true,
+        /** Saved hotspot can be enabled by the app when off. */
+        val canAutoStartHotspot: Boolean = false,
     )
 
     /** The paths to try in order; never empty. */
@@ -61,19 +54,18 @@ object WirelessPolicy {
             inputs.settings.connectionMethod != ConnectionMethod.AUTOMATIC ||
             !serverReady()
         ) return null
-        val priority = listOf(WirelessPath.HEADUNIT_SERVER, WirelessPath.CAR_HOTSPOT)
-        val order = priority + candidates.filterNot { it in priority }
+        val order = serverBeforeDirect(candidates, inputs)
         val detail = "path choice order=$order reason=cs75-aa-native-bt-refused" +
             " lastWorking=${inputs.lastWorking ?: "none"}" +
             " canProbe=${canProbeHeadUnitServer(inputs.settings, inputs.wifi)}"
         return WirelessPathChoice(order, detail)
     }
 
-    /** CarPlay on the shared network in Automatic: this screen is on the saved network and no iPhone failed on it. */
-    fun sameWifiReady(settings: UnifiedSettings, wifi: WifiEnvironment): Boolean {
+    /** The screen is on the saved network; CarPlay also respects a prior iPhone refusal. */
+    fun sameWifiReady(settings: UnifiedSettings, wifi: WifiEnvironment, engine: Engine = Engine.CARPLAY): Boolean {
         val saved = settings.homeWifi
         return saved.isValid() && (saved.password.isNotEmpty() || wifi.joinedOpen == true) &&
-            wifi.joinedSsid == saved.ssid && !wifi.carPlayRefusedJoined
+            wifi.joinedSsid == saved.ssid && (engine != Engine.CARPLAY || !wifi.carPlayRefusedJoined)
     }
 
     /**
@@ -94,34 +86,32 @@ object WirelessPolicy {
     }
 
     private fun automatic(inputs: Inputs): List<WirelessPath> {
-        val hotspot = hotspotUsable(inputs.settings, inputs.wifi)
-        val order = buildList {
-            if (hotspot && inputs.headUnit && inputs.engine == Engine.CARPLAY) add(WirelessPath.CAR_HOTSPOT)
-            // Never on an iPhone's Personal Hotspot ([iphoneHotspotSkipsSameWifi]): Wi-Fi Direct is tried instead.
-            if (inputs.engine == Engine.CARPLAY && sameWifiReady(inputs.settings, inputs.wifi) &&
+        val hotspot = hotspotUsable(inputs.settings, inputs.wifi) ||
+            (inputs.canAutoStartHotspot && inputs.settings.carHotspot.isValid() &&
+                inputs.settings.carHotspot.password.isNotEmpty())
+        return buildList {
+            if (hotspot) add(WirelessPath.CAR_HOTSPOT)
+            if (sameWifiReady(inputs.settings, inputs.wifi, inputs.engine) &&
                 !iphoneHotspotSkipsSameWifi(inputs.engine, inputs.wifi)) add(WirelessPath.SAME_WIFI)
             if (inputs.wifiDirect) add(WirelessPath.WIFI_DIRECT)
-            // No Wi-Fi Direct and no hotspot details: the car hotspot is the way left, so its
-            // pre-flight asks for it instead of Wi-Fi Direct failing again (#11).
-            if ((hotspot || !inputs.wifiDirect) && WirelessPath.CAR_HOTSPOT !in this) add(WirelessPath.CAR_HOTSPOT)
+            if (isEmpty()) add(WirelessPath.CAR_HOTSPOT) // Preflight explains what's missing.
         }
-        // What worked last time for this phone goes first, as long as Automatic would use it.
-        val last = inputs.lastWorking
-        val ranked = if (last != null && last in order) listOf(last) + (order - last) else order
-        return sameWifiBeforeWifiDirect(ranked)
     }
 
-    /**
-     * Same Wi-Fi, when Automatic uses it (this screen is on the saved network and it is not an iPhone's
-     * hotspot), is tried before Wi-Fi Direct even when Wi-Fi Direct worked last: in the owner's car a
-     * network from a third device (an Android phone's hotspot) connected and Wi-Fi Direct did not.
-     */
-    private fun sameWifiBeforeWifiDirect(paths: List<WirelessPath>): List<WirelessPath> {
-        val same = paths.indexOf(WirelessPath.SAME_WIFI)
-        val direct = paths.indexOf(WirelessPath.WIFI_DIRECT)
-        if (same < 0 || direct < 0 || same < direct) return paths
-        return paths.toMutableList().apply { removeAt(same); add(direct, WirelessPath.SAME_WIFI) }
+    /** Preserve the proven TCP-only fallback, after the usable preferred topologies but before Direct. */
+    internal fun serverBeforeDirect(candidates: List<WirelessPath>, inputs: Inputs): List<WirelessPath> {
+        val hotspot = hotspotUsable(inputs.settings, inputs.wifi) ||
+            (inputs.canAutoStartHotspot && inputs.settings.carHotspot.isValid() &&
+                inputs.settings.carHotspot.password.isNotEmpty())
+        val preferred = listOf(WirelessPath.CAR_HOTSPOT, WirelessPath.SAME_WIFI).filter {
+            it in candidates && (it != WirelessPath.CAR_HOTSPOT || hotspot)
+        }
+        return (preferred + WirelessPath.HEADUNIT_SERVER + candidates.filterNot { it in preferred }).distinct()
     }
+
+    internal fun automaticOrderNote(paths: List<WirelessPath>, inputs: Inputs): String =
+        "path choice order=$paths reason=owner-automatic-priority lastWorking=${inputs.lastWorking ?: "none"}" +
+            " canProbe=${canProbeHeadUnitServer(inputs.settings, inputs.wifi)}"
 
     /**
      * The car's hotspot can be handed to a phone: its name and password are known (typed by the

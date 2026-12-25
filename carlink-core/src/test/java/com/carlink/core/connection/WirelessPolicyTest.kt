@@ -24,25 +24,25 @@ class WirelessPolicyTest {
                       last: com.carlink.core.settings.WirelessPath? = null) =
         WirelessPolicy.candidates(WirelessPolicy.Inputs(engine, settings, wifi, headUnit, last))
 
-    @Test fun cs75KeepsPhoneServerFirstEvenWhenThePathWasForgottenAndBootCannotProbe() {
+    @Test fun cs75KeepsPhoneServerFallbackEvenWhenPathMemoryIsForgotten() {
         val request = SessionRequest(Engine.ANDROID_AUTO, Transport.WIRELESS, null, null)
         val wifi = onHome.copy(joinedNetworks = 0, joinedSsid = null, carHotspotOn = false)
         for (last in listOf(null, HEADUNIT_SERVER, WIFI_DIRECT)) {
             val inputs = WirelessPolicy.Inputs(Engine.ANDROID_AUTO, UnifiedSettings(), wifi, headUnit = true, lastWorking = last)
             val preferred = WirelessPolicy.cs75AaChoice(request, inputs, WirelessPolicy.candidates(inputs),
                 HeadUnitQuirks.aaNativeBluetoothRefused(28, "sun8iw17p1", "exdroid")) { true }!!
-            assertEquals(listOf(HEADUNIT_SERVER, CAR_HOTSPOT, WIFI_DIRECT), preferred.paths)
-            assertEquals("path choice order=[HEADUNIT_SERVER, CAR_HOTSPOT, WIFI_DIRECT] reason=cs75-aa-native-bt-refused lastWorking=${last ?: "none"} canProbe=false",
+            assertEquals(listOf(HEADUNIT_SERVER, WIFI_DIRECT), preferred.paths)
+            assertEquals("path choice order=[HEADUNIT_SERVER, WIFI_DIRECT] reason=cs75-aa-native-bt-refused lastWorking=${last ?: "none"} canProbe=false",
                 preferred.fixedOrderNote)
         }
     }
 
     @Test fun cs75PriorityPreservesOtherCandidatesInTheirOriginalOrder() {
         val request = SessionRequest(Engine.ANDROID_AUTO, Transport.WIRELESS, null, null)
-        val inputs = WirelessPolicy.Inputs(Engine.ANDROID_AUTO, UnifiedSettings(), onHome, headUnit = true)
+        val inputs = WirelessPolicy.Inputs(Engine.ANDROID_AUTO, UnifiedSettings(homeWifi = home, carHotspot = hotspot), onHome, headUnit = true)
         val preferred = WirelessPolicy.cs75AaChoice(request, inputs, listOf(SAME_WIFI, WIFI_DIRECT, CAR_HOTSPOT),
             fingerprintMatches = true) { true }!!
-        assertEquals(listOf(HEADUNIT_SERVER, CAR_HOTSPOT, SAME_WIFI, WIFI_DIRECT), preferred.paths)
+        assertEquals(listOf(CAR_HOTSPOT, SAME_WIFI, HEADUNIT_SERVER, WIFI_DIRECT), preferred.paths)
         assertTrue(preferred.fixedOrderNote!!.endsWith("canProbe=true"))
     }
 
@@ -65,16 +65,16 @@ class WirelessPolicyTest {
         assertNull(WirelessPolicy.cs75AaChoice(aa, inputs, listOf(WIFI_DIRECT), true) { false })
     }
 
-    @Test fun automaticNeverPicksTheSharedRouterForAndroidAuto() {
-        // Even with the router saved and joined: Same Wi-Fi is the driver's explicit choice only.
-        assertEquals(listOf(WIFI_DIRECT), paths(Engine.ANDROID_AUTO, UnifiedSettings(homeWifi = home)))
+    @Test fun automaticPicksReadySharedRouterForAndroidAuto() {
+        assertEquals(listOf(SAME_WIFI, WIFI_DIRECT), paths(Engine.ANDROID_AUTO, UnifiedSettings(homeWifi = home)))
+        assertEquals(listOf(WIFI_DIRECT), paths(Engine.ANDROID_AUTO, UnifiedSettings(homeWifi = home), onHome.copy(joinedSsid = "Other")))
     }
 
     @Test fun carPlayTakesTheSavedNetworkThisScreenIsOnBeforeWifiDirect() {
         assertEquals(listOf(SAME_WIFI, WIFI_DIRECT), paths(Engine.CARPLAY, UnifiedSettings(homeWifi = home)))
         assertEquals("after the car's hotspot", listOf(CAR_HOTSPOT, SAME_WIFI, WIFI_DIRECT),
             paths(Engine.CARPLAY, UnifiedSettings(homeWifi = home, carHotspot = hotspot), headUnit = true))
-        assertEquals("what worked last goes first", listOf(SAME_WIFI, CAR_HOTSPOT, WIFI_DIRECT),
+        assertEquals("owner priority beats path memory", listOf(CAR_HOTSPOT, SAME_WIFI, WIFI_DIRECT),
             paths(Engine.CARPLAY, UnifiedSettings(homeWifi = home, carHotspot = hotspot), headUnit = true, last = SAME_WIFI))
     }
 
@@ -85,11 +85,11 @@ class WirelessPolicyTest {
         assertEquals("nothing saved", listOf(WIFI_DIRECT), paths(Engine.CARPLAY, UnifiedSettings()))
     }
 
-    @Test fun headUnitHotspotComesFirstForCarPlayOnly() {
+    @Test fun knownHotspotComesFirstForBothEngines() {
         val s = UnifiedSettings(carHotspot = hotspot)
         assertEquals(listOf(CAR_HOTSPOT, WIFI_DIRECT), paths(Engine.CARPLAY, s, headUnit = true))
-        assertEquals(listOf(WIFI_DIRECT, CAR_HOTSPOT), paths(Engine.ANDROID_AUTO, s, headUnit = true))
-        assertEquals(listOf(WIFI_DIRECT, CAR_HOTSPOT), paths(Engine.CARPLAY, s, headUnit = false))
+        assertEquals(listOf(CAR_HOTSPOT, WIFI_DIRECT), paths(Engine.ANDROID_AUTO, s, headUnit = true))
+        assertEquals(listOf(CAR_HOTSPOT, WIFI_DIRECT), paths(Engine.CARPLAY, s, headUnit = false))
     }
 
     @Test fun hotspotNeedsKnownDetailsAndNotOff() {
@@ -97,6 +97,13 @@ class WirelessPolicyTest {
         assertEquals(listOf(WIFI_DIRECT), paths(Engine.CARPLAY, UnifiedSettings(carHotspot = WifiDetails("Open", "")), headUnit = true))
         val readable = onHome.copy(carHotspotOn = true, systemHotspot = hotspot)
         assertEquals(listOf(CAR_HOTSPOT, WIFI_DIRECT), paths(Engine.CARPLAY, UnifiedSettings(), readable, headUnit = true))
+    }
+
+    @Test fun savedHotspotCanBeFirstWhenTheAppCanEnableIt() {
+        val inputs = WirelessPolicy.Inputs(Engine.ANDROID_AUTO, UnifiedSettings(homeWifi = home, carHotspot = hotspot),
+            onHome.copy(carHotspotOn = false), headUnit = true, lastWorking = WIFI_DIRECT, canAutoStartHotspot = true)
+        assertEquals(listOf(CAR_HOTSPOT, SAME_WIFI, WIFI_DIRECT), WirelessPolicy.candidates(inputs))
+        assertEquals(listOf(SAME_WIFI, WIFI_DIRECT), WirelessPolicy.candidates(inputs.copy(canAutoStartHotspot = false)))
     }
 
     @Test fun noWifiDirectLeavesTheHotspot() {
@@ -110,7 +117,7 @@ class WirelessPolicyTest {
         assertEquals(listOf(WIFI_DIRECT), noP2p(Engine.CARPLAY, UnifiedSettings(connectionMethod = ConnectionMethod.WIFI_DIRECT)))
     }
 
-    @Test fun whatWorkedLastGoesFirst() {
+    @Test fun pathMemoryDoesNotOverrideOwnerPriority() {
         val s = UnifiedSettings(carHotspot = hotspot)
         assertEquals(listOf(CAR_HOTSPOT, WIFI_DIRECT), paths(Engine.ANDROID_AUTO, s, last = CAR_HOTSPOT))
         // A remembered path Automatic would not use is ignored.
@@ -162,7 +169,7 @@ class WirelessPolicyTest {
         assertEquals(listOf(SAME_WIFI, WIFI_DIRECT), paths(Engine.CARPLAY, s, last = WIFI_DIRECT))
         assertEquals("the car's hotspot that worked last still leads", listOf(CAR_HOTSPOT, SAME_WIFI, WIFI_DIRECT),
             paths(Engine.CARPLAY, UnifiedSettings(homeWifi = home, carHotspot = hotspot), headUnit = true, last = CAR_HOTSPOT))
-        assertEquals("Wi-Fi Direct that worked last waits behind Same Wi-Fi only", listOf(SAME_WIFI, WIFI_DIRECT, CAR_HOTSPOT),
+        assertEquals("Wi-Fi Direct stays last", listOf(CAR_HOTSPOT, SAME_WIFI, WIFI_DIRECT),
             paths(Engine.CARPLAY, UnifiedSettings(homeWifi = home, carHotspot = hotspot), headUnit = true, last = WIFI_DIRECT))
         assertEquals("not on the saved network: Wi-Fi Direct as before", listOf(WIFI_DIRECT),
             paths(Engine.CARPLAY, s, onHome.copy(joinedSsid = "Other"), last = WIFI_DIRECT))

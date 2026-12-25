@@ -45,6 +45,11 @@ object Connection {
         }
     }
 
+    /** Capture USB presence without eagerly starting the session manager on a cold boot. */
+    fun onUsbInventoryChanged(context: Context) {
+        instance?.onUsbInventoryChanged() ?: DeviceEnvironment.observeUsbPriority(context.applicationContext)
+    }
+
     /** For diagnostics that need a context when a session connects ([com.carlink.core.diagnostics.AudioWatch]). */
     @Volatile private var appContext: Context? = null
 

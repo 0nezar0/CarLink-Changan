@@ -104,8 +104,13 @@ class DeviceEnvironment(
             headUnit = HeadUnitDetector.looksLikeCarDisplay(app),
             lastWorking = lastWorking,
             wifiDirect = WifiDirectSupport.supported(app),
+            canAutoStartHotspot = preferences.autoCarHotspot &&
+                com.shilapi.xcertplay.network.CarHotspotTethering.permitted(app),
         )
         val candidates = WirelessPolicy.candidates(inputs)
+        val automatic = settings.connectionMethod == com.carlink.core.settings.ConnectionMethod.AUTOMATIC
+        fun choice(paths: List<WirelessPath>) = WirelessPathChoice(paths,
+            WirelessPolicy.automaticOrderNote(paths, inputs).takeIf { automatic })
         val serverReady by lazy { preflight(request, WirelessPath.HEADUNIT_SERVER).isEmpty() }
         WirelessPolicy.cs75AaChoice(request, inputs, candidates, HeadUnitQuirks.aaNativeBluetoothRefused()) {
             serverReady
@@ -115,20 +120,22 @@ class DeviceEnvironment(
             EventLog.add("CarLink", "this screen is on an iPhone Personal Hotspot: Same Wi-Fi is not tried, Wi-Fi Direct is")
         }
         if (request.engine != Engine.ANDROID_AUTO || !WirelessPolicy.canProbeHeadUnitServer(settings, wifi)) {
-            return WirelessPathChoice(candidates)
+            return choice(candidates)
         }
         // A usable native path already probes 5277 while receiving the native handshake on 5288.
         // Use one TCP-only attempt when the native route cannot start; never run two probes in parallel.
         val nativeBlocked = wirelessBlocked(effectiveStereo(app), preferences.wirelessOnExternalBluetooth, request.engine) ||
-            preflight(request, candidates.first()).isNotEmpty()
+            preflight(request, candidates.first()).any { problem ->
+                !(automatic && inputs.canAutoStartHotspot && problem == Problem.CAR_HOTSPOT_OFF)
+            }
         val server = WirelessPath.HEADUNIT_SERVER
-        if (!serverReady) return WirelessPathChoice(candidates)
-        if (nativeBlocked) return WirelessPathChoice(listOf(server))
-        // CarLink CS75: the stereo's Bluetooth cannot start native wireless Android Auto, so the
-        // phone always answered on its head unit server (over its hotspot) while Wi-Fi Direct ran
-        // for nothing, flapping P2P on and off (a CS75 log, 2026-12-09). The server goes first,
-        // alone; SessionManager moves on to the usual paths when it does not answer.
-        return WirelessPathChoice(if (lastWorking == server) listOf(server) + candidates else candidates)
+        if (!serverReady) return choice(candidates)
+        if (nativeBlocked) return choice(listOf(server))
+        // Keep the phone-server TCP fallback on a known link. The owner's automatic order
+        // now keeps usable hotspot/shared-network routes ahead of Direct and its TCP fallback.
+        return choice(if (lastWorking == server) {
+            if (automatic) WirelessPolicy.serverBeforeDirect(candidates, inputs) else listOf(server) + candidates
+        } else candidates)
     }
 
     override fun onIphoneHotspot(): Boolean =
@@ -189,8 +196,17 @@ class DeviceEnvironment(
 
     override fun usbPhonePresent(engine: Engine): Boolean =
         app.getSystemService(UsbManager::class.java)?.deviceList?.values.orEmpty().any { device ->
-            runCatching { PhoneClassifier.classifyUsb(UsbRouterActivity.describe(device)).engine == engine }.getOrDefault(false)
+            runCatching { com.carlink.core.entry.AiBoxUsbTrace.classify(app, device).engine == engine }.getOrDefault(false)
         }
+
+    override fun usbPriorityPresent(): Boolean = observeUsbPriority(app, autoConnectUsb)
+
+    override fun boxBlocksOtherUsb(attach: android.content.Intent?): Boolean {
+        observeUsbPriority(app, autoConnectUsb)
+        if (!confirmedBoxPresent) return false
+        val device = attach?.let { UsbRouterActivity.usbDevice(it) } ?: return true
+        return !isConfirmedAiBox(app, device)
+    }
 
     /**
      * DiAuto's key and media receivers abort ordered key broadcasts; they are declared disabled
@@ -303,6 +319,33 @@ class DeviceEnvironment(
     override fun log(message: String) = EventLog.add("CarLink", com.carlink.core.diagnostics.ProcessTag.append(message))
 
     companion object {
+        private val usbPriorityHold = UsbPriorityHold()
+        private val confirmedBoxHold = UsbPriorityHold()
+        private var confirmedBoxPresent = false
+
+        private fun isConfirmedAiBox(context: Context, device: android.hardware.usb.UsbDevice): Boolean =
+            com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(context) &&
+                com.shilapi.xcertplay.transport.IphoneUsbMatcher.isExperimentalAiBox(device)
+
+        /** No SessionManager is created just to observe a boot-time USB inventory. */
+        internal fun observeUsbPriority(context: Context, autoConnectUsb: Boolean = CarLinkPreferences(context).autoConnectUsb): Boolean {
+            val seen = runCatching {
+                val devices = context.getSystemService(UsbManager::class.java)?.deviceList?.values ?: return@runCatching null
+                val box = devices.any { device -> com.carlink.core.autokit.AutoKitRoute.known(context, device) || isConfirmedAiBox(context, device) }
+                val phone = autoConnectUsb && devices.any { com.carlink.core.entry.AiBoxUsbTrace.classify(context, it).engine != null }
+                box to phone
+            }.getOrNull()
+            val now = android.os.SystemClock.elapsedRealtime()
+            confirmedBoxPresent = seen?.first ?: confirmedBoxPresent
+            val confirmedBoxHeld = confirmedBoxHold.update(seen?.first, now)
+            val present = seen?.let { it.first || it.second }
+            // Android-mode 18d1 phones share IDs with the AI Box. They are wired projection
+            // devices, never identified as a box solely by VID/PID. Respect auto USB off.
+            if (!autoConnectUsb && present == false && !confirmedBoxHeld) usbPriorityHold.clear()
+            val wiredHeld = usbPriorityHold.update(present, now)
+            return confirmedBoxHeld || wiredHeld
+        }
+
         private const val TAG = "CarLink-Session"
         private const val KEY_LAST_PHONE = "address"
         /**

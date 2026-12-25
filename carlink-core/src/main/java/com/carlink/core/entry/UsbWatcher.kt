@@ -44,6 +44,7 @@ class UsbWatcher private constructor(context: Context) {
                     present.forEach { AiBoxUsbTrace.record(app, it, "inventory", AiBoxUsbTrace.classify(app, it)) }
                     // Some vendor head units omit attach broadcasts. Route newly discovered devices once.
                     handled.retainAll(present.map { it.deviceName }.toSet())
+                    Connection.onUsbInventoryChanged(app)
                     present.forEach(::route)
                 }
             }
@@ -61,10 +62,14 @@ class UsbWatcher private constructor(context: Context) {
         override fun onReceive(context: Context, intent: Intent) {
             val device = UsbRouterActivity.usbDevice(intent) ?: return
             when (intent.action) {
-                UsbManager.ACTION_USB_DEVICE_ATTACHED -> route(device)
+                UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                    Connection.onUsbInventoryChanged(app)
+                    route(device)
+                }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     AiBoxUsbTrace.record(app, device, "detach", AiBoxUsbTrace.classify(app, device))
                     handled -= device.deviceName
+                    Connection.onUsbInventoryChanged(app)
                     if (aiBox(device)) com.carlink.core.autokit.BoxLink.detached(com.carlink.core.autokit.BoxKind.AI_BOX)
                     if (!com.carlink.core.autokit.AutoKitRoute.detached(app, device)) Connection.get(app).onUsbDetached()
                 }
@@ -90,6 +95,7 @@ class UsbWatcher private constructor(context: Context) {
         }
         val present = usb?.deviceList?.values.orEmpty()
         handled.retainAll(present.map { it.deviceName }.toSet())
+        Connection.onUsbInventoryChanged(app)
         present.forEach(::route)
     }
 

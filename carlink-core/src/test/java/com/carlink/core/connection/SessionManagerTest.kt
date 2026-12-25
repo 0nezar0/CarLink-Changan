@@ -108,6 +108,10 @@ class SessionManagerTest {
         override fun modulePhoneWaitMillis(request: SessionRequest) = moduleWait
         override fun connectedPhones() = connected
         override fun usbPhonePresent(engine: Engine) = usbPresent
+        var boxHeld = false
+        var blockOtherUsb = false
+        override fun usbPriorityPresent() = boxHeld || (autoConnectUsb && usbPresent)
+        override fun boxBlocksOtherUsb(attach: Intent?) = blockOtherUsb
         override fun onEngaged(engine: Engine?) { engaged += engine }
         override fun returnHome() { log += "home" }
         override fun log(message: String) { notes += message }
@@ -473,6 +477,68 @@ class SessionManagerTest {
         env.autoConnectUsb = false
         m.onBluetoothPhone("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
         assertEquals("CARPLAY start WIRELESS WIFI_DIRECT", starts.last())
+    }
+
+    @Test fun attachedBoxBlocksBothAutomaticWirelessEnginesEvenWithoutUsbAutoStart() {
+        val m = manager()
+        env.boxHeld = true
+        env.autoConnectUsb = false
+        m.onHomeShown("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        m.onBluetoothPhone("CC:DD", PhoneKind.ANDROID, "Android"); idle()
+        assertTrue(starts.isEmpty())
+        assertEquals(null, m.pendingChoice.value)
+        assertEquals(null, m.pendingSwitch.value)
+        env.boxHeld = false
+        m.onBluetoothPhone("CC:DD", PhoneKind.ANDROID, "Android"); idle()
+        assertEquals(listOf("ANDROID_AUTO start WIRELESS WIFI_DIRECT"), starts)
+    }
+
+    @Test fun automaticWirelessYieldsToTheOtherUsbEngineAfterStop() {
+        val m = manager()
+        m.onHomeShown("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        carPlay.emit(AdapterEvent.Connected); idle()
+        carPlay.stopsAtOnce = false
+        usbPresent = true
+        m.onUsbPhone(PhoneKind.ANDROID, "Android", null); idle()
+        assertEquals(listOf("CARPLAY start WIRELESS WIFI_DIRECT"), starts)
+        carPlay.completeStop(); idle()
+        assertEquals(listOf("CARPLAY start WIRELESS WIFI_DIRECT", "ANDROID_AUTO start USB null"), starts)
+    }
+
+    @Test fun autoKitWaitsForTheAutomaticWirelessEngineToStopAndHonoursManualChoice() {
+        val m = manager()
+        m.onHomeShown("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        carPlay.stopsAtOnce = false
+        var opened = 0
+        assertTrue(m.yieldAutomaticWirelessToBox { opened++ })
+        idle()
+        assertEquals(0, opened)
+        carPlay.completeStop(); idle()
+        assertEquals(1, opened)
+        env.boxHeld = true
+        m.connect("CC:DD", PhoneKind.ANDROID, "Android"); idle()
+        assertFalse(m.yieldAutomaticWirelessToBox { opened++ })
+        assertEquals(1, opened)
+    }
+
+    @Test fun confirmedBoxRejectsAutomaticStartFromAnotherUsbDevice() {
+        val m = manager()
+        env.blockOtherUsb = true
+        m.onUsbPhone(PhoneKind.ANDROID, "Passenger", null); idle()
+        assertTrue(starts.isEmpty())
+        env.blockOtherUsb = false
+        m.onUsbPhone(PhoneKind.ANDROID, "Box", null); idle()
+        assertEquals(listOf("ANDROID_AUTO start USB null"), starts)
+    }
+
+    @Test fun pendingWirelessOfferClearsWhenUsbAppears() {
+        val m = manager()
+        env.connected = listOf(PhoneOption("EE:FF", "iPhone", PhoneKind.IPHONE, present = true))
+        m.onBluetoothPhone("CC:DD", PhoneKind.ANDROID, "Pixel"); idle()
+        assertTrue(m.pendingChoice.value != null)
+        env.boxHeld = true
+        m.onUsbInventoryChanged()
+        assertEquals(null, m.pendingChoice.value)
     }
 
     // --- A stereo whose Bluetooth is an external module ------------------------------------------

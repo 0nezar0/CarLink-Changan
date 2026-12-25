@@ -231,6 +231,10 @@ class SessionManager(
         /** The phone the stereo's Bluetooth module reported for [engine]'s last link (address, name), if any. */
         fun modulePhone(engine: Engine): Pair<String, String?>? = null
         fun usbPhonePresent(engine: Engine): Boolean
+        /** A usable wired phone or enabled box has priority over automatic wireless starts of either engine. */
+        fun usbPriorityPresent(): Boolean = autoConnectUsb && Engine.entries.any(::usbPhonePresent)
+        /** A confirmed box is present and this attach is not its own USB link. */
+        fun boxBlocksOtherUsb(attach: Intent?): Boolean = false
         /** The phone of a USB session was unplugged: bring CarLink's Home back in front. */
         fun returnHome()
         /** Called when an engine becomes engaged or none is (DiAuto's key receivers follow this). */
@@ -683,7 +687,9 @@ class SessionManager(
     fun onUsbPhone(kind: PhoneKind, phoneName: String?, attach: Intent?) {
         val engine = kind.engine ?: return
         if (!environment.autoConnectUsb) return note("USB $engine phone: automatic USB start is off")
+        if (environment.boxBlocksOtherUsb(attach)) return note("USB $engine phone: an attached box has exclusive automatic priority")
         val current = _state.value
+        clearAutomaticWirelessOffers()
         // Both engines re-enumerate the phone on purpose while connecting (CarPlay's
         // configuration switch, Android Auto's accessory switch); each is a new attach.
         if (current is SessionState.Active && current.request.engine == engine && current.request.transport == Transport.USB) {
@@ -706,6 +712,13 @@ class SessionManager(
         }
         val request = SessionRequest(engine, Transport.USB, null, phoneName, attach)
         if (current is SessionState.Active) {
+            // The driver's cable has priority over an automatically selected wireless projection,
+            // even when the cable is the other engine. start() still serializes engine teardown.
+            if (current.request.automatic && current.request.transport == Transport.WIRELESS) {
+                note("USB $engine phone takes priority over automatic wireless ${current.request.engine}")
+                _pendingSwitch.value = null
+                return start(request)
+            }
             // Plugging in the phone a wireless attempt of the same engine is still reaching is the
             // driver choosing the cable: no question (RELIABILITY_AUDIT K14: 2.5-3 s and a tap).
             // Only the same phone, by name where both sides know it: a passenger's phone plugged in to
@@ -778,7 +791,10 @@ class SessionManager(
             // Nothing wireless can start here; neither a start nor a switch offer would help.
             environment.wirelessUnavailable(engine) -> note("Bluetooth $engine phone: wireless is not available on this stereo")
             environment.autoConnectPaused -> note("Bluetooth $engine phone: paused by the driver")
-            usbHolds(engine) -> note("Bluetooth $engine phone: a $engine phone is on USB; not starting wireless")
+            usbHoldsAutomatic() -> {
+                clearAutomaticWirelessOffers()
+                note("Bluetooth $engine phone: USB has priority; automatic wireless skipped")
+            }
             _state.value.isActive -> {
                 // Another phone reached the car while one is projecting: offer it, never take over
                 // (user request, 2026-10-09: "show that a device is available to switch").
@@ -808,7 +824,39 @@ class SessionManager(
      * put it on Wi-Fi Direct or the car hotspot while it is on the cable (issue #4). The driver can
      * still choose wireless with Connect.
      */
-    private fun usbHolds(engine: Engine) = environment.autoConnectUsb && environment.usbPhonePresent(engine)
+    private fun usbHoldsAutomatic(): Boolean = environment.usbPriorityPresent() ||
+        com.carlink.core.autokit.AutoKitRoute.holdsSession() ||
+        (_state.value as? SessionState.Active)?.request?.transport == Transport.USB
+
+    private fun clearAutomaticWirelessOffers() {
+        _pendingChoice.value = null
+        if (_pendingSwitch.value?.transport == Transport.WIRELESS) _pendingSwitch.value = null
+    }
+
+    /** Observe the inventory before routing attaches; the real environment retains a short re-enumeration hold. */
+    fun onUsbInventoryChanged() {
+        if (usbHoldsAutomatic()) clearAutomaticWirelessOffers()
+    }
+
+    /** AutoKit owns a separate activity. Yield only an automatically selected wireless request. */
+    fun yieldAutomaticWirelessToBox(open: () -> Unit): Boolean {
+        val request = when (val current = _state.value) {
+            is SessionState.Active -> current.request
+            is SessionState.Blocked -> current.request
+            else -> return false
+        }
+        if (!request.automatic || request.transport != Transport.WIRELESS) return false
+        note("USB box takes priority over automatic wireless ${request.engine}")
+        clearAutomaticWirelessOffers()
+        stop()
+        val expected = token
+        whenEnginesStopped {
+            main.post {
+                if (token == expected && _state.value == SessionState.Idle) open()
+            }
+        }
+        return true
+    }
 
     /**
      * This screen lost [address]'s Bluetooth pairing (detect/PairingLoss). Shown on Home as a
@@ -841,7 +889,10 @@ class SessionManager(
             _state.value !is SessionState.Idle -> return
             // No Bluetooth attempt and no Wi-Fi Direct churn on a stereo where wireless cannot start.
             environment.wirelessUnavailable(engine) -> return note("Home shown: wireless is not available on this stereo; not connecting")
-            usbHolds(engine) -> return note("Home shown: a $engine phone is on USB; not connecting wirelessly")
+            usbHoldsAutomatic() -> {
+                clearAutomaticWirelessOffers()
+                return note("Home shown: USB has priority; automatic wireless skipped")
+            }
             now - lastHomeAutoStart < HOME_AUTO_START_COOLDOWN_MILLIS -> return
             // Home coming back because a session just ended is not "the car started".
             now - lastSessionEndedAt < HOME_AUTO_START_COOLDOWN_MILLIS -> return
@@ -866,7 +917,11 @@ class SessionManager(
         val now = SystemClock.uptimeMillis()
         if (!environment.autoConnectBluetooth || environment.autoConnectPaused || _state.value !is SessionState.Idle) return
         // Phones that cannot start wirelessly here (or are on USB) are no candidates.
-        val usable = options.filter { o -> o.kind.engine?.let { !environment.wirelessUnavailable(it) && !usbHolds(it) } == true }
+        if (usbHoldsAutomatic()) {
+            clearAutomaticWirelessOffers()
+            return note("Home shown: USB has priority; automatic wireless skipped")
+        }
+        val usable = options.filter { o -> o.kind.engine?.let { !environment.wirelessUnavailable(it) } == true }
         when (val decision = PhoneChoice.decide(usable, lastPhone)) {
             is PhoneChoice.Decision.Start -> onHomeShown(decision.phone.address, decision.phone.kind, decision.phone.name, by)
             is PhoneChoice.Decision.Ask -> {
@@ -1035,8 +1090,10 @@ class SessionManager(
         if (com.carlink.core.autokit.AutoKitRoute.holdsSession()) return ignoredStart(request, by, "AutoKit screen owns the projection; close it first", null)
         // CarLink 10173 (owner's choice): a box on USB connects the phone itself; no automatic wireless start
         // competes with it for the same phone. The box's own USB start and the driver's starts are unchanged.
-        if (boxHoldsAutomatic(request, com.carlink.core.autokit.BoxLink.state.value.attached))
-            return ignoredStart(request, by, "a box is plugged in; the box connects the phone (automatic wireless start skipped)", null)
+        if (boxHoldsAutomatic(request, usbHoldsAutomatic())) {
+            clearAutomaticWirelessOffers()
+            return ignoredStart(request, by, "USB has priority (automatic wireless start skipped)", null)
+        }
         val resume = traceOpen && traceToResume == sessionId &&
             (_state.value as? SessionState.Blocked)?.request === request
         val previousClaim = claimSessionId.takeIf { resume }
@@ -1136,6 +1193,11 @@ class SessionManager(
         notice: Notice? = null,
         warm: Boolean = false,
     ) {
+        if (boxHoldsAutomatic(request, usbHoldsAutomatic())) {
+            note("USB has priority; abandoning automatic wireless before preparing a path")
+            stop()
+            return
+        }
         val path = paths[index]
         if (automaticStartedAt != null) automaticPath = path
         val problems = if (request.selfMode) emptyList() else environment.preflight(request, path)
@@ -1148,9 +1210,17 @@ class SessionManager(
             val willTryHotspot = problems == listOf(Problem.CAR_HOTSPOT_OFF) && hotspotTriedFor !== request && !heldByLink
             // Setting Blocked publishes the owner record at once. With no engine running or stopping it
             // would go idle and drop the token before the hotspot try starts, so the wait is marked first.
+            val canTryNext = fixedWirelessOrderNote != null && index + 1 < paths.size &&
+                problems.all { it == Problem.CAR_HOTSPOT_OFF || it == Problem.CAR_HOTSPOT_DETAILS ||
+                    it == Problem.SAME_WIFI_DETAILS || it == Problem.SAME_WIFI_NOT_JOINED }
             val waitingForEarly = earlyHotspotStart?.takeIf {
                 it.token == sessionToken && hotspotTriedFor === request && !heldByLink &&
                     path == WirelessPath.CAR_HOTSPOT && problems == listOf(Problem.CAR_HOTSPOT_OFF)
+            }
+            if (canTryNext && !willTryHotspot && waitingForEarly == null) {
+                note("automatic path $path unavailable; trying ${paths[index + 1]}")
+                begin(request, paths, index + 1, sessionToken, phase, notice, warm)
+                return
             }
             if (willTryHotspot || waitingForEarly != null) hotspotResumePending = true
             _state.value = SessionState.Blocked(request, problems)
@@ -1169,6 +1239,7 @@ class SessionManager(
                         if (_state.value !is SessionState.Blocked) return@post
                         note(if (on) "car hotspot is on; starting again" else "could not switch the car hotspot on")
                         if (on) begin(request, paths, index, sessionToken, phase, notice, warm)
+                        else if (canTryNext) begin(request, paths, index + 1, sessionToken, phase, notice, warm)
                         else publishOwner() // Not waiting any more: idle, as before.
                     }
                 }
@@ -1179,6 +1250,10 @@ class SessionManager(
                 }
                 // The device cannot switch the hotspot on: not waiting, so idle as before.
                 hotspotResumePending = false
+                if (canTryNext) {
+                    begin(request, paths, index + 1, sessionToken, phase, notice, warm)
+                    return
+                }
                 publishOwner()
             }
             clearAutomaticTimeout()
@@ -1195,10 +1270,20 @@ class SessionManager(
         main.removeCallbacks(usbGoneCheck)
         whenEnginesStopped {
             if (sessionToken != token) return@whenEnginesStopped
+            if (boxHoldsAutomatic(request, usbHoldsAutomatic())) {
+                note("USB has priority; abandoning automatic wireless before settings")
+                stop()
+                return@whenEnginesStopped
+            }
             worker.execute {
                 runCatching { applySettings(plan) }.onFailure { Log.w(TAG, "could not apply settings", it) }
                 main.post {
                     if (sessionToken != token) return@post
+                    if (boxHoldsAutomatic(request, usbHoldsAutomatic())) {
+                        note("USB has priority; abandoning automatic wireless before engine start")
+                        stop()
+                        return@post
+                    }
                     val a = Attempt(request, plan, paths, index, ++nextAttemptId, clock())
                     automaticTransitionFrom = null
                     attempt = a

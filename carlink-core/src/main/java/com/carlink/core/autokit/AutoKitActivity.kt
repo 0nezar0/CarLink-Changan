@@ -76,21 +76,33 @@ object AutoKitRoute {
         val id = "%04x:%04x".format(device.vendorId, device.productId)
         EventLog.add("AutoKit", "recognized "+id)
         BoxLink.attached(BoxKind.AUTOKIT) // CarLink 10168: Home shows the box and its Connect button
-        if (open || busy(context)) {
+        if (open) {
             EventLog.add("AutoKit", "not opened: another projection owns the screen")
         } else if (heldAfterDriverLeft(android.os.SystemClock.elapsedRealtime(), driverLeftAt)) {
             EventLog.add("AutoKit", "not opened: the driver left AutoKit " +
                 (android.os.SystemClock.elapsedRealtime() - driverLeftAt) / 1000 + " s ago (open it from Settings)")
         } else if (!com.carlink.core.settings.CarLinkPreferences(context).autoConnectUsb) {
             EventLog.add("AutoKit", "automatic USB start is disabled")
-        } else {
-            runCatching {
-                context.startActivity(Intent(context, AutoKitActivity::class.java)
-                    .putExtra(UsbManager.EXTRA_DEVICE, device)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }.onFailure { EventLog.add("AutoKit", "open screen failed: "+it.javaClass.simpleName) }
-        }
+        } else if (busy(context)) {
+            val app = context.applicationContext
+            if (!Connection.get(app).yieldAutomaticWirelessToBox { openAutomatically(app, device) })
+                EventLog.add("AutoKit", "not opened: another projection owns the screen")
+        } else openAutomatically(context, device)
         return true
+    }
+
+    /** Revalidate after a pending wireless teardown; never open a box that left the USB bus. */
+    private fun openAutomatically(context: Context, device: UsbDevice) {
+        if (open || busy(context) || !enabled(context) ||
+            !com.carlink.core.settings.CarLinkPreferences(context).autoConnectUsb ||
+            heldAfterDriverLeft(android.os.SystemClock.elapsedRealtime(), driverLeftAt)) return
+        val current = context.getSystemService(UsbManager::class.java)?.deviceList?.get(device.deviceName)
+            ?.takeIf { AutoKitIdentity.matches(it) } ?: return
+        runCatching {
+            context.startActivity(Intent(context, AutoKitActivity::class.java)
+                .putExtra(UsbManager.EXTRA_DEVICE, current)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { EventLog.add("AutoKit", "open screen failed: "+it.javaClass.simpleName) }
     }
     fun detached(context: Context, device: UsbDevice): Boolean {
         if (!recognized.remove(device.deviceName) && !known(context, device)) return false
