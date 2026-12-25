@@ -597,3 +597,9 @@ Car log 2026-12-19 (10143, aiboxtest): `AIBox USB permission UI=UNAVAILABLE`, th
 
 ### Box support in the official package 10163 (from 10162; not tried in the car, not published)
 - 10160–10162 were built as `com.carlink.app`, but the published official app (carlink-releases v2.5.0, build.yml release mode) is `com.carlink.app.hudtest`, so they did not install over it. 10163 is built as `com.carlink.app.hudtest` with the same key; `AiBoxVideoProfile.OFFICIAL_PACKAGES` and `IphoneUsbAdbGrant.isAiBoxIdentity` include it. Nothing else changed.
+
+## CarLink: small fixes from upstream CarLink 1.1.0 (`trial/privacy-gps-security`, not tried in the car)
+
+| File | Change | Why |
+|---|---|---|
+| DiAuto `AapBroadcastReceiver.kt` (location branch, `// CarLink`); new `location/SavedLocation.kt`; test `SavedLocationTest` | The last known position is saved at the first fix, then every 10 minutes or 10 km (upstream CarLink `d97db9b6`, the saving part only: GPS itself still runs as before, also with "Send car location" off). | Every fix, about once a second while driving, rewrote the whole settings file. Only sunrise/sunset and the map picker's start point read the saved position. |
