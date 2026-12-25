@@ -125,6 +125,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
     private var registered = false
     private var permissionPending = false
     private var requestedDevice: String? = null
+    private var absentSince = 0L // CarLink 10200: see waitBehind
     private var sessionJob: Job? = null
     private var recoveryUntil = 0L
     private var retryAt = 0L
@@ -243,6 +244,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
         scope.launch {
             while (isActive) {
                 delay(300)
+                if (!foreground && !closing && manager == null) { if (waitBehind()) break else continue } // CarLink 10200
                 if (!foreground || closing) continue
                 if (AutoKitRoute.busy(this@AutoKitActivity)) { finish(); break }
                 val now = SystemClock.elapsedRealtime()
@@ -269,6 +271,33 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
                         else requestPermissionIfNeeded()
                     }
                 }
+            }
+        }
+    }
+
+    /** CarLink 10200: behind another screen with no session, see [AutoKitRecovery.behind]; true when this screen closes. */
+    private fun waitBehind(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        val back = usb.deviceList.values.filter { it.vendorId == device.vendorId && it.productId == device.productId && AutoKitIdentity.matches(it) }.singleOrNull()
+        // Gone, or already back under a new name.
+        if (absentSince == 0L && back?.deviceName != device.deviceName) absentSince = now
+        when (AutoKitRecovery.behind(now, absentSince, back != null, com.carlink.core.settings.CarLinkPreferences(this).autoConnectUsb)) {
+            AutoKitRecovery.Behind.WAIT -> return false
+            AutoKitRecovery.Behind.SHOW -> {
+                EventLog.add("AutoKit", "box is back while its screen was behind another; shown again")
+                device = back!!; absentSince = 0L
+                permissionPending = false; requestedDevice = null
+                recoveryUntil = 0L; retries = 0; retryAt = 0L
+                runCatching {
+                    startActivity(Intent(this, AutoKitActivity::class.java).putExtra(UsbManager.EXTRA_DEVICE, device)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.onFailure { EventLog.add("AutoKit", "open screen failed: " + it.javaClass.simpleName) }
+                return false
+            }
+            AutoKitRecovery.Behind.CLOSE -> {
+                EventLog.add("AutoKit", "screen behind another without a session; closed (box ${if (back != null) "back" else "away"})")
+                closing = true; finish()
+                return true
             }
         }
     }
@@ -445,6 +474,7 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
     override fun onStart() {
         super.onStart()
         foreground = true
+        absentSince = 0L
         if (reserved && ::usb.isInitialized) maybeStart()
     }
     override fun onStop() {
