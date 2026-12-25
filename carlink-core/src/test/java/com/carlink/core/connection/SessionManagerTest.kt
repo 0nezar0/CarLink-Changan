@@ -521,6 +521,33 @@ class SessionManagerTest {
         assertEquals(1, opened)
     }
 
+    @Test fun automaticStartFallsBackIfThePreferredCarHotspotCannotStart() {
+        val owners = SessionOwners(MemoryOwnerStore(), 100, { 10_000L }, { true }, {})
+        val order = listOf(WirelessPath.CAR_HOTSPOT, WirelessPath.SAME_WIFI, WirelessPath.WIFI_DIRECT)
+        env.fixedWirelessChoice = WirelessPathChoice(order, "order=$order reason=test")
+        problems = { _, path -> if (path == WirelessPath.CAR_HOTSPOT) listOf(Problem.CAR_HOTSPOT_OFF) else emptyList() }
+        env.hotspotAvailable = false
+        val m = manager(owners)
+        m.onHomeShown("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        assertEquals(WirelessPath.SAME_WIFI, carPlay.plan!!.path)
+        assertTrue(m.ownsSession())
+    }
+
+    @Test fun automaticStartFallsBackIfEnablingTheCarHotspotFailsLater() {
+        val owners = SessionOwners(MemoryOwnerStore(), 100, { 10_000L }, { true }, {})
+        val order = listOf(WirelessPath.CAR_HOTSPOT, WirelessPath.SAME_WIFI, WirelessPath.WIFI_DIRECT)
+        env.fixedWirelessChoice = WirelessPathChoice(order, "order=$order reason=test")
+        problems = { _, path -> if (path == WirelessPath.CAR_HOTSPOT) listOf(Problem.CAR_HOTSPOT_OFF) else emptyList() }
+        env.hotspotAvailable = true
+        val m = manager(owners)
+        m.onHomeShown("AA:BB", PhoneKind.ANDROID, "Android"); idle()
+        assertTrue(m.state.value is SessionState.Blocked)
+        assertTrue(m.ownsSession())
+        env.hotspotDone!!(false); idle()
+        assertEquals(WirelessPath.SAME_WIFI, androidAuto.plan!!.path)
+        assertTrue(m.ownsSession())
+    }
+
     @Test fun confirmedBoxRejectsAutomaticStartFromAnotherUsbDevice() {
         val m = manager()
         env.blockOtherUsb = true

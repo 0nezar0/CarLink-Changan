@@ -1210,7 +1210,7 @@ class SessionManager(
             val willTryHotspot = problems == listOf(Problem.CAR_HOTSPOT_OFF) && hotspotTriedFor !== request && !heldByLink
             // Setting Blocked publishes the owner record at once. With no engine running or stopping it
             // would go idle and drop the token before the hotspot try starts, so the wait is marked first.
-            val canTryNext = fixedWirelessOrderNote != null && index + 1 < paths.size &&
+            val canTryNext = request.automatic && fixedWirelessOrderNote != null && index + 1 < paths.size &&
                 problems.all { it == Problem.CAR_HOTSPOT_OFF || it == Problem.CAR_HOTSPOT_DETAILS ||
                     it == Problem.SAME_WIFI_DETAILS || it == Problem.SAME_WIFI_NOT_JOINED }
             val waitingForEarly = earlyHotspotStart?.takeIf {
