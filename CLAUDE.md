@@ -24,6 +24,12 @@ standalone DiPlay app. In CarLink they are reference only. Where they differ, Ca
   with `git subtree pull`.
 - Build and test with `dev.sh build` and `dev.sh test`, not DiPlay's CI command.
 
+## Credit what is taken from upstream
+
+Anything taken from F-e-n-y-x's CarLink is credited the way that project credits this one ("from
+0nezar0's Changan fork"): its `CHANGELOG.md` line ends with `(من CarLink للمطوّر F-e-n-y-x)`, and its
+`docs/VENDOR_CHANGES.md` row and commit message name the original commit (owner's rule, 2026-12-25).
+
 ## Facts that are easy to get wrong
 
 - Connection changes (USB, Bluetooth, Wi-Fi Direct, hotspot, same Wi-Fi) are not done until they
