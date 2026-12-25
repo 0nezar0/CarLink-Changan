@@ -77,3 +77,20 @@ happen broke CarPlay's source release:
   (`71507c42`) was the newer successful baseline; it omitted the 10203/10204 frame diagnostics
   and the documented official-release diagnostics reset requirement. Never repeat this rollback.
   Pending changes on separate branches are not automatically approved for integration.
+
+## When a build is made (owner, 2026-12-26)
+
+The owner's words: «لن يتم بناء اي نسخه من قراءة تشخيص او اثنين باخطاء بسيطه. البناء يكون لاصلاح
+مشكله موجوده فعلا وحلها موثوق.»
+
+- No trial or release build comes from reading one or two logs, or for small or one-off errors.
+  Report what a log shows and stop there; do not offer a build as the next step.
+- A build is made only to fix a problem that really exists: seen again in car logs (or a defect the
+  code shows will happen, as in "Changes need evidence"), with its cause found in the code.
+- The fix must be trusted before it is built: the cause explains every log that shows the problem,
+  the change is small, reviewed, and covered by tests. A guess, or a fix for a cause still uncertain,
+  is not built; write it up as a note for the owner instead.
+- Diagnostics-only changes (new log lines) follow the same rule: they go into the next build that
+  is made for a real fix, not into a build of their own, unless the owner asks for one.
+- Lesson: builds 10205–10207 were each made from one or two logs and none fixed the problem; the
+  owner went back to 10204.
