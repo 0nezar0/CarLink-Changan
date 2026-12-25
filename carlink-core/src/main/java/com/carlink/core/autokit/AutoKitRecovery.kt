@@ -70,24 +70,5 @@ object AutoKitRecovery {
     @Synchronized internal fun forgetPhoneTypeForTest() { lastPhoneType = null }
     @Synchronized fun phoneTypeOrRemembered(type: Int?): Int? = type ?: lastPhoneType
 
-    enum class Behind { WAIT, SHOW, CLOSE }
-
-    /** How long a box screen left behind another one keeps its place while the box is off the USB bus. */
-    const val BEHIND_WAIT_MS = 120_000L
-
-    /**
-     * CarLink 10200: the box screen is behind another one and never started a session (car log 2026-12-25
-     * 09:13:15: Home came over it while the USB permission was open, the box restarted, and each return was
-     * refused for 2 min 20 s because this screen still held the projection). [absentSince] is when the box
-     * was first missed, 0 while it never left. Once it is back the screen is shown again; a box that stays
-     * away gives the projection up. While the box never left, nothing changes.
-     */
-    fun behind(now: Long, absentSince: Long, attached: Boolean, autoConnect: Boolean): Behind = when {
-        absentSince == 0L -> Behind.WAIT
-        attached -> if (autoConnect) Behind.SHOW else Behind.CLOSE
-        now - absentSince >= BEHIND_WAIT_MS -> Behind.CLOSE
-        else -> Behind.WAIT
-    }
-
     fun canRetry(now: Long, until: Long, attempts: Int) = now < until && attempts < MAX_ATTEMPTS
 }
