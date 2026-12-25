@@ -25,6 +25,10 @@ internal object AiBoxSessionSummary {
     private val CLOSED = Regex("^CarLink: (CARPLAY|ANDROID_AUTO) (?:stopped in|attempt \\d+ closed)\\b.*#s(\\d+)\\b")
     private val METER = Regex("\\bAIBox video window=(\\d+)ms frames=(\\d+) .*rejected=(\\d+) resyncs=(\\d+)")
     private val PICTURE = Regex("(?i)\\bfirst frame rendered\\b")
+    // CarLink 10202: the Android Auto engine's own 5 s picture count (DiAuto VideoDecoder.logThroughput).
+    private val THROUGHPUT = Regex("\\bThroughput over (\\d+)ms: rendered=(\\d+)\\b")
+    private val FED = Regex("\\bfed=(\\d+)\\b")
+    private val AA_DROPPED = Regex("\\bdropped=(\\d+)\\b")
 
     private const val ANDROID_BOX = "18d1:4ee1"
     private val ACCESSORY = setOf("18d1:2d00", "18d1:2d01")
@@ -127,7 +131,28 @@ internal object AiBoxSessionSummary {
     fun newestOfEach(sessions: List<Session>): List<Session> =
         listOf(Engine.ANDROID_AUTO, Engine.CARPLAY).mapNotNull { e -> sessions.lastOrNull { it.engine == e } }
 
-    private fun meter(s: Session): String? {
+    private fun meter(s: Session): String? = if (s.engine == Engine.ANDROID_AUTO) androidAutoMeter(s) else carPlayMeter(s)
+
+    /**
+     * CarLink 10202 (owner's request): the AI Box mostly runs Android Auto, whose pictures a second the
+     * summary did not give (the 10170 log's 22 a second was counted by hand). From the engine's Throughput
+     * lines of this session: shown a second, as received from the box, and dropped. Lines written before
+     * `fed=` was added count without it.
+     */
+    private fun androidAutoMeter(s: Session): String? {
+        val lines = s.window.filter { it.source == LogSource.ANDROID_AUTO }
+        val windows = lines.mapNotNull { l -> THROUGHPUT.find(l.text)?.let { it to l.text } }
+        val millis = windows.sumOf { it.first.groupValues[1].toLong() }
+        if (millis <= 0) return null
+        val shown = windows.sumOf { it.first.groupValues[2].toLong() } * 1000.0 / millis
+        val fed = windows.mapNotNull { FED.find(it.second)?.groupValues?.get(1)?.toLong() }
+        val dropped = windows.sumOf { AA_DROPPED.find(it.second)?.groupValues?.get(1)?.toLong() ?: 0L }
+        val received = if (fed.size == windows.size) ", %.1f received".format(java.util.Locale.ROOT, fed.sum() * 1000.0 / millis) else ""
+        return "  Picture from the box: %.1f frames a second shown on average$received, $dropped dropped, over %d s"
+            .format(java.util.Locale.ROOT, shown, millis / 1000)
+    }
+
+    private fun carPlayMeter(s: Session): String? {
         val windows = s.window.filter { it.source == LogSource.CARPLAY }.mapNotNull { METER.find(it.text)?.destructured }
         val millis = windows.sumOf { it.component1().toLong() }
         if (millis <= 0) return null

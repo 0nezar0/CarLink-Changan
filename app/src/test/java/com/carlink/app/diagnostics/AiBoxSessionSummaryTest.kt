@@ -67,6 +67,28 @@ class AiBoxSessionSummaryTest {
         assertEquals(1, Regex("(?m)^ANDROID_AUTO").findAll(text).count())
     }
 
+    /** CarLink 10202: Android Auto through the box gets its pictures a second from the engine's Throughput lines. */
+    @Test fun androidAutoThroughTheBoxCountsItsPicturesASecond() {
+        val text = summary(*androidAuto,
+            aa(11_400, "Throughput over 5000ms: rendered=110 (22fps), fed=112 (22fps), dropped=1, skipped=0, inputWait=40ms, codec=OMX.allwinner.video.decoder.avc"),
+            aa(16_400, "Throughput over 5000ms: rendered=120 (24fps), fed=121 (24fps), dropped=0, skipped=0, inputWait=10ms, codec=OMX.allwinner.video.decoder.avc"))
+        assertTrue(text, text.contains("""
+              First picture: 5.2 s after the session start
+              Picture from the box: 23.0 frames a second shown on average, 23.3 received, 1 dropped, over 10 s
+              Ended: stopped
+        """.trimIndent().prependIndent("  ")))
+    }
+
+    @Test fun anOlderThroughputLineWithoutFedStillCounts() {
+        val text = summary(*androidAuto, aa(11_400, "Throughput over 5000ms: rendered=100 (20fps), dropped=2, codec=OMX.allwinner.video.decoder.avc"))
+        assertTrue(text, text.contains("  Picture from the box: 20.0 frames a second shown on average, 2 dropped, over 5 s\n"))
+    }
+
+    @Test fun androidAutoWithoutThroughputLinesHasNoPictureLine() {
+        val text = summary(*androidAuto)
+        assertFalse(text, text.contains("Picture from the box"))
+    }
+
     @Test fun theExportFilterLeavesTheSummaryReadable() {
         val text = summary(*androidAuto, *carPlay)
         assertEquals(text, text.lines().joinToString("\n", transform = ExportLogPrivacy()::redact))
