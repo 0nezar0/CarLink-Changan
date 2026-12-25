@@ -48,3 +48,12 @@ happen broke CarPlay's source release:
 3. Keep each change small and on its own, so a regression points at one change.
 4. Behaviour proven in the car wins over a new idea; prefer going back to it over adding a condition.
 5. The car decides, not unit tests or reviews. Say plainly when a change was not tried in the car.
+
+## Official release requirement (owner, 2026-12-25)
+
+- Before publishing the next official (stable) release, make Advanced diagnostics OFF for every
+  installation on upgrade, including users who enabled it in earlier official or experimental
+  builds. Implement a one-time stable-release migration, not a reset on every launch. A fresh
+  installation defaults to OFF; after migration the user can enable it manually and that later
+  choice must persist. Trial builds must not trigger the stable-release migration. Basic errors
+  and the normal diagnostic log remain available. Add upgrade and restart tests before release.
