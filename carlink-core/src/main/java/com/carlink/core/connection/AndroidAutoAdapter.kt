@@ -247,6 +247,7 @@ class AndroidAutoAdapter internal constructor(
                 putExtra(AaProtocol.EXTRA_VEHICLE_PROFILE, profile)
                 putExtra(AaProtocol.EXTRA_DIAGNOSTIC_SESSION, plan.diagnosticSession ?: 0)
                 plan.usbAttach?.let(::usbDevice)?.let { putExtra(AaProtocol.EXTRA_USB_DEVICE, it) }
+                putExtra(AaProtocol.EXTRA_BOX_DPI_TRIAL, plan.boxDpiTrial)
             }
         }
         handler.removeCallbacks(tick)

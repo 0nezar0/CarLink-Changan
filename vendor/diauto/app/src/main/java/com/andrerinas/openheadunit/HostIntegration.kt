@@ -309,6 +309,10 @@ object HostIntegration {
     @JvmStatic
     var automaticDensityDpi: ((deviceDpi: Int, visibleWidthPx: Int, visibleHeightPx: Int) -> Int)? = null
 
+    @Volatile // CarLink: optional explicit density for the current selected session only.
+    @JvmStatic // CarLink
+    var sessionDensityDpiOverride: Int? = null // CarLink
+
     /** CarLink: scales each microphone read (16-bit PCM, in place) before it is sent to the phone. */
     @Volatile
     @JvmStatic

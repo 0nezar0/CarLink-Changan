@@ -458,7 +458,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
             // CarLink 10169: an AI Box in Android mode starts like a wired Android phone (Android Auto on USB).
             null -> if (_androidBox.value) {
                 com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "Home box button: wired Android Auto start")
-                connectUsb(PhoneKind.ANDROID)
+                connectUsb(PhoneKind.ANDROID, boxDpiTrial = Connection.carBrand(app)?.isChanganCs75Plus == true)
             }
         }
     }
@@ -472,9 +472,9 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** Wired start for a phone that is already plugged in but was not started automatically. */
-    fun connectUsb(kind: PhoneKind) {
+    fun connectUsb(kind: PhoneKind, boxDpiTrial: Boolean = false) {
         _attemptStartedAt.value = SystemClock.elapsedRealtime()
-        session.connect(null, kind, null, Transport.USB)
+        session.connect(null, kind, null, Transport.USB, boxDpiTrial = boxDpiTrial)
     }
 
     /** Retry the last attempt with the same phone and transport. */

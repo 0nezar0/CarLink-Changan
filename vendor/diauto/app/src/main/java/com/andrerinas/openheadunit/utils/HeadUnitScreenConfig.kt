@@ -633,7 +633,7 @@ object HeadUnitScreenConfig {
     }
 
     fun getDensityDpi(): Int {
-        return if (this::currentSettings.isInitialized && currentSettings.dpiPixelDensity != 0) {
+        val normalDpi = if (this::currentSettings.isInitialized && currentSettings.dpiPixelDensity != 0) { // CarLink
             currentSettings.dpiPixelDensity
         } else {
             // CarLink: the host may lower Automatic to keep Android Auto's full layout (open-headunit #1108).
@@ -644,6 +644,10 @@ object HeadUnitScreenConfig {
             } else hook?.invoke(densityDpi, getNegotiatedWidth() - getWidthMargin(), getNegotiatedHeight() - getHeightMargin())
                 ?: densityDpi
         }
+        return com.andrerinas.openheadunit.HostIntegration.sessionDensityDpiOverride?.let { // CarLink
+            AppLog.i("CarLink: selected AI Box trial display dpi normal=$normalDpi announced=$it") // CarLink
+            it // CarLink
+        } ?: normalDpi // CarLink
     }
 
     fun getPixelAspectRatioE4(): Int {

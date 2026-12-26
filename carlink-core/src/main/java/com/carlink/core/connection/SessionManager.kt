@@ -33,6 +33,8 @@ data class SessionRequest(
      * projecting): no engine was started here, and the car source was not asked for again.
      */
     val adopted: Boolean = false,
+    /** Explicit Home box-button experiment, never inferred from generic USB identifiers. */
+    val boxDpiTrial: Boolean = false,
 )
 
 /** Something that must be fixed before a session can start; each has a one-tap fix in the UI. */
@@ -978,7 +980,8 @@ class SessionManager(
     }
 
     /** The driver asked for this phone. Clears the pause and replaces any running session. */
-    fun connect(address: String?, kind: PhoneKind, phoneName: String?, transport: Transport = Transport.WIRELESS) {
+    fun connect(address: String?, kind: PhoneKind, phoneName: String?, transport: Transport = Transport.WIRELESS,
+                boxDpiTrial: Boolean = false) {
         val engine = kind.engine ?: return
         _pendingChoice.value = null // the driver chose
         environment.autoConnectPaused = false
@@ -993,7 +996,8 @@ class SessionManager(
             current.phoneAddress.equals(address, ignoreCase = true)) {
             return note("$engine already running for this phone; not restarting")
         }
-        start(SessionRequest(engine, transport, address, phoneName))
+        start(SessionRequest(engine, transport, address, phoneName,
+            boxDpiTrial = boxDpiTrial && engine == Engine.ANDROID_AUTO && transport == Transport.USB))
     }
 
     /**
@@ -1270,7 +1274,8 @@ class SessionManager(
         // started the same blocked session again, several times a second (issue #20).
         if (warm) warmUp(request)
         val plan = SessionPlan(request.engine, request.transport, path, request.phoneAddress, request.phoneName,
-            request.usbAttach, attempt = index + 1, selfMode = request.selfMode, ownerToken = ownerToken, diagnosticSession = sessionId)
+            request.usbAttach, attempt = index + 1, selfMode = request.selfMode, ownerToken = ownerToken, diagnosticSession = sessionId,
+            boxDpiTrial = request.boxDpiTrial)
         _state.value = SessionState.Active(request, path, index + 1, phase, notice)
         running = request.engine
         environment.onEngaged(request.engine)

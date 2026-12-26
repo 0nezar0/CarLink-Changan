@@ -250,6 +250,21 @@ class SessionManagerTest {
         assertEquals(listOf("AA:BB" to WirelessPath.WIFI_DIRECT), remembered)
     }
 
+    @Test fun selectedAndroidBoxDpiTrialDoesNotCarryOverToDirectSessions() {
+        val m = manager()
+        m.connect(null, PhoneKind.ANDROID, null, Transport.USB, boxDpiTrial = true); idle()
+        assertTrue(androidAuto.plan!!.boxDpiTrial)
+        m.disconnect(); idle()
+        m.connect(null, PhoneKind.ANDROID, null, Transport.USB); idle()
+        assertFalse(androidAuto.plan!!.boxDpiTrial)
+        m.disconnect(); idle()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Phone", Transport.WIRELESS, boxDpiTrial = true); idle()
+        assertFalse(androidAuto.plan!!.boxDpiTrial)
+        m.disconnect(); idle()
+        m.connect(null, PhoneKind.IPHONE, null, Transport.USB, boxDpiTrial = true); idle()
+        assertFalse(carPlay.plan!!.boxDpiTrial)
+    }
+
     @Test fun aTapDoesNotSaveTheListedTypeButAConnectionDoes() { // module stereo, 2026-11-08
         val m = manager()
         m.connect("AA:BB", PhoneKind.ANDROID, "Car phone"); idle()
