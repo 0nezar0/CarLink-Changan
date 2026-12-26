@@ -91,6 +91,15 @@ internal fun BoxSettingsCard() {
                     else -> stringResource(R.string.carlink_box_adb_checking)
                 })
             GroupDivider()
+            LinkRow(stringResource(R.string.carlink_box_aa_focus_trial), {
+                val armed = com.andrerinas.openheadunit.aap.AiBoxAaFocusTrial.toggle(context)
+                android.widget.Toast.makeText(context, when (armed) {
+                    true -> R.string.carlink_box_aa_focus_armed
+                    false -> R.string.carlink_box_aa_focus_cancelled
+                    null -> R.string.carlink_box_aa_focus_error
+                }, android.widget.Toast.LENGTH_LONG).show()
+            }, stringResource(R.string.carlink_box_aa_focus_detail))
+            GroupDivider()
             SwitchRow(stringResource(R.string.carlink_box_guard), recovery,
                 { recovery = it; AiBoxVideoProfile.setRecovery(context, it) },
                 description = stringResource(R.string.carlink_box_guard_detail))

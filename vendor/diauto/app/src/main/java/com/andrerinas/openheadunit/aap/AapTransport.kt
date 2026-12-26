@@ -66,7 +66,8 @@ class AapTransport(
         private val context: Context,
         private val onAaMediaMetadata: ((MediaPlayback.MediaMetaData) -> Unit)? = null,
         private val onAaPlaybackStatus: ((MediaPlayback.MediaPlaybackStatus) -> Unit)? = null,
-        private val externalSsl: AapSslContext? = null)
+        private val externalSsl: AapSslContext? = null,
+        aiBoxFocusTrial: Boolean = false)
     : MicRecorder.Listener {
 
     val ssl: AapSsl = externalSsl ?: AapSslContext(SingleKeyKeyManager(context))
@@ -445,7 +446,7 @@ class AapTransport(
 
     init {
         micRecorder.listener = this
-        aapAudio = AapAudio(audioDecoder, audioManager, settings, context)
+        aapAudio = AapAudio(audioDecoder, audioManager, settings, context, aiBoxFocusTrial)
         aapVideo = AapVideo(videoDecoder, settings) {
             triggerFocusCycleRecovery(escalatable = false)
         }

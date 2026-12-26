@@ -72,4 +72,9 @@
     <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->
     <string name="carlink_box_app_name">CarLink Box</string>
     <string name="carlink_box_panel_home">الرئيسية</string>
+    <string name="carlink_box_aa_focus_trial">اختبار معالجة توقف موسيقى AI Box</string>
+    <string name="carlink_box_aa_focus_detail">اضغط قبل توصيل القطعة بالسلك. يطبق على جلسة Android Auto السلكية التالية خلال دقيقتين فقط؛ اضغط مرة أخرى للإلغاء. لا توصل جوالًا بدل القطعة.</string>
+    <string name="carlink_box_aa_focus_armed">تم تفعيل الاختبار للجلسة السلكية التالية</string>
+    <string name="carlink_box_aa_focus_cancelled">تم إلغاء اختبار الموسيقى</string>
+    <string name="carlink_box_aa_focus_error">تعذر تفعيل اختبار الموسيقى</string>
 </resources>

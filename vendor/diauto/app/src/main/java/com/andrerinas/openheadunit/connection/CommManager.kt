@@ -427,6 +427,10 @@ class CommManager(
             if (previous == ConnectionState.Connected) { // CarLink
                 if (_transport == null) {
                     val audioManager = context.getSystemService(Application.AUDIO_SERVICE) as AudioManager
+                    // CarLink: a user-armed test applies to this wired AA transport only; never Wi-Fi.
+                    val aiBoxFocusTrial = (_connection is UsbAccessoryConnection || _connection is LibusbAccessoryConnection) &&
+                        com.andrerinas.openheadunit.aap.AiBoxAaFocusTrial.consume(context)
+                    if (aiBoxFocusTrial) AppLog.i("AIBox-AA-Focus: manual one-session trial active")
                     _transport = AapTransport(
                         audioDecoder,
                         videoDecoder,
@@ -435,6 +439,7 @@ class CommManager(
                         _backgroundNotification,
                         context,
                         externalSsl = aapSslContext,
+                        aiBoxFocusTrial = aiBoxFocusTrial,
                         onAaMediaMetadata = { meta -> onAaMediaMetadata?.invoke(meta) },
                         onAaPlaybackStatus = { status -> onAaPlaybackStatus?.invoke(status) }
                     )

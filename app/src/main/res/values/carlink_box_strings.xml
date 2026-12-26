@@ -72,4 +72,9 @@
     <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->
     <string name="carlink_box_app_name">CarLink Box</string>
     <string name="carlink_box_panel_home">Home</string>
+    <string name="carlink_box_aa_focus_trial">AI Box music focus test</string>
+    <string name="carlink_box_aa_focus_detail">Tap before connecting the box by USB. Applies to the next wired Android Auto session within 2 minutes only; tap again to cancel. Do not connect a phone instead.</string>
+    <string name="carlink_box_aa_focus_armed">Test armed for next wired Android Auto session</string>
+    <string name="carlink_box_aa_focus_cancelled">Music focus test cancelled</string>
+    <string name="carlink_box_aa_focus_error">Could not arm music focus test</string>
 </resources>

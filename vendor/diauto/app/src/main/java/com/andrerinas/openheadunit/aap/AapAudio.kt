@@ -20,7 +20,11 @@ internal class AapAudio(
         private val audioDecoder: AudioDecoder,
         private val audioManager: AudioManager,
         private val settings: Settings,
-        private val context: Context) {
+        private val context: Context,
+        private val aiBoxFocusTrial: Boolean = false) {
+
+    // CarLink: opt-in for one wired AA session only. Track the real protocol media grant.
+    private val protocolMediaFocus = AiBoxProtocolMediaFocus()
 
     private val staticAudioFocus = settings.staticAudioFocus
     private val separateAudioStreams = settings.separateAudioStreams
@@ -43,6 +47,8 @@ internal class AapAudio(
     private val enableAudioSink = settings.enableAudioSink
     private val attachHwDspEqualizer = settings.attachHwDspEqualizer
     private val playbackFocusMode = settings.effectivePlaybackFocusMode
+    private val trialEnabled = aiBoxFocusTrial && !staticAudioFocus && enableAudioSink &&
+        playbackFocusMode == PlaybackFocusPolicy.Mode.AUTO // CarLink: keep all manual focus modes
 
     private var audioFocusRequest: AudioFocusRequest? = null
     private var legacyFocusListener: AudioManager.OnAudioFocusChangeListener? = null
@@ -153,6 +159,14 @@ internal class AapAudio(
         AppLog.i("Audio Focus Request: stream=$stream, type=$focusRequest")
         
         var result = AudioManager.AUDIOFOCUS_REQUEST_FAILED
+        // CarLink: the non-trial uses the original listener; ignore stale callbacks in the trial.
+        val mediaGain = stream == AudioManager.STREAM_MUSIC &&
+            focusRequest == Control.AudioFocusRequestNotification.AudioFocusRequestType.GAIN_VALUE
+        val trialRequest = if (trialEnabled) protocolMediaFocus.begin(mediaGain) else null
+        val listener = if (trialRequest == null) callback else AudioManager.OnAudioFocusChangeListener { change ->
+            protocolMediaFocus.changed(trialRequest, change == AudioManager.AUDIOFOCUS_GAIN)
+            callback.onAudioFocusChange(change)
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) { // API 26+
             if (focusRequest == Control.AudioFocusRequestNotification.AudioFocusRequestType.RELEASE_VALUE) {
@@ -175,7 +189,7 @@ internal class AapAudio(
                 audioFocusRequest = AudioFocusRequest.Builder(focusRequest)
                         .setAudioAttributes(audioAttributes)
                         .setWillPauseWhenDucked(false)
-                        .setOnAudioFocusChangeListener(callback)
+                        .setOnAudioFocusChangeListener(listener)
                         .build()
                 
                 result = audioManager.requestAudioFocus(audioFocusRequest!!)
@@ -185,26 +199,30 @@ internal class AapAudio(
             @Suppress("DEPRECATION")
             result = when (focusRequest) {
                 Control.AudioFocusRequestNotification.AudioFocusRequestType.RELEASE_VALUE -> {
-                    audioManager.abandonAudioFocus(callback)
+                    audioManager.abandonAudioFocus(listener)
                     legacyFocusListener?.let { audioManager.abandonAudioFocus(it) }
                     legacyFocusListener = null
                     AudioManager.AUDIOFOCUS_REQUEST_GRANTED
                 }
                 Control.AudioFocusRequestNotification.AudioFocusRequestType.GAIN_VALUE -> {
-                    legacyFocusListener = callback
-                    audioManager.requestAudioFocus(callback, stream, AudioManager.AUDIOFOCUS_GAIN)
+                    legacyFocusListener = listener
+                    audioManager.requestAudioFocus(listener, stream, AudioManager.AUDIOFOCUS_GAIN)
                 }
                 Control.AudioFocusRequestNotification.AudioFocusRequestType.GAIN_TRANSIENT_VALUE -> {
-                    legacyFocusListener = callback
-                    audioManager.requestAudioFocus(callback, stream, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    legacyFocusListener = listener
+                    audioManager.requestAudioFocus(listener, stream, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 }
                 Control.AudioFocusRequestNotification.AudioFocusRequestType.GAIN_TRANSIENT_MAY_DUCK_VALUE -> {
-                    legacyFocusListener = callback
-                    audioManager.requestAudioFocus(callback, stream, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    legacyFocusListener = listener
+                    audioManager.requestAudioFocus(listener, stream, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
                 }
                 else -> AudioManager.AUDIOFOCUS_REQUEST_FAILED
             }
             AppLog.i("Audio focus request result (legacy): ${if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) "GRANTED" else "FAILED"}")
+        }
+        if (trialRequest != null) {
+            protocolMediaFocus.result(trialRequest, result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+            AppLog.i("AIBox-AA-Focus: protocol media grant held=${protocolMediaFocus.held()}")
         }
         return result
     }
@@ -253,6 +271,7 @@ internal class AapAudio(
 
     fun releaseAllFocus() {
         AppLog.i("AapAudio: Releasing all audio focus.")
+        if (trialEnabled) protocolMediaFocus.reset() // CarLink
         synchronized(activeAudioChannels) { activeAudioChannels.clear() }
         // The latch is a property of one connection, not of the head unit: re-arm it so a session
         // that reconnects with Bluetooth off gets the car-radio behaviour back.
@@ -345,6 +364,13 @@ internal class AapAudio(
         if (!acquire) {
             AppLog.i("AapAudio: AA audio started (${Channel.name(channel)}) - leaving system audio focus alone " +
                     "(mode=$playbackFocusMode, bluetoothMedia=$btMediaLinkActive, latched=$selfDefeatingLatched)")
+            return
+        }
+
+        // CarLink: do not let a second local focus client displace the already granted
+        // protocol music client. Speech/navigation and every unarmed session are unchanged.
+        if (trialEnabled && channel == Channel.ID_AUD && protocolMediaFocus.held()) {
+            AppLog.i("AIBox-AA-Focus: keeping granted protocol media focus; skipped duplicate transient request")
             return
         }
 
