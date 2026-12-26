@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [29], application = android.app.Application::class)
 class AaBoxDpiTrialTest {
     @Test fun onlyExplicitUsbStartGetsTheFixedDpi() {
-        assertEquals(160, AaProtocol.densityOverrideForStart(AaProtocol.COMMAND_START_USB, true))
+        assertEquals(120, AaProtocol.densityOverrideForStart(AaProtocol.COMMAND_START_USB, true))
         assertNull(AaProtocol.densityOverrideForStart(AaProtocol.COMMAND_START_USB, false))
         assertNull(AaProtocol.densityOverrideForStart(AaProtocol.COMMAND_START_WIRELESS, true))
         assertNull(AaProtocol.densityOverrideForStart(AaProtocol.COMMAND_START_SELF, true))
@@ -24,8 +24,8 @@ class AaBoxDpiTrialTest {
         try {
             HostIntegration.sessionDensityDpiOverride = null
             val normal = HeadUnitScreenConfig.getDensityDpi()
-            HostIntegration.sessionDensityDpiOverride = 160
-            assertEquals(160, HeadUnitScreenConfig.getDensityDpi())
+            HostIntegration.sessionDensityDpiOverride = 120
+            assertEquals(120, HeadUnitScreenConfig.getDensityDpi())
             HostIntegration.sessionDensityDpiOverride = null
             assertEquals(normal, HeadUnitScreenConfig.getDensityDpi())
         } finally {
