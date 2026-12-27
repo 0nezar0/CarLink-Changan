@@ -195,7 +195,7 @@ class CarPlayMediaEngine(
             (stream["audioFormat"] as? Number)?.toLong() ?: 0L,
             type,
             audioType,
-        )
+        ).copy(aiBoxCallLevelDb = session.aiBoxCallLevelDb) // CarLink
         Log.i(
             TAG,
             "airplay audio format type=$type audioType=$audioType codec=${format.codec} " +
@@ -670,6 +670,7 @@ class CarPlayMediaEngine(
             codec = format.codec,
             bitrate = if (format.codec == AudioCodecKind.OPUS) opusBitrate else null,
             opusClockRate = MicrophoneConfig.opusClockRate(formatBits),
+            aiBoxMicGainDb = session.aiBoxMicGainDb, // CarLink
         )
     }
 

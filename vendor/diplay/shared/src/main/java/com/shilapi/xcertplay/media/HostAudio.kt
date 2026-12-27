@@ -19,6 +19,10 @@ object HostAudio {
     @JvmStatic
     var microphonePcm: ((data: ByteArray, offset: Int, length: Int) -> Unit)? = null
 
+    /** CarLink: create a separate gain for a confirmed AI Box stream (0 dB returns null). */
+    @Volatile
+    var aiBoxPcmGain: ((Int) -> ((ByteArray, Int, Int) -> Unit)?)? = null
+
     /** Plays CarPlay calls as media (the path a BYD with its Bluetooth suspended already uses). */
     @Volatile
     @JvmStatic

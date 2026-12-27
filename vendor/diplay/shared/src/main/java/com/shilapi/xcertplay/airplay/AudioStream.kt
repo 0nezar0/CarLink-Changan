@@ -22,6 +22,7 @@ data class AudioFormat(
      * 0x10000000 and 0x20000000 count at 16 and 24 kHz (see [MicrophoneConfig.opusClockRate]).
      */
     val rtpClockRate: Int = sampleRate,
+    val aiBoxCallLevelDb: Int? = null, // CarLink: per-stream, null for direct phones
 )
 
 /**

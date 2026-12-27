@@ -794,6 +794,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         }
         override fun retryNow(): Boolean = manualRetry()
         override fun setInterfaceSizeLive(widthMm: Int): Boolean = applyInterfaceSize(widthMm)
+        override fun aiBoxSession(): Boolean = controller?.aiBoxSession == true // CarLink
         override fun liveMediaSnapshot() = sink?.liveMediaSnapshot() // CarLink
     }
     private val airPlayCommandExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -985,9 +986,23 @@ open class CarPlayHostActivity : ComponentActivity() {
         }
     }
 
+    /** CarLink: the saved day/night, or the AI Box's own once this session is known to be the box. */
+    private fun sessionNightMode(): CarPlayNightMode {
+        val box = if (controller?.aiBoxSession == true) com.shilapi.xcertplay.airplay.AiBoxSettings.nightModeKey(this) else null
+        return box?.let(CarPlayNightMode::fromKey) ?: AirPlayPersistence.loadCarPlayNightMode(this)
+    }
+
+    /** CarLink: applies [sessionNightMode] when it differs from what runs. Main thread. */
+    private fun reloadNightMode() {
+        val mode = sessionNightMode()
+        if (mode == carPlayNightMode) return
+        carPlayNightMode = mode
+        nightModeController.configure(mode, systemNight() ?: false, ambientLightThreshold, ambientDelaySeconds, nightSchedule)
+    }
+
     private fun loadPersistedSettings() {
         carPlayDock = CarPlayDock.load(this)
-        carPlayNightMode = AirPlayPersistence.loadCarPlayNightMode(this)
+        carPlayNightMode = sessionNightMode() // CarLink
         ambientLightThreshold = AirPlayPersistence.loadAmbientLightThreshold(this)
         ambientDelaySeconds = AirPlayPersistence.loadAmbientDelaySeconds(this)
         nightSchedule = AirPlayPersistence.loadCarPlayNightSchedule(this)
@@ -1275,7 +1290,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         WheelKeyService.restoreIfNeeded(this)
         hostAppearanceResumed = true
         updateCallPopupGuard()
-        val savedNightMode = AirPlayPersistence.loadCarPlayNightMode(this)
+        val savedNightMode = sessionNightMode() // CarLink
         val savedThreshold = AirPlayPersistence.loadAmbientLightThreshold(this)
         val savedDelay = AirPlayPersistence.loadAmbientDelaySeconds(this)
         val savedSchedule = AirPlayPersistence.loadCarPlayNightSchedule(this)
@@ -1291,6 +1306,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         }
         nightModeController.resume(systemNight)
         CarPlayHostIntegration.stereoNightChanged = { mainHandler.post { this.systemNight()?.let(nightModeController::systemChanged) } } // CarLink
+        CarPlayHostIntegration.nightModeReload = ::reloadNightMode // CarLink
         AppAppearanceRuntime.publishHost(this, darkMode)
         refreshAppAppearance()
         if (!menuOpen) {
@@ -1938,6 +1954,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         updateCallPopupGuard()
         AppAppearanceRuntime.clearHost(this)
         CarPlayHostIntegration.stereoNightChanged = null // CarLink
+        CarPlayHostIntegration.nightModeReload = null // CarLink
         nightModeController.pause()
         super.onPause()
     }
@@ -5563,6 +5580,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                     callPopupSessionReady = true
                     updateCallPopupGuard()
                     reconnectAttempts = 0
+                    reloadNightMode() // CarLink: the AI Box is known by now
                     logThemeState(ThemeModeDiagnostics.Source.SESSION_ACTIVE, resources.configuration)
                     syncAirPlayDarkMode(ThemeModeDiagnostics.Source.SESSION_ACTIVE)
                     ensureClusterPresentation()

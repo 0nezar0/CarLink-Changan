@@ -562,7 +562,10 @@ object SwitcherController {
     private var boxPanel: PanelWindow? = null
     private var boxUi by mutableStateOf<com.carlink.app.ui.switcher.BoxSwitcherUi?>(null)
 
-    private fun isAiBox() = SwitcherRules.isAiBox(session, com.carlink.core.settings.AiBoxEngineRestore.boxInUse(app))
+    private fun isAiBox() = SwitcherRules.isAiBox(session,
+        androidBox = com.carlink.core.settings.AiBoxEngineRestore.boxInUse(app),
+        carPlayBox = com.shilapi.xcertplay.CarPlayHostIntegration.aiBoxSession())
+    private fun aiBoxCarPlay() = (session as? SessionState.Active)?.request?.engine == Engine.CARPLAY
 
     private fun openBoxPanel() {
         if (boxPanel != null) return
@@ -572,7 +575,7 @@ object SwitcherController {
         safeInsets = geometry.insets
         boxUi = com.carlink.app.ui.switcher.BoxSwitcherUi(
             boxName = if (aiBox) com.carlink.core.autokit.BoxKind.AI_BOX.label else state.kind?.label ?: "AutoKit",
-            engine = if (aiBox) Engine.ANDROID_AUTO else state.engine,
+            engine = if (aiBox) (session as? SessionState.Active)?.request?.engine else state.engine,
             connectedSince = if (aiBox) connectedSince else state.connectedAt,
             dimmer = ScreenDimmer.level,
             nightMode = if (aiBox) nightTile(aiBoxDayNight()) else com.carlink.core.autokit.AutoKitNightMode.mode(app),
@@ -661,9 +664,14 @@ object SwitcherController {
         }
     }
 
-    // The AI Box in Android mode: AutoKit's panel over the box's own Android Auto settings.
+    // The AI Box: AutoKit's panel over the box's own CarPlay or Android Auto settings.
 
-    private fun aiBoxDayNight() = com.carlink.core.settings.AiBoxAndroidAutoSettings.load(app).dayNight
+    private fun aiBoxDayNight() = (if (aiBoxCarPlay()) when (com.shilapi.xcertplay.airplay.AiBoxSettings.nightModeKey(app)) {
+        "system" -> com.carlink.core.settings.DayNight.AUTOMATIC
+        "day" -> com.carlink.core.settings.DayNight.DAY
+        "night" -> com.carlink.core.settings.DayNight.NIGHT
+        else -> null
+    } else com.carlink.core.settings.AiBoxAndroidAutoSettings.load(app).dayNight)
         ?: UnifiedSettingsStore(app).load().dayNight
 
     /** The panel's tile number for [mode] ([com.carlink.app.ui.switcher.BoxSwitcherUi.nightMode]). */
@@ -674,6 +682,7 @@ object SwitcherController {
     }
 
     private fun aiBoxSizeLabel(): String {
+        if (aiBoxCarPlay()) return app.getString(com.carlink.app.ui.settings.aiBoxCarPlaySizeLabel(com.shilapi.xcertplay.airplay.AiBoxSettings.widthMm(app)))
         val box = com.carlink.core.settings.AiBoxAndroidAutoSettings.load(app)
         return when (box.size) {
             com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.SMALL -> app.getString(R.string.carlink_settings_size_small)
@@ -693,15 +702,26 @@ object SwitcherController {
         override fun cycleNightMode() {
             val next = com.carlink.app.ui.switcher.nextDayNight(aiBoxDayNight())
             boxUi = boxUi?.copy(nightMode = nightTile(next))
+            if (aiBoxCarPlay()) {
+                com.shilapi.xcertplay.airplay.AiBoxSettings.setNightModeKey(app, when (next) {
+                    com.carlink.core.settings.DayNight.DAY -> "day"
+                    com.carlink.core.settings.DayNight.NIGHT -> "night"
+                    else -> "system"
+                })
+                com.shilapi.xcertplay.CarPlayHostIntegration.reloadNightMode()
+                return
+            }
             scope.launch(Dispatchers.IO) { com.carlink.core.settings.AiBoxAndroidAutoSettings.setDayNight(app, next) }
         }
         override fun cycleSize() {
-            com.carlink.core.settings.AiBoxAndroidAutoSettings.cycleSize(app)
+            if (aiBoxCarPlay()) com.shilapi.xcertplay.airplay.AiBoxSettings.cycleWidth(app)
+            else com.carlink.core.settings.AiBoxAndroidAutoSettings.cycleSize(app)
             boxUi = boxUi?.copy(sizeLabel = aiBoxSizeLabel(), canApplySize = true)
         }
         /** The size is agreed when a session starts: the same session once more, still as the box. */
         override fun applySize() {
-            val confirmed = (session as? SessionState.Active)?.request?.aiBox == true
+            // CarPlay recognises the box by itself; Android Auto is told.
+            val confirmed = aiBoxCarPlay() || (session as? SessionState.Active)?.request?.aiBox == true
             closeBoxPanel()
             if (confirmed) Connection.get(app).retry() else Connection.get(app).restartAsAiBox()
         }

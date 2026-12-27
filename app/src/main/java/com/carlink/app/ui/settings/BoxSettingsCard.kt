@@ -16,7 +16,17 @@ import androidx.compose.ui.res.stringResource
 import com.carlink.app.R
 import androidx.compose.foundation.layout.height
 import com.carlink.app.ui.premium.IonButton
+import com.shilapi.xcertplay.airplay.AiBoxSettings
 import com.shilapi.xcertplay.airplay.AiBoxVideoProfile
+
+/** The AI Box's CarPlay size [mm] (AiBoxSettings) as the settings and the floating panel name it. */
+internal fun aiBoxCarPlaySizeLabel(mm: Int): Int = when (mm) {
+    AiBoxSettings.SMALL -> R.string.carlink_settings_size_small
+    AiBoxSettings.MEDIUM -> R.string.carlink_settings_size_medium
+    AiBoxSettings.LARGE -> R.string.carlink_settings_size_large
+    AiBoxSettings.EXTRA_LARGE -> R.string.carlink_settings_size_extra_large
+    else -> R.string.carlink_box_aibox_same_as_direct
+}
 
 /** Per-box switches and settings; read on the next matching USB-box session. */
 @Composable
@@ -38,6 +48,10 @@ internal fun BoxSettingsCard() {
     var kitDpi by remember { mutableStateOf(com.carlink.core.autokit.AutoKitAndroidAutoDpi.dpi(context)) }
     // CarLink 10175: the AutoKit box's version as it last sent it; display only.
     val boxVersion = remember(sheet) { com.carlink.core.autokit.AutoKitBoxInfo.version(context) }
+    // The AI Box's own CarPlay settings; null levels follow direct CarPlay.
+    var cpSize by remember { mutableStateOf(AiBoxSettings.widthMm(context)) }
+    var cpCallDb by remember { mutableStateOf(AiBoxSettings.callLevelDb(context)) }
+    var cpMicDb by remember { mutableStateOf(AiBoxSettings.micGainDb(context)) }
     var aiBoxFloating by remember { mutableStateOf(com.carlink.core.autokit.AiBoxFloatingButton.enabled(context)) }
     // The AI Box's own Android Auto settings, separate from direct's (owner, 2026-12-27).
     var boxAa by remember { mutableStateOf(com.carlink.core.settings.AiBoxAndroidAutoSettings.load(context)) }
@@ -55,6 +69,7 @@ internal fun BoxSettingsCard() {
     }
     LaunchedEffect(aiBoxOn) { if (aiBoxOn) checkAdb(ask = false) }
     val next = stringResource(R.string.carlink_box_next_connection)
+    val sameAsDirect = stringResource(R.string.carlink_box_aibox_same_as_direct)
     val auto = stringResource(R.string.carlink_box_codec_auto)
     val asDirect = stringResource(R.string.carlink_box_size_auto_direct)
     val sizeLabels = mapOf(
@@ -88,6 +103,15 @@ internal fun BoxSettingsCard() {
             ChoiceRow(stringResource(R.string.carlink_box_codec), codecLabel(codec),
                 { sheet = "codec" }, description = next)
             GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_carplay_size), stringResource(aiBoxCarPlaySizeLabel(cpSize)),
+                { sheet = "aibox-cp-size" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
+            GroupDivider()
+            ChoiceRow("CarPlay · " + stringResource(R.string.carlink_box_call_level), cpCallDb?.let { levelLabel(it) } ?: sameAsDirect,
+                { sheet = "aibox-cp-call" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
+            GroupDivider()
+            ChoiceRow("CarPlay · " + stringResource(R.string.carlink_box_mic_level), cpMicDb?.let { levelLabel(it) } ?: sameAsDirect,
+                { sheet = "aibox-cp-mic" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
+            GroupDivider()
             LinkRow(stringResource(R.string.carlink_box_adb), { if (adb != "CHECKING") checkAdb(ask = true) },
                 stringResource(R.string.carlink_box_adb_detail), value = when (adb) {
                     "READY" -> stringResource(R.string.carlink_box_adb_ready)
@@ -113,7 +137,7 @@ internal fun BoxSettingsCard() {
             ChoiceRow(stringResource(R.string.carlink_box_aibox_navigation_level), levelLabel(boxAa.navigationLevelDb),
                 { sheet = "aibox-navigation" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
             GroupDivider()
-            ChoiceRow(stringResource(R.string.carlink_box_aibox_mic_gain), levelLabel(boxAa.micGainDb),
+            ChoiceRow("Android Auto · " + stringResource(R.string.carlink_box_aibox_mic_gain), levelLabel(boxAa.micGainDb),
                 { sheet = "aibox-mic" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
             GroupDivider()
             ChoiceRow(stringResource(R.string.carlink_box_aibox_mic_source), boxMicSourceLabel(boxAa.micSource),
@@ -199,6 +223,32 @@ internal fun BoxSettingsCard() {
             onSelect = { fps ->
                 AiBoxVideoProfile.setFps(context, fps, kit)
                 if (kit) autoKitFps = fps else aiFps = fps
+                sheet = ""
+            },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "aibox-cp-size") {
+        ChoiceSheet(
+            title = "AI Box · " + stringResource(R.string.carlink_box_carplay_size),
+            body = stringResource(R.string.carlink_box_aibox_own_detail), nextConnection = true,
+            options = AiBoxSettings.SIZE_CHOICES.map { Preset(it, stringResource(aiBoxCarPlaySizeLabel(it))) },
+            selected = cpSize,
+            onSelect = { mm -> AiBoxSettings.setWidthMm(context, mm); cpSize = mm; sheet = "" },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "aibox-cp-call" || sheet == "aibox-cp-mic") {
+        val call = sheet == "aibox-cp-call"
+        ChoiceSheet(
+            title = "AI Box · CarPlay · " + stringResource(if (call) R.string.carlink_box_call_level else R.string.carlink_box_mic_level),
+            body = stringResource(R.string.carlink_box_aibox_own_detail), nextConnection = true,
+            options = listOf(Preset<Int?>(null, sameAsDirect)) +
+                (if (call) AiBoxSettings.CALL_CHOICES else AiBoxSettings.MIC_CHOICES).map { Preset<Int?>(it, levelLabel(it)) },
+            selected = if (call) cpCallDb else cpMicDb,
+            onSelect = { db ->
+                if (call) { AiBoxSettings.setCallLevelDb(context, db); cpCallDb = db }
+                else { AiBoxSettings.setMicGainDb(context, db); cpMicDb = db }
                 sheet = ""
             },
             onDismiss = { sheet = "" },

@@ -32,13 +32,15 @@ object SwitcherRules {
     }
 
     /**
-     * An AI Box in Android mode is projecting ([boxInUse]: the engine runs with the box's settings). It has its
-     * own button switch and the box's panel, like AutoKit, instead of the direct switcher.
+     * An AI Box is projecting: [androidBox], Android Auto runs with the box's settings, or [carPlayBox], CarPlay
+     * found the box on USB. It has its own button switch and the box's panel, like AutoKit, instead of the
+     * direct switcher.
      */
-    fun isAiBox(session: SessionState, boxInUse: Boolean): Boolean =
-        boxInUse && (session as? SessionState.Active)?.request.let {
-            it?.engine == Engine.ANDROID_AUTO && it.transport == com.carlink.core.core.Transport.USB
-        }
+    fun isAiBox(session: SessionState, androidBox: Boolean, carPlayBox: Boolean): Boolean {
+        val request = (session as? SessionState.Active)?.request ?: return false
+        return request.transport == com.carlink.core.core.Transport.USB &&
+            if (request.engine == Engine.CARPLAY) carPlayBox else androidBox
+    }
 
     /**
      * CarLink 10188: the box's own floating button (owner: one only for the box). Shown while the box's

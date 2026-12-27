@@ -60,6 +60,7 @@ internal class MicrophoneUplink(
     private val captureCheckClock: () -> Long = System::nanoTime,
 ) : Closeable {
     private val running = AtomicBoolean(false)
+    private val aiBoxMicPcm = config.aiBoxMicGainDb?.let { HostAudio.aiBoxPcmGain?.invoke(it) } // CarLink
     private val stats = MicrophoneCaptureStats(config, report = { message ->
         Log.i(TAG, message)
         onDiagnostic(message)
@@ -445,7 +446,9 @@ internal class MicrophoneUplink(
                                 canceller = null
                             }
                         }
-                        HostAudio.microphonePcm?.invoke(frame, 0, frame.size) // CarLink: after echo cancelling
+                        // CarLink: after echo cancelling; neutral AI Box gain must not fall back to direct gain.
+                        if (config.aiBoxMicGainDb != null) aiBoxMicPcm?.invoke(frame, 0, frame.size)
+                        else HostAudio.microphonePcm?.invoke(frame, 0, frame.size)
                         stats.level(frame)
                         sendFrame(socket, counters, frame)
                         filled = 0
