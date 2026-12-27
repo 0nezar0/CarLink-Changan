@@ -349,4 +349,6 @@
     <string name="carlink_settings_car_hotspot_button">Erişim noktası ayarları</string>
     <string name="carlink_settings_hotspot_notice">Aracın ayarlarından erişim noktasını açın, ardından telefonunuzu ona bağlayın. Genel ayarlar ekranı açılırsa erişim noktasını ağ ayarlarında arayın.</string>
     <string name="carlink_settings_hotspot_unavailable">Ayarlar açılamadı. Erişim noktası ayarlarını araç ekranından açın.</string>
+    <string name="carlink_settings_resume_assistant">Google Asistan’dan sonra müziği sürdür</string>
+    <string name="carlink_settings_resume_assistant_detail">Android Auto: müzik duraklatılmış kalırsa, Asistan’dan duraklatmasını istemiş olsanız bile oynat’a basar</string>
 </resources>

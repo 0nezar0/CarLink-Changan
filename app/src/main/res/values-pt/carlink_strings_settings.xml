@@ -349,4 +349,6 @@
     <string name="carlink_settings_car_hotspot_button">Configurações do hotspot</string>
     <string name="carlink_settings_hotspot_notice">Ative o hotspot nas configurações do carro e conecte o telefone a ele. Se abrir a tela geral de configurações, procure o hotspot nas configurações de rede.</string>
     <string name="carlink_settings_hotspot_unavailable">Não foi possível abrir as configurações. Abra as configurações do hotspot na tela do carro.</string>
+    <string name="carlink_settings_resume_assistant">Retomar a música depois do Assistente Google</string>
+    <string name="carlink_settings_resume_assistant_detail">Android Auto: carrega em reproduzir se a música ficar em pausa, mesmo que tenha pedido ao Assistente para a pausar</string>
 </resources>

@@ -349,4 +349,6 @@
     <string name="carlink_settings_car_hotspot_button">Paramètres du point d\'accès</string>
     <string name="carlink_settings_hotspot_notice">Activez le point d\'accès dans les paramètres de la voiture, puis connectez-y votre téléphone. Si l\'écran principal des paramètres s\'ouvre, cherchez le point d\'accès dans les paramètres réseau.</string>
     <string name="carlink_settings_hotspot_unavailable">Impossible d\'ouvrir les paramètres. Ouvrez les paramètres du point d\'accès depuis l\'écran de la voiture.</string>
+    <string name="carlink_settings_resume_assistant">Reprendre la musique après l’Assistant Google</string>
+    <string name="carlink_settings_resume_assistant_detail">Android Auto : appuie sur lecture si la musique reste en pause, même si vous avez demandé à l’Assistant de la mettre en pause</string>
 </resources>

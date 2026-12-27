@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -92,6 +93,8 @@ fun SettingsScreen(vm: CarLinkViewModel, onBack: () -> Unit, navigate: (Route) -
     val context = LocalContext.current
     val access = remember { EngineAccess(context.applicationContext) }
     val engineValues = remember { mutableStateOf<Map<String, String>?>(null) }
+    // A service lookup, so off the main thread.
+    val fceStereo by produceState(false) { value = withContext(Dispatchers.IO) { com.carlink.core.connection.Connection.hasFceSourceService() } }
 
     // Engine values are only needed once Advanced or Lab rows are visible. Android Auto's come
     // over IPC from ":aa", so read everything on a background dispatcher. Re-read after a
@@ -197,6 +200,7 @@ fun SettingsScreen(vm: CarLinkViewModel, onBack: () -> Unit, navigate: (Route) -
         detectedBrand = vehicle.detected,
         stereoBluetoothExternal = stereoBluetooth?.classification?.blocksWireless == true,
         stereoBluetoothFyt = stereoBluetooth?.classification == com.carlink.core.detect.StereoBluetooth.FYT_MODULE,
+        fceStereo = fceStereo,
         liveEngine = link.engine?.takeIf { link.stage == com.carlink.core.core.LinkStage.CONNECTED }
             ?.let { com.carlink.app.ui.components.engineName(it) },
         phones = home.phones,

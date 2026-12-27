@@ -101,7 +101,7 @@ object AaEngineHooks {
         HostIntegration.onVoiceSession = { started ->
             voice.onVoice(started)?.let { token ->
                 voiceHandler.postDelayed({
-                    if (voice.check(token) && com.carlink.core.connection.FceWheelKeys.present() && !inCall(app)) {
+                    if (voice.check(token) && playsAfterAssistant(prefs) && com.carlink.core.connection.FceWheelKeys.present() && !inCall(app)) {
                         com.andrerinas.openheadunit.utils.AppLog.i("CarLink: the music was playing before the voice assistant; play sent=${pressPlay(app)}")
                     }
                 }, VoiceResume.RESUME_DELAY_MS)
@@ -138,6 +138,11 @@ object AaEngineHooks {
             }
         }
     }
+
+    /** Play after the assistant: only when the driver switched it on ("pause the music" would be undone too) and hears the music through CarLink. */
+    internal fun playsAfterAssistant(prefs: android.content.SharedPreferences): Boolean =
+        prefs.getBoolean(AaSessionSettings.RESUME_AFTER_ASSISTANT_KEY, false) &&
+            !prefs.getBoolean("music-via-bluetooth", false)
 
     @Volatile private var sessionPercent = 100
 

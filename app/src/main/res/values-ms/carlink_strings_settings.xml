@@ -349,4 +349,6 @@
     <string name="carlink_settings_car_hotspot_button">Tetapan tempat liputan</string>
     <string name="carlink_settings_hotspot_notice">Hidupkan tempat liputan dalam tetapan kereta, kemudian sambungkan telefon anda kepadanya. Jika skrin tetapan utama dibuka, cari tempat liputan di bawah tetapan rangkaian.</string>
     <string name="carlink_settings_hotspot_unavailable">Tidak dapat membuka tetapan. Buka tetapan tempat liputan dari skrin kereta.</string>
+    <string name="carlink_settings_resume_assistant">Sambung muzik selepas Google Assistant</string>
+    <string name="carlink_settings_resume_assistant_detail">Android Auto: menekan main jika muzik kekal dijeda, walaupun anda meminta Assistant menjedakannya</string>
 </resources>

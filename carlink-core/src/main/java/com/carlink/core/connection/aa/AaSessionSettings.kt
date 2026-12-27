@@ -136,6 +136,7 @@ object AaSessionSettings {
             }
             put(MIC_GAIN_KEY, settings.micGainDb)
             put(RESUME_MUSIC_KEY, settings.resumeMusic)
+            put(RESUME_AFTER_ASSISTANT_KEY, settings.resumeAfterAssistant)
             // The engine's Bluetooth route for mode 3 (design/EXTERNAL_BLUETOOTH.md). A wireless
             // session runs only where CarLink's pre-flight allowed it, so without a module route it
             // is NORMAL: DiAuto's own markers must not refuse a stereo CarLink judged usable
@@ -285,6 +286,8 @@ object AaSessionSettings {
     const val MEDIA_BOOST_KEY = "carlink-media-boost-db"
     const val NAVIGATION_BOOST_KEY = "carlink-navigation-boost-db"
     const val RESUME_MUSIC_KEY = "carlink-resume-music"
+    /** Play after the voice assistant ([UnifiedSettings.resumeAfterAssistant]). */
+    const val RESUME_AFTER_ASSISTANT_KEY = "carlink-resume-after-assistant"
 
     /**
      * The largest interface size (percent of Small) Android Auto can show on a turning screen of

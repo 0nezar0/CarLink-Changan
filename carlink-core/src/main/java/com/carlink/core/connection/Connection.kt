@@ -30,6 +30,11 @@ import kotlinx.coroutines.launch
  * stops or watches a session goes through [get].
  */
 object Connection {
+    /**
+     * Whether this stereo has the FCE firmware's source service (Changan CS75 Plus 2023): Settings offers
+     * what only works there. A service lookup: call it off the main thread.
+     */
+    fun hasFceSourceService(): Boolean = FceWheelKeys.present()
     private const val TAG = "CarLink-Connection"
 
     @Volatile private var instance: SessionManager? = null

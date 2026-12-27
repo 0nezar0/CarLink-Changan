@@ -349,4 +349,6 @@
     <string name="carlink_settings_car_hotspot_button">Ajustes de zona Wi-Fi</string>
     <string name="carlink_settings_hotspot_notice">Activa la zona Wi-Fi en los ajustes del coche y conecta el teléfono a ella. Si se abren los ajustes generales, busca la zona Wi-Fi en los ajustes de red.</string>
     <string name="carlink_settings_hotspot_unavailable">No se pudieron abrir los ajustes. Abre los ajustes de la zona Wi-Fi desde la pantalla del coche.</string>
+    <string name="carlink_settings_resume_assistant">Reanudar la música después del Asistente de Google</string>
+    <string name="carlink_settings_resume_assistant_detail">Android Auto: pulsa reproducir si la música sigue en pausa, incluso si le pediste al Asistente que la pausara</string>
 </resources>

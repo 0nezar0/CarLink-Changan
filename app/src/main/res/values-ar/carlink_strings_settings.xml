@@ -381,4 +381,6 @@
     <string name="carlink_settings_same_wifi_wired_detail">خاص بـ CarPlay. تتصل الشاشة بالموجّه عبر محوّل USB إلى إيثرنت، ويتصل الآيفون بشبكة Wi-Fi المحددة أعلاه.</string>
     <string name="carlink_settings_aa_back">استخدام زر الرجوع للتنقل داخل Android Auto</string>
     <string name="carlink_settings_aa_back_detail">عند إيقاف الخيار، يفتح زر الرجوع قائمة الخروج من Android Auto. يمكنك دائمًا فتحها بالسحب بإصبعين من الحافة اليسرى إلى الداخل.</string>
+    <string name="carlink_settings_resume_assistant">استئناف الموسيقى بعد مساعد Google</string>
+    <string name="carlink_settings_resume_assistant_detail">أندرويد أوتو: يضغط تشغيل إذا بقيت الموسيقى متوقفة، حتى لو طلبت من المساعد إيقافها</string>
 </resources>

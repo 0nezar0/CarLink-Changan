@@ -349,4 +349,6 @@
     <string name="carlink_settings_car_hotspot_button">Hotspot-Einstellungen</string>
     <string name="carlink_settings_hotspot_notice">Schalte den Hotspot in den Fahrzeugeinstellungen ein und verbinde dann dein Telefon damit. Öffnen sich die allgemeinen Einstellungen, findest du den Hotspot unter den Netzwerkeinstellungen.</string>
     <string name="carlink_settings_hotspot_unavailable">Die Einstellungen konnten nicht geöffnet werden. Öffne die Hotspot-Einstellungen am Fahrzeugbildschirm.</string>
+    <string name="carlink_settings_resume_assistant">Musik nach Google Assistant fortsetzen</string>
+    <string name="carlink_settings_resume_assistant_detail">Android Auto: drückt auf Wiedergabe, wenn die Musik pausiert bleibt, auch wenn du den Assistant gebeten hast, sie zu pausieren</string>
 </resources>
