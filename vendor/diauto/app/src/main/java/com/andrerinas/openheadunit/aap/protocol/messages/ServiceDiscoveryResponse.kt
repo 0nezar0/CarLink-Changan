@@ -111,7 +111,20 @@ class ServiceDiscoveryResponse(private val context: Context)
                             30 -> Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._30
                             else -> Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._60
                         }
-                        setDensity(HeadUnitScreenConfig.getDensityDpi()) // Use actual densityDpi
+                        val announcedDensity = HeadUnitScreenConfig.getDensityDpi() // CarLink: logged below
+                        setDensity(announcedDensity) // Use actual densityDpi
+                        // CarLink: one line per session with the size setting and the density the phone is told,
+                        // for direct Android Auto and the AI Box alike, so a car log shows what was sent.
+                        runCatching {
+                            val sizePercent = context.getSharedPreferences(com.andrerinas.openheadunit.utils.Settings.PREFS_NAME, Context.MODE_PRIVATE)
+                                .getInt("carlink-interface-percent", 100)
+                            val interfaceSize = context.getSharedPreferences("carlink_unified", Context.MODE_PRIVATE)
+                                .getString("interface_size", null) ?: "MEDIUM"
+                            val dpiSetting = settings.dpiPixelDensity
+                            AppLog.i("CarLink: display density link=${if (com.andrerinas.openheadunit.HostIntegration.usbOnlySession) "usb" else "wireless"} " +
+                                "size=$interfaceSize percent=$sizePercent dpiSetting=${if (dpiSetting == 0) "automatic" else dpiSetting.toString()} " +
+                                "screenDpi=${context.resources.displayMetrics.densityDpi} computed=$announcedDensity announced=$announcedDensity")
+                        }
                         setPixelAspectRatioE4(HeadUnitScreenConfig.getPixelAspectRatioE4())
                         setMarginWidth(phoneWidthMargin)
                         setMarginHeight(phoneHeightMargin)
