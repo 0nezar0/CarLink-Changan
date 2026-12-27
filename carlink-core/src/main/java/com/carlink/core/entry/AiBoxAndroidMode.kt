@@ -5,6 +5,9 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import com.carlink.core.diagnostics.EventLog
 import com.shilapi.xcertplay.airplay.AiBoxVideoProfile
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -15,30 +18,35 @@ import java.util.Locale
  * The AI Box in Android mode uses Google's USB VID:PID (18d1:4ee1, then accessory 18d1:2d00/2d01),
  * which real Google Pixel phones also use. Detection therefore never trusts VID:PID alone and uses
  * two layers (plus the Home box button as the sure path):
- * - Layer A ("remember this box"): when started from Home's box button ([markExplicit]), stores
- *   locally only a SHA-256 hash (never raw) of VID:PID + UsbDevice serial + manufacturer + product.
- *   On auto-connect, a matching hash gets the box settings. Missing/unreadable serial is never
- *   hashed or remembered.
+ * - Layer A ("remember this box" + user prompt): stores locally only a SHA-256 hash (never raw) of
+ *   VID:PID + UsbDevice serial + manufacturer + product. Starting from Home's box button remembers
+ *   the device as a box. On auto-connect of an unremembered Google (18d1) USB device with a
+ *   readable serial, CarLink asks once ("Yes, AI Box" / "No, phone"); "Yes" remembers it as a box,
+ *   "No" remembers it as a phone (direct, never asked again), and dismissing leaves it direct for
+ *   this session and asks again next time.
  * - Layer B (known-box descriptor list): matches USB manufacturer/product strings against known
  *   box company identifiers. Left empty until a real car log confirms the box's strings.
  *
  * Any unknown device or unreadable serial on auto-connect gets direct settings.
  */
 object AiBoxAndroidMode {
+    const val GOOGLE_VENDOR_ID = 0x18d1
     const val BOX = 0x4ee1
     val ACCESSORY = setOf(0x2d00, 0x2d01)
     private const val PREFS = "carlink_aibox_aa"
     private const val KEY_EXPLICIT = "usb_explicit_box"
     private const val KEY_REMEMBER_ACCESSORY = "usb_remember_accessory"
-    private const val KEY_REMEMBERED_HASHES = "remembered_box_hashes"
+    private const val KEY_REMEMBERED_BOX_HASHES = "remembered_box_hashes"
+    private const val KEY_REMEMBERED_PHONE_HASHES = "remembered_phone_hashes"
 
     enum class Identity(val logLabel: String) {
         EXPLICIT("explicit"),
         REMEMBERED("remembered"),
         MATCHED("matched"),
+        PHONE("phone"),
         UNKNOWN("unknown"),
         ;
-        val isBox: Boolean get() = this != UNKNOWN
+        val isBox: Boolean get() = this == EXPLICIT || this == REMEMBERED || this == MATCHED
     }
 
     data class UsbDescriptor(
@@ -63,6 +71,11 @@ object AiBoxAndroidMode {
             return (manufacturerContains != null || productContains != null) && mfgOk && prodOk
         }
     }
+
+    data class PendingPrompt(val hashes: Set<String>)
+
+    private val _pendingPrompt = MutableStateFlow<PendingPrompt?>(null)
+    val pendingPrompt: StateFlow<PendingPrompt?> = _pendingPrompt.asStateFlow()
 
     /**
      * Layer B known-box descriptor list. Intentionally empty until a car log confirms the real
@@ -105,24 +118,79 @@ object AiBoxAndroidMode {
         rules: List<BoxDescriptorRule> = KNOWN_BOX_DESCRIPTORS,
     ): Boolean = rules.any { it.matches(d.manufacturer, d.product) }
 
-    internal fun rememberDescriptors(context: Context, descriptors: List<UsbDescriptor>) {
-        val newHashes = descriptors.mapNotNull { fingerprint(it) }
-        if (newHashes.isEmpty()) return
+    internal fun rememberHashes(context: Context, hashes: Collection<String>, asBox: Boolean) {
+        if (hashes.isEmpty()) return
         val p = prefs(context)
-        val existing = p.getStringSet(KEY_REMEMBERED_HASHES, emptySet()).orEmpty().toMutableSet()
-        if (existing.addAll(newHashes)) {
-            p.edit().putStringSet(KEY_REMEMBERED_HASHES, existing).commit()
+        val boxSet = p.getStringSet(KEY_REMEMBERED_BOX_HASHES, emptySet()).orEmpty().toMutableSet()
+        val phoneSet = p.getStringSet(KEY_REMEMBERED_PHONE_HASHES, emptySet()).orEmpty().toMutableSet()
+        if (asBox) {
+            boxSet.addAll(hashes)
+            phoneSet.removeAll(hashes.toSet())
+        } else {
+            phoneSet.addAll(hashes)
+            boxSet.removeAll(hashes.toSet())
         }
+        p.edit()
+            .putStringSet(KEY_REMEMBERED_BOX_HASHES, boxSet)
+            .putStringSet(KEY_REMEMBERED_PHONE_HASHES, phoneSet)
+            .commit()
+    }
+
+    internal fun rememberDescriptors(context: Context, descriptors: List<UsbDescriptor>, asBox: Boolean = true) {
+        rememberHashes(context, descriptors.mapNotNull { fingerprint(it) }, asBox)
     }
 
     /** Home's box button started the Android-mode box: sure path and remembers this box's hash. */
     fun markExplicit(context: Context) {
         val descriptors = readDescriptors(context)
-        rememberDescriptors(context, descriptors)
+        rememberDescriptors(context, descriptors, asBox = true)
+        _pendingPrompt.value = null
         prefs(context).edit()
             .putBoolean(KEY_EXPLICIT, true)
             .putBoolean(KEY_REMEMBER_ACCESSORY, true)
             .commit()
+    }
+
+    /** User answered the head-unit prompt: "Yes, AI Box" (true) or "No, phone" (false). */
+    fun answerPrompt(context: Context, isBox: Boolean) {
+        val prompt = _pendingPrompt.value ?: return
+        _pendingPrompt.value = null
+        val currentHashes = readDescriptors(context)
+            .filter { it.vendorId == GOOGLE_VENDOR_ID }
+            .mapNotNull { fingerprint(it) }
+        rememberHashes(context, prompt.hashes + currentHashes, asBox = isBox)
+        if (isBox) {
+            prefs(context).edit().putBoolean(KEY_REMEMBER_ACCESSORY, true).commit()
+        }
+        EventLog.add("AIBox-USB", "box identity: prompt=${if (isBox) "box" else "phone"} (remembered)")
+    }
+
+    /** User dismissed the prompt: direct for this session, ask again next time. */
+    fun dismissPrompt() {
+        if (_pendingPrompt.value != null) {
+            _pendingPrompt.value = null
+            EventLog.add("AIBox-USB", "box identity: prompt=dismissed")
+        }
+    }
+
+    /** Number of remembered USB device hashes (both box and phone). */
+    fun rememberedCount(context: Context): Int {
+        val p = prefs(context)
+        val boxes = p.getStringSet(KEY_REMEMBERED_BOX_HASHES, emptySet()).orEmpty()
+        val phones = p.getStringSet(KEY_REMEMBERED_PHONE_HASHES, emptySet()).orEmpty()
+        return boxes.size + phones.size
+    }
+
+    /** Clears all remembered USB devices so CarLink asks again on the next USB connection. */
+    fun forgetRemembered(context: Context) {
+        prefs(context).edit()
+            .remove(KEY_REMEMBERED_BOX_HASHES)
+            .remove(KEY_REMEMBERED_PHONE_HASHES)
+            .putBoolean(KEY_EXPLICIT, false)
+            .putBoolean(KEY_REMEMBER_ACCESSORY, false)
+            .commit()
+        _pendingPrompt.value = null
+        EventLog.add("AIBox-USB", "box identity: forgotten")
     }
 
     /** Called by [UsbWatcher] on USB inventory/attach/detach updates. */
@@ -134,13 +202,17 @@ object AiBoxAndroidMode {
             return
         }
         if (p.getBoolean(KEY_REMEMBER_ACCESSORY, false)) {
-            rememberDescriptors(context, descriptors.filter { it.vendorId == 0x18d1 && (it.productId == BOX || it.productId in ACCESSORY) })
+            rememberDescriptors(
+                context,
+                descriptors.filter { it.vendorId == GOOGLE_VENDOR_ID && (it.productId == BOX || it.productId in ACCESSORY) },
+                asBox = true,
+            )
         }
     }
 
     /**
      * Resolves whether the USB Android Auto session starting now is the AI Box and logs the
-     * privacy-safe identity line ("box identity: remembered/matched/explicit/unknown").
+     * privacy-safe identity line ("box identity: remembered/matched/explicit/phone/unknown").
      */
     fun resolveSession(context: Context): Identity {
         val descriptors = readDescriptors(context)
@@ -155,19 +227,38 @@ object AiBoxAndroidMode {
         aiBoxEnabled: Boolean,
         rules: List<BoxDescriptorRule> = KNOWN_BOX_DESCRIPTORS,
     ): Identity {
-        if (!aiBoxEnabled) return Identity.UNKNOWN
+        if (!aiBoxEnabled) {
+            _pendingPrompt.value = null
+            return Identity.UNKNOWN
+        }
         val p = prefs(context)
         if (p.getBoolean(KEY_EXPLICIT, false)) {
-            rememberDescriptors(context, descriptors)
+            rememberDescriptors(context, descriptors, asBox = true)
             p.edit().putBoolean(KEY_EXPLICIT, false).commit()
+            _pendingPrompt.value = null
             return Identity.EXPLICIT
         }
-        val remembered = p.getStringSet(KEY_REMEMBERED_HASHES, emptySet()).orEmpty()
-        if (remembered.isNotEmpty() && descriptors.any { d -> fingerprint(d)?.let { it in remembered } == true }) {
+        val rememberedBoxes = p.getStringSet(KEY_REMEMBERED_BOX_HASHES, emptySet()).orEmpty()
+        if (rememberedBoxes.isNotEmpty() && descriptors.any { d -> fingerprint(d)?.let { it in rememberedBoxes } == true }) {
+            _pendingPrompt.value = null
             return Identity.REMEMBERED
         }
+        val rememberedPhones = p.getStringSet(KEY_REMEMBERED_PHONE_HASHES, emptySet()).orEmpty()
+        if (rememberedPhones.isNotEmpty() && descriptors.any { d -> fingerprint(d)?.let { it in rememberedPhones } == true }) {
+            _pendingPrompt.value = null
+            return Identity.PHONE
+        }
         if (descriptors.any { matchesKnownBox(it, rules) }) {
+            _pendingPrompt.value = null
             return Identity.MATCHED
+        }
+        // Only ask for Google-ID (18d1) USB devices with a readable serial so we can remember the answer.
+        val candidateHashes = descriptors
+            .filter { it.vendorId == GOOGLE_VENDOR_ID }
+            .mapNotNull { fingerprint(it) }
+            .toSet()
+        if (candidateHashes.isNotEmpty()) {
+            _pendingPrompt.value = PendingPrompt(candidateHashes)
         }
         return Identity.UNKNOWN
     }
