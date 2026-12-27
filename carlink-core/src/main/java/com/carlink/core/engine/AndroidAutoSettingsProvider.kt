@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.util.Log
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.utils.Settings
+import com.carlink.core.settings.AiBoxEngineRestore
 
 /**
  * Runs in the ":aa" process and owns DiAuto's settings file there.
@@ -104,11 +105,21 @@ class AndroidAutoSettingsProvider : ContentProvider() {
     }
 }
 
-/** Main-process client for [AndroidAutoSettingsProvider]. Calls are synchronous IPC; keep them off the UI thread. */
+/**
+ * Main-process client for [AndroidAutoSettingsProvider]. Calls are synchronous IPC; keep them off the UI thread.
+ *
+ * [read] and [write] are the driver's direct Android Auto settings. While an AI Box session's values are in
+ * the engine, direct's are in [com.carlink.core.settings.AiBoxEngineRestore]'s copy, and these go there.
+ * [readEngine] and [writeEngine] are what the engine itself holds, for the code that prepares a session.
+ */
 object AndroidAutoSettings {
     fun read(context: Context, keys: List<String>? = null): Bundle = readOrNull(context, keys) ?: Bundle()
 
     internal fun readOrNull(context: Context, keys: List<String>? = null): Bundle? {
+        return readEngine(context, keys)?.also { AiBoxEngineRestore.overlayDirect(context, it, keys) }
+    }
+
+    internal fun readEngine(context: Context, keys: List<String>? = null): Bundle? {
         val extras = keys?.let { Bundle().apply { putStringArrayList(AndroidAutoSettingsProvider.EXTRA_KEYS, ArrayList(it)) } }
         return call(context, AndroidAutoSettingsProvider.METHOD_GET, extras)
     }
@@ -118,6 +129,9 @@ object AndroidAutoSettings {
     }
 
     internal fun tryWrite(context: Context, values: Bundle): Boolean =
+        writeEngine(context, AiBoxEngineRestore.keepDirect(context, values))
+
+    internal fun writeEngine(context: Context, values: Bundle): Boolean =
         values.isEmpty || call(context, AndroidAutoSettingsProvider.METHOD_PUT, values) != null
 
     private fun call(context: Context, method: String, extras: Bundle?): Bundle? = runCatching {

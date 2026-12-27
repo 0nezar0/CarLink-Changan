@@ -361,6 +361,6 @@ object AaSessionSettings {
                 is Set<*> -> bundle.putStringArrayList(key, ArrayList(value.map { it.toString() }))
             }
         }
-        AndroidAutoSettings.write(context, bundle)
+        AndroidAutoSettings.writeEngine(context, bundle)
     }
 }
