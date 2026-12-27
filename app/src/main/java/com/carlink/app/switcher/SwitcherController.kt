@@ -684,13 +684,15 @@ object SwitcherController {
     private fun aiBoxSizeLabel(): String {
         if (aiBoxCarPlay()) return app.getString(com.carlink.app.ui.settings.aiBoxCarPlaySizeLabel(com.shilapi.xcertplay.airplay.AiBoxSettings.widthMm(app)))
         val box = com.carlink.core.settings.AiBoxAndroidAutoSettings.load(app)
-        return when (box.size) {
+        val name = when (box.size) {
             com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.SMALL -> app.getString(R.string.carlink_settings_size_small)
             com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.MEDIUM -> app.getString(R.string.carlink_settings_size_medium)
             com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.LARGE -> app.getString(R.string.carlink_settings_size_large)
             com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.EXTRA_LARGE -> app.getString(R.string.carlink_settings_size_extra_large)
-            com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.CUSTOM -> app.getString(R.string.carlink_switcher_size_percent, box.customPercent)
+            com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.CUSTOM -> return app.getString(R.string.carlink_switcher_size_percent, box.customPercent)
         }
+        // As in the box settings: Small is 100%, the direct connection's own size.
+        return "$name ${box.percent}%"
     }
 
     private val aiBoxActions = object : com.carlink.app.ui.switcher.BoxSwitcherActions by boxActions {

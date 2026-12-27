@@ -259,7 +259,7 @@ internal fun BoxSettingsCard() {
         ChoiceSheet(
             title = "AI Box · " + stringResource(R.string.carlink_box_aibox_aa_size),
             body = stringResource(R.string.carlink_box_aibox_aa_size_detail), nextConnection = true,
-            options = sizes.map { Preset(it, boxSizeName(it)) },
+            options = sizes.map { Preset(it, boxSizeLabel(boxAa.copy(size = it))) },
             selected = boxAa.size,
             onSelect = { z -> com.carlink.core.settings.AiBoxAndroidAutoSettings.saveSize(context, z); reloadBoxAa(); sheet = "" },
             onDismiss = { sheet = "" },
@@ -442,8 +442,8 @@ private fun boxSizeName(size: com.carlink.core.settings.AiBoxAndroidAutoSettings
 
 @Composable
 private fun boxSizeLabel(v: com.carlink.core.settings.AiBoxAndroidAutoSettings.Values): String =
-    if (v.size == com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.CUSTOM) boxSizeName(v.size) + " " + v.customPercent + "%"
-    else boxSizeName(v.size)
+    // The percent shows that Small is direct's own size (100%), not the smallest one.
+    boxSizeName(v.size) + " " + v.percent + "%"
 
 @Composable
 private fun boxResolutionLabel(id: Int): String = when (id) {
