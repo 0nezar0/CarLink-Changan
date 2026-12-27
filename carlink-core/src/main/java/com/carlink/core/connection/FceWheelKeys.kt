@@ -248,6 +248,8 @@ internal object FceWheelKeys {
         @Volatile var projection: String? = null
         /** The car's source that kept the sound when CarLink wanted it (the camera, the radio, a call); null when CarLink is not waiting. */
         @Volatile var waitingFor: String? = null
+        /** The driver chose the car's player in the middle of the session ([onCarPlayer]); touched on [work] only. */
+        var choseCarPlayer = false
         /** The car's own sources ([carOwnSources]); its Bluetooth and players until the list is read. */
         @Volatile var carOwn: Set<String> = CAR_KEEPS + CAR_PLAYERS
         val calls = CallResume { android.os.SystemClock.elapsedRealtime() }
@@ -295,6 +297,7 @@ internal object FceWheelKeys {
                 if (now != last) {
                     EventLog.add(TAG, "car source $last -> $now")
                     last = now
+                    if (playsInCar(now, s.carOwn)) work.execute { runCatching { onCarPlayer(s, now) } }
                     if (s.soundThroughCarLink) s.calls.onSource(now)?.let { token -> afterCall(s, token) }
                 }
             }
@@ -532,6 +535,20 @@ internal object FceWheelKeys {
     }
 
     /**
+     * The driver chose the radio or another of the car's players ([source]) while CarLink had the sound:
+     * CarLink waits as at a connect, so music started on the phone later brings the sound and the wheel
+     * keys back. Runs on [work]; internal for the tests.
+     */
+    internal fun onCarPlayer(s: Session, source: String) {
+        if (session !== s || !s.soundThroughCarLink || s.waitingFor != null) return
+        if (s.projection == null && s.engine != Engine.ANDROID_AUTO) return
+        s.waitingFor = key(source)
+        s.choseCarPlayer = true
+        phoneMusic.onWaiting(midSession = true)
+        EventLog.add(TAG, "the driver chose the car's $source; CarLink waits for music on the phone")
+    }
+
+    /**
      * What kept the sound may be over (the camera or the radio went off), or the driver started music on
      * the phone: asks again. When the driver went from the radio to the car's Bluetooth music, that is
      * their choice and CarLink stops waiting. Runs on [work]; internal for the tests.
@@ -545,7 +562,10 @@ internal object FceWheelKeys {
             EventLog.add(TAG, "the driver chose the car's Bluetooth music; CarLink no longer waits")
             return
         }
+        // The driver switched the car's sound off after the radio: it stays off until they start the phone's music.
+        if (s.choseCarPlayer && key(now) == "avoff" && !phoneMusic.driverStarted) return
         val asked = ask(s, now) ?: return
+        s.choseCarPlayer = false
         val (name, result) = asked
         EventLog.add(TAG, "asked the car for source $name: $result (source $now, before it $kept)")
         settleFallback(s, name, result)

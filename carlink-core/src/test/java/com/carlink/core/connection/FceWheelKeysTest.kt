@@ -407,6 +407,57 @@ class FceWheelKeysTest {
         }
     }
 
+    @Test fun theRadioChosenDuringASessionGivesTheSoundBackWhenThePhonePlaysAgain() {
+        for (engine in Engine.entries) {
+            val car = FakeCar("null", takes = setOf("app"), list = cs75)
+            val s = session(car, engine)
+            FceWheelKeys.phoneMusic.onPlaying(true)
+            FceWheelKeys.begin(s)
+            assertEquals("app", car.now)
+
+            // As in the car's log of 2026-12-27: the radio, the phone pauses, the car's music app, the phone plays.
+            car.now = "tuner"
+            FceWheelKeys.onCarPlayer(s, "tuner")
+            FceWheelKeys.askWaiting(s)
+            assertEquals("the phone still plays: the radio stays", listOf("request app"), car.calls)
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(3))
+            FceWheelKeys.phoneMusic.onPlaying(false)
+            car.now = "hdd"
+            FceWheelKeys.askWaiting(s)
+            assertEquals(listOf("request app"), car.calls)
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(27))
+            assertTrue(FceWheelKeys.phoneMusic.onPlaying(true))
+            FceWheelKeys.askWaiting(s)
+            assertEquals(listOf("request app", "request app"), car.calls)
+            assertEquals("app", car.now)
+            assertNull(s.waitingFor)
+            FceWheelKeys.phoneMusic.reset()
+        }
+    }
+
+    @Test fun aLateReportOfAKeyPressedBeforeTheRadioDoesNotTakeItsSound() {
+        val car = FakeCar("app", takes = setOf("app"), list = cs75)
+        val s = session(car, Engine.ANDROID_AUTO)
+        FceWheelKeys.begin(s)
+        car.now = "tuner"
+        FceWheelKeys.onCarPlayer(s, "tuner")
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(4))
+        assertFalse(FceWheelKeys.phoneMusic.onPlaying(true))
+        FceWheelKeys.askWaiting(s)
+        assertEquals("tuner", car.now)
+    }
+
+    @Test fun theCarsSoundSwitchedOffAfterTheRadioStaysOff() {
+        val car = FakeCar("app", takes = setOf("app"), list = cs75)
+        val s = session(car, Engine.ANDROID_AUTO)
+        FceWheelKeys.begin(s)
+        car.now = "tuner"
+        FceWheelKeys.onCarPlayer(s, "tuner")
+        car.now = "avoff"
+        FceWheelKeys.askWaiting(s)
+        assertEquals("avoff", car.now)
+    }
+
     @Test fun aRadioSwitchedOffLeavesTheSoundToCarLink() {
         val car = FakeCar("tuner", takes = setOf("app"), list = cs75)
         val s = session(car, Engine.ANDROID_AUTO)
