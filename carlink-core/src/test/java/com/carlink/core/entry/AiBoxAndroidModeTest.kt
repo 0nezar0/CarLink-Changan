@@ -19,112 +19,124 @@ class AiBoxAndroidModeTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
 
     private val box4ee1 = AiBoxAndroidMode.UsbDescriptor(0x18d1, 0x4ee1, "Google", "Android", "BOXSERIAL12345")
-    private val box2d01 = AiBoxAndroidMode.UsbDescriptor(0x18d1, 0x2d01, "Google", "Android", "BOXSERIAL12345")
+    private val box2d01 = box4ee1.copy(productId = 0x2d01)
     private val pixel4ee1 = AiBoxAndroidMode.UsbDescriptor(0x18d1, 0x4ee1, "Google", "Pixel 8", "PIXELSERIAL9999")
     private val samsungUsb = AiBoxAndroidMode.UsbDescriptor(0x04e8, 0x6860, "Samsung", "Galaxy", "SAMSERIAL123")
-    private val noSerial = AiBoxAndroidMode.UsbDescriptor(0x18d1, 0x4ee1, "Google", "Android", null)
+    /** Any Android phone looks like this once Android Auto switched it. */
+    private val samsungAccessory = samsungUsb.copy(vendorId = 0x18d1, productId = 0x2d01)
+    private val flashDrive = AiBoxAndroidMode.UsbDescriptor(0x0781, 0x5567, "SanDisk", "Cruzer", "FLASH123")
+    private val noSerial = box4ee1.copy(serial = null)
+
+    private fun resolve(vararg d: AiBoxAndroidMode.UsbDescriptor, confirmed: Boolean = false, enabled: Boolean = true) =
+        AiBoxAndroidMode.resolve(context, d.toList(), aiBoxEnabled = enabled, confirmed = confirmed)
+    private val prompt get() = AiBoxAndroidMode.pendingPrompt.value
+    private val remembered get() = AiBoxAndroidMode.rememberedCount(context)
 
     @Before fun clear() {
         AiBoxAndroidMode.forgetRemembered(context)
     }
 
-    @Test fun unrememberedGoogleDevicePromptsAndUsesDirectForThisSession() {
-        val id = AiBoxAndroidMode.resolve(context, listOf(box4ee1), aiBoxEnabled = true)
-        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, id)
-        assertFalse(id.isBox)
-        assertNotNull(AiBoxAndroidMode.pendingPrompt.value)
-    }
-
-    @Test fun answeringYesRemembersAsBoxAndNeverPromptsAgain() {
-        AiBoxAndroidMode.resolve(context, listOf(box4ee1), aiBoxEnabled = true)
-        assertNotNull(AiBoxAndroidMode.pendingPrompt.value)
-        AiBoxAndroidMode.answerPrompt(context, isBox = true)
-        assertNull(AiBoxAndroidMode.pendingPrompt.value)
-        assertEquals(1, AiBoxAndroidMode.rememberedCount(context))
-
-        val next = AiBoxAndroidMode.resolve(context, listOf(box4ee1), aiBoxEnabled = true)
-        assertEquals(AiBoxAndroidMode.Identity.REMEMBERED, next)
-        assertTrue(next.isBox)
-        assertNull(AiBoxAndroidMode.pendingPrompt.value)
-
-        // Raw serial is never stored in SharedPreferences.
-        val stored = context.getSharedPreferences("carlink_aibox_aa", Context.MODE_PRIVATE)
-            .getStringSet("remembered_box_hashes", emptySet()).orEmpty()
-        assertTrue(stored.isNotEmpty())
-        assertTrue(stored.none { it.contains("BOXSERIAL") })
-    }
-
-    @Test fun answeringNoRemembersAsPhoneStaysDirectAndNeverPromptsAgain() {
-        AiBoxAndroidMode.resolve(context, listOf(pixel4ee1), aiBoxEnabled = true)
-        assertNotNull(AiBoxAndroidMode.pendingPrompt.value)
-        AiBoxAndroidMode.answerPrompt(context, isBox = false)
-        assertNull(AiBoxAndroidMode.pendingPrompt.value)
-        assertEquals(1, AiBoxAndroidMode.rememberedCount(context))
-
-        val next = AiBoxAndroidMode.resolve(context, listOf(pixel4ee1), aiBoxEnabled = true)
-        assertEquals(AiBoxAndroidMode.Identity.PHONE, next)
-        assertFalse(next.isBox)
-        assertNull(AiBoxAndroidMode.pendingPrompt.value)
-    }
-
-    @Test fun dismissingPromptRemembersNothingAndAsksAgainNextTime() {
-        AiBoxAndroidMode.resolve(context, listOf(box4ee1), aiBoxEnabled = true)
+    @Test fun anUnknownGoogleDeviceIsDirectAndAsksOnce() {
+        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, resolve(box4ee1))
+        assertNotNull(prompt)
         AiBoxAndroidMode.dismissPrompt()
-        assertNull(AiBoxAndroidMode.pendingPrompt.value)
-        assertEquals(0, AiBoxAndroidMode.rememberedCount(context))
-
-        val next = AiBoxAndroidMode.resolve(context, listOf(box4ee1), aiBoxEnabled = true)
-        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, next)
-        assertNotNull(AiBoxAndroidMode.pendingPrompt.value)
+        assertNull(prompt)
+        assertEquals(0, remembered)
+        resolve(box4ee1)
+        assertNotNull(prompt)
     }
 
-    @Test fun forgetRememberedClearsBothBoxAndPhoneAndAsksAgain() {
-        AiBoxAndroidMode.rememberDescriptors(context, listOf(box4ee1), asBox = true)
-        AiBoxAndroidMode.rememberDescriptors(context, listOf(pixel4ee1), asBox = false)
-        assertEquals(2, AiBoxAndroidMode.rememberedCount(context))
-        AiBoxAndroidMode.forgetRemembered(context)
-        assertEquals(0, AiBoxAndroidMode.rememberedCount(context))
-        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, AiBoxAndroidMode.resolve(context, listOf(box4ee1), aiBoxEnabled = true))
-        assertNotNull(AiBoxAndroidMode.pendingPrompt.value)
+    @Test fun yesRemembersTheBoxInBothUsbModes() {
+        resolve(box4ee1)
+        assertTrue(AiBoxAndroidMode.answerPrompt(context, isBox = true))
+        assertEquals(1, remembered)
+        assertEquals(AiBoxAndroidMode.Identity.REMEMBERED, resolve(box4ee1))
+        assertEquals(AiBoxAndroidMode.Identity.REMEMBERED, resolve(box2d01))
+        assertNull(prompt)
+        val stored = context.getSharedPreferences("carlink_aibox_aa", Context.MODE_PRIVATE).all.toString()
+        assertFalse(stored.contains("BOXSERIAL"))
     }
 
-    @Test fun missingSerialOrNonGoogleDeviceDoesNotPromptAndStaysDirect() {
+    @Test fun noRemembersThePhoneAndNeverAsksAgain() {
+        resolve(pixel4ee1)
+        AiBoxAndroidMode.answerPrompt(context, isBox = false)
+        assertEquals(AiBoxAndroidMode.Identity.PHONE, resolve(pixel4ee1))
+        assertNull(prompt)
+        assertEquals(1, remembered)
+    }
+
+    @Test fun anAnswerWithoutAQuestionDoesNothing() {
+        assertFalse(AiBoxAndroidMode.answerPrompt(context, isBox = true))
+        assertEquals(0, remembered)
+    }
+
+    @Test fun aPhonePluggedInAfterTheBoxIsNotTheBox() {
+        assertEquals(AiBoxAndroidMode.Identity.EXPLICIT, resolve(box4ee1, confirmed = true))
+        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, resolve(samsungAccessory))
+        assertNull(prompt)
+        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, resolve(pixel4ee1))
+        assertEquals(1, remembered)
+    }
+
+    @Test fun onlyADeviceWithTheBoxsIdIsRemembered() {
+        assertTrue(resolve(flashDrive, confirmed = true).isBox)
+        assertTrue(resolve(samsungUsb, confirmed = true).isBox)
+        assertEquals(0, remembered)
+        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, resolve(samsungUsb))
+        assertNull(prompt)
+    }
+
+    @Test fun twoPossibleBoxesAreNeitherRememberedNorAskedAbout() {
+        AiBoxAndroidMode.remember(context, AiBoxAndroidMode.fingerprint(box4ee1)!!, asBox = true)
+        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, resolve(box4ee1, pixel4ee1))
+        assertNull(prompt)
+        assertTrue(resolve(box4ee1, pixel4ee1, confirmed = true).isBox)
+        assertEquals(1, remembered)
+    }
+
+    @Test fun aConfirmedBoxNeedsNoSerialOnAnyAttempt() {
         assertNull(AiBoxAndroidMode.fingerprint(noSerial))
         assertNull(AiBoxAndroidMode.fingerprint(noSerial.copy(serial = "   ")))
-
-        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, AiBoxAndroidMode.resolve(context, listOf(noSerial), aiBoxEnabled = true))
-        assertNull(AiBoxAndroidMode.pendingPrompt.value)
-
-        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, AiBoxAndroidMode.resolve(context, listOf(samsungUsb), aiBoxEnabled = true))
-        assertNull(AiBoxAndroidMode.pendingPrompt.value)
+        repeat(2) { assertEquals(AiBoxAndroidMode.Identity.EXPLICIT, resolve(noSerial, confirmed = true)) }
+        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, resolve(noSerial))
+        assertNull(prompt)
+        assertEquals(0, remembered)
     }
 
-    @Test fun explicitBoxButtonRemembersAsBoxWithoutPrompting() {
-        context.getSharedPreferences("carlink_aibox_aa", Context.MODE_PRIVATE).edit()
-            .putBoolean("usb_explicit_box", true).commit()
-        val first = AiBoxAndroidMode.resolve(context, listOf(box4ee1), aiBoxEnabled = true)
-        assertEquals(AiBoxAndroidMode.Identity.EXPLICIT, first)
-        assertTrue(first.isBox)
-        assertNull(AiBoxAndroidMode.pendingPrompt.value)
-
-        val second = AiBoxAndroidMode.resolve(context, listOf(box4ee1), aiBoxEnabled = true)
-        assertEquals(AiBoxAndroidMode.Identity.REMEMBERED, second)
-        assertTrue(second.isBox)
-        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, AiBoxAndroidMode.resolve(context, listOf(box2d01), aiBoxEnabled = true))
+    @Test fun theSessionsOwnDeviceDecidesNotOthersOnUsb() {
+        val box = box4ee1.copy(name = "/dev/bus/usb/001/002")
+        val phone = samsungUsb.copy(name = "/dev/bus/usb/001/003")
+        val drive = flashDrive.copy(name = "/dev/bus/usb/001/004")
+        val all = listOf(box, phone, drive)
+        assertEquals(listOf(phone), AiBoxAndroidMode.sessionDevices(all, phone.name))
+        assertEquals(listOf(box), AiBoxAndroidMode.sessionDevices(all, null))
+        // The attach's device went away with the accessory switch.
+        assertEquals(listOf(box), AiBoxAndroidMode.sessionDevices(all, "/dev/bus/usb/001/001"))
     }
 
-    @Test fun knownBoxListIsEmptyByDefaultAndMatchesWhenConfigured() {
+    @Test fun forgettingAsksAgain() {
+        AiBoxAndroidMode.remember(context, AiBoxAndroidMode.fingerprint(box4ee1)!!, asBox = true)
+        AiBoxAndroidMode.remember(context, AiBoxAndroidMode.fingerprint(pixel4ee1)!!, asBox = false)
+        assertEquals(2, remembered)
+        AiBoxAndroidMode.forgetRemembered(context)
+        assertEquals(0, remembered)
+        resolve(box4ee1)
+        assertNotNull(prompt)
+    }
+
+    @Test fun theKnownBoxListIsEmptyAndMatchesWhenConfigured() {
         assertTrue(AiBoxAndroidMode.KNOWN_BOX_DESCRIPTORS.isEmpty())
         val rules = listOf(AiBoxAndroidMode.BoxDescriptorRule(manufacturerContains = "Carlinkit"))
         val box = AiBoxAndroidMode.UsbDescriptor(0x18d1, 0x4ee1, "Carlinkit", "TBox", null)
-        assertEquals(AiBoxAndroidMode.Identity.MATCHED, AiBoxAndroidMode.resolve(context, listOf(box), aiBoxEnabled = true, rules = rules))
-        assertNull(AiBoxAndroidMode.pendingPrompt.value)
+        assertEquals(AiBoxAndroidMode.Identity.MATCHED,
+            AiBoxAndroidMode.resolve(context, listOf(box), aiBoxEnabled = true, rules = rules))
     }
 
-    @Test fun aiBoxSwitchOffAlwaysUsesDirectWithoutPrompting() {
-        AiBoxAndroidMode.rememberDescriptors(context, listOf(box4ee1), asBox = true)
-        assertEquals(AiBoxAndroidMode.Identity.UNKNOWN, AiBoxAndroidMode.resolve(context, listOf(box4ee1), aiBoxEnabled = false))
-        assertNull(AiBoxAndroidMode.pendingPrompt.value)
+    @Test fun theAiBoxSwitchOffIsAlwaysDirect() {
+        AiBoxAndroidMode.remember(context, AiBoxAndroidMode.fingerprint(box4ee1)!!, asBox = true)
+        assertFalse(resolve(box4ee1, enabled = false).isBox)
+        assertFalse(resolve(box4ee1, enabled = false, confirmed = true).isBox)
+        assertNull(prompt)
     }
 
     @Test fun serialMaskingKeepsAtMostLastFourChars() {

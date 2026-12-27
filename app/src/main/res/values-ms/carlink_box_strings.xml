@@ -20,7 +20,7 @@
     <string name="carlink_box_aibox_mic_communication">Komunikasi suara</string>
     <string name="carlink_box_aibox_mic_bluetooth">Set kepala Bluetooth</string>
     <string name="carlink_box_aibox_prompt_title">Adakah ini AI Box?</string>
-    <string name="carlink_box_aibox_prompt_body">Gunakan tetapan Android Auto khas AI Box (saiz, resolusi, bunyi dan mikrofon) untuk peranti USB ini? Pilihan anda diingati. Jika sesi sudah bermula, tetapan kotak digunakan pada sambungan seterusnya.</string>
+    <string name="carlink_box_aibox_prompt_body">Gunakan tetapan Android Auto khas AI Box (saiz, resolusi, bunyi dan mikrofon) untuk peranti USB ini? Pilihan anda diingati. Jika anda memilih AI Box semasa sesi berjalan, Android Auto bersambung semula sekali untuk menggunakannya.</string>
     <string name="carlink_box_aibox_prompt_yes">Ya, AI Box</string>
     <string name="carlink_box_aibox_prompt_no">Tidak, telefon</string>
     <string name="carlink_box_aibox_forget_devices">Lupakan peranti USB yang diingati</string>

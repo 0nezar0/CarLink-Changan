@@ -425,7 +425,8 @@ object Connection {
                 values.problem?.let { Log.w(TAG, "Android Auto settings: $it") }
                 // The AI Box in Android mode uses its own settings (settings/AiBoxAndroidAutoSettings).
                 val box = plan.transport == com.carlink.core.core.Transport.USB &&
-                    com.carlink.core.entry.AiBoxAndroidMode.resolveSession(app).isBox
+                    com.carlink.core.entry.AiBoxAndroidMode.resolveSession(app, plan.aiBox,
+                        plan.usbAttach?.let { com.carlink.core.entry.UsbRouterActivity.usbDevice(it) }).isBox
                 // Put direct's saved values back first, so a value the box wrote last time is not kept
                 // when this session leaves it to direct. Without a saved copy the box writes nothing.
                 com.carlink.core.settings.AiBoxEngineRestore.restoreDirect(app)

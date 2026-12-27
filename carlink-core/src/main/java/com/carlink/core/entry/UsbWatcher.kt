@@ -42,7 +42,6 @@ class UsbWatcher private constructor(context: Context) {
                     lastUsbFingerprint = fingerprint
                     com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "inventory changed count=${present.size}")
                     present.forEach { AiBoxUsbTrace.record(app, it, "inventory", AiBoxUsbTrace.classify(app, it)) }
-                    AiBoxAndroidMode.onUsbDevicesChanged(app, present)
                     // Some vendor head units omit attach broadcasts. Route newly discovered devices once.
                     handled.retainAll(present.map { it.deviceName }.toSet())
                     Connection.onUsbInventoryChanged(app)
@@ -62,10 +61,6 @@ class UsbWatcher private constructor(context: Context) {
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val device = UsbRouterActivity.usbDevice(intent) ?: return
-            runCatching {
-                val present = usb?.deviceList?.values.orEmpty()
-                AiBoxAndroidMode.onUsbDevicesChanged(app, present)
-            }
             when (intent.action) {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
                     Connection.onUsbInventoryChanged(app)

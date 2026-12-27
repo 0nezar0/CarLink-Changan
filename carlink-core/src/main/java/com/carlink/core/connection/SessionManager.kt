@@ -33,6 +33,11 @@ data class SessionRequest(
      * projecting): no engine was started here, and the car source was not asked for again.
      */
     val adopted: Boolean = false,
+    /**
+     * USB Android Auto the driver started as, or confirmed to be, the AI Box: it gets the box's own
+     * settings on every attempt of this request ([com.carlink.core.entry.AiBoxAndroidMode]).
+     */
+    val aiBox: Boolean = false,
 )
 
 /** Something that must be fixed before a session can start; each has a one-tap fix in the UI. */
@@ -978,7 +983,8 @@ class SessionManager(
     }
 
     /** The driver asked for this phone. Clears the pause and replaces any running session. */
-    fun connect(address: String?, kind: PhoneKind, phoneName: String?, transport: Transport = Transport.WIRELESS) {
+    fun connect(address: String?, kind: PhoneKind, phoneName: String?, transport: Transport = Transport.WIRELESS,
+                aiBox: Boolean = false) {
         val engine = kind.engine ?: return
         _pendingChoice.value = null // the driver chose
         environment.autoConnectPaused = false
@@ -990,10 +996,22 @@ class SessionManager(
         // threw away an attempt 2 s from connected and paid a 6 s Bluetooth warm-up (tablet, 2026-10-20).
         val current = (_state.value as? SessionState.Active)?.request
         if (current != null && !current.selfMode && current.engine == engine && current.transport == transport &&
-            current.phoneAddress.equals(address, ignoreCase = true)) {
+            current.phoneAddress.equals(address, ignoreCase = true) && (current.aiBox || !aiBox)) {
             return note("$engine already running for this phone; not restarting")
         }
-        start(SessionRequest(engine, transport, address, phoneName))
+        start(SessionRequest(engine, transport, address, phoneName, aiBox = aiBox))
+    }
+
+    /**
+     * The driver confirmed that the running USB Android Auto session is the AI Box: starts it once more
+     * with the box's settings. Without the attach, whose device is gone since the accessory switch; the
+     * engine looks for the plugged-in one, as after Home's box button.
+     */
+    fun restartAsAiBox() {
+        val request = (_state.value as? SessionState.Active)?.request ?: return
+        if (request.engine != Engine.ANDROID_AUTO || request.transport != Transport.USB || request.aiBox) return
+        note("the driver confirmed the AI Box; restarting USB Android Auto with its settings")
+        start(request.copy(usbAttach = null, adopted = false, aiBox = true))
     }
 
     /**
@@ -1270,7 +1288,8 @@ class SessionManager(
         // started the same blocked session again, several times a second (issue #20).
         if (warm) warmUp(request)
         val plan = SessionPlan(request.engine, request.transport, path, request.phoneAddress, request.phoneName,
-            request.usbAttach, attempt = index + 1, selfMode = request.selfMode, ownerToken = ownerToken, diagnosticSession = sessionId)
+            request.usbAttach, attempt = index + 1, selfMode = request.selfMode, ownerToken = ownerToken, diagnosticSession = sessionId,
+            aiBox = request.aiBox)
         _state.value = SessionState.Active(request, path, index + 1, phase, notice)
         running = request.engine
         environment.onEngaged(request.engine)

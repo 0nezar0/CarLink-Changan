@@ -458,8 +458,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
             // CarLink 10169: an AI Box in Android mode starts like a wired Android phone (Android Auto on USB).
             null -> if (_androidBox.value) {
                 com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "Home box button: wired Android Auto start")
-                com.carlink.core.entry.AiBoxAndroidMode.markExplicit(app)
-                connectUsb(PhoneKind.ANDROID)
+                connectUsb(PhoneKind.ANDROID, aiBox = true)
             }
         }
     }
@@ -473,22 +472,14 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** Wired start for a phone that is already plugged in but was not started automatically. */
-    fun connectUsb(kind: PhoneKind) {
+    fun connectUsb(kind: PhoneKind, aiBox: Boolean = false) {
         _attemptStartedAt.value = SystemClock.elapsedRealtime()
-        session.connect(null, kind, null, Transport.USB)
+        session.connect(null, kind, null, Transport.USB, aiBox = aiBox)
     }
 
-    /** User answered the AI Box prompt: "Yes, AI Box" saves it and does one automatic USB AA reconnect. */
+    /** The driver answered the AI Box question. "Yes" also restarts a running session with the box's settings. */
     fun answerAiBoxPrompt(isBox: Boolean) {
-        val answered = com.carlink.core.entry.AiBoxAndroidMode.answerPrompt(app, isBox)
-        if (!answered || !isBox) return
-        val state = link.value
-        val activeUsbAa = state.transport == Transport.USB && state.engine == Engine.ANDROID_AUTO &&
-            (state.stage == LinkStage.CONNECTING || state.stage == LinkStage.CONNECTED)
-        if (activeUsbAa) {
-            com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "box identity: prompt=box -> reconnecting USB Android Auto once")
-            connectUsb(PhoneKind.ANDROID)
-        }
+        if (com.carlink.core.entry.AiBoxAndroidMode.answerPrompt(app, isBox) && isBox) session.restartAsAiBox()
     }
 
     /** Retry the last attempt with the same phone and transport. */
