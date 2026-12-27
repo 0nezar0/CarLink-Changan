@@ -6,8 +6,11 @@ plugins {
 
 // Optional local-only CarPlay accessory identity (see vendor/diplay docs). Ordinary builds
 // contain no credentials; CarPlay then reports that authentication assets are missing.
-val localAuthenticationAssets = providers.environmentVariable("DIPLAY_AUTH_ASSETS_DIR")
-    .orNull?.let { file(it).canonicalFile }
+val localAuthenticationAssets = (providers.environmentVariable("DIPLAY_AUTH_ASSETS_DIR").orNull
+    ?.let { file(it).canonicalFile }
+    ?: providers.gradleProperty("DIPLAY_AUTH_ASSETS_DIR").orNull
+        ?.let { rootProject.file(it).canonicalFile })
+    ?.takeIf { it.resolve("offline-mfi").isDirectory }
 
 // About shows the CarPlay engine's own version. DiPlay keeps it in its (unbuilt) :mobile module,
 // so read it from there; a subtree pull then updates About without a CarLink change.
@@ -144,11 +147,12 @@ android {
         applicationId = providers.gradleProperty("carlink.applicationId").get()
         minSdk = 25
         targetSdk = 37
-        // Releases: change versionName only. versionCode = major * 10000 + minor * 100 + patch
-        // (1.0.0 → 10000, 1.2.3 → 10203), so minor and patch stay below 100. The in-app updater
-        // (update/AppVersion.kt) and scripts/release.sh rely on it; docs/RELEASING.md.
-        versionName = "1.1.2"
-        versionCode = carLinkVersionCode(versionName!!)
+        // Releases: set carlink.versionName and carlink.versionCode in gradle.properties.
+        // versionCode is incremented by hand so the in-app updater keeps the installed series.
+        versionName = providers.gradleProperty("carlink.versionName").getOrElse("CS75 Plus 2023 v2.5.4")
+        versionCode = providers.gradleProperty("carlink.versionCode")
+            .map { it.toInt() }
+            .getOrElse(10213)
         buildConfigField("String", "LANGUAGES", "\"${carLinkLanguageTags.joinToString(",")}\"")
         buildConfigField("String", "DIPLAY_VERSION_NAME", "\"$diPlayVersionName\"")
         // Field builds for the performance loop (docs/perf/LEDGER.md): `-Pcarlink.field=<label>`
@@ -187,7 +191,11 @@ android {
     // units. 32-bit x86 is for the Intel head units (Spreadtrum SC9853i, FYT/SYU; j0hann3sk's fork),
     // and an x86_64 device runs it too. x86_64 itself is only for the emulator: debug builds carry
     // it, release builds only with -Pcarlink.emulatorAbi=true (docs/LOW_END_PERFORMANCE.md).
-    val deviceAbis = listOf("arm64-v8a", "armeabi-v7a", "x86")
+    val deviceAbis = providers.gradleProperty("carlink.abis").orNull
+        ?.split(",")
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?: listOf("arm64-v8a", "armeabi-v7a", "x86")
     val releaseEmulatorAbi = providers.gradleProperty("carlink.emulatorAbi").orNull == "true"
     val releaseAbis = if (releaseEmulatorAbi) deviceAbis + "x86_64" else deviceAbis
     // `-Pcarlink.abiSplits=true` (dev.sh build-release, scripts/release.sh): one APK per ABI next to
