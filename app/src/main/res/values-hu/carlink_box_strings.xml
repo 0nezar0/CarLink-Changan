@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_box_aibox_aa_size">Android Auto mérete</string>
+    <string name="carlink_box_aibox_aa_size_detail">Csak az Android módú AI Boxhoz. A közvetlen Android Auto megtartja saját méretét. A kisebb százalék kisebb ikonokat ad. A következő kapcsolódáskor lép életbe.</string>
+    <string name="carlink_box_aibox_aa_custom">Egyéni</string>
+    <string name="carlink_box_aibox_aa_custom_percent">Egyéni méret (%)</string>
+    <string name="carlink_box_aibox_aa_resolution">Android Auto felbontása</string>
+    <string name="carlink_box_aibox_aa_resolution_detail">Csak az Android módú AI Boxhoz. A közvetlennel azonos a közvetlen Android Auto felbontását használja.</string>
+    <string name="carlink_box_aibox_same_as_direct">Azonos a közvetlennel</string>
+    <string name="carlink_box_aibox_media_level">Média szintje</string>
+    <string name="carlink_box_aibox_navigation_level">Navigáció szintje</string>
+    <string name="carlink_box_aibox_mic_gain">Mikrofon szintje</string>
+    <string name="carlink_box_aibox_mic_source">Mikrofon forrása</string>
+    <string name="carlink_box_aibox_mic_aec">Visszhangszűrés</string>
+    <string name="carlink_box_aibox_mic_ns">Zajszűrés</string>
+    <string name="carlink_box_aibox_mic_agc">Automatikus mikrofonerősítés</string>
+    <string name="carlink_box_aibox_own_detail">Csak az AI Boxhoz; a közvetlen kapcsolat megtartja saját beállítását. A következő kapcsolódáskor lép életbe.</string>
+    <string name="carlink_box_aibox_mic_raw">Nyers mikrofon</string>
+    <string name="carlink_box_aibox_mic_recognition">Beszédfelismerés</string>
+    <string name="carlink_box_aibox_mic_communication">Hangkommunikáció</string>
+    <string name="carlink_box_aibox_mic_bluetooth">Bluetooth-headset</string>
+    <string name="carlink_box_aibox_prompt_title">Ez egy AI Box?</string>
+    <string name="carlink_box_aibox_prompt_body">Használja az AI Box saját Android Auto-beállításait (méret, felbontás, hang és mikrofon) ehhez az USB-eszközhöz? A választást megjegyezzük. Ha a munkamenet már elindult, a következő kapcsolódáskor lép életbe.</string>
+    <string name="carlink_box_aibox_prompt_yes">Igen, AI Box</string>
+    <string name="carlink_box_aibox_prompt_no">Nem, telefon</string>
+    <string name="carlink_box_aibox_forget_devices">Megjegyzett USB-eszközök törlése</string>
+    <string name="carlink_box_aibox_forget_devices_detail">Törli az AI Boxként vagy telefonként megjegyzett USB-eszközöket, így a CarLink újra megkérdezi a következő kapcsolódáskor.</string>
+    <string name="carlink_box_aibox_forget_none">Nincs</string>
+</resources>

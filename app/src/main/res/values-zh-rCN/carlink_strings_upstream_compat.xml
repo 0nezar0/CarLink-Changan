@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_about_channel">接收的版本</string>
+    <string name="carlink_about_channel_beta">测试版</string>
+    <string name="carlink_about_channel_stable">稳定版</string>
+    <string name="carlink_settings_act_as_zlink">作为车机 zLink 运行</string>
+    <string name="carlink_settings_android_auto_size">Android Auto 尺寸</string>
+    <string name="carlink_settings_board_mfi">使用本机 MFi 芯片</string>
+    <string name="carlink_settings_carplay_size">CarPlay 尺寸</string>
+    <string name="carlink_settings_charging_plugs">充电接口</string>
+    <string name="carlink_settings_ev_model">车型</string>
+    <string name="carlink_settings_ev_model_automatic">自动</string>
+    <string name="carlink_settings_levels">音量级别</string>
+    <string name="carlink_settings_pause_zlink">暂停车机 zLink</string>
+    <string name="carlink_settings_share_battery">与手机共享电量</string>
+    <string name="carlink_settings_use_stereo_bt">始终使用车机蓝牙</string>
+</resources>

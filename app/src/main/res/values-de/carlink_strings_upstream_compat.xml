@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_about_channel">Erhaltene Versionen</string>
+    <string name="carlink_about_channel_beta">Beta</string>
+    <string name="carlink_about_channel_stable">Stabil</string>
+    <string name="carlink_settings_act_as_zlink">Als zLink für das Radio auftreten</string>
+    <string name="carlink_settings_android_auto_size">Android-Auto-Größe</string>
+    <string name="carlink_settings_board_mfi">MFi-Chip dieses Geräts nutzen</string>
+    <string name="carlink_settings_carplay_size">CarPlay-Größe</string>
+    <string name="carlink_settings_charging_plugs">Ladestecker</string>
+    <string name="carlink_settings_ev_model">Fahrzeugmodell</string>
+    <string name="carlink_settings_ev_model_automatic">Automatisch</string>
+    <string name="carlink_settings_levels">Lautstärkepegel</string>
+    <string name="carlink_settings_pause_zlink">zLink des Radios pausieren</string>
+    <string name="carlink_settings_share_battery">Akkustand mit dem Telefon teilen</string>
+    <string name="carlink_settings_use_stereo_bt">Immer Bluetooth des Radios nutzen</string>
+</resources>

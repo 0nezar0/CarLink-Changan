@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_about_channel">Versiones que recibes</string>
+    <string name="carlink_about_channel_beta">Beta</string>
+    <string name="carlink_about_channel_stable">Estable</string>
+    <string name="carlink_settings_act_as_zlink">Actuar como zLink para el estéreo</string>
+    <string name="carlink_settings_android_auto_size">Tamaño de Android Auto</string>
+    <string name="carlink_settings_board_mfi">Usar el chip MFi de este dispositivo</string>
+    <string name="carlink_settings_carplay_size">Tamaño de CarPlay</string>
+    <string name="carlink_settings_charging_plugs">Conectores de carga</string>
+    <string name="carlink_settings_ev_model">Modelo de coche</string>
+    <string name="carlink_settings_ev_model_automatic">Automático</string>
+    <string name="carlink_settings_levels">Niveles de volumen</string>
+    <string name="carlink_settings_pause_zlink">Pausar zLink del estéreo</string>
+    <string name="carlink_settings_share_battery">Compartir batería con el teléfono</string>
+    <string name="carlink_settings_use_stereo_bt">Usar siempre el Bluetooth del estéreo</string>
+</resources>

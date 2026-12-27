@@ -1,21 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- French (fr) translation of carlink_strings.xml. -->
 <resources>
-    <!-- Overrides both engines' app_name: the merged app is CarLink everywhere. -->
-
-    <string name="notification_channel_launch">Ouvrir CarLink</string>
-    <!-- %1$s = the phone's name -->
-    <string name="notification_phone_ready">%1$s est à proximité. Appuyez pour le connecter.</string>
-    <string name="notification_open">Appuyez pour ouvrir CarLink.</string>
-    <!-- Android Auto engine's persistent notification channel, shown in system notification settings. -->
+    <string name="app_name">CarLink Box</string>
+    <string name="notification_channel_launch">Ouvrir CarLink Box</string>
+    <string name="notification_phone_ready">%1$s est à proximité. Appuyez pour vous connecter.</string>
+    <string name="notification_open">Appuyez pour ouvrir CarLink Box.</string>
     <string name="carlink_notification_channel_android_auto">Connexion Android Auto</string>
-
-    <!-- Shared vocabulary -->
     <string name="carlink_back">Retour</string>
+    <string name="carlink_engine_carplay">CarPlay</string>
+    <string name="carlink_engine_android_auto">Android Auto</string>
+    <string name="carlink_transport_usb">USB</string>
     <string name="carlink_transport_wireless">Sans fil</string>
-    <!-- How a phone reaches the screen: by cable (USB) or wirelessly (Bluetooth + Wi-Fi). -->
     <string name="carlink_transport_cable">Câble</string>
     <string name="carlink_transport_usb_cable">Câble USB</string>
     <string name="carlink_transport_plugged_in">Branché (USB)</string>
+    <string name="carlink_transport_with_path">%1$s · %2$s</string>
+    <string name="carlink_transport_connected_cable">Connecté par câble</string>
+    <string name="carlink_transport_connected_wireless">Connecté sans fil</string>
+    <string name="carlink_transport_connecting_cable">Connexion par câble</string>
+    <string name="carlink_transport_connecting_wireless">Connexion sans fil</string>
     <string name="carlink_state_on">Activé</string>
     <string name="carlink_state_off">Désactivé</string>
     <string name="carlink_state_selected">Sélectionné</string>

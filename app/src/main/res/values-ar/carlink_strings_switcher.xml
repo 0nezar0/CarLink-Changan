@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic (ar) translation of carlink_strings_switcher.xml. CarLink follows the device language. -->
+<resources>
+    <string name="carlink_switcher_bubble">مبدّل CarLink Box</string>
+    <string name="carlink_switcher_bubble_action">فتح مبدّل الجوال</string>
+    <string name="carlink_switcher_panel_window">لوحة مبدّل CarLink Box</string>
+    <string name="carlink_switcher_dimmer_window">تعتيم CarLink Box</string>
+    <string name="carlink_switcher_connected_for">متصل · %1$s</string>
+    <string name="carlink_switcher_switch_title">تبديل الجوال</string>
+    <string name="carlink_switcher_no_phones">لا توجد جوالات مقترنة أخرى</string>
+    <string name="carlink_switcher_no_phones_hint">أقرن جوالاً آخر من إعدادات Bluetooth للتبديل إليه هنا.</string>
+    <string name="carlink_switcher_switching">جارٍ التبديل…</string>
+    <string name="carlink_switcher_home">رئيسية CarLink Box</string>
+    <string name="carlink_switcher_size_reconnects">تغييره يعيد الاتصال لعدة ثوانٍ</string>
+    <string name="carlink_switcher_size_upright">والجهاز عمودي، يتوقف Android Auto عند %1$s</string>
+    <string name="carlink_switcher_next_connection">تبقى الجلسة الحالية متصلة.</string>
+    <string name="carlink_switcher_close">إغلاق</string>
+    <string name="carlink_switcher_back">رجوع</string>
+    <string name="carlink_switcher_not_now">ليس الآن</string>
+    <string name="carlink_switcher_phone_fallback">الجوال الجديد</string>
+    <string name="carlink_switcher_night">الوضع الليلي</string>
+    <string name="carlink_switcher_dimmer">التعتيم</string>
+    <string name="carlink_switcher_dimmer_off">إيقاف</string>
+    <string name="carlink_switcher_dimmer_level">المستوى %1$d</string>
+    <string name="carlink_switcher_stereo_home">الشاشة</string>
+    <string name="carlink_switcher_stereo_home_value">المشغّل</string>
+    <string name="carlink_switcher_night_next">يُطبَّق الوضع الليلي من الاتصال التالي؛ والتعتيم فوراً.</string>
+    <!-- Quick toggle in the switcher panel: CarPlay HEVC (Settings > Display > Efficient video (HEVC)); applies from the next connection. -->
+    <string name="carlink_switcher_size_pending">حُفظ الحجم الجديد وسيظهر عند الاتصال مجددًا.</string>
+    <string name="carlink_switcher_size_reconnect">إعادة الاتصال بالحجم الجديد</string>
+    <string name="carlink_switcher_custom_size">حجم مخصص</string>
+    <string name="carlink_switcher_custom_size_carplay">تعادل نسبة 100٪ الحجم الصغير. ارفع النسبة لتكبير عرض CarPlay.</string>
+    <string name="carlink_switcher_custom_size_aa">تعادل نسبة 100٪ الحجم الصغير. ارفع النسبة لتكبير عرض Android Auto.</string>
+    <string name="carlink_switcher_custom_size_apply">استخدام هذا الحجم</string>
+    <string name="carlink_switcher_size_percent">%1$d%%</string>
+</resources>

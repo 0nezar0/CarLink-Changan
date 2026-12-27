@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_about_channel">Versi yang diterima</string>
+    <string name="carlink_about_channel_beta">Beta</string>
+    <string name="carlink_about_channel_stable">Stabil</string>
+    <string name="carlink_settings_act_as_zlink">Bertindak sebagai zLink untuk stereo</string>
+    <string name="carlink_settings_android_auto_size">Saiz Android Auto</string>
+    <string name="carlink_settings_board_mfi">Guna cip MFi peranti ini</string>
+    <string name="carlink_settings_carplay_size">Saiz CarPlay</string>
+    <string name="carlink_settings_charging_plugs">Palam pengecasan</string>
+    <string name="carlink_settings_ev_model">Model kereta</string>
+    <string name="carlink_settings_ev_model_automatic">Automatik</string>
+    <string name="carlink_settings_levels">Tahap kelantangan</string>
+    <string name="carlink_settings_pause_zlink">Jeda zLink stereo</string>
+    <string name="carlink_settings_share_battery">Kongsi bateri dengan telefon</string>
+    <string name="carlink_settings_use_stereo_bt">Sentiasa guna Bluetooth stereo</string>
+</resources>

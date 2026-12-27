@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_about_channel">Kapott verziók</string>
+    <string name="carlink_about_channel_beta">Béta</string>
+    <string name="carlink_about_channel_stable">Stabil</string>
+    <string name="carlink_settings_act_as_zlink">Működés zLinkként a fejegységhez</string>
+    <string name="carlink_settings_android_auto_size">Android Auto mérete</string>
+    <string name="carlink_settings_board_mfi">Az eszköz MFi chipjének használata</string>
+    <string name="carlink_settings_carplay_size">CarPlay mérete</string>
+    <string name="carlink_settings_charging_plugs">Töltőcsatlakozók</string>
+    <string name="carlink_settings_ev_model">Autómodell</string>
+    <string name="carlink_settings_ev_model_automatic">Automatikus</string>
+    <string name="carlink_settings_levels">Hangerőszintek</string>
+    <string name="carlink_settings_pause_zlink">A fejegység zLinkjének szüneteltetése</string>
+    <string name="carlink_settings_share_battery">Akkumulátor megosztása a telefonnal</string>
+    <string name="carlink_settings_use_stereo_bt">Mindig a fejegység Bluetooth-át használja</string>
+</resources>

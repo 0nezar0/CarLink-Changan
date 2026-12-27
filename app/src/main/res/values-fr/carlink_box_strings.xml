@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_box_aibox_aa_size">Taille d’Android Auto</string>
+    <string name="carlink_box_aibox_aa_size_detail">Uniquement pour l’AI Box en mode Android. Android Auto direct garde sa propre taille. Un pourcentage plus petit réduit les icônes. S’applique à la prochaine connexion.</string>
+    <string name="carlink_box_aibox_aa_custom">Personnalisé</string>
+    <string name="carlink_box_aibox_aa_custom_percent">Taille personnalisée (%)</string>
+    <string name="carlink_box_aibox_aa_resolution">Résolution d’Android Auto</string>
+    <string name="carlink_box_aibox_aa_resolution_detail">Uniquement pour l’AI Box en mode Android. Comme en direct utilise la résolution d’Android Auto direct.</string>
+    <string name="carlink_box_aibox_same_as_direct">Comme en direct</string>
+    <string name="carlink_box_aibox_media_level">Niveau multimédia</string>
+    <string name="carlink_box_aibox_navigation_level">Niveau de navigation</string>
+    <string name="carlink_box_aibox_mic_gain">Niveau du microphone</string>
+    <string name="carlink_box_aibox_mic_source">Source du microphone</string>
+    <string name="carlink_box_aibox_mic_aec">Annulation d’écho</string>
+    <string name="carlink_box_aibox_mic_ns">Réduction du bruit</string>
+    <string name="carlink_box_aibox_mic_agc">Gain automatique du microphone</string>
+    <string name="carlink_box_aibox_own_detail">Uniquement pour l’AI Box ; la connexion directe garde son propre réglage. S’applique à la prochaine connexion.</string>
+    <string name="carlink_box_aibox_mic_raw">Microphone brut</string>
+    <string name="carlink_box_aibox_mic_recognition">Reconnaissance vocale</string>
+    <string name="carlink_box_aibox_mic_communication">Communication vocale</string>
+    <string name="carlink_box_aibox_mic_bluetooth">Casque Bluetooth</string>
+    <string name="carlink_box_aibox_prompt_title">S’agit-il d’un AI Box ?</string>
+    <string name="carlink_box_aibox_prompt_body">Utiliser les réglages Android Auto propres à l’AI Box (taille, résolution, son et microphone) pour cet appareil USB ? Votre choix est mémorisé. Si la session a déjà commencé, ils s’appliquent à la prochaine connexion.</string>
+    <string name="carlink_box_aibox_prompt_yes">Oui, AI Box</string>
+    <string name="carlink_box_aibox_prompt_no">Non, téléphone</string>
+    <string name="carlink_box_aibox_forget_devices">Oublier les appareils USB mémorisés</string>
+    <string name="carlink_box_aibox_forget_devices_detail">Efface les appareils USB mémorisés comme AI Box ou téléphone pour que CarLink repose la question à la prochaine connexion.</string>
+    <string name="carlink_box_aibox_forget_none">Aucun</string>
+</resources>

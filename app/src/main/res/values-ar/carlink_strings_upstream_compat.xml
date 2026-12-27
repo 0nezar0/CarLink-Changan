@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_about_channel">الإصدارات التي تصلك</string>
+    <string name="carlink_about_channel_beta">تجريبي</string>
+    <string name="carlink_about_channel_stable">مستقر</string>
+    <string name="carlink_settings_act_as_zlink">العمل كـ zLink للشاشة</string>
+    <string name="carlink_settings_android_auto_size">حجم Android Auto</string>
+    <string name="carlink_settings_board_mfi">استخدام شريحة MFi في الجهاز</string>
+    <string name="carlink_settings_carplay_size">حجم CarPlay</string>
+    <string name="carlink_settings_charging_plugs">مقابس الشحن</string>
+    <string name="carlink_settings_ev_model">طراز السيارة</string>
+    <string name="carlink_settings_ev_model_automatic">تلقائي</string>
+    <string name="carlink_settings_levels">مستويات الصوت</string>
+    <string name="carlink_settings_pause_zlink">إيقاف zLink في الشاشة مؤقتاً</string>
+    <string name="carlink_settings_share_battery">مشاركة البطارية مع الجوال</string>
+    <string name="carlink_settings_use_stereo_bt">استخدام بلوتوث الشاشة دائماً</string>
+</resources>
