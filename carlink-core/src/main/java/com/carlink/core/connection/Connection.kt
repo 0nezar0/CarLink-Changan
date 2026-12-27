@@ -425,7 +425,7 @@ object Connection {
                 values.problem?.let { Log.w(TAG, "Android Auto settings: $it") }
                 // The AI Box in Android mode uses its own settings (settings/AiBoxAndroidAutoSettings).
                 val box = plan.transport == com.carlink.core.core.Transport.USB &&
-                    com.carlink.core.entry.AiBoxAndroidMode.isBoxSession(app)
+                    com.carlink.core.entry.AiBoxAndroidMode.resolveSession(app).isBox
                 val sessionValues = if (box) {
                     // Put direct's saved microphone, resolution and DPI back first, so a value the
                     // box wrote last time is not kept when this box session leaves it to direct.
