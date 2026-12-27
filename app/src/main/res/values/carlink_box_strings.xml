@@ -72,4 +72,23 @@
     <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->
     <string name="carlink_box_app_name">CarLink Box</string>
     <string name="carlink_box_panel_home">Home</string>
+    <string name="carlink_box_aibox_aa_size">Android Auto size</string>
+    <string name="carlink_box_aibox_aa_size_detail">Only for the AI Box in Android mode. Direct Android Auto keeps its own size. A smaller percent makes the icons smaller. Applies on the next connection.</string>
+    <string name="carlink_box_aibox_aa_custom">Custom</string>
+    <string name="carlink_box_aibox_aa_custom_percent">Custom size (%)</string>
+    <string name="carlink_box_aibox_aa_resolution">Android Auto resolution</string>
+    <string name="carlink_box_aibox_aa_resolution_detail">Only for the AI Box in Android mode. Same as direct uses the resolution direct Android Auto uses.</string>
+    <string name="carlink_box_aibox_same_as_direct">Same as direct</string>
+    <string name="carlink_box_aibox_media_level">Media level</string>
+    <string name="carlink_box_aibox_navigation_level">Navigation level</string>
+    <string name="carlink_box_aibox_mic_gain">Microphone level</string>
+    <string name="carlink_box_aibox_mic_source">Microphone source</string>
+    <string name="carlink_box_aibox_mic_aec">Echo cancellation</string>
+    <string name="carlink_box_aibox_mic_ns">Noise suppression</string>
+    <string name="carlink_box_aibox_mic_agc">Automatic microphone gain</string>
+    <string name="carlink_box_aibox_own_detail">Only for the AI Box; direct keeps its own setting. Applies on the next connection.</string>
+    <string name="carlink_box_aibox_mic_raw">Raw microphone</string>
+    <string name="carlink_box_aibox_mic_recognition">Voice recognition</string>
+    <string name="carlink_box_aibox_mic_communication">Voice communication</string>
+    <string name="carlink_box_aibox_mic_bluetooth">Bluetooth headset</string>
 </resources>

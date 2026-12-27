@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_box_aibox_aa_size">Android Auto boyutu</string>
+    <string name="carlink_box_aibox_aa_size_detail">Yalnızca Android modundaki AI Box için. Doğrudan Android Auto kendi boyutunu korur. Daha küçük yüzde simgeleri küçültür. Sonraki bağlantıda uygulanır.</string>
+    <string name="carlink_box_aibox_aa_custom">Özel</string>
+    <string name="carlink_box_aibox_aa_custom_percent">Özel boyut (%)</string>
+    <string name="carlink_box_aibox_aa_resolution">Android Auto çözünürlüğü</string>
+    <string name="carlink_box_aibox_aa_resolution_detail">Yalnızca Android modundaki AI Box için. Doğrudan ile aynı, doğrudan Android Auto’nun çözünürlüğünü kullanır.</string>
+    <string name="carlink_box_aibox_same_as_direct">Doğrudan ile aynı</string>
+    <string name="carlink_box_aibox_media_level">Medya düzeyi</string>
+    <string name="carlink_box_aibox_navigation_level">Navigasyon düzeyi</string>
+    <string name="carlink_box_aibox_mic_gain">Mikrofon düzeyi</string>
+    <string name="carlink_box_aibox_mic_source">Mikrofon kaynağı</string>
+    <string name="carlink_box_aibox_mic_aec">Yankı giderme</string>
+    <string name="carlink_box_aibox_mic_ns">Gürültü bastırma</string>
+    <string name="carlink_box_aibox_mic_agc">Otomatik mikrofon kazancı</string>
+    <string name="carlink_box_aibox_own_detail">Yalnızca AI Box için; doğrudan bağlantı kendi ayarını korur. Sonraki bağlantıda uygulanır.</string>
+    <string name="carlink_box_aibox_mic_raw">Ham mikrofon</string>
+    <string name="carlink_box_aibox_mic_recognition">Ses tanıma</string>
+    <string name="carlink_box_aibox_mic_communication">Sesli iletişim</string>
+    <string name="carlink_box_aibox_mic_bluetooth">Bluetooth kulaklık</string>
+</resources>

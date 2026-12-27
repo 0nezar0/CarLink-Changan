@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_box_aibox_aa_size">Saiz Android Auto</string>
+    <string name="carlink_box_aibox_aa_size_detail">Untuk AI Box dalam mod Android sahaja. Android Auto terus mengekalkan saiznya sendiri. Peratus yang lebih kecil menjadikan ikon lebih kecil. Digunakan pada sambungan seterusnya.</string>
+    <string name="carlink_box_aibox_aa_custom">Tersuai</string>
+    <string name="carlink_box_aibox_aa_custom_percent">Saiz tersuai (%)</string>
+    <string name="carlink_box_aibox_aa_resolution">Resolusi Android Auto</string>
+    <string name="carlink_box_aibox_aa_resolution_detail">Untuk AI Box dalam mod Android sahaja. Sama seperti terus menggunakan resolusi Android Auto terus.</string>
+    <string name="carlink_box_aibox_same_as_direct">Sama seperti terus</string>
+    <string name="carlink_box_aibox_media_level">Aras media</string>
+    <string name="carlink_box_aibox_navigation_level">Aras navigasi</string>
+    <string name="carlink_box_aibox_mic_gain">Aras mikrofon</string>
+    <string name="carlink_box_aibox_mic_source">Sumber mikrofon</string>
+    <string name="carlink_box_aibox_mic_aec">Pembatalan gema</string>
+    <string name="carlink_box_aibox_mic_ns">Penindasan hingar</string>
+    <string name="carlink_box_aibox_mic_agc">Gandaan mikrofon automatik</string>
+    <string name="carlink_box_aibox_own_detail">Untuk AI Box sahaja; sambungan terus mengekalkan tetapannya sendiri. Digunakan pada sambungan seterusnya.</string>
+    <string name="carlink_box_aibox_mic_raw">Mikrofon mentah</string>
+    <string name="carlink_box_aibox_mic_recognition">Pengecaman suara</string>
+    <string name="carlink_box_aibox_mic_communication">Komunikasi suara</string>
+    <string name="carlink_box_aibox_mic_bluetooth">Set kepala Bluetooth</string>
+</resources>

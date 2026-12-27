@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_box_aibox_aa_size">Tamaño de Android Auto</string>
+    <string name="carlink_box_aibox_aa_size_detail">Solo para el AI Box en modo Android. Android Auto directo conserva su propio tamaño. Un porcentaje menor hace los iconos más pequeños. Se aplica en la próxima conexión.</string>
+    <string name="carlink_box_aibox_aa_custom">Personalizado</string>
+    <string name="carlink_box_aibox_aa_custom_percent">Tamaño personalizado (%)</string>
+    <string name="carlink_box_aibox_aa_resolution">Resolución de Android Auto</string>
+    <string name="carlink_box_aibox_aa_resolution_detail">Solo para el AI Box en modo Android. Igual que directo usa la resolución de Android Auto directo.</string>
+    <string name="carlink_box_aibox_same_as_direct">Igual que directo</string>
+    <string name="carlink_box_aibox_media_level">Nivel multimedia</string>
+    <string name="carlink_box_aibox_navigation_level">Nivel de navegación</string>
+    <string name="carlink_box_aibox_mic_gain">Nivel del micrófono</string>
+    <string name="carlink_box_aibox_mic_source">Fuente del micrófono</string>
+    <string name="carlink_box_aibox_mic_aec">Cancelación de eco</string>
+    <string name="carlink_box_aibox_mic_ns">Supresión de ruido</string>
+    <string name="carlink_box_aibox_mic_agc">Ganancia automática del micrófono</string>
+    <string name="carlink_box_aibox_own_detail">Solo para el AI Box; directo conserva su propio ajuste. Se aplica en la próxima conexión.</string>
+    <string name="carlink_box_aibox_mic_raw">Micrófono sin procesar</string>
+    <string name="carlink_box_aibox_mic_recognition">Reconocimiento de voz</string>
+    <string name="carlink_box_aibox_mic_communication">Comunicación de voz</string>
+    <string name="carlink_box_aibox_mic_bluetooth">Auriculares Bluetooth</string>
+</resources>

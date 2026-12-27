@@ -38,6 +38,9 @@ internal fun BoxSettingsCard() {
     var kitDpi by remember { mutableStateOf(com.carlink.core.autokit.AutoKitAndroidAutoDpi.dpi(context)) }
     // CarLink 10175: the AutoKit box's version as it last sent it; display only.
     val boxVersion = remember(sheet) { com.carlink.core.autokit.AutoKitBoxInfo.version(context) }
+    // The AI Box's own Android Auto settings, separate from direct's (owner, 2026-12-27).
+    var boxAa by remember { mutableStateOf(com.carlink.core.settings.AiBoxAndroidAutoSettings.load(context)) }
+    fun reloadBoxAa() { boxAa = com.carlink.core.settings.AiBoxAndroidAutoSettings.load(context) }
     // CarLink 10162: the AI Box USB grant needs this app's ADB key when no permission dialog appears.
     var adb by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -90,6 +93,41 @@ internal fun BoxSettingsCard() {
                     "UNREACHABLE", "UNSUPPORTED" -> stringResource(R.string.carlink_box_adb_unavailable)
                     else -> stringResource(R.string.carlink_box_adb_checking)
                 })
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_aibox_aa_size), boxSizeLabel(boxAa),
+                { sheet = "aibox-size" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
+            if (boxAa.size == com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.CUSTOM) {
+                GroupDivider()
+                ChoiceRow(stringResource(R.string.carlink_box_aibox_aa_custom_percent), "PCT%".replace("PCT", boxAa.customPercent.toString()),
+                    { sheet = "aibox-percent" }, description = next)
+            }
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_aibox_aa_resolution), boxResolutionLabel(boxAa.resolutionId),
+                { sheet = "aibox-resolution" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_aibox_media_level), levelLabel(boxAa.mediaLevelDb),
+                { sheet = "aibox-media" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_aibox_navigation_level), levelLabel(boxAa.navigationLevelDb),
+                { sheet = "aibox-navigation" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_aibox_mic_gain), levelLabel(boxAa.micGainDb),
+                { sheet = "aibox-mic" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_box_aibox_mic_source), boxMicSourceLabel(boxAa.micSource),
+                { sheet = "aibox-mic-source" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
+            GroupDivider()
+            SwitchRow(stringResource(R.string.carlink_box_aibox_mic_aec), boxAa.micEchoCanceler,
+                { com.carlink.core.settings.AiBoxAndroidAutoSettings.saveMicEchoCanceler(context, it); reloadBoxAa() },
+                description = next)
+            GroupDivider()
+            SwitchRow(stringResource(R.string.carlink_box_aibox_mic_ns), boxAa.micNoiseSuppressor,
+                { com.carlink.core.settings.AiBoxAndroidAutoSettings.saveMicNoiseSuppressor(context, it); reloadBoxAa() },
+                description = next)
+            GroupDivider()
+            SwitchRow(stringResource(R.string.carlink_box_aibox_mic_agc), boxAa.micAutoGain,
+                { com.carlink.core.settings.AiBoxAndroidAutoSettings.saveMicAutoGain(context, it); reloadBoxAa() },
+                description = next)
             GroupDivider()
             SwitchRow(stringResource(R.string.carlink_box_guard), recovery,
                 { recovery = it; AiBoxVideoProfile.setRecovery(context, it) },
@@ -147,6 +185,81 @@ internal fun BoxSettingsCard() {
                 if (kit) autoKitFps = fps else aiFps = fps
                 sheet = ""
             },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "aibox-size") {
+        val sizes = listOf(com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.SMALL, com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.MEDIUM, com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.LARGE, com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.EXTRA_LARGE, com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.CUSTOM)
+        ChoiceSheet(
+            title = "AI Box · " + stringResource(R.string.carlink_box_aibox_aa_size),
+            body = stringResource(R.string.carlink_box_aibox_aa_size_detail), nextConnection = true,
+            options = sizes.map { Preset(it, boxSizeName(it)) },
+            selected = boxAa.size,
+            onSelect = { z -> com.carlink.core.settings.AiBoxAndroidAutoSettings.saveSize(context, z); reloadBoxAa(); sheet = "" },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "aibox-percent") {
+        val current = boxAa.customPercent
+        val choices = (PERCENT_CHOICES + current).distinct().sorted()
+        ChoiceSheet(
+            title = "AI Box · " + stringResource(R.string.carlink_box_aibox_aa_custom_percent),
+            body = stringResource(R.string.carlink_box_aibox_aa_size_detail), nextConnection = true,
+            options = choices.map { Preset(it, it.toString() + "%") },
+            selected = current,
+            onSelect = { pct -> com.carlink.core.settings.AiBoxAndroidAutoSettings.saveSize(context, com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.CUSTOM, pct); reloadBoxAa(); sheet = "" },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "aibox-resolution") {
+        ChoiceSheet(
+            title = "AI Box · " + stringResource(R.string.carlink_box_aibox_aa_resolution),
+            body = stringResource(R.string.carlink_box_aibox_aa_resolution_detail), nextConnection = true,
+            options = com.carlink.core.settings.AiBoxAndroidAutoSettings.RESOLUTIONS.map { Preset(it, boxResolutionLabel(it)) },
+            selected = boxAa.resolutionId,
+            onSelect = { id -> com.carlink.core.settings.AiBoxAndroidAutoSettings.saveResolution(context, id); reloadBoxAa(); sheet = "" },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "aibox-media" || sheet == "aibox-navigation" || sheet == "aibox-mic") {
+        val which = sheet
+        val title = when (which) {
+            "aibox-media" -> R.string.carlink_box_aibox_media_level
+            "aibox-navigation" -> R.string.carlink_box_aibox_navigation_level
+            else -> R.string.carlink_box_aibox_mic_gain
+        }
+        val choices = when (which) {
+            "aibox-media" -> com.carlink.core.settings.AudioLevels.PLAYBACK_DB
+            "aibox-navigation" -> com.carlink.core.settings.AudioLevels.NAVIGATION_DB
+            else -> com.carlink.core.settings.AudioLevels.MIC_DB
+        }
+        ChoiceSheet(
+            title = "AI Box · " + stringResource(title),
+            body = stringResource(R.string.carlink_box_aibox_own_detail), nextConnection = true,
+            options = choices.map { Preset(it, levelLabel(it)) },
+            selected = when (which) {
+                "aibox-media" -> boxAa.mediaLevelDb
+                "aibox-navigation" -> boxAa.navigationLevelDb
+                else -> boxAa.micGainDb
+            },
+            onSelect = { db ->
+                when (which) {
+                    "aibox-media" -> com.carlink.core.settings.AiBoxAndroidAutoSettings.saveMediaLevel(context, db)
+                    "aibox-navigation" -> com.carlink.core.settings.AiBoxAndroidAutoSettings.saveNavigationLevel(context, db)
+                    else -> com.carlink.core.settings.AiBoxAndroidAutoSettings.saveMicGain(context, db)
+                }
+                reloadBoxAa(); sheet = ""
+            },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "aibox-mic-source") {
+        ChoiceSheet(
+            title = "AI Box · " + stringResource(R.string.carlink_box_aibox_mic_source),
+            body = stringResource(R.string.carlink_box_aibox_own_detail), nextConnection = true,
+            options = com.carlink.core.settings.AiBoxAndroidAutoSettings.MIC_SOURCES.map { Preset(it, boxMicSourceLabel(it)) },
+            selected = boxAa.micSource,
+            onSelect = { src -> com.carlink.core.settings.AiBoxAndroidAutoSettings.saveMicSource(context, src); reloadBoxAa(); sheet = "" },
             onDismiss = { sheet = "" },
         )
     }
@@ -247,3 +360,43 @@ internal fun <T> BoxSizeSheet(
         }
     }
 }
+
+private val PERCENT_CHOICES = listOf(50, 60, 70, 75, 80, 90, 100, 120, 135, 150, 165, 200, 250, 300)
+
+@Composable
+private fun boxSizeName(size: com.carlink.core.settings.AiBoxAndroidAutoSettings.Size): String = stringResource(
+    when (size) {
+        com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.SMALL -> R.string.carlink_settings_size_small
+        com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.MEDIUM -> R.string.carlink_settings_size_medium
+        com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.LARGE -> R.string.carlink_settings_size_large
+        com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.EXTRA_LARGE -> R.string.carlink_settings_size_extra_large
+        com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.CUSTOM -> R.string.carlink_box_aibox_aa_custom
+    },
+)
+
+@Composable
+private fun boxSizeLabel(v: com.carlink.core.settings.AiBoxAndroidAutoSettings.Values): String =
+    if (v.size == com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.CUSTOM) boxSizeName(v.size) + " " + v.customPercent + "%"
+    else boxSizeName(v.size)
+
+@Composable
+private fun boxResolutionLabel(id: Int): String = when (id) {
+    com.carlink.core.settings.AiBoxAndroidAutoSettings.SAME_AS_DIRECT -> stringResource(R.string.carlink_box_aibox_same_as_direct)
+    0 -> stringResource(R.string.carlink_box_codec_auto)
+    1 -> "800 × 480"
+    2 -> "1280 × 720"
+    3 -> "1920 × 1080"
+    4 -> "2560 × 1440"
+    else -> stringResource(R.string.carlink_box_aibox_same_as_direct)
+}
+
+@Composable
+private fun boxMicSourceLabel(source: Int): String = stringResource(
+    when (source) {
+        1 -> R.string.carlink_box_aibox_mic_raw
+        2 -> R.string.carlink_box_aibox_mic_recognition
+        3 -> R.string.carlink_box_aibox_mic_communication
+        4 -> R.string.carlink_box_aibox_mic_bluetooth
+        else -> R.string.carlink_box_codec_auto
+    },
+)

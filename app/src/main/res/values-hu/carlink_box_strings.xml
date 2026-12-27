@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_box_aibox_aa_size">Android Auto mérete</string>
+    <string name="carlink_box_aibox_aa_size_detail">Csak az Android módú AI Boxhoz. A közvetlen Android Auto megtartja saját méretét. A kisebb százalék kisebb ikonokat ad. A következő kapcsolódáskor lép életbe.</string>
+    <string name="carlink_box_aibox_aa_custom">Egyéni</string>
+    <string name="carlink_box_aibox_aa_custom_percent">Egyéni méret (%)</string>
+    <string name="carlink_box_aibox_aa_resolution">Android Auto felbontása</string>
+    <string name="carlink_box_aibox_aa_resolution_detail">Csak az Android módú AI Boxhoz. A közvetlennel azonos a közvetlen Android Auto felbontását használja.</string>
+    <string name="carlink_box_aibox_same_as_direct">Azonos a közvetlennel</string>
+    <string name="carlink_box_aibox_media_level">Média szintje</string>
+    <string name="carlink_box_aibox_navigation_level">Navigáció szintje</string>
+    <string name="carlink_box_aibox_mic_gain">Mikrofon szintje</string>
+    <string name="carlink_box_aibox_mic_source">Mikrofon forrása</string>
+    <string name="carlink_box_aibox_mic_aec">Visszhangszűrés</string>
+    <string name="carlink_box_aibox_mic_ns">Zajszűrés</string>
+    <string name="carlink_box_aibox_mic_agc">Automatikus mikrofonerősítés</string>
+    <string name="carlink_box_aibox_own_detail">Csak az AI Boxhoz; a közvetlen kapcsolat megtartja saját beállítását. A következő kapcsolódáskor lép életbe.</string>
+    <string name="carlink_box_aibox_mic_raw">Nyers mikrofon</string>
+    <string name="carlink_box_aibox_mic_recognition">Beszédfelismerés</string>
+    <string name="carlink_box_aibox_mic_communication">Hangkommunikáció</string>
+    <string name="carlink_box_aibox_mic_bluetooth">Bluetooth-headset</string>
+</resources>
