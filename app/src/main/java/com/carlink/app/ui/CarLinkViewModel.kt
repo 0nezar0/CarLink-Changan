@@ -478,6 +478,19 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         session.connect(null, kind, null, Transport.USB)
     }
 
+    /** User answered the AI Box prompt: "Yes, AI Box" saves it and does one automatic USB AA reconnect. */
+    fun answerAiBoxPrompt(isBox: Boolean) {
+        val answered = com.carlink.core.entry.AiBoxAndroidMode.answerPrompt(app, isBox)
+        if (!answered || !isBox) return
+        val state = link.value
+        val activeUsbAa = state.transport == Transport.USB && state.engine == Engine.ANDROID_AUTO &&
+            (state.stage == LinkStage.CONNECTING || state.stage == LinkStage.CONNECTED)
+        if (activeUsbAa) {
+            com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "box identity: prompt=box -> reconnecting USB Android Auto once")
+            connectUsb(PhoneKind.ANDROID)
+        }
+    }
+
     /** Retry the last attempt with the same phone and transport. */
     fun retry() {
         val current = session.state.value

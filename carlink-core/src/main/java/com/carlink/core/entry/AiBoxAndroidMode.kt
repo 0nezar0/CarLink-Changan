@@ -151,9 +151,9 @@ object AiBoxAndroidMode {
             .commit()
     }
 
-    /** User answered the head-unit prompt: "Yes, AI Box" (true) or "No, phone" (false). */
-    fun answerPrompt(context: Context, isBox: Boolean) {
-        val prompt = _pendingPrompt.value ?: return
+    /** User answered the head-unit prompt: "Yes, AI Box" (true) or "No, phone" (false). Returns true once. */
+    fun answerPrompt(context: Context, isBox: Boolean): Boolean {
+        val prompt = _pendingPrompt.value ?: return false
         _pendingPrompt.value = null
         val currentHashes = readDescriptors(context)
             .filter { it.vendorId == GOOGLE_VENDOR_ID }
@@ -163,6 +163,7 @@ object AiBoxAndroidMode {
             prefs(context).edit().putBoolean(KEY_REMEMBER_ACCESSORY, true).commit()
         }
         EventLog.add("AIBox-USB", "box identity: prompt=${if (isBox) "box" else "phone"} (remembered)")
+        return true
     }
 
     /** User dismissed the prompt: direct for this session, ask again next time. */
@@ -279,8 +280,9 @@ object AiBoxAndroidMode {
         val settingsSet = if (identity.isBox) "box" else "direct"
         val mfg = sanitizeDescriptor(d.manufacturer)
         val prod = sanitizeDescriptor(d.product)
+        val serialEmpty = d.serial.isNullOrBlank()
         val serial = maskSerial(d.serial)
-        return "box identity: ${identity.logLabel} settings=$settingsSet vidpid=${d.vidPid} manufacturer=$mfg product=$prod serial=$serial"
+        return "box identity: ${identity.logLabel} settings=$settingsSet vidpid=${d.vidPid} manufacturer=$mfg product=$prod serialEmpty=$serialEmpty serial=$serial"
     }
 
     internal fun sanitizeDescriptor(raw: String?): String {

@@ -132,5 +132,7 @@ class AiBoxAndroidModeTest {
         assertEquals("unreadable", AiBoxAndroidMode.maskSerial("  "))
         assertEquals("***(len=4)", AiBoxAndroidMode.maskSerial("1234"))
         assertEquals("***7889(len=10)", AiBoxAndroidMode.maskSerial("AB34567889"))
+        assertTrue(AiBoxAndroidMode.formatUsbIdentity(noSerial, AiBoxAndroidMode.Identity.UNKNOWN).contains("serialEmpty=true"))
+        assertTrue(AiBoxAndroidMode.formatUsbIdentity(box4ee1, AiBoxAndroidMode.Identity.REMEMBERED).contains("serialEmpty=false"))
     }
 }
