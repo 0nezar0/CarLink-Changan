@@ -14,4 +14,11 @@
     <string name="carlink_settings_pause_zlink">Pause the stereo’s zLink</string>
     <string name="carlink_settings_share_battery">Share battery with the phone</string>
     <string name="carlink_settings_use_stereo_bt">Always use the stereo\'s Bluetooth</string>
+    <string name="carlink_message_direct_video">Direct video output is now on. Change it in Settings › Display › Resolution, frame rate and video.</string>
+    <string name="carlink_message_bluetooth_again">Android Auto didn’t start. On the phone, turn Bluetooth off and on.</string>
+    <string name="carlink_message_hotspot_unreadable">CarLink can’t read this stereo’s hotspot. Enter its name and password in Settings › Connection.</string>
+    <string name="carlink_message_direct_once">Wi-Fi Direct was used this time only. Your connection type is still %1$s.</string>
+    <string name="carlink_message_direct_kept">The connection type is now Wi-Fi Direct. Change it in Settings › Connection.</string>
+    <string name="carlink_message_light_picture">Picture is now set to Light. Change it in Settings › Display.</string>
+    <string name="carlink_message_stereo_car_link">The stereo’s Car Link 2.0 is on again, so CarLink can’t use the stereo’s Bluetooth module. Turn it off in Settings › Connection.</string>
 </resources>

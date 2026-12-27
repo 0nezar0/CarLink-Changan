@@ -14,4 +14,11 @@
     <string name="carlink_settings_pause_zlink">Pausar zLink do som</string>
     <string name="carlink_settings_share_battery">Partilhar bateria com o telemóvel</string>
     <string name="carlink_settings_use_stereo_bt">Usar sempre o Bluetooth do som</string>
+    <string name="carlink_message_direct_video">A saída de vídeo direta está ligada. Altere em Definições › Ecrã › Resolução, fotogramas e vídeo.</string>
+    <string name="carlink_message_bluetooth_again">O Android Auto não iniciou. Desligue e volte a ligar o Bluetooth no telemóvel.</string>
+    <string name="carlink_message_hotspot_unreadable">O CarLink não consegue ler o ponto de acesso deste som. Introduza o nome e a palavra-passe em Definições › Ligação.</string>
+    <string name="carlink_message_direct_once">O Wi-Fi Direct foi usado apenas desta vez. O seu tipo de ligação continua a ser %1$s.</string>
+    <string name="carlink_message_direct_kept">O tipo de ligação é agora Wi-Fi Direct. Altere em Definições › Ligação.</string>
+    <string name="carlink_message_light_picture">A imagem está agora definida como Leve. Altere em Definições › Ecrã.</string>
+    <string name="carlink_message_stereo_car_link">O Car Link 2.0 do som voltou a estar ligado, pelo que o CarLink não pode usar o módulo Bluetooth do som. Desligue-o em Definições › Ligação.</string>
 </resources>

@@ -1,7 +1,6 @@
 package com.carlink.app.ui.diagnostics
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.carlink.app.R
@@ -10,11 +9,11 @@ import com.carlink.app.diagnostics.CheckFix
 import com.carlink.app.diagnostics.CheckId
 import com.carlink.app.diagnostics.CheckResult
 import com.carlink.app.diagnostics.CheckStatus
+import com.carlink.app.diagnostics.PhoneHotspotNotice
 import com.carlink.app.diagnostics.DecoderInfo
 import com.carlink.app.ui.components.ltr
 import com.carlink.core.detect.StereoBluetooth
 import com.carlink.core.detect.StereoBluetoothSignal
-import com.carlink.core.settings.AppLanguage
 import com.shilapi.xcertplay.orchestration.MfiTarget
 
 /** What a check row says: title, supporting line, an optional note, and the Fix label. */
@@ -27,8 +26,6 @@ fun checkText(result: CheckResult): CheckText {
     val fixLabel = when (result.fix) {
         null -> null
         CheckFix.ResumeAutoConnect -> stringResource(R.string.carlink_diag_resume)
-        CheckFix.TryWifiDirectAgain -> stringResource(R.string.carlink_diag_p2p_try_again)
-        CheckFix.PauseZLink -> stringResource(R.string.carlink_diag_pause_zlink)
         else -> stringResource(R.string.carlink_diag_fix)
     }
     @Composable fun s(id: Int) = stringResource(id)
@@ -76,8 +73,6 @@ fun checkText(result: CheckResult): CheckText {
             else CheckText(s(R.string.carlink_diag_mic_missing), s(R.string.carlink_diag_mic_body))
         CheckId.NOTIFICATIONS_PERMISSION -> if (ok) CheckText(s(R.string.carlink_diag_notif_ok))
             else CheckText(s(R.string.carlink_diag_notif_missing), s(R.string.carlink_diag_notif_body))
-        CheckId.SENSOR_PRIVACY -> if (ok) CheckText(s(R.string.carlink_diag_privacy_ok))
-            else CheckText(s(R.string.carlink_diag_privacy_off), s(R.string.carlink_diag_privacy_body))
         CheckId.OVERLAY -> if (ok) CheckText(s(R.string.carlink_diag_overlay_ok))
             else CheckText(s(R.string.carlink_diag_overlay_missing), s(R.string.carlink_diag_overlay_body))
         CheckId.BATTERY_OPTIMIZATION -> if (ok) CheckText(s(R.string.carlink_diag_battery_ok))
@@ -85,15 +80,18 @@ fun checkText(result: CheckResult): CheckText {
         CheckId.USB_HOST -> if (ok) CheckText(s(R.string.carlink_diag_usb_ok), s(R.string.carlink_diag_usb_ok_body))
             else CheckText(s(R.string.carlink_diag_usb_missing), s(R.string.carlink_diag_usb_missing_body))
         CheckId.WIFI_DIRECT -> if (ok) CheckText(s(R.string.carlink_diag_p2p_ok))
-            else if (result.skippedSince != null) CheckText(s(R.string.carlink_diag_p2p_skipped),
-                stringResource(R.string.carlink_diag_p2p_skipped_body,
-                    java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, AppLanguage.formatLocale(LocalContext.current)).format(java.util.Date(result.skippedSince))))
             else CheckText(s(R.string.carlink_diag_p2p_missing), s(R.string.carlink_diag_p2p_missing_body))
         CheckId.H264_DECODER -> if (ok) CheckText(s(R.string.carlink_diag_avc_ok), decoderDetail(result.decoder))
             else CheckText(s(R.string.carlink_diag_avc_missing), s(R.string.carlink_diag_avc_missing_body))
-        CheckId.PHONE_HOTSPOT -> if (ok) CheckText(s(R.string.carlink_diag_hotspot_ok))
-            else CheckText(s(R.string.carlink_diag_hotspot_on_phone),
+        CheckId.PHONE_HOTSPOT -> when {
+            ok -> CheckText(s(R.string.carlink_diag_hotspot_ok))
+            result.hotspotNotice == PhoneHotspotNotice.ANDROID_PHONE_SERVER -> CheckText(s(R.string.carlink_diag_hotspot_on_phone),
+                stringResource(R.string.carlink_diag_hotspot_phone_server_body, result.apps.firstOrNull() ?: ""))
+            result.hotspotNotice == PhoneHotspotNotice.IPHONE -> CheckText(s(R.string.carlink_diag_hotspot_iphone),
+                stringResource(R.string.carlink_diag_hotspot_iphone_body, result.apps.firstOrNull() ?: ""))
+            else -> CheckText(s(R.string.carlink_diag_hotspot_on_phone),
                 stringResource(R.string.carlink_diag_hotspot_body, result.apps.firstOrNull() ?: ""))
+        }
         CheckId.UNISOC_USB -> CheckText(s(R.string.carlink_diag_unisoc_usb), s(R.string.carlink_diag_unisoc_usb_body))
         CheckId.CLOCK -> if (ok) CheckText(s(R.string.carlink_diag_clock_ok))
             else CheckText(s(R.string.carlink_diag_clock_wrong), s(R.string.carlink_diag_clock_body))
@@ -103,8 +101,7 @@ fun checkText(result: CheckResult): CheckText {
             else CheckText(s(R.string.carlink_diag_vpn_other), s(R.string.carlink_diag_vpn_body))
         CheckId.COMPETING_APPS -> if (ok) CheckText(s(R.string.carlink_diag_competing_ok))
             else CheckText(s(R.string.carlink_diag_competing_found),
-                stringResource(if (result.fix == CheckFix.PauseZLink) R.string.carlink_diag_competing_zlink_body
-                    else R.string.carlink_diag_competing_body, result.apps.joinToString(", ")))
+                stringResource(R.string.carlink_diag_competing_body, result.apps.joinToString(", ")))
         CheckId.HEVC_DECODER -> if (ok) CheckText(s(R.string.carlink_diag_hevc_ok), decoderDetail(result.decoder))
             else CheckText(s(R.string.carlink_diag_hevc_missing), s(R.string.carlink_diag_hevc_missing_body))
     }
@@ -117,34 +114,17 @@ private fun stereoText(result: CheckResult): CheckText {
     val report = result.stereo
     val classification = report?.classification ?: StereoBluetooth.NONE
     if (classification == StereoBluetooth.NONE) {
-        return CheckText(stringResource(R.string.carlink_diag_stereo_bt_ok), stringResource(stereoBodyRes(classification, false)))
-    }
-    result.provenBluetooth?.let {
-        return CheckText(stringResource(R.string.carlink_diag_stereo_bt_ok), stringResource(provenBodyRes(it)))
+        return CheckText(stringResource(R.string.carlink_diag_stereo_bt_ok), stringResource(R.string.carlink_diag_stereo_bt_ok_body))
     }
     val evidence = report!!.signals.map { stringResource(signalText(it)) }
         .joinToString(stringResource(R.string.carlink_diag_stereo_signal_separator))
     val note = if (result.overridden) stringResource(R.string.carlink_diag_stereo_bt_override_note) else null
-    val body = stringResource(stereoBodyRes(classification, report.socketDenied), evidence)
     return if (classification == StereoBluetooth.LIKELY_FALSE_POSITIVE) {
-        CheckText(stringResource(R.string.carlink_diag_stereo_bt_maybe), body, note)
+        CheckText(stringResource(R.string.carlink_diag_stereo_bt_maybe), stringResource(R.string.carlink_diag_stereo_bt_maybe_body, evidence), note)
     } else {
-        CheckText(stringResource(R.string.carlink_diag_stereo_bt_external), body, note)
+        CheckText(stringResource(R.string.carlink_diag_stereo_bt_external),
+            stringResource(R.string.carlink_diag_stereo_bt_external_body, evidence), note)
     }
-}
-
-/** Sessions connected over this Bluetooth, so CarLink stays with it. */
-internal fun provenBodyRes(route: com.carlink.core.connection.BluetoothRoute): Int = when (route) {
-    com.carlink.core.connection.BluetoothRoute.MODULE -> R.string.carlink_diag_stereo_bt_proven_module
-    com.carlink.core.connection.BluetoothRoute.OWN -> R.string.carlink_diag_stereo_bt_proven_own
-}
-
-/** The check's sentence; a module socket Android keeps apps from is said plainly (#154). */
-internal fun stereoBodyRes(classification: StereoBluetooth, socketDenied: Boolean): Int = when {
-    classification == StereoBluetooth.NONE -> R.string.carlink_diag_stereo_bt_ok_body
-    classification == StereoBluetooth.LIKELY_FALSE_POSITIVE -> R.string.carlink_diag_stereo_bt_maybe_body
-    socketDenied -> R.string.carlink_diag_stereo_bt_external_denied_body
-    else -> R.string.carlink_diag_stereo_bt_external_body
 }
 
 private fun signalText(signal: StereoBluetoothSignal): Int = when (signal) {

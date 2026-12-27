@@ -14,4 +14,11 @@
     <string name="carlink_settings_pause_zlink">Sospendi zLink dell\'autoradio</string>
     <string name="carlink_settings_share_battery">Condividi batteria con il telefono</string>
     <string name="carlink_settings_use_stereo_bt">Usa sempre il Bluetooth dell\'autoradio</string>
+    <string name="carlink_message_direct_video">L\'uscita video diretta è attiva. Modificala in Impostazioni › Display › Risoluzione, fotogrammi e video.</string>
+    <string name="carlink_message_bluetooth_again">Android Auto non si è avviato. Disattiva e riattiva il Bluetooth sul telefono.</string>
+    <string name="carlink_message_hotspot_unreadable">CarLink non riesce a leggere l\'hotspot dell\'autoradio. Inserisci nome e password in Impostazioni › Connessione.</string>
+    <string name="carlink_message_direct_once">Wi-Fi Direct è stato usato solo questa volta. Il tipo di connessione rimane %1$s.</string>
+    <string name="carlink_message_direct_kept">Il tipo di connessione è ora Wi-Fi Direct. Modificalo in Impostazioni › Connessione.</string>
+    <string name="carlink_message_light_picture">L\'immagine è ora impostata su Leggera. Modificala in Impostazioni › Display.</string>
+    <string name="carlink_message_stereo_car_link">Car Link 2.0 dell\'autoradio è di nuovo attivo, quindi CarLink non può usare il modulo Bluetooth dell\'autoradio. Disattivalo in Impostazioni › Connessione.</string>
 </resources>

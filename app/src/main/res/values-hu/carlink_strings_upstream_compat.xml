@@ -14,4 +14,11 @@
     <string name="carlink_settings_pause_zlink">A fejegység zLinkjének szüneteltetése</string>
     <string name="carlink_settings_share_battery">Akkumulátor megosztása a telefonnal</string>
     <string name="carlink_settings_use_stereo_bt">Mindig a fejegység Bluetooth-át használja</string>
+    <string name="carlink_message_direct_video">A közvetlen videokimenet be van kapcsolva. Módosítható: Beállítások › Kijelző › Felbontás, képkockasebesség és videó.</string>
+    <string name="carlink_message_bluetooth_again">Az Android Auto nem indult el. Kapcsolja ki és be a Bluetooth-t a telefonon.</string>
+    <string name="carlink_message_hotspot_unreadable">A CarLink nem tudja kiolvasni a fejegység hotspotját. Adja meg a nevet és jelszót a Beállítások › Kapcsolat menüben.</string>
+    <string name="carlink_message_direct_once">A Wi-Fi Direct csak most lett használva. A kapcsolat típusa továbbra is %1$s.</string>
+    <string name="carlink_message_direct_kept">A kapcsolat típusa mostantól Wi-Fi Direct. Módosítható: Beállítások › Kapcsolat.</string>
+    <string name="carlink_message_light_picture">A kép most Könnyű módra van állítva. Módosítható: Beállítások › Kijelző.</string>
+    <string name="carlink_message_stereo_car_link">A fejegység Car Link 2.0 alkalmazása újra aktív, így a CarLink nem tudja használni a fejegység Bluetooth modulját. Kapcsolja ki a Beállítások › Kapcsolat menüben.</string>
 </resources>

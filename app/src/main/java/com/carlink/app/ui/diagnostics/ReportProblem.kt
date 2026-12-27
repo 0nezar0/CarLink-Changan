@@ -43,10 +43,12 @@ import com.carlink.app.R
 import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.diagnostics.CarLinkFileProvider
 import com.carlink.app.diagnostics.ConnectionLog
+import com.carlink.app.diagnostics.fullLogStars
 import com.carlink.app.diagnostics.GitHubIssueReport
 import com.carlink.app.diagnostics.IssueReporter
 import com.carlink.app.ui.CarLinkViewModel
 import com.carlink.app.ui.components.CarSheet
+import com.carlink.app.ui.components.ltr
 import com.carlink.app.ui.components.QrCode
 import com.carlink.app.ui.premium.GlassButton
 import com.carlink.app.ui.premium.IonButton
@@ -54,7 +56,6 @@ import com.carlink.app.ui.settings.isCar
 import com.carlink.app.ui.theme.CarLinkTokens
 import com.carlink.app.update.Updates
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.carlink.core.settings.AppLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -94,11 +95,11 @@ fun rememberReportProblem(vm: CarLinkViewModel): () -> Unit {
                 stage = if (route == GitHubIssueReport.Route.BROWSER && IssueReporter.open(context, report.url)) ReportStage.Closed
                 else ReportStage.Qr(report)
             },
-            onCopyLog = { scope.launch { copyConnectionLog(context) } },
+            onCopyLog = { scope.launch { copyConnectionLog(context, vm::savedSecrets) } },
             onCancel = { stage = ReportStage.Closed })
         is ReportStage.Qr -> IssueQrSheet(s.report,
             onShareLog = { scope.launch { shareConnectionLog(context) } },
-            onCopyLog = { scope.launch { copyConnectionLog(context) } },
+            onCopyLog = { scope.launch { copyConnectionLog(context, vm::savedSecrets) } },
             onDone = { stage = ReportStage.Closed })
     }
     return remember(vm) {
@@ -106,8 +107,7 @@ fun rememberReportProblem(vm: CarLinkViewModel): () -> Unit {
             if (stage == ReportStage.Closed) {
                 stage = ReportStage.Confirm(null)
                 updater.refreshNewer()
-                val inputs = IssueReporter.Inputs(vm.lastSessions(), vm.health.value, vm.carBrandName(), vm.savedSecrets(),
-                    vm.reportSettings())
+                val inputs = vm.reportInputs()
                 scope.launch {
                     val built = withContext(Dispatchers.IO) {
                         runCatching { IssueReporter.build(context, inputs).let { it to IssueReporter.sentAt(context, it) } }.getOrNull()
@@ -119,8 +119,7 @@ fun rememberReportProblem(vm: CarLinkViewModel): () -> Unit {
     }
 }
 
-/** The log is for the developers: its header stays English in every language. */
-internal fun logHeader(context: Context) = AppLanguage.english(context).getString(R.string.carlink_diag_log_report_header, AppInfo.versionName,
+private fun logHeader(context: Context) = context.getString(R.string.carlink_diag_log_report_header, AppInfo.versionName,
     AppInfo.versionCode, AppInfo.carPlayEngineVersion, AppInfo.androidAutoEngineVersion, AppInfo.manufacturer, AppInfo.model,
     AppInfo.androidRelease)
 
@@ -134,14 +133,80 @@ internal suspend fun shareConnectionLog(context: Context) {
 }
 
 /**
- * Puts the combined log on the clipboard (Copy full log) for pasting into the issue, cut to what a
- * clip can hold ([ConnectionLog.clip]).
+ * Settings › Help › Save full report: the problem report's summary (app version, device, sessions,
+ * settings; saved passwords removed by [IssueReporter]) above the combined log (with the system log
+ * of CarLink's own processes), in one file, offline, and says where. A USB flash drive first
+ * (CarLink's folder on it, Android/data/<package>/files, no permission). Else Downloads/CarLink:
+ * Android 10+ through MediaStore, no permission; Android 9 and older the public Download folder
+ * when storage access is granted, else CarLink's own folder on the storage, which every file
+ * manager can open.
+ * @return the place the file was saved, or null when it failed.
  */
-internal suspend fun copyConnectionLog(context: Context) {
+internal suspend fun saveConnectionLog(context: Context, inputs: IssueReporter.Inputs): String? {
+    val saved = withContext(Dispatchers.IO) {
+        runCatching {
+            val summary = runCatching { IssueReporter.build(context, inputs).fields.filterKeys { it != "log" }.entries.joinToString("\n\n") { "## ${it.key}\n${it.value}" } }
+                .getOrElse { "Report summary failed: $it" }
+            val file = ConnectionLog.export(context, logHeader(context) + "\n\n" + summary, inputs.secrets)
+            val usb = context.getExternalFilesDirs(null).drop(1).firstOrNull { it != null &&
+                android.os.Environment.isExternalStorageRemovable(it) &&
+                android.os.Environment.getExternalStorageState(it) == android.os.Environment.MEDIA_MOUNTED }
+            if (usb != null) {
+                java.io.File(usb, com.carlink.app.update.UpdateFiles.FOLDER_NAME).let { dir -> dir.mkdirs(); file.copyTo(java.io.File(dir, file.name), overwrite = true).absolutePath }
+            } else if (android.os.Build.VERSION.SDK_INT >= 29) {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/" + com.carlink.app.update.UpdateFiles.FOLDER_NAME)
+                }
+                val resolver = context.contentResolver
+                val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+                resolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
+                "${android.os.Environment.DIRECTORY_DOWNLOADS}/${com.carlink.app.update.UpdateFiles.FOLDER_NAME}/${file.name}"
+            } else {
+                val publicDir = runCatching {
+                    @Suppress("DEPRECATION")
+                    java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), com.carlink.app.update.UpdateFiles.FOLDER_NAME)
+                }.getOrNull()
+                val granted = androidx.core.content.ContextCompat.checkSelfPermission(context,
+                    android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                val target = (if (granted) publicDir?.takeIf { it.mkdirs() || it.isDirectory } else null)
+                    ?: java.io.File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir, "")
+                target.mkdirs()
+                val dest = java.io.File(target, file.name)
+                file.copyTo(dest, overwrite = true)
+                dest.absolutePath
+            }
+        }.getOrNull()
+    }
+    android.widget.Toast.makeText(context,
+        if (saved != null) context.getString(R.string.carlink_diag_log_saved, saved) else context.getString(R.string.carlink_diag_log_save_failed),
+        android.widget.Toast.LENGTH_LONG).show()
+    return saved
+}
+
+/**
+ * The combined log as Copy full log and QR for the full log hand it over: [ConnectionLog.export]
+ * passed through [GitHubIssueReport.clean] with the saved Wi-Fi and hotspot passwords ([secrets],
+ * read here, off the main thread), so it is as clean as the GitHub report. Blocking: call on IO.
+ */
+internal fun exportCleanLog(context: Context, secrets: () -> List<String>): String {
+    val privateValues = runCatching(secrets).getOrDefault(emptyList())
+    val text = ConnectionLog.export(context, logHeader(context), privateValues).readText()
+    return fullLogStars(GitHubIssueReport.clean(text, emptyList()))
+}
+
+/**
+ * Puts the combined log on the clipboard (Copy full log) for pasting into the issue. A clip travels
+ * through one Binder transaction (1 MB), so a log over [CLIP_MAX_CHARS] keeps its head (versions,
+ * stereo probe) and newest lines. v1.7.11: cleaned with [exportCleanLog] (saved passwords hidden).
+ */
+internal suspend fun copyConnectionLog(context: Context, secrets: () -> List<String> = { emptyList() }) {
     val text = withContext(Dispatchers.IO) {
-        runCatching { ConnectionLog.export(context, logHeader(context)).readText() }.getOrNull()
+        runCatching { exportCleanLog(context, secrets) }.getOrNull()
     } ?: return
-    val clip = ConnectionLog.clip(text)
+    val clip = if (text.length <= CLIP_MAX_CHARS) text
+    else text.take(4_000) + "\n…\n" + text.takeLast(CLIP_MAX_CHARS - 4_000)
     val clipboard = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
     runCatching { clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.carlink_diag_log_share_subject), clip)) }
         .onSuccess {
@@ -151,6 +216,8 @@ internal suspend fun copyConnectionLog(context: Context) {
             }
         }
 }
+
+private const val CLIP_MAX_CHARS = 300_000
 
 private val monoStyle: TextStyle
     @Composable get() = MaterialTheme.typography.bodySmall.merge(TextStyle(fontFamily = FontFamily.Monospace,
@@ -196,6 +263,8 @@ internal fun IssueConfirmSheet(
             Spacer(Modifier.height(if (isCar) 20.dp else 14.dp))
             Note(R.drawable.carlink_ic_lock, stringResource(R.string.carlink_report_public))
             Spacer(Modifier.height(10.dp))
+            Note(R.drawable.carlink_ic_info, stringResource(R.string.carlink_report_email, ltr(AppInfo.CONTACT_EMAIL)))
+            Spacer(Modifier.height(10.dp))
             Note(R.drawable.carlink_ic_info, stringResource(R.string.carlink_report_sign_in))
             Spacer(Modifier.height(10.dp))
             Note(R.drawable.carlink_ic_content_copy, stringResource(R.string.carlink_report_full_log))
@@ -224,7 +293,7 @@ internal fun IssueConfirmSheet(
 }
 
 @Composable
-private fun Note(@DrawableRes icon: Int, text: String) {
+internal fun Note(@DrawableRes icon: Int, text: String) {
     Row(verticalAlignment = Alignment.Top) {
         Icon(painterResource(icon), null, Modifier.padding(top = 2.dp).size(CarLinkTokens.dimens.iconTertiary),
             tint = MaterialTheme.colorScheme.primary)
@@ -237,7 +306,7 @@ private fun Note(@DrawableRes icon: Int, text: String) {
 private fun ColumnScope.Included(report: GitHubIssueReport.Report) {
     val scheme = MaterialTheme.colorScheme
     val tertiary = CarLinkTokens.colors.onSurfaceTertiary
-    Text(stringResource(R.string.carlink_report_included).uppercase(com.carlink.app.Languages.ofTexts(LocalContext.current)), style = MaterialTheme.typography.labelSmall, color = tertiary)
+    Text(stringResource(R.string.carlink_report_included).uppercase(), style = MaterialTheme.typography.labelSmall, color = tertiary)
     Spacer(Modifier.height(8.dp))
     val labels = listOf(
         "title" to R.string.carlink_report_field_title, "version" to R.string.carlink_report_field_version,

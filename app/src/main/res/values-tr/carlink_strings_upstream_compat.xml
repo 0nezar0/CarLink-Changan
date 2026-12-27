@@ -14,4 +14,11 @@
     <string name="carlink_settings_pause_zlink">Teybin zLink uygulamasını duraklat</string>
     <string name="carlink_settings_share_battery">Pili telefonla paylaş</string>
     <string name="carlink_settings_use_stereo_bt">Her zaman teybin Bluetooth\'unu kullan</string>
+    <string name="carlink_message_direct_video">Doğrudan video çıkışı artık açık. Ayarlar › Ekran › Çözünürlük, kare hızı ve video bölümünden değiştirin.</string>
+    <string name="carlink_message_bluetooth_again">Android Auto başlamadı. Telefonda Bluetooth\'u kapatıp açın.</string>
+    <string name="carlink_message_hotspot_unreadable">CarLink bu teybin erişim noktasını okuyamıyor. Adını ve parolasını Ayarlar › Bağlantı bölümünden girin.</string>
+    <string name="carlink_message_direct_once">Wi-Fi Direct yalnızca bu sefer kullanıldı. Bağlantı türünüz hâlâ %1$s.</string>
+    <string name="carlink_message_direct_kept">Bağlantı türü artık Wi-Fi Direct. Ayarlar › Bağlantı bölümünden değiştirin.</string>
+    <string name="carlink_message_light_picture">Görüntü artık Hafif olarak ayarlandı. Ayarlar › Ekran bölümünden değiştirin.</string>
+    <string name="carlink_message_stereo_car_link">Teybin Car Link 2.0 uygulaması yeniden açık, bu yüzden CarLink teybin Bluetooth modülünü kullanamıyor. Ayarlar › Bağlantı bölümünden kapatın.</string>
 </resources>

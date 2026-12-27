@@ -25,34 +25,14 @@ class UiPreferences(context: Context) : UpdatePrefs {
             !com.carlink.core.connection.DeviceCapabilities.signals(app).constrained)
         set(value) = prefs.edit().putBoolean(KEY_FLOATING_SWITCHER, value).apply()
 
-    /** A phone had its picture in CarPlay or Android Auto at least once (Home's overlay ask waits for it). */
-    var projectionConnected: Boolean
-        get() = prefs.getBoolean(KEY_PROJECTION_CONNECTED, false)
-        set(value) = prefs.edit().putBoolean(KEY_PROJECTION_CONNECTED, value).apply()
-
-    /** The driver said "Not now" to Home's "Display over other apps" ask; it is not shown again. */
-    var overlayAskDismissed: Boolean
-        get() = prefs.getBoolean(KEY_OVERLAY_ASK_DISMISSED, false)
-        set(value) = prefs.edit().putBoolean(KEY_OVERLAY_ASK_DISMISSED, value).apply()
-
     /** The first-time setup was finished or skipped (it then runs only when the driver asks). */
     var setupDone: Boolean
         get() = prefs.getBoolean(KEY_SETUP_DONE, false)
         set(value) = prefs.edit().putBoolean(KEY_SETUP_DONE, value).apply()
 
-    /** What the driver said this screen is in (setup's device step: CAR, TWO_WHEELER, TABLET, MOBILE); null until asked. */
-    var deviceType: String?
-        get() = prefs.getString(KEY_DEVICE_TYPE, null)
-        set(value) = prefs.edit().putString(KEY_DEVICE_TYPE, value).apply()
-
-    /** The first-time setup ended: Home may offer "Finish setup" until the driver opens or dismisses it. */
-    var finishCard: Boolean
-        get() = prefs.getBoolean(KEY_FINISH_CARD, false)
-        set(value) = prefs.edit().putBoolean(KEY_FINISH_CARD, value).apply()
-
-    /** Follow the car/system day-night mode by default (DESIGN_SPEC §5.1). */
+    /** Dark mode by default (v1.6.5). An explicit Light or Follow-the-car choice is kept. */
     var themeMode: ThemeMode
-        get() = enumOr(prefs.getString(KEY_THEME, null), ThemeMode.FOLLOW_SYSTEM)
+        get() = enumOr(prefs.getString(KEY_THEME, null), ThemeMode.DARK)
         set(value) = prefs.edit().putString(KEY_THEME, value.name).apply()
 
     /** Car-grade or phone/tablet sizing; Auto detects the device. */
@@ -87,31 +67,39 @@ class UiPreferences(context: Context) : UpdatePrefs {
         get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply()
 
-    /** Settings › About › Beta: offer GitHub pre-releases too. */
+    /** Settings › About › "Get test versions": offer GitHub pre-releases too. */
     override var testVersions: Boolean
         get() = prefs.getBoolean(KEY_TEST_VERSIONS, false)
         set(value) = prefs.edit().putBoolean(KEY_TEST_VERSIONS, value).apply()
+
+    /** The first-launch CS75 car question was answered (Yes or No), so it is not shown again. */
+    var cs75FirstLaunchPromptDone: Boolean
+        get() = prefs.getBoolean(KEY_CS75_FIRST_LAUNCH_PROMPT, false)
+        set(value) = prefs.edit().putBoolean(KEY_CS75_FIRST_LAUNCH_PROMPT, value).apply()
+
+    /** The "use HEVC?" question was answered (Yes or No), so it is not shown again. */
+    var hevcPromptDone: Boolean
+        get() = prefs.getBoolean(KEY_HEVC_PROMPT, false)
+        set(value) = prefs.edit().putBoolean(KEY_HEVC_PROMPT, value).apply()
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
         name?.let { runCatching { enumValueOf<T>(it) }.getOrNull() } ?: default
 
     companion object {
         val INTERFACE_SCALES = listOf(0.9f, 1f, 1.15f, 1.3f)
-        private const val PREFS = "carlink"
-        private const val KEY_THEME = "theme_mode"
+        const val PREFS = "carlink"
+        const val KEY_THEME = "theme_mode"
         private const val KEY_PROFILE = "ui_profile_mode"
         private const val KEY_SCALE = "interface_scale"
         private const val KEY_RENDERING = "rendering_mode"
         private const val KEY_FLOATING_SWITCHER = "floating_switcher"
         private const val KEY_SETUP_DONE = "setup_done"
-        private const val KEY_PROJECTION_CONNECTED = "projection_connected"
-        private const val KEY_OVERLAY_ASK_DISMISSED = "overlay_ask_dismissed"
-        private const val KEY_DEVICE_TYPE = "device_type"
-        private const val KEY_FINISH_CARD = "finish_card"
         private const val KEY_AUTO_UPDATES = "update_auto_check"
         private const val KEY_IGNORED_UPDATE = "update_ignored_tag"
         private const val KEY_LAST_UPDATE_CHECK = "update_last_check"
         private const val KEY_TEST_VERSIONS = "update_test_versions"
+        private const val KEY_CS75_FIRST_LAUNCH_PROMPT = "cs75_first_launch_prompt_done"
+        private const val KEY_HEVC_PROMPT = "hevc_prompt_done"
     }
 }
 

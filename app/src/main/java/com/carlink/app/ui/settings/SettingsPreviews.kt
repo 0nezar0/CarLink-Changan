@@ -20,7 +20,7 @@ import com.carlink.core.settings.WifiDetails
 /** Fake engine values: plausible defaults for every Advanced and Lab row. */
 internal val previewEngineValues: Map<String, String> = AdvancedSettings.all.associate { setting ->
     setting.id to when (val control = setting.control) {
-        is Control.Toggle -> (setting.id in setOf("cp_hevc", "cp_focus", "cp_echo", "aa_sink")).toString()
+        is Control.Toggle -> (setting.id in setOf("cp_hevc", "cp_focus", "cp_echo", "aa_sink", "aa_stretch")).toString()
         is Control.Choice -> control.options.getOrElse(if (control.options.size > 2) 2 else 0) { control.options.first() }.value
     }
 }
@@ -37,7 +37,6 @@ fun settingsPreviewUi(
     /** The chosen car brand; by default BYD when [byd], else none chosen. */
     carBrand: com.carlink.core.settings.CarBrand? = null,
     wheelKeys: Map<com.carlink.core.settings.WheelAction, Int> = emptyMap(),
-    shareBattery: Boolean = false,
 ): SettingsUi = SettingsUi(
     unified = UnifiedSettings(
         connectionMethod = ConnectionMethod.AUTOMATIC,
@@ -48,8 +47,6 @@ fun settingsPreviewUi(
         showAdvanced = showAdvanced,
         labUnlocked = lab,
         wheelKeys = wheelKeys,
-        shareBattery = shareBattery,
-        evModel = if (shareBattery) com.carlink.core.ev.EvCarModel.SEAL_82 else com.carlink.core.ev.EvCarModel.AUTOMATIC,
     ),
     connection = ConnectionPrefs(autoConnectUsb = true, autoConnectBluetooth = true, startOnBoot = false, autoConnectPaused = paused),
     display = DisplayPrefs(ThemeMode.FOLLOW_SYSTEM, UiProfileMode.AUTO, 1f),
@@ -86,5 +83,31 @@ private fun SettingsAdvancedPreview() {
 private fun SettingsPhonePreview() {
     CarLinkTheme(profile = UiProfile.HANDHELD, themeMode = ThemeMode.DARK) {
         SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {})
+    }
+}
+
+@Preview(name = "CS75 phone portrait", widthDp = 400, heightDp = 860, locale = "ar")
+@Composable
+private fun SettingsCs75PhonePreview() {
+    CarLinkTheme(profile = UiProfile.HANDHELD, themeMode = ThemeMode.DARK) {
+        SettingsContent(
+            settingsPreviewUi(carBrand = com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS),
+            SettingsPreviewActions,
+            onBack = {},
+            startCategory = SettingsCategory.CHANGAN_CS75,
+        )
+    }
+}
+
+@Preview(name = "CS75 head-unit landscape", widthDp = 1280, heightDp = 480, locale = "ar")
+@Composable
+private fun SettingsCs75HeadUnitPreview() {
+    CarLinkTheme(profile = UiProfile.CAR, themeMode = ThemeMode.DARK) {
+        SettingsContent(
+            settingsPreviewUi(carBrand = com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS),
+            SettingsPreviewActions,
+            onBack = {},
+            startCategory = SettingsCategory.CHANGAN_CS75,
+        )
     }
 }

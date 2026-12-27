@@ -4,15 +4,15 @@ import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.carlink.core.connection.DeviceCapabilities
 import com.carlink.core.connection.DeviceSignals
+import com.carlink.core.settings.LitePicture
 
 /** The driver's choice in Settings › General › Visual effects. */
 enum class RenderingMode { AUTO, FULL, LITE }
 
 /**
  * Lite rendering (docs/LOW_END_PERFORMANCE.md): the same layout and colours drawn with solid
- * fills. It drops the Atmosphere's key light, state glow and grain (Home's Concept E is flat
- * already; lite only drops the halo of its line's active stop), and the glass and button sheens,
- * and steps the connecting animations at a
+ * fills. It drops the Atmosphere's key light, state glow, floor and grain, the dial's bloom and
+ * lit core gradient, and the glass and button sheens, and steps the connecting animations at a
  * few frames per second instead of every vsync. Nothing moves or changes size.
  */
 val LocalLiteRendering = staticCompositionLocalOf { false }
@@ -24,14 +24,17 @@ object RenderingPolicy {
      * name, or no core above 1.7 GHz), the cheap head units whose GPUs are the weakest part. Panel
      * size is not a signal: a small panel is cheap to fill.
      */
-    fun lite(mode: RenderingMode, signals: DeviceSignals): Boolean = when (mode) {
+    fun lite(mode: RenderingMode, signals: DeviceSignals, liteModeInEffect: Boolean = false): Boolean = when (mode) {
         RenderingMode.FULL -> false
         RenderingMode.LITE -> true
-        RenderingMode.AUTO -> signals.liteRendering
+        // Lite mode (Settings › Display, settings/LiteMode) says the screen struggles: CarLink's own
+        // layers over the picture (the floating switcher, the waiting view) go plain too. Full stays Full.
+        RenderingMode.AUTO -> signals.liteRendering || liteModeInEffect
     }
 
     /** What Automatic resolves to on this device. */
-    fun autoIsLite(context: Context): Boolean = DeviceCapabilities.signals(context).liteRendering
+    fun autoIsLite(context: Context): Boolean = lite(RenderingMode.AUTO, DeviceCapabilities.signals(context), LitePicture.inEffect(context))
 
-    fun lite(context: Context, mode: RenderingMode): Boolean = lite(mode, DeviceCapabilities.signals(context))
+    fun lite(context: Context, mode: RenderingMode): Boolean =
+        lite(mode, DeviceCapabilities.signals(context), mode == RenderingMode.AUTO && LitePicture.inEffect(context))
 }

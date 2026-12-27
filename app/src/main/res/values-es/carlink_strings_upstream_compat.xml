@@ -14,4 +14,11 @@
     <string name="carlink_settings_pause_zlink">Pausar zLink del estéreo</string>
     <string name="carlink_settings_share_battery">Compartir batería con el teléfono</string>
     <string name="carlink_settings_use_stereo_bt">Usar siempre el Bluetooth del estéreo</string>
+    <string name="carlink_message_direct_video">La salida de vídeo directa está activada. Cámbiala en Ajustes › Pantalla › Resolución, fotogramas y vídeo.</string>
+    <string name="carlink_message_bluetooth_again">Android Auto no se inició. Apaga y enciende el Bluetooth en el teléfono.</string>
+    <string name="carlink_message_hotspot_unreadable">CarLink no puede leer el punto de acceso de este estéreo. Introduce su nombre y contraseña en Ajustes › Conexión.</string>
+    <string name="carlink_message_direct_once">Se usó Wi-Fi Direct solo esta vez. Tu tipo de conexión sigue siendo %1$s.</string>
+    <string name="carlink_message_direct_kept">El tipo de conexión es ahora Wi-Fi Direct. Cámbialo en Ajustes › Conexión.</string>
+    <string name="carlink_message_light_picture">La imagen está ahora en Ligera. Cámbiala en Ajustes › Pantalla.</string>
+    <string name="carlink_message_stereo_car_link">Car Link 2.0 del estéreo volvió a activarse, por lo que CarLink no puede usar el módulo Bluetooth del estéreo. Desactívalo en Ajustes › Conexión.</string>
 </resources>

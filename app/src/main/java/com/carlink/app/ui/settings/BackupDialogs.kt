@@ -4,19 +4,17 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.carlink.app.R
 import com.carlink.app.ui.premium.GlassButton
 import com.carlink.app.ui.premium.IonButton
-import com.carlink.core.settings.AppLanguage
 import java.text.DateFormat
 import java.util.Date
 
 /** Back up: Wi-Fi passwords stay out unless the driver includes them (the file is readable by whoever has it). */
 @Composable
-internal fun BackupPasswordsDialog(onChoose: (withPasswords: Boolean) -> Unit, onDismiss: () -> Unit) = com.carlink.app.ui.flow.FlowMaterial {
+internal fun BackupPasswordsDialog(onChoose: (withPasswords: Boolean) -> Unit, onDismiss: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -34,12 +32,13 @@ internal fun BackupPasswordsDialog(onChoose: (withPasswords: Boolean) -> Unit, o
 
 /** Restore: what the file holds and what it replaces, asked before anything is written. */
 @Composable
-internal fun RestoreConfirmDialog(backup: SettingsBackup.Backup, onConfirm: () -> Unit, onDismiss: () -> Unit) = com.carlink.app.ui.flow.FlowMaterial {
+internal fun RestoreConfirmDialog(backup: SettingsBackup.Backup, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val count = pluralStringResource(R.plurals.carlink_restore_count, backup.count, backup.count)
     val body = listOfNotNull(
-        backup.createdMillis?.let { pluralStringResource(R.plurals.carlink_restore_body_dated, backup.count, backup.count,
-            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, AppLanguage.formatLocale(LocalContext.current)).format(Date(it))) }
-            ?: pluralStringResource(R.plurals.carlink_restore_body, backup.count, backup.count),
+        backup.createdMillis?.let { stringResource(R.string.carlink_restore_body_dated, count,
+            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))) }
+            ?: stringResource(R.string.carlink_restore_body, count),
         if (backup.withPasswords) null else stringResource(R.string.carlink_restore_passwords_kept),
     ).joinToString("\n\n")
     AlertDialog(
@@ -52,28 +51,81 @@ internal fun RestoreConfirmDialog(backup: SettingsBackup.Backup, onConfirm: () -
     )
 }
 
-/** The reason in the driver's words; another failure (the file could not be read) is Android's own message. */
+/**
+ * Asked once, for every car except the Changan CS75 Plus (which has HEVC on by default): turn on
+ * CarPlay HEVC. Yes turns it on and No (or Back) turns it off; either is kept as the driver's choice. The text says where to turn it off
+ * if the screen goes black. The status-bar hide is not part of this question (its broadcast is Changan-specific).
+ */
 @Composable
-private fun restoreProblem(error: Throwable): String {
-    val backup = error as? SettingsBackup.NotABackup ?: return error.message ?: "?"
-    return when (backup.problem) {
-        SettingsBackup.Problem.NOT_JSON -> stringResource(R.string.carlink_restore_problem_not_json)
-        SettingsBackup.Problem.NOT_CARLINK -> stringResource(R.string.carlink_restore_problem_not_carlink)
-        SettingsBackup.Problem.NEWER -> stringResource(R.string.carlink_restore_problem_newer, backup.detail)
-        SettingsBackup.Problem.BAD_SECTION -> stringResource(R.string.carlink_restore_problem_section, backup.detail)
-        SettingsBackup.Problem.TOO_LARGE -> stringResource(R.string.carlink_restore_problem_large)
-    }
+internal fun AiBoxIdentityDialog(onAnswer: (Boolean) -> Unit, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.carlink_box_aibox_prompt_title)) },
+        text = { Text(stringResource(R.string.carlink_box_aibox_prompt_body), color = scheme.onSurface) },
+        confirmButton = { IonButton(stringResource(R.string.carlink_box_aibox_prompt_yes), { onAnswer(true) }) },
+        dismissButton = { GlassButton(stringResource(R.string.carlink_box_aibox_prompt_no), { onAnswer(false) }) },
+        containerColor = scheme.surfaceContainerHigh,
+    )
+}
+
+@Composable
+internal fun HevcPromptDialog(onAnswer: (Boolean) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = { onAnswer(false) },
+        title = { Text(stringResource(R.string.carlink_hevc_prompt_title)) },
+        text = { Text(stringResource(R.string.carlink_hevc_prompt_body), color = scheme.onSurface) },
+        confirmButton = { IonButton(stringResource(R.string.carlink_hevc_prompt_yes), { onAnswer(true) }) },
+        dismissButton = { GlassButton(stringResource(R.string.carlink_hevc_prompt_no), { onAnswer(false) }) },
+        containerColor = scheme.surfaceContainerHigh,
+    )
 }
 
 /** A file that is not a backup, or one that was changed: nothing was written. */
 @Composable
-internal fun RestoreErrorDialog(error: Throwable, onDismiss: () -> Unit) = com.carlink.app.ui.flow.FlowMaterial {
+internal fun RestoreErrorDialog(reason: String?, onDismiss: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.carlink_restore_error_title)) },
-        text = { Text(stringResource(R.string.carlink_restore_error_body, restoreProblem(error)), color = scheme.onSurfaceVariant) },
+        text = { Text(stringResource(R.string.carlink_restore_error_body, reason ?: "?"), color = scheme.onSurfaceVariant) },
         confirmButton = { IonButton(stringResource(R.string.carlink_restore_error_ok), onDismiss) },
+        containerColor = scheme.surfaceContainerHigh,
+    )
+}
+
+/**
+ * First launch after a fresh install only. Yes selects the CS75 Plus brand and applies its
+ * projection defaults and the status-bar hide on. No leaves the normal flow, then the HEVC question follows.
+ * Back counts as No. Shown once.
+ */
+@Composable
+internal fun Cs75FirstLaunchDialog(onAnswer: (Boolean) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = { onAnswer(false) },
+        title = { Text(stringResource(R.string.carlink_cs75_first_launch_title)) },
+        text = { Text(stringResource(R.string.carlink_cs75_first_launch_body)) }, // CarLink: owner's wording request
+        confirmButton = { IonButton(stringResource(R.string.carlink_cs75_first_launch_yes), { onAnswer(true) }) },
+        dismissButton = { GlassButton(stringResource(R.string.carlink_cs75_first_launch_no), { onAnswer(false) }) },
+        containerColor = scheme.surfaceContainerHigh,
+    )
+}
+
+/**
+ * CarLink v1.7.7: after Yes to the CS75 question. The navigation bar and the car status-bar hide both depend on
+ * CarLink's Accessibility service (Android only lets the driver turn it on), so this offers the settings screen.
+ */
+@Composable
+internal fun Cs75AccessibilityGuideDialog(onAnswer: (Boolean) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = { onAnswer(false) },
+        title = { Text(stringResource(R.string.carlink_cs75_accessibility_guide_title)) },
+        text = { Text(stringResource(R.string.carlink_cs75_accessibility_guide_text)) },
+        confirmButton = { IonButton(stringResource(R.string.carlink_settings_hide_bar_accessibility_button), { onAnswer(true) }) },
+        dismissButton = { GlassButton(stringResource(R.string.carlink_cs75_accessibility_guide_later), { onAnswer(false) }) },
         containerColor = scheme.surfaceContainerHigh,
     )
 }

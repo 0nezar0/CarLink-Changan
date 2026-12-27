@@ -42,8 +42,8 @@ fun CarLinkMark(
     accentTint: Color = MaterialTheme.colorScheme.primary,
 ) {
     Box(modifier) {
-        Icon(painterResource(R.drawable.carlink_logo_mark_primary), null, Modifier.matchParentSize(), tint = primaryTint)
-        Icon(painterResource(R.drawable.carlink_logo_mark_accent), null, Modifier.matchParentSize(), tint = accentTint)
+        Icon(painterResource(R.drawable.carlink_box_mark_primary /* CarLink Box trial mark */), null, Modifier.matchParentSize(), tint = primaryTint)
+        Icon(painterResource(R.drawable.carlink_box_mark_accent), null, Modifier.matchParentSize(), tint = accentTint)
     }
 }
 

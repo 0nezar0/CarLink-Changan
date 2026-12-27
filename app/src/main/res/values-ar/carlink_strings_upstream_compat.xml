@@ -14,4 +14,11 @@
     <string name="carlink_settings_pause_zlink">إيقاف zLink في الشاشة مؤقتاً</string>
     <string name="carlink_settings_share_battery">مشاركة البطارية مع الجوال</string>
     <string name="carlink_settings_use_stereo_bt">استخدام بلوتوث الشاشة دائماً</string>
+    <string name="carlink_message_direct_video">تم تشغيل إخراج الفيديو المباشر. يمكنك تغييره من الإعدادات › العرض › الدقة ومعدل الإطارات والفيديو.</string>
+    <string name="carlink_message_bluetooth_again">لم يبدأ Android Auto. أطفئ البلوتوث في الجوال ثم أعد تشغيله.</string>
+    <string name="carlink_message_hotspot_unreadable">تعذر على CarLink قراءة نقطة اتصال الشاشة. أدخل اسمها وكلمة المرور في الإعدادات › الاتصال.</string>
+    <string name="carlink_message_direct_once">تم استخدام Wi-Fi Direct هذه المرة فقط. نوع اتصالك لا يزال %1$s.</string>
+    <string name="carlink_message_direct_kept">أصبح نوع الاتصال الآن Wi-Fi Direct. يمكنك تغييره في الإعدادات › الاتصال.</string>
+    <string name="carlink_message_light_picture">تم ضبط الصورة على خفيف. يمكنك تغييرها في الإعدادات › العرض.</string>
+    <string name="carlink_message_stereo_car_link">عاد Car Link 2.0 في الشاشة للعمل، فلا يستطيع CarLink استخدام بلوتوث الشاشة. أوقفه من الإعدادات › الاتصال.</string>
 </resources>

@@ -14,4 +14,11 @@
     <string name="carlink_settings_pause_zlink">Jeda zLink stereo</string>
     <string name="carlink_settings_share_battery">Kongsi bateri dengan telefon</string>
     <string name="carlink_settings_use_stereo_bt">Sentiasa guna Bluetooth stereo</string>
+    <string name="carlink_message_direct_video">Output video terus kini dihidupkan. Ubah di Tetapan › Paparan › Resolusi, kadar bingkai dan video.</string>
+    <string name="carlink_message_bluetooth_again">Android Auto tidak bermula. Matikan dan hidupkan semula Bluetooth pada telefon.</string>
+    <string name="carlink_message_hotspot_unreadable">CarLink tidak dapat membaca hotspot stereo ini. Masukkan nama dan kata laluannya di Tetapan › Sambungan.</string>
+    <string name="carlink_message_direct_once">Wi-Fi Direct digunakan kali ini sahaja. Jenis sambungan anda masih %1$s.</string>
+    <string name="carlink_message_direct_kept">Jenis sambungan kini Wi-Fi Direct. Ubah di Tetapan › Sambungan.</string>
+    <string name="carlink_message_light_picture">Gambar kini ditetapkan kepada Ringan. Ubah di Tetapan › Paparan.</string>
+    <string name="carlink_message_stereo_car_link">Car Link 2.0 stereo dihidupkan semula, jadi CarLink tidak dapat menggunakan modul Bluetooth stereo. Matikannya di Tetapan › Sambungan.</string>
 </resources>

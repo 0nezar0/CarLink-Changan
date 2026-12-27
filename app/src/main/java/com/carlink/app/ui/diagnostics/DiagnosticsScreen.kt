@@ -1,6 +1,5 @@
 package com.carlink.app.ui.diagnostics
 
-import com.carlink.app.ui.components.phoneTitle
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,13 +67,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.carlink.app.R
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.focusRequester
 import com.carlink.core.core.Engine
 import com.carlink.core.core.LinkStage
 import com.carlink.core.core.LinkState
 import com.carlink.core.core.Transport
-import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.diagnostics.CarPlayAuthSource
 import com.carlink.app.diagnostics.CheckFix
 import com.carlink.app.diagnostics.CheckId
@@ -81,12 +79,20 @@ import com.carlink.app.diagnostics.CheckResult
 import com.carlink.app.diagnostics.CheckStatus
 import com.carlink.app.diagnostics.Checks
 import com.carlink.app.diagnostics.ConnectionLog
+import com.carlink.app.diagnostics.ConnectionStatusCollector
+import com.carlink.app.diagnostics.ConnectionStatusTiles
+import com.carlink.app.ui.premium.wirelessPathName
+import com.carlink.core.diagnostics.AudioStreamKind
+import com.carlink.core.diagnostics.ConnectionStatus
+import com.carlink.core.diagnostics.WifiBand
 import com.carlink.app.diagnostics.DecoderInfo
 import com.carlink.core.diagnostics.EventLog
 import com.carlink.app.diagnostics.LogLine
 import com.carlink.app.diagnostics.LogSource
 import com.carlink.app.diagnostics.SystemScreens
 import com.carlink.core.settings.SettingsCategory
+import com.carlink.core.connection.SessionState
+import com.carlink.core.settings.WirelessPath
 import com.carlink.app.ui.CarLinkViewModel
 import com.carlink.app.ui.components.StatGrid
 import com.carlink.app.ui.components.engineName
@@ -94,17 +100,13 @@ import com.carlink.app.ui.components.formatElapsed
 import com.carlink.app.ui.components.ltr
 import com.carlink.app.ui.components.transportName
 import com.carlink.app.ui.premium.GlassButton
-import com.carlink.app.ui.settings.SettingsRow
-import androidx.compose.ui.semantics.Role
 import com.carlink.app.ui.premium.GlassCard
-import com.carlink.app.ui.premium.GlyphDisc
 import com.carlink.app.ui.premium.PremiumScreen
 import com.carlink.app.ui.settings.GlassGroup
 import com.carlink.app.ui.settings.GroupDivider
 import com.carlink.app.ui.settings.GroupHeader
 import com.carlink.app.ui.settings.RowGlyph
 import com.carlink.app.ui.settings.SelectableGlass
-import com.carlink.app.ui.settings.Tag
 import com.carlink.app.ui.settings.isCar
 import com.carlink.app.ui.settings.rowPadding
 import com.carlink.app.ui.theme.CarLinkTheme
@@ -130,15 +132,21 @@ internal data class DiagnosticsUi(
     val log: List<LogLine>?,
     /** Each known phone's connection record, most recently used first. */
     val health: List<com.carlink.core.connection.PhoneHealth> = emptyList(),
-    /** This device and each known phone, with the facts detected and where each came from. */
-    val detected: List<DetectedDevice> = emptyList(),
+    /** Live picture, sound and link figures; refreshed about once a second while a session is up. */
+    val status: ConnectionStatus? = null,
+    val advancedDiagnostics: Boolean = false,
+    /** Android Auto shown on this same device (no cable, no wireless link). */
+    val selfMode: Boolean = false,
 )
 
 internal interface DiagnosticsActions {
     fun fix(fix: CheckFix) {}
     fun openSettings(category: SettingsCategory) {}
+    fun setAdvancedDiagnostics(enabled: Boolean) {}
     fun shareLog() {}
     fun copyLog() {}
+    /** "QR for the full log" ([rememberFullLogOnPhone]). */
+    fun fullLogQr() {}
     /** "Report a problem on GitHub" ([rememberReportProblem]). */
     fun reportProblem() {}
     fun back() {}
@@ -159,9 +167,28 @@ internal enum class LogFilter(val source: LogSource?) { ALL(null), CARPLAY(LogSo
 fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (SettingsCategory) -> Unit) {
     val context = LocalContext.current
     val home by vm.home.collectAsStateWithLifecycle()
+    val unified by vm.unified.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
     val attemptStartedAt by vm.attemptStartedAt.collectAsStateWithLifecycle()
     val health by vm.health.collectAsStateWithLifecycle()
+    val session by vm.sessionState.collectAsStateWithLifecycle()
+    val collector = remember { ConnectionStatusCollector(context) }
+    val status by produceState<ConnectionStatus?>(
+        initialValue = null,
+        key1 = home.link,
+        key2 = session,
+        key3 = home.connectedSince,
+    ) {
+        value = collector.collect(home.link, session, home.connectedSince)
+        val live = home.link.stage == LinkStage.WAITING ||
+            home.link.stage == LinkStage.CONNECTING ||
+            home.link.stage == LinkStage.CONNECTED
+        if (!live) return@produceState
+        while (true) {
+            delay(1000)
+            value = collector.collect(home.link, session, home.connectedSince)
+        }
+    }
 
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
@@ -172,12 +199,16 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
         autoConnectPaused = connection.autoConnectPaused,
         autoConnectEnabled = connection.autoConnectUsb || connection.autoConnectBluetooth,
         wirelessOnExternalBluetooth = connection.wirelessOnExternalBluetooth,
+        androidAutoOnPhoneServer = (session as? SessionState.Active)?.let {
+            it.phase == SessionState.Phase.Connected &&
+                it.engine == Engine.ANDROID_AUTO &&
+                it.path == WirelessPath.HEADUNIT_SERVER
+        } ?: false,
     )
     val checks by produceState<List<CheckResult>?>(null, inputs, resumes) {
         value = withContext(Dispatchers.Default) { Checks.sorted(Checks.evaluate(context, inputs)) }
     }
     val log = rememberConnectionLog()
-
     // A permission is asked for once from here; after that (or when Android stops showing the
     // prompt) Fix opens CarLink's app page, where it can always be granted.
     val asked = remember { mutableSetOf<String>() }
@@ -187,6 +218,7 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
     }
     val scope = rememberCoroutineScope()
     val reportProblem = rememberReportProblem(vm)
+    val fullLogQr = rememberFullLogOnPhone(vm, onReport = reportProblem)
     val actions = remember(vm) {
         object : DiagnosticsActions {
             override fun fix(fix: CheckFix) = when (fix) {
@@ -195,20 +227,12 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
                 CheckFix.OpenOverlaySettings -> SystemScreens.openOverlaySettings(context)
                 CheckFix.OpenBatterySettings -> SystemScreens.openBatterySettings(context)
                 CheckFix.ResumeAutoConnect -> vm.resumeAutoConnect()
-                CheckFix.TryWifiDirectAgain -> {
-                    com.carlink.core.connection.WifiDirectCrashGuard.tryAgain(context)
-                    resumes += 1 // the checks are read again: the row goes back to "supported"
-                }
                 CheckFix.OpenWifiSettings -> runCatching {
                     context.startActivity(android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                 }.let { }
                 CheckFix.OpenStorageSettings -> runCatching {
                     context.startActivity(android.content.Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                }.let { }
-                CheckFix.OpenPrivacySettings -> runCatching {
-                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_PRIVACY_SETTINGS)
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                 }.let { }
                 CheckFix.OpenVpnSettings -> runCatching {
@@ -219,7 +243,6 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
                     context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         android.net.Uri.fromParts("package", fix.packageName, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                 }.let { }
-                CheckFix.PauseZLink -> { vm.setPauseZLink(true); resumes += 1 }
                 is CheckFix.RequestPermissions ->
                     if (fix.permissions.isEmpty() || fix.permissions.any { it in asked }) vm.openAppSettings()
                     else {
@@ -228,20 +251,26 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
                     }
             }
             override fun openSettings(category: SettingsCategory) = openSettings(category)
+            override fun setAdvancedDiagnostics(enabled: Boolean) = vm.setAdvancedDiagnostics(enabled)
             override fun shareLog() {
                 scope.launch { shareConnectionLog(context) }
             }
             override fun copyLog() {
-                scope.launch { copyConnectionLog(context) }
+                scope.launch { copyConnectionLog(context, vm::savedSecrets) }
             }
+            override fun fullLogQr() = fullLogQr()
             override fun reportProblem() = reportProblem()
             override fun back() = onBack()
         }
     }
-    val detected by produceState<List<DetectedDevice>>(emptyList(), health, home.phones, resumes) {
-        value = withContext(Dispatchers.Default) { detectedDevices(context) }
+    val selfMode = when (val s = session) {
+        is SessionState.Active -> s.request.selfMode
+        is SessionState.Blocked -> s.request.selfMode
+        is SessionState.Failed -> s.request.selfMode
+        else -> false
     }
-    DiagnosticsContent(DiagnosticsUi(home.link, home.connectedSince, attemptStartedAt, checks, log, health, detected), actions)
+    DiagnosticsContent(DiagnosticsUi(home.link, home.connectedSince, attemptStartedAt, checks, log, health, status,
+        unified.advancedDiagnostics.enabled, selfMode), actions)
 }
 
 /**
@@ -272,17 +301,16 @@ private fun rememberConnectionLog(): List<LogLine>? {
 }
 
 @Composable
-internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, initialFilter: LogFilter = LogFilter.ALL,
-                                initialPassedOpen: Boolean = false) = com.carlink.app.ui.flow.FlowMaterial {
+internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, initialFilter: LogFilter = LogFilter.ALL) {
     val dimens = CarLinkTokens.dimens
     val compact = CarLinkTokens.layout.width == WidthClass.COMPACT
     var filter by rememberSaveable { mutableStateOf(initialFilter) }
     PremiumScreen(stringResource(R.string.carlink_diag_title), onBack = actions::back) { margin ->
         val gap = if (isCar) 24.dp else 16.dp
         val twoPane = maxWidth >= 840.dp && maxHeight >= 420.dp
-        // What needs attention comes first (on a 1280×720 stereo it would otherwise sit below the
-        // fold under the session cards).
-        val checksFirst = (ui.checks?.let(Checks::problemCount) ?: 0) > 0
+        // With no session to watch, what needs attention comes first (on a 1280×720 stereo it
+        // would otherwise sit below the fold under two empty cards).
+        val checksFirst = ui.link.stage == LinkStage.IDLE && (ui.checks?.let(Checks::problemCount) ?: 0) > 0
         if (twoPane) {
             Row(Modifier.fillMaxSize().padding(horizontal = margin)) {
                 Column(
@@ -290,17 +318,17 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                         .padding(top = 8.dp, bottom = dimens.gutter),
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
-                    Summary(ui.checks, null)
-                    if (checksFirst) ChecksCard(ui.checks, actions, initialPassedOpen)
+                    Summary(ui.checks)
+                    AdvancedDiagnosticsCard(ui.advancedDiagnostics, actions::setAdvancedDiagnostics)
+                    if (checksFirst) ChecksCard(ui.checks, actions)
                     SessionCard(ui)
                     PhonesHealthCard(ui.health)
-                    DetectionCard(ui.detected)
-                    if (!checksFirst) ChecksCard(ui.checks, actions, initialPassedOpen)
+                    if (!checksFirst) ChecksCard(ui.checks, actions)
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
                 }
                 Spacer(Modifier.width(dimens.gutter * 1.5f))
-                LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::reportProblem, takeFocus = true,
-                    modifier = Modifier.weight(0.53f).fillMaxHeight().padding(top = 8.dp, bottom = dimens.gutter))
+                LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::fullLogQr, actions::reportProblem,
+                    Modifier.weight(0.53f).fillMaxHeight().padding(top = 8.dp, bottom = dimens.gutter))
             }
         } else {
             val logHeight = (maxHeight * 0.8f).coerceIn(360.dp, 760.dp)
@@ -310,25 +338,43 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                         .padding(horizontal = margin).padding(top = 8.dp, bottom = dimens.gutter * 2),
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
-                    Summary(ui.checks, actions::reportProblem)
+                    Summary(ui.checks)
+                    AdvancedDiagnosticsCard(ui.advancedDiagnostics, actions::setAdvancedDiagnostics)
                     if (compact || checksFirst) {
-                        ChecksCard(ui.checks, actions, initialPassedOpen); SessionCard(ui); PhonesHealthCard(ui.health); DetectionCard(ui.detected)
+                        ChecksCard(ui.checks, actions); SessionCard(ui); PhonesHealthCard(ui.health)
                     } else {
-                        SessionCard(ui); PhonesHealthCard(ui.health); DetectionCard(ui.detected); ChecksCard(ui.checks, actions, initialPassedOpen)
+                        SessionCard(ui); PhonesHealthCard(ui.health); ChecksCard(ui.checks, actions)
                     }
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
-                    LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::reportProblem, takeFocus = false, modifier = Modifier.fillMaxWidth().height(logHeight))
+                    LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::fullLogQr, actions::reportProblem, Modifier.fillMaxWidth().height(logHeight))
                 }
             }
         }
     }
 }
 
+@Composable
+private fun AdvancedDiagnosticsCard(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val label = stringResource(R.string.carlink_advanced_diagnostics)
+    GlassGroup(header = { GroupHeader(label, icon = R.drawable.carlink_ic_monitor_heart) }) {
+        Row(
+            Modifier.fillMaxWidth().padding(rowPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.carlink_advanced_diagnostics_description),
+                Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Switch(checked = enabled, onCheckedChange = onChange,
+                modifier = Modifier.semantics { contentDescription = label })
+        }
+    }
+}
+
 // ---- Summary ------------------------------------------------------------------------------
 
-/** The headline: are we ready? One glyph, one sentence, and "Report on GitHub" always in sight. */
+/** The headline: are we ready? One glyph, one sentence. */
 @Composable
-private fun Summary(checks: List<CheckResult>?, onReport: (() -> Unit)?) {
+private fun Summary(checks: List<CheckResult>?) {
     val colors = CarLinkTokens.colors
     val scheme = MaterialTheme.colorScheme
     val problems = checks?.let(Checks::problemCount)
@@ -355,23 +401,8 @@ private fun Summary(checks: List<CheckResult>?, onReport: (() -> Unit)?) {
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.carlink_diag_summary_body), style = MaterialTheme.typography.bodyMedium,
                 color = scheme.onSurfaceVariant)
-            if (onReport != null) {
-                Spacer(Modifier.height(if (isCar) 16.dp else 10.dp))
-                ReportButton(onReport, takeFocus = true)
-            }
         }
     }
-}
-
-/** Report on GitHub; with [takeFocus], wheel and D-pad start on it, the screen's main action. */
-@Composable
-private fun ReportButton(onReport: () -> Unit, takeFocus: Boolean) {
-    val report = remember { androidx.compose.ui.focus.FocusRequester() }
-    val inputMode = androidx.compose.ui.platform.LocalInputModeManager.current.inputMode
-    LaunchedEffect(inputMode, takeFocus) {
-        if (takeFocus && inputMode == androidx.compose.ui.input.InputMode.Keyboard) runCatching { report.requestFocus() }
-    }
-    GlassButton(stringResource(R.string.carlink_report_action), onReport, Modifier.focusRequester(report), icon = R.drawable.carlink_ic_qr_code_2)
 }
 
 // ---- Live session -------------------------------------------------------------------------
@@ -381,7 +412,7 @@ private fun SessionCard(ui: DiagnosticsUi) {
     val link = ui.link
     GlassGroup(header = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { GroupHeader(stringResource(R.string.carlink_diag_live_session), icon = R.drawable.carlink_ic_monitor_heart) }
+            Box(Modifier.weight(1f)) { GroupHeader(stringResource(R.string.carlink_status_title), icon = R.drawable.carlink_ic_monitor_heart) }
             if (link.stage != LinkStage.IDLE) StageTag(link.stage)
         }
     }) {
@@ -419,6 +450,8 @@ private fun IdleSession() {
     }
 }
 
+private data class SessionTile(val label: String, val value: String, val maxLines: Int = 2, val labelLines: Int = 1)
+
 @Composable
 private fun ActiveSession(ui: DiagnosticsUi) {
     val link = ui.link
@@ -432,22 +465,33 @@ private fun ActiveSession(ui: DiagnosticsUi) {
     }
     val elapsed = rememberElapsed(since)
 
-    Text(link.phoneName?.let { phoneTitle(it) } ?: stringResource(R.string.carlink_diag_phone_unnamed), style = MaterialTheme.typography.headlineMedium,
+    Text(link.phoneName ?: stringResource(R.string.carlink_diag_phone_unnamed), style = MaterialTheme.typography.headlineMedium,
         color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
     Spacer(Modifier.height(if (isCar) 20.dp else 14.dp))
 
-    data class Tile(val label: String, val value: String)
+    ui.status?.staleReadingAgeMs?.let { age ->
+        Text(stringResource(R.string.carlink_status_last_reading_background, (age / 1000).toInt()),
+            style = MaterialTheme.typography.bodySmall, color = CarLinkTokens.colors.onSurfaceTertiary)
+        Spacer(Modifier.height(if (isCar) 12.dp else 8.dp))
+    }
+
     val tiles = buildList {
-        add(Tile(stringResource(R.string.carlink_diag_tile_engine), link.engine?.let { engineName(it) } ?: unknown))
-        add(Tile(stringResource(R.string.carlink_diag_tile_transport), link.transport?.let { transportName(it) } ?: unknown))
+        add(SessionTile(stringResource(R.string.carlink_diag_tile_engine), link.engine?.let { engineName(it) } ?: unknown))
+        add(SessionTile(stringResource(R.string.carlink_diag_tile_transport),
+            link.transport?.let { t ->
+                val name = transportName(t)
+                val path = ui.status?.wirelessPath
+                if (path != null) stringResource(R.string.carlink_transport_with_path, name, wirelessPathName(path)) else name
+            } ?: if (ui.selfMode) stringResource(R.string.carlink_diag_transport_self) else unknown))
         if (link.stepCount > 0 && (link.stage == LinkStage.WAITING || link.stage == LinkStage.CONNECTING)) {
-            add(Tile(stringResource(R.string.carlink_diag_tile_step),
+            add(SessionTile(stringResource(R.string.carlink_diag_tile_step),
                 stringResource(R.string.carlink_diag_step_value, link.step.coerceIn(1, link.stepCount), link.stepCount)))
         }
-        if (timerLabel != null && elapsed != null) add(Tile(timerLabel, formatElapsed(elapsed)))
+        if (timerLabel != null && elapsed != null) add(SessionTile(timerLabel, formatElapsed(elapsed)))
+        addAll(connectionStatusTiles(ui))
     }
     StatGrid(tiles.size, minTileWidth = if (isCar) 200.dp else 130.dp) { i, m ->
-        StatTile(tiles[i].label, tiles[i].value, m)
+        StatTile(tiles[i].label, tiles[i].value, m, maxLines = tiles[i].maxLines, labelLines = tiles[i].labelLines)
     }
 
     // The driver's wording of why it waits; a failure's own detail; never the internal "phone_not_answering" marker.
@@ -458,6 +502,80 @@ private fun ActiveSession(ui: DiagnosticsUi) {
         Spacer(Modifier.height(CarLinkTokens.dimens.targetGap))
         StatTile(stringResource(if (failed) R.string.carlink_diag_tile_last_error else R.string.carlink_diag_tile_current_step),
             detail, Modifier.fillMaxWidth(), tint = if (failed) scheme.error else null, maxLines = 6)
+    }
+}
+
+@Composable
+private fun connectionStatusTiles(ui: DiagnosticsUi): List<SessionTile> {
+    val missing = stringResource(R.string.carlink_status_unavailable)
+    val status = ui.status
+    val link = ui.link
+    val video = status?.video
+    val audio = status?.audio
+    val wifi = status?.wifi
+    val decoderName = video?.decoderName
+    val decoder = when {
+        decoderName != null && video?.hardwareDecoder == true ->
+            stringResource(R.string.carlink_status_decoder_hardware, decoderName)
+        decoderName != null && video?.hardwareDecoder == false ->
+            stringResource(R.string.carlink_status_decoder_software, decoderName)
+        decoderName != null -> decoderName
+        else -> missing
+    }
+    val streamNames = audio?.streams.orEmpty().toList().sortedBy { it.ordinal }.map { kind ->
+        stringResource(when (kind) {
+            AudioStreamKind.MEDIA -> R.string.carlink_status_audio_media
+            AudioStreamKind.NAVIGATION -> R.string.carlink_status_audio_nav
+            AudioStreamKind.VOICE -> R.string.carlink_status_audio_voice
+            AudioStreamKind.CALL -> R.string.carlink_status_audio_call
+        })
+    }
+    val streams = streamNames.joinToString(stringResource(R.string.carlink_status_list_separator))
+        .ifEmpty { missing }
+    val shown = ConnectionStatusTiles.visibility(link.engine, link.transport, status?.wirelessPath)
+    val paused = stringResource(R.string.carlink_status_picture_background)
+    return buildList {
+        add(SessionTile(stringResource(R.string.carlink_status_resolution),
+            if (video?.width != null && video.height != null) ltr("${video.width}×${video.height}") else missing))
+        add(SessionTile(stringResource(R.string.carlink_status_fps),
+            video?.configuredFps?.let { stringResource(R.string.carlink_status_fps_value, it) } ?: missing))
+        add(SessionTile(stringResource(R.string.carlink_status_incoming_fps),
+            if (ConnectionStatusTiles.ratesStopped(status?.staleReadingAgeMs)) paused
+            else video?.incomingFps?.let { stringResource(R.string.carlink_status_fps_value, it) } ?: missing))
+        add(SessionTile(stringResource(R.string.carlink_status_codec), video?.codec ?: missing))
+        add(SessionTile(stringResource(R.string.carlink_status_decoder), decoder, labelLines = 2))
+        add(SessionTile(stringResource(R.string.carlink_status_dropped),
+            video?.droppedFrames?.toString() ?: missing))
+        add(SessionTile(stringResource(R.string.carlink_status_late),
+            video?.lateFrames?.toString() ?: missing))
+        // Android Auto publishes no decode time (decodeNanos=0), so the tile has no source there.
+        if (shown.decodeLatency) add(SessionTile(stringResource(R.string.carlink_status_decode_latency),
+            video?.decodeLatencyMs?.let { stringResource(R.string.carlink_status_latency_value, it) } ?: missing))
+        add(SessionTile(stringResource(R.string.carlink_status_bitrate),
+            if (ConnectionStatusTiles.ratesStopped(status?.staleReadingAgeMs)) paused
+            else video?.bitrateKbps?.let { stringResource(R.string.carlink_status_bitrate_value, it) } ?: missing))
+        // Android Auto publishes no audio figures, so these tiles have no source there.
+        if (shown.audio) {
+            add(SessionTile(stringResource(R.string.carlink_status_audio), streams, maxLines = 3))
+            add(SessionTile(stringResource(R.string.carlink_status_sample_rate),
+                audio?.sampleRateHz?.let { stringResource(R.string.carlink_status_sample_rate_value, it) } ?: missing))
+            add(SessionTile(stringResource(R.string.carlink_status_audio_buffer),
+                audio?.bufferFillMs?.let { stringResource(R.string.carlink_status_buffer_value, it) } ?: missing))
+        }
+        // On the car hotspot this screen is the access point, not a Wi-Fi client: no band, speed or signal.
+        if (shown.wifi) {
+            add(SessionTile(stringResource(R.string.carlink_status_wifi_band),
+                when (wifi?.band) {
+                    WifiBand.GHZ_2_4 -> stringResource(R.string.carlink_status_band_24)
+                    WifiBand.GHZ_5 -> stringResource(R.string.carlink_status_band_5)
+                    null -> missing
+                }))
+            add(SessionTile(stringResource(R.string.carlink_status_wifi_speed),
+                wifi?.linkSpeedMbps?.let { stringResource(R.string.carlink_status_speed_value, it) } ?: missing))
+            add(SessionTile(stringResource(R.string.carlink_status_wifi_rssi),
+                wifi?.rssiDbm?.let { stringResource(R.string.carlink_status_rssi_value, it) } ?: missing))
+        }
+        // The reconnects tile is removed: nothing fills reconnectCount.
     }
 }
 
@@ -510,7 +628,7 @@ private fun rememberElapsed(since: Long?): Long? {
 // ---- Checks -------------------------------------------------------------------------------
 
 @Composable
-private fun ChecksCard(checks: List<CheckResult>?, actions: DiagnosticsActions, initialPassedOpen: Boolean = false) {
+private fun ChecksCard(checks: List<CheckResult>?, actions: DiagnosticsActions) {
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_diag_checks), icon = R.drawable.carlink_ic_check_circle) }) {
         Spacer(Modifier.height(4.dp))
         if (checks == null) {
@@ -519,22 +637,9 @@ private fun ChecksCard(checks: List<CheckResult>?, actions: DiagnosticsActions, 
                 modifier = Modifier.padding(start = rowPadding, end = rowPadding, bottom = rowPadding))
             return@GlassGroup
         }
-        // Problems and notes in full; the passes fold into one row that opens them.
-        val (passed, open) = checks.partition { it.status == CheckStatus.PASS }
-        var showPassed by rememberSaveable { mutableStateOf(initialPassedOpen) }
-        Checks.sorted(open).forEachIndexed { index, result ->
+        checks.forEachIndexed { index, result ->
             if (index > 0) GroupDivider()
             CheckLine(result, actions)
-        }
-        if (passed.isNotEmpty()) {
-            if (open.isNotEmpty()) GroupDivider()
-            SettingsRow(pluralStringResource(R.plurals.carlink_diag_checks_passed, passed.size, passed.size),
-                icon = R.drawable.carlink_ic_check_circle_filled, onClick = { showPassed = !showPassed }, role = Role.Button,
-                value = stringResource(if (showPassed) R.string.carlink_diag_checks_hide else R.string.carlink_diag_checks_show))
-            if (showPassed) passed.forEach { result ->
-                GroupDivider()
-                CheckLine(result, actions)
-            }
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -611,7 +716,7 @@ private fun StatusGlyph(status: CheckStatus, size: Dp) {
 
 @Composable
 private fun LogPanel(log: List<LogLine>?, filter: LogFilter, onFilter: (LogFilter) -> Unit, onShare: () -> Unit, onCopy: () -> Unit,
-                     onReport: () -> Unit, takeFocus: Boolean, modifier: Modifier) {
+                     onFullLogQr: () -> Unit, onReport: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     val shown = remember(log, filter) { log?.let { lines -> filter.source?.let { s -> lines.filter { it.source == s } } ?: lines } }
     GlassCard(modifier, contentPadding = PaddingValues(0.dp)) {
@@ -622,13 +727,14 @@ private fun LogPanel(log: List<LogLine>?, filter: LogFilter, onFilter: (LogFilte
                 Text(stringResource(R.string.carlink_diag_log_body), style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant)
                 Spacer(Modifier.height(if (isCar) 14.dp else 10.dp))
-                // Share log, Copy full log and Report on GitHub (drivers look for the report QR here, #103); they wrap on a narrow pane.
+                // The GitHub report, Share log, Copy full log and QR for the full log side by side; they wrap on a narrow pane.
                 androidx.compose.foundation.layout.FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(CarLinkTokens.dimens.targetGap),
                     verticalArrangement = Arrangement.spacedBy(CarLinkTokens.dimens.targetGap)) {
+                    GlassButton(stringResource(R.string.carlink_report_action), onReport, icon = R.drawable.carlink_ic_bug_report)
                     GlassButton(stringResource(R.string.carlink_diag_log_share), onShare, icon = R.drawable.carlink_ic_ios_share)
                     GlassButton(stringResource(R.string.carlink_diag_log_copy), onCopy, icon = R.drawable.carlink_ic_content_copy)
-                    ReportButton(onReport, takeFocus)
+                    GlassButton(stringResource(R.string.carlink_diag_log_qr), onFullLogQr, icon = R.drawable.carlink_ic_qr_code_2)
                 }
                 Spacer(Modifier.height(if (isCar) 18.dp else 12.dp))
             }
@@ -725,8 +831,15 @@ private fun LogRow(line: LogLine, time: String, mono: TextStyle) {
             }
         }
         Spacer(Modifier.height(2.dp))
-        Text(line.text, style = mono, color = textColor, maxLines = 6, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = if (isCar) 22.dp else 15.dp))
+        // Log lines are technical English: always left to right and left aligned, whatever the UI language.
+        Text(ltr(line.text),
+            style = mono.merge(TextStyle(
+                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Left,
+            )),
+            color = textColor, maxLines = 6, overflow = TextOverflow.Ellipsis,
+            // Absolute left padding: in Arabic, "start" is the right side.
+            modifier = Modifier.fillMaxWidth().absolutePadding(left = if (isCar) 22.dp else 15.dp))
     }
 }
 

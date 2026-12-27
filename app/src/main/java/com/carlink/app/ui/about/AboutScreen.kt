@@ -1,6 +1,6 @@
 package com.carlink.app.ui.about
 
-import android.icu.text.RelativeDateTimeFormatter
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,8 +38,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.carlink.app.R
-import androidx.compose.foundation.clickable
-import com.carlink.app.ui.components.focusRing
 import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.ui.components.CarLinkMark
 import com.carlink.app.ui.components.CarSheet
@@ -59,7 +57,6 @@ import com.carlink.app.ui.settings.rowPadding
 import com.carlink.app.ui.theme.CarLinkTheme
 import com.carlink.app.ui.theme.CarLinkTokens
 import com.carlink.app.ui.theme.UiProfile
-import com.carlink.app.ui.settings.SegmentedRow
 import com.carlink.app.ui.settings.SwitchRow
 import com.carlink.app.update.UpdateState
 import androidx.compose.material3.CircularProgressIndicator
@@ -81,7 +78,7 @@ internal data class AboutUpdatesUi(
     val lastCheck: Long,
     /** "Now" for the "last checked" text; fixed in the gallery. */
     val now: Long = System.currentTimeMillis(),
-    /** The Beta channel (GitHub pre-releases). */
+    /** "Get test versions" (GitHub pre-releases). */
     val testVersions: Boolean = false,
 )
 
@@ -111,7 +108,7 @@ internal data class AboutFacts(
  * Wide windows: identity and source on the start side, the information cards on the end side.
  */
 @Composable
-fun AboutScreen(onBack: () -> Unit, labUnlocked: Boolean = true, onUnlockLab: () -> Unit = {}) {
+fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val facts = remember {
         val (w, h) = AppInfo.screenPixels(context)
@@ -135,11 +132,7 @@ fun AboutScreen(onBack: () -> Unit, labUnlocked: Boolean = true, onUnlockLab: ()
         object : AboutUpdateActions {
             override fun checkNow() = updater.checkNow()
             override fun setAutoCheck(enabled: Boolean) = updater.setAutoCheck(enabled)
-            override fun setTestVersions(enabled: Boolean) {
-                if (enabled == updater.testVersions.value) return
-                updater.setTestVersions(enabled)
-                if (enabled) updater.checkNow() // The driver asked for betas: say at once whether there is one.
-            }
+            override fun setTestVersions(enabled: Boolean) = updater.setTestVersions(enabled)
         }
     }
     // Leaving About clears its "You're up to date" / "Couldn't reach GitHub" answer.
@@ -148,7 +141,7 @@ fun AboutScreen(onBack: () -> Unit, labUnlocked: Boolean = true, onUnlockLab: ()
     }
     AboutContent(facts, onBack,
         updates = AboutUpdatesUi(updater.supported, state, autoCheck, lastCheck, System.currentTimeMillis(), testVersions),
-        updateActions = actions, labUnlocked = labUnlocked, onUnlockLab = onUnlockLab)
+        updateActions = actions)
 }
 
 @Composable
@@ -158,15 +151,8 @@ internal fun AboutContent(
     initialSheet: AboutSheet = AboutSheet.NONE,
     updates: AboutUpdatesUi = previewUpdates,
     updateActions: AboutUpdateActions = NoUpdateActions,
-    labUnlocked: Boolean = true,
-    onUnlockLab: () -> Unit = {},
 ) {
     val dimens = CarLinkTokens.dimens
-    // Seven taps on the version unlock Lab (USER_GUIDE.md); it was a row in Settings › General.
-    var versionTaps by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val version = VersionTaps(if (labUnlocked) 0 else versionTaps) {
-        if (!labUnlocked && ++versionTaps >= com.carlink.app.ui.settings.LAB_TAPS) { versionTaps = 0; onUnlockLab() }
-    }
     var sheet by rememberSaveable { mutableStateOf(initialSheet) }
     var licenseText by rememberSaveable { mutableStateOf<String?>(null) }
     val openLicenses = { sheet = AboutSheet.LICENSES }
@@ -182,7 +168,8 @@ internal fun AboutContent(
                         .padding(top = 8.dp, bottom = dimens.gutter),
                     verticalArrangement = Arrangement.spacedBy(gap * 1.5f),
                 ) {
-                    Identity(facts, stacked = true, version)
+                    Identity(facts, stacked = true)
+                    ThanksCard()
                     SourceCard()
                 }
                 Spacer(Modifier.width(dimens.gutter * 1.5f))
@@ -202,8 +189,9 @@ internal fun AboutContent(
                         .padding(horizontal = margin).padding(top = 8.dp, bottom = dimens.gutter * 2),
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
-                    Identity(facts, stacked = false, version)
+                    Identity(facts, stacked = false)
                     Spacer(Modifier.height(4.dp))
+                    ThanksCard()
                     UpdatesCard(facts, updates, updateActions)
                     InfoCards(facts, openLicenses, openCredits, withLegal = false)
                     SourceCard()
@@ -237,32 +225,19 @@ internal fun AboutContent(
 
 // ---- Identity and source ------------------------------------------------------------------
 
-/** Taps counted on the version so far (0 once Lab is unlocked), and what one more tap does. */
-private class VersionTaps(val taps: Int, val onTap: () -> Unit)
-
-/** The mark, the name, what it does, and the version as a tag (seven taps on it unlock Lab). */
+/** The mark, the name, what it does, and the version as a tag. */
 @Composable
-private fun Identity(facts: AboutFacts, stacked: Boolean, taps: VersionTaps) {
+private fun Identity(facts: AboutFacts, stacked: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val version = ltr(stringResource(R.string.carlink_about_version_value, facts.versionName, facts.versionCode))
     val versionTag = @Composable {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.focusRing(androidx.compose.foundation.shape.CircleShape, gap = com.carlink.app.ui.flow.flowSizes.focusGap)
-                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = taps.onTap)) {
-                Tag(stringResource(R.string.carlink_about_version_tag, version), scheme.onSurfaceVariant, R.drawable.carlink_ic_info)
-            }
-            if (taps.taps >= 2) {
-                val remaining = com.carlink.app.ui.settings.LAB_TAPS - taps.taps
-                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.carlink_settings_lab_taps, remaining, remaining),
-                    style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-            }
-        }
+        Tag(stringResource(R.string.carlink_about_version_tag, version), scheme.onSurfaceVariant, R.drawable.carlink_ic_info)
     }
     if (stacked) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).semantics(mergeDescendants = true) {}) {
             CarLinkMark(Modifier.size(if (isCar) 120.dp else 80.dp))
             Spacer(Modifier.height(if (isCar) 20.dp else 12.dp))
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displayMedium, color = scheme.onSurface,
+            Text(stringResource(R.string.carlink_box_app_name), style = MaterialTheme.typography.displayMedium, color = scheme.onSurface,
                 modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.carlink_about_tagline), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
@@ -283,6 +258,45 @@ private fun Identity(facts: AboutFacts, stacked: Boolean, taps: VersionTaps) {
                 versionTag()
             }
         }
+    }
+}
+
+/**
+ * Credits: F-e-n-y-x, who wrote CarLink, with a code for its source; the projects it builds on;
+ * and the Changan CS75 Plus edition. The version is the tag under the name ([Identity]).
+ */
+@Composable
+private fun ThanksCard() {
+    val context = LocalContext.current
+    val qrSize = if (CarLinkTokens.profile == UiProfile.CAR) 160.dp else 120.dp
+    GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_about_thanks), icon = R.drawable.carlink_ic_groups) }) {
+        Column(Modifier.fillMaxWidth().padding(start = rowPadding, end = rowPadding, top = 6.dp, bottom = rowPadding),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.carlink_about_thanks_body, ltr(AppInfo.ORIGINAL_CARLINK_AUTHOR)),
+                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.carlink_about_thanks_builds_on), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(if (isCar) 20.dp else 14.dp))
+            QrPanel(stringResource(R.string.carlink_about_thanks_qr), AppInfo.ORIGINAL_CARLINK_SOURCE, qrSize,
+                Modifier.semantics(mergeDescendants = true) {}.then(
+                    Modifier.clickable { openLink(context, AppInfo.ORIGINAL_CARLINK_SOURCE) }))
+            Spacer(Modifier.height(if (isCar) 20.dp else 14.dp))
+            Text(stringResource(R.string.carlink_about_edition_credit), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(if (isCar) 16.dp else 12.dp))
+            Text(stringResource(R.string.carlink_about_changan_notice), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** Opens [url] in a browser when the head unit has one; car screens often don't, hence the QR code. */
+private fun openLink(context: android.content.Context, url: String) {
+    runCatching {
+        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
 
@@ -338,7 +352,11 @@ private fun UpdatesCard(facts: AboutFacts, updates: AboutUpdatesUi, actions: Abo
         !updates.supported -> stringResource(R.string.carlink_about_updates_unsupported)
         state is UpdateState.Checking -> stringResource(R.string.carlink_about_updates_checking)
         state is UpdateState.CheckFailed -> stringResource(
-            if (state.rateLimited) R.string.carlink_about_updates_rate_limited else R.string.carlink_about_updates_failed)
+            when {
+                state.notFound -> R.string.carlink_about_updates_not_found
+                state.rateLimited -> R.string.carlink_about_updates_rate_limited
+                else -> R.string.carlink_about_updates_failed
+            })
         else -> lastChecked
     }
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_about_updates), icon = R.drawable.carlink_ic_system_update) }) {
@@ -369,11 +387,8 @@ private fun UpdatesCard(facts: AboutFacts, updates: AboutUpdatesUi, actions: Abo
             description = stringResource(R.string.carlink_about_auto_updates_body), icon = R.drawable.carlink_ic_schedule,
             enabled = updates.supported)
         GroupDivider()
-        SegmentedRow(stringResource(R.string.carlink_about_channel),
-            listOf(false to stringResource(R.string.carlink_about_channel_stable), true to stringResource(R.string.carlink_about_channel_beta)),
-            selected = updates.testVersions && updates.supported, onSelect = actions::setTestVersions,
-            description = stringResource(
-                if (updates.testVersions && updates.supported) R.string.carlink_about_channel_beta_body else R.string.carlink_about_channel_stable_body),
+        SwitchRow(stringResource(R.string.carlink_about_test_versions), updates.testVersions && updates.supported, actions::setTestVersions,
+            description = stringResource(R.string.carlink_about_test_versions_body), icon = R.drawable.carlink_ic_bug_report,
             enabled = updates.supported)
     }
 }
@@ -382,21 +397,7 @@ private fun UpdatesCard(facts: AboutFacts, updates: AboutUpdatesUi, actions: Abo
 @Composable
 private fun relativeTime(time: Long, now: Long): String =
     if (now - time in 0 until 60_000L) stringResource(R.string.carlink_about_updates_just_now)
-    else timeAgo(time, now, com.carlink.core.settings.AppLanguage.formatLocale(androidx.compose.ui.platform.LocalContext.current))
-
-/** Android's wording in the default language; its own formatter in [locale] when the driver chose another (before Android 13). */
-internal fun timeAgo(time: Long, now: Long, locale: java.util.Locale): String {
-    val age = now - time
-    val (unit, length) = when {
-        age < android.text.format.DateUtils.HOUR_IN_MILLIS -> RelativeDateTimeFormatter.RelativeUnit.MINUTES to android.text.format.DateUtils.MINUTE_IN_MILLIS
-        age < android.text.format.DateUtils.DAY_IN_MILLIS -> RelativeDateTimeFormatter.RelativeUnit.HOURS to android.text.format.DateUtils.HOUR_IN_MILLIS
-        else -> RelativeDateTimeFormatter.RelativeUnit.DAYS to android.text.format.DateUtils.DAY_IN_MILLIS
-    }
-    if (locale == java.util.Locale.getDefault() || age < 0) {
-        return android.text.format.DateUtils.getRelativeTimeSpanString(time, now, android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()
-    }
-    return RelativeDateTimeFormatter.getInstance(locale).format((age / length).toDouble(), RelativeDateTimeFormatter.Direction.LAST, unit)
-}
+    else android.text.format.DateUtils.getRelativeTimeSpanString(time, now, android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()
 
 // ---- Information --------------------------------------------------------------------------
 
@@ -413,6 +414,12 @@ private fun InfoCards(facts: AboutFacts, onLicenses: () -> Unit, onCredits: () -
         SettingsRow(stringResource(R.string.carlink_about_device_name, ltr(facts.manufacturer), ltr(facts.model)),
             icon = R.drawable.carlink_ic_devices,
             description = stringResource(R.string.carlink_about_device_system, ltr(facts.androidRelease), ltr(facts.screen)))
+    }
+    val context = LocalContext.current
+    GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_about_contact), icon = R.drawable.carlink_ic_info) }) {
+        LinkRow(stringResource(R.string.carlink_about_contact),
+            { openLink(context, "mailto:${AppInfo.CONTACT_EMAIL}") },
+            ltr(AppInfo.CONTACT_EMAIL), R.drawable.carlink_ic_info)
     }
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_about_open_source)) }) {
         LinkRow(stringResource(R.string.carlink_about_licenses), onLicenses, stringResource(R.string.carlink_about_licenses_body),
@@ -472,6 +479,8 @@ private fun ColumnScope.LicensesContent(onRead: (String) -> Unit) {
 
 @Composable
 private fun ColumnScope.CreditsContent() {
+    CreditItem(stringResource(R.string.carlink_about_credit_carlink_name),
+        stringResource(R.string.carlink_about_credit_carlink, ltr(AppInfo.ORIGINAL_CARLINK_AUTHOR), ltr(AppInfo.ORIGINAL_CARLINK_SOURCE.removePrefix("https://"))))
     CreditItem(stringResource(R.string.carlink_about_lic_diplay_name), stringResource(R.string.carlink_about_credit_diplay))
     CreditItem(stringResource(R.string.carlink_about_lic_diauto_name), stringResource(R.string.carlink_about_credit_diauto))
     CreditItem(stringResource(R.string.carlink_about_credit_openheadunit_name), stringResource(R.string.carlink_about_credit_openheadunit))

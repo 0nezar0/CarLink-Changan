@@ -16,12 +16,11 @@ import java.util.Locale
 /** Wraps user data (a phone name) in FSI…PDI so it can't reorder the surrounding sentence (§7.3). */
 fun isolate(text: String): String = "⁨$text⁩"
 
-/** A phone's name for the screen: the stand-in of a phone without one ("Android phone") in the driver's language. */
-@Composable
-fun phoneTitle(name: String): String = com.carlink.core.detect.PhoneIdentity.shown(androidx.compose.ui.platform.LocalContext.current, name)
-
 /** Forces a technical value (timer, duration) to left-to-right inside any locale (§7.3). */
 fun ltr(text: String): String = "⁦$text⁩"
+
+/** [text] isolated in its own direction (first strong letter), so a name in another script sits cleanly in a line. */
+fun ltrIfLatin(text: String): String = "⁨$text⁩"
 
 /** "m:ss", or "h:mm:ss" after an hour, Western digits, isolated LTR. */
 fun formatElapsed(millis: Long): String {
