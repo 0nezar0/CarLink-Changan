@@ -26,6 +26,9 @@ object AiBoxEngineRestore {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** The engine holds the box's values: the Android Auto session running now, if any, is the box's. */
+    fun boxInUse(context: Context): Boolean = prefs(context).getBoolean(KEY_SAVED, false)
+
     /** Before a box session writes its values. False when direct's could not be read: then the box must not write. */
     @Synchronized
     fun saveDirect(context: Context): Boolean {

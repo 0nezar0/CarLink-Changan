@@ -49,6 +49,16 @@ class AiBoxAndroidAutoSettingsTest {
         assertEquals(AaSessionSettings.CUSTOM_PERCENT_RANGE.last, AiBoxAndroidAutoSettings.load(context).percent)
     }
 
+    @Test fun aSizePickedInThePanelIsTheBoxsAndNotDirects() {
+        val before = UnifiedSettingsStore(context).load()
+        InterfaceSize.entries.forEach { size ->
+            AiBoxAndroidAutoSettings.saveSize(context, size)
+            assertEquals(size, AiBoxAndroidAutoSettings.load(context).interfaceSize)
+        }
+        assertEquals(75, AiBoxAndroidAutoSettings.load(context).percent)
+        assertEquals(before, UnifiedSettingsStore(context).load())
+    }
+
     @Test fun boxSettingsDoNotChangeDirectsSettings() {
         val store = UnifiedSettingsStore(context)
         store.save(store.load().copy(interfaceSize = InterfaceSize.LARGE, mediaLevelDb = -3, micGainDb = 6))

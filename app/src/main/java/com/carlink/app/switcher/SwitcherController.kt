@@ -360,6 +360,13 @@ object SwitcherController {
         return com.carlink.core.connection.aa.AaSessionSettings.sizesThatGrow(max)
     }
 
+    /** The AI Box's own size settings when [active] is its session: the panel shows and changes those, not direct's. */
+    private fun boxSize(active: SessionState.Active?) =
+        if (active?.request?.engine == com.carlink.core.core.Engine.ANDROID_AUTO &&
+            active.request.transport == com.carlink.core.core.Transport.USB &&
+            com.carlink.core.settings.AiBoxEngineRestore.boxInUse(app)) com.carlink.core.settings.AiBoxAndroidAutoSettings.load(app)
+        else null
+
     private fun openPanel() {
         if (panel != null) return
         val active = session as? SessionState.Active ?: return
@@ -368,18 +375,19 @@ object SwitcherController {
         val repository = PhonesRepository(app).also { it.start() }
         phones = repository
         allPhones = repository.phones.value
+        val box = boxSize(active)
         panelUi = SwitcherUi(
             phoneName = active.request.phoneName, engine = active.request.engine, transport = active.request.transport,
             path = active.path, connectedSince = connectedSince,
             otherPhones = candidates(active),
             usbKinds = com.carlink.app.ui.premium.usbPhoneKinds(app),
             method = UnifiedSettingsStore(app).load().connectionMethod,
-            interfaceSize = UnifiedSettingsStore(app).load().interfaceSize,
+            interfaceSize = box?.interfaceSize ?: UnifiedSettingsStore(app).load().interfaceSize,
             sizesThatGrow = sizesThatGrow(active.request.engine),
             sizePending = sizePending,
             customSize = if (active.request.engine == com.carlink.core.core.Engine.CARPLAY)
                 com.carlink.core.connection.CarPlaySettingsPolicy.percentForWidth(com.shilapi.xcertplay.AirPlayPersistence.loadWidthPhysicalMm(app))
-                else UnifiedSettingsStore(app).load().customSizePercent,
+                else box?.customPercent ?: UnifiedSettingsStore(app).load().customSizePercent,
             dayNight = UnifiedSettingsStore(app).load().dayNight, dimmer = ScreenDimmer.level,
             edge = bubble?.let { if (it.params.x + geometry.bubble / 2 < geometry.screenWidth / 2) Edge.LEFT else Edge.RIGHT }
                 ?: Edge.RIGHT,
@@ -485,6 +493,12 @@ object SwitcherController {
         }
 
         override fun setInterfaceSize(size: InterfaceSize) {
+            if (boxSize(session as? SessionState.Active) != null) {
+                com.carlink.core.settings.AiBoxAndroidAutoSettings.saveSize(app, size)
+                panelUi = panelUi?.copy(interfaceSize = size)
+                return com.carlink.core.connection.aa.AaLiveSize.request(app,
+                    com.carlink.core.settings.AiBoxAndroidAutoSettings.load(app).percent, ::applied)
+            }
             val store = UnifiedSettingsStore(app)
             store.save(store.load().copy(interfaceSize = size))
             val engine = panelUi?.engine
@@ -502,6 +516,12 @@ object SwitcherController {
         }
 
         override fun setCustomSize(value: Int) {
+            if (boxSize(session as? SessionState.Active) != null) {
+                com.carlink.core.settings.AiBoxAndroidAutoSettings.saveSize(app,
+                    com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.CUSTOM, value)
+                panelUi = panelUi?.copy(interfaceSize = InterfaceSize.CUSTOM, customSize = value)
+                return com.carlink.core.connection.aa.AaLiveSize.request(app, value, ::applied)
+            }
             val engine = panelUi?.engine ?: return
             val store = UnifiedSettingsStore(app)
             val settings = store.load()
@@ -522,8 +542,11 @@ object SwitcherController {
 
         override fun reconnectForSize() {
             sizePending = false
+            val active = session as? SessionState.Active
+            // A remembered box restarts as the box even if its serial cannot be read this time.
+            val rememberedBox = boxSize(active) != null && active?.request?.aiBox == false
             closePanel()
-            Connection.get(app).retry()
+            if (rememberedBox) Connection.get(app).restartAsAiBox() else Connection.get(app).retry()
         }
 
         override fun disconnect() {

@@ -48,15 +48,13 @@ object AiBoxAndroidAutoSettings {
         val micNoiseSuppressor: Boolean = false,
         val micAutoGain: Boolean = false,
     ) {
+        /** [size] as the floating panel names it. */
+        val interfaceSize: InterfaceSize get() = InterfaceSize.valueOf(size.name)
+
         /** The percent of the Automatic density this size asks for. */
         val percent: Int
             get() = if (size == Size.CUSTOM) customPercent else AaSessionSettings.sizePercent(
-                when (size) {
-                    Size.SMALL -> InterfaceSize.SMALL
-                    Size.MEDIUM -> InterfaceSize.MEDIUM
-                    Size.LARGE -> InterfaceSize.LARGE
-                    else -> InterfaceSize.EXTRA_LARGE
-                },
+                interfaceSize,
             )
     }
 
@@ -81,6 +79,9 @@ object AiBoxAndroidAutoSettings {
         prefs(context).edit().putString(KEY_SIZE, size.name)
             .putInt(KEY_PERCENT, customPercent.coerceIn(AaSessionSettings.CUSTOM_PERCENT_RANGE)).apply()
     }
+
+    /** A size picked in the floating panel during a box session. */
+    fun saveSize(context: Context, size: InterfaceSize) = saveSize(context, Size.valueOf(size.name))
 
     fun saveResolution(context: Context, id: Int) {
         prefs(context).edit().putInt(KEY_RESOLUTION, id.takeIf { it in RESOLUTIONS } ?: SAME_AS_DIRECT).apply()

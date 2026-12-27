@@ -68,6 +68,15 @@ class AiBoxEngineRestoreTest {
         assertEquals(1, engine(mic))
     }
 
+    @Test fun theBoxIsInUseFromItsSessionUntilTheNext() {
+        provider()
+        assertFalse(AiBoxEngineRestore.boxInUse(ctx))
+        boxSession()
+        assertTrue(AiBoxEngineRestore.boxInUse(ctx))
+        AiBoxEngineRestore.restoreDirect(ctx)
+        assertFalse(AiBoxEngineRestore.boxInUse(ctx))
+    }
+
     @Test fun withoutTheEngineTheBoxDoesNotWrite() {
         assertFalse(AiBoxEngineRestore.saveDirect(ctx))
     }
