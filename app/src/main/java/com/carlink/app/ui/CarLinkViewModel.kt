@@ -458,6 +458,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
             // CarLink 10169: an AI Box in Android mode starts like a wired Android phone (Android Auto on USB).
             null -> if (_androidBox.value) {
                 com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "Home box button: wired Android Auto start")
+                com.carlink.core.entry.AiBoxAndroidMode.markExplicit(app)
                 connectUsb(PhoneKind.ANDROID)
             }
         }

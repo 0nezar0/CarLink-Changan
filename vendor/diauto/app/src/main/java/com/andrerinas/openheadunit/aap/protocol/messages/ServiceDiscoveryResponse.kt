@@ -118,10 +118,13 @@ class ServiceDiscoveryResponse(private val context: Context)
                         runCatching {
                             val sizePercent = context.getSharedPreferences(com.andrerinas.openheadunit.utils.Settings.PREFS_NAME, Context.MODE_PRIVATE)
                                 .getInt("carlink-interface-percent", 100)
-                            val interfaceSize = context.getSharedPreferences("carlink_unified", Context.MODE_PRIVATE)
-                                .getString("interface_size", null) ?: "MEDIUM"
+                            val enginePrefs = context.getSharedPreferences(com.andrerinas.openheadunit.utils.Settings.PREFS_NAME, Context.MODE_PRIVATE)
+                            val settingsSet = enginePrefs.getString("carlink-aa-settings-set", "direct") ?: "direct"
+                            val interfaceSize = if (settingsSet == "box") enginePrefs.getString("carlink-aibox-size-label", "CUSTOM 75%") ?: "CUSTOM 75%"
+                                else context.getSharedPreferences("carlink_unified", Context.MODE_PRIVATE)
+                                    .getString("interface_size", null) ?: "MEDIUM"
                             val dpiSetting = settings.dpiPixelDensity
-                            AppLog.i("CarLink: display density link=${if (com.andrerinas.openheadunit.HostIntegration.usbOnlySession) "usb" else "wireless"} " +
+                            AppLog.i("CarLink: display density settings=$settingsSet link=${if (com.andrerinas.openheadunit.HostIntegration.usbOnlySession) "usb" else "wireless"} " +
                                 "size=$interfaceSize percent=$sizePercent dpiSetting=${if (dpiSetting == 0) "automatic" else dpiSetting.toString()} " +
                                 "screenDpi=${context.resources.displayMetrics.densityDpi} computed=$announcedDensity announced=$announcedDensity")
                         }
