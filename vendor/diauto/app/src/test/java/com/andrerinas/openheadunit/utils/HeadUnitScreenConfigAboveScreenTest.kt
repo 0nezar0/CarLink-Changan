@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
-private typealias Resolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType
+private typealias AboveScreenResolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType
 
 /** CarLink: a 1440p stream on the CS75 Plus's 1920x720 panel, for the AI Box only ([HostIntegration.aboveScreenResolution]). */
 @ConscryptMode(ConscryptMode.Mode.OFF)
@@ -51,7 +51,7 @@ class HeadUnitScreenConfigAboveScreenTest {
     }
 
     private fun assertAsBefore() {
-        assertEquals(Resolution._1920x1080, HeadUnitScreenConfig.negotiatedResolutionType)
+        assertEquals(AboveScreenResolution._1920x1080, HeadUnitScreenConfig.negotiatedResolutionType)
         assertEquals(0, HeadUnitScreenConfig.getWidthMargin())
         assertEquals(360, HeadUnitScreenConfig.getHeightMargin())
         assertEquals(1f, HeadUnitScreenConfig.getScaleX(), 0.001f)
@@ -62,7 +62,7 @@ class HeadUnitScreenConfigAboveScreenTest {
         HostIntegration.aboveScreenResolution = { true }
         announce()
 
-        assertEquals(Resolution._2560x1440, HeadUnitScreenConfig.negotiatedResolutionType)
+        assertEquals(AboveScreenResolution._2560x1440, HeadUnitScreenConfig.negotiatedResolutionType)
         assertEquals(0, HeadUnitScreenConfig.getWidthMargin())
         assertEquals(480, HeadUnitScreenConfig.getHeightMargin()) // 2560x960, the panel's shape
         assertEquals(1f, HeadUnitScreenConfig.getScaleX(), 0.001f)
@@ -93,7 +93,7 @@ class HeadUnitScreenConfigAboveScreenTest {
 
         HostIntegration.aboveScreenResolution = { false } // the box's settings were replaced by direct's
         HeadUnitScreenConfig.init(context, context.resources.displayMetrics, settings)
-        assertEquals(Resolution._2560x1440, HeadUnitScreenConfig.negotiatedResolutionType)
+        assertEquals(AboveScreenResolution._2560x1440, HeadUnitScreenConfig.negotiatedResolutionType)
         assertEquals(480, HeadUnitScreenConfig.getHeightMargin())
 
         HeadUnitScreenConfig.unlockResolution()
