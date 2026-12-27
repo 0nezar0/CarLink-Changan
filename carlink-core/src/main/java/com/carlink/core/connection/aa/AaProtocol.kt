@@ -91,6 +91,12 @@ internal object AaProtocol {
     /** What the receiver did with a wireless start ([WirelessStartDecision] name in the detail). */
     const val KIND_START_DECISION = "CARLINK_START_DECISION"
 
+    /**
+     * The phone started ("true") or stopped ("false") playing, or its session ended ("false"). Sent only on
+     * head units with the FCE source service, where the main process decides who gets the sound (FceWheelKeys).
+     */
+    const val KIND_PHONE_PLAYING = "CARLINK_PHONE_PLAYING"
+
     /** The stop finished: AapService is gone and the Wi-Fi Direct group was handled. */
     const val ACTION_STOPPED = "com.carlink.app.action.AA2_STOPPED"
     const val EXTRA_SERVICE_STOPPED = "service_stopped"

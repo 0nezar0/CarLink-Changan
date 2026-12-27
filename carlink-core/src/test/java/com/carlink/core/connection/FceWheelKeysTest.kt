@@ -14,6 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
@@ -71,7 +73,8 @@ class FceWheelKeysTest {
 
     @Test fun androidAutoAsksForTheCarsBluetoothWithoutAnAppSource() {
         assertEquals("btaudio", FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "null", null))
-        assertEquals("btaudio", FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, null, null))
+        // Unreadable: it could be the camera, so nothing is asked for.
+        assertNull(FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, null, null))
         // Already active, or a call running: nothing asked.
         assertNull(FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "btaudio", null))
         assertNull(FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "btphone", null))
@@ -154,7 +157,7 @@ class FceWheelKeysTest {
 
     // Owner's report: the box was heard after the wheel's Bluetooth key, Android Auto's fallback here.
     @Test fun anAndroidAutoBoxFallsBackToTheCarsBluetoothLikeAndroidAuto() {
-        val noAppSource = FakeCar("radio", takes = setOf("btaudio"), list = emptyList())
+        val noAppSource = FakeCar("null", takes = setOf("btaudio"), list = emptyList())
         FceWheelKeys.begin(boxSession(noAppSource))
         assertEquals(listOf("request btaudio"), noAppSource.calls)
     }
@@ -178,7 +181,7 @@ class FceWheelKeysTest {
 
     @Test fun anEngineSessionAsksAsBefore() {
         // Android Auto without an app source still falls back to the car's Bluetooth (unchanged).
-        val car = FakeCar("radio", takes = setOf("btaudio"), list = emptyList())
+        val car = FakeCar("null", takes = setOf("btaudio"), list = emptyList())
         FceWheelKeys.begin(session(car, Engine.ANDROID_AUTO))
         assertEquals(listOf("request btaudio"), car.calls)
     }
@@ -212,6 +215,7 @@ class FceWheelKeysTest {
         FceWheelKeys.carSources = real
         FceWheelKeys.setSession(null)
         FceWheelKeys.forgetSourceList()
+        FceWheelKeys.phoneMusic.reset()
     }
 
     private fun session(car: FakeCar, engine: Engine): FceWheelKeys.Session {
@@ -338,6 +342,107 @@ class FceWheelKeysTest {
         assertNull(s.requested)
         FceWheelKeys.end(s)
         assertEquals(listOf("request btaudio"), car.calls)
+    }
+
+    @Test fun theCameraAndTheRadioAreNeverAskedOver() {
+        val own = FceWheelKeys.carOwnSources(cs75)
+        for (engine in Engine.entries) {
+            assertNull(FceWheelKeys.sourceToRequest(engine, true, "rear", "app", own))
+            assertNull("not even when the driver starts music", FceWheelKeys.sourceToRequest(engine, true, " REAR ", "app", own, driverStarted = true))
+            for (player in listOf("tuner", "radio", "usb", "carlife")) {
+                assertNull(player, FceWheelKeys.sourceToRequest(engine, true, player, "app", own))
+                assertEquals(player, "app", FceWheelKeys.sourceToRequest(engine, true, player, "app", own, driverStarted = true))
+            }
+            assertNull("a call", FceWheelKeys.sourceToRequest(engine, true, "btphone", "app", own, driverStarted = true))
+            assertNull("unreadable: it could be the camera", FceWheelKeys.sourceToRequest(engine, true, null, "app", own, driverStarted = true))
+        }
+        // Android Auto's Bluetooth fallback keeps the same rules.
+        assertNull(FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "tuner", null))
+        assertEquals("btaudio", FceWheelKeys.sourceToRequest(Engine.ANDROID_AUTO, true, "tuner", null, driverStarted = true))
+    }
+
+    @Test fun connectingWhileReversingAsksOnlyAfterTheCamera() {
+        for (engine in Engine.entries) {
+            val car = FakeCar("rear", takes = setOf("app"), list = cs75)
+            val s = session(car, engine)
+            FceWheelKeys.begin(s)
+            FceWheelKeys.askWaiting(s)
+            assertEquals(emptyList<String>(), car.calls)
+            car.now = "null"
+            FceWheelKeys.askWaiting(s)
+            assertEquals(listOf("request app"), car.calls)
+            assertNull(s.waitingFor)
+        }
+    }
+
+    @Test fun theRadioUnderTheCameraPlaysOn() {
+        val car = FakeCar("rear", takes = setOf("app"), list = cs75)
+        val s = session(car, Engine.CARPLAY)
+        FceWheelKeys.begin(s)
+        car.now = "tuner"
+        FceWheelKeys.askWaiting(s)
+        assertEquals(emptyList<String>(), car.calls)
+        assertEquals("tuner", s.waitingFor)
+    }
+
+    @Test fun theRadioPlaysOnUntilTheDriverStartsMusicOnThePhone() {
+        for (engine in Engine.entries) {
+            val car = FakeCar("tuner", takes = setOf("app"), list = cs75)
+            val s = session(car, engine)
+            FceWheelKeys.begin(s)
+            FceWheelKeys.phoneMusic.onPlaying(true) // the phone resumes by itself as it connects
+            FceWheelKeys.askWaiting(s)
+            assertEquals(emptyList<String>(), car.calls)
+            assertEquals("tuner", car.now)
+
+            FceWheelKeys.phoneMusic.onPlaying(false)
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(30))
+            assertTrue(FceWheelKeys.phoneMusic.onPlaying(true)) // the driver
+            FceWheelKeys.askWaiting(s)
+            assertEquals(listOf("request app"), car.calls)
+            FceWheelKeys.end(s)
+            assertEquals(listOf("request app", "release app"), car.calls)
+            FceWheelKeys.phoneMusic.reset()
+        }
+    }
+
+    @Test fun aRadioSwitchedOffLeavesTheSoundToCarLink() {
+        val car = FakeCar("tuner", takes = setOf("app"), list = cs75)
+        val s = session(car, Engine.ANDROID_AUTO)
+        FceWheelKeys.begin(s)
+        car.now = "null"
+        FceWheelKeys.askWaiting(s)
+        assertEquals("app", car.now)
+    }
+
+    @Test fun theCarsBluetoothChosenAfterTheRadioIsLeftAlone() {
+        val car = FakeCar("tuner", takes = setOf("app"), list = cs75)
+        val s = session(car, Engine.CARPLAY)
+        FceWheelKeys.begin(s)
+        car.now = "btaudio"
+        FceWheelKeys.askWaiting(s)
+        assertEquals(emptyList<String>(), car.calls)
+        assertNull(s.waitingFor)
+    }
+
+    @Test fun anUnreadableSourceIsAskedOverOnceItCanBeRead() {
+        val car = FakeCar(null, takes = setOf("app"), list = cs75)
+        val s = session(car, Engine.CARPLAY)
+        FceWheelKeys.begin(s)
+        assertEquals(emptyList<String>(), car.calls)
+        car.now = "null"
+        FceWheelKeys.askWaiting(s)
+        assertEquals(listOf("request app"), car.calls)
+    }
+
+    @Test fun aSessionThatEndedWhileWaitingAsksForNothing() {
+        val car = FakeCar("rear", takes = setOf("app"), list = cs75)
+        val s = session(car, Engine.CARPLAY)
+        FceWheelKeys.begin(s)
+        FceWheelKeys.setSession(null)
+        car.now = "null"
+        FceWheelKeys.askWaiting(s)
+        assertEquals(emptyList<String>(), car.calls)
     }
 
     @Test fun aRefusedRequestIsNotGivenBack() {

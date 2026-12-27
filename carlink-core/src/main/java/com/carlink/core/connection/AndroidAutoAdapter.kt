@@ -95,6 +95,7 @@ class AndroidAutoAdapter internal constructor(
         val detail = intent.getStringExtra(AaProtocol.EXTRA_DETAIL)
         Log.i(TAG, "engine event $kind${detail?.let { " ($it)" } ?: ""}")
         AaLinkLog.line(kind, detail)?.let { com.carlink.core.diagnostics.EventLog.add("CarLink", it) }
+        if (kind == AaProtocol.KIND_PHONE_PLAYING) return@receiver FceWheelKeys.onPhonePlaying(detail == "true")
         val s = session ?: return@receiver
         deliver(s, s.tracker.onEvent(kind, detail, clock()))
     }

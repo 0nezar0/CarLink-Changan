@@ -314,6 +314,7 @@ class CarPlayAdapter internal constructor(
             val resume = ResumeMusic(app.getSharedPreferences("carlink_resume_music", Context.MODE_PRIVATE), "carplay_playing")
             com.shilapi.xcertplay.orchestration.CarPlayController.onPhonePlaying = { playing ->
                 if (playing == null) resume.onSessionEnded() else resume.onPhonePlaying(playing)
+                FceWheelKeys.onPhonePlaying(playing == true)
             }
             HostStates.add { state ->
                 if (state == HostState.FirstFrame) {
