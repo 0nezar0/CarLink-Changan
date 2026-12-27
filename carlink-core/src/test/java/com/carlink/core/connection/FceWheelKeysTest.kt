@@ -274,13 +274,14 @@ class FceWheelKeysTest {
         assertEquals(emptyList<String>(), (FceWheelKeys.carSources as FakeCar).calls)
     }
 
-    @Test fun aNewConnectionStillAsksForTheSourceWhenTheReadIsNull() {
+    @Test fun aNewConnectionAsksForNothingWhenTheReadIsNull() {
+        // An unreadable source could be the reversing camera, so the connection leaves the sound alone.
         val car = FakeCar(null, takes = setOf("app"), list = cs75)
         val s = session(car, Engine.ANDROID_AUTO)
         FceWheelKeys.begin(s)
-        assertEquals("request app", car.calls.first())
+        assertEquals(emptyList<String>(), car.calls)
         FceWheelKeys.end(s)
-        assertEquals(1, car.calls.count { it == "release app" })
+        assertEquals(emptyList<String>(), car.calls)
     }
 
     @Test fun aSessionThatLostOwnershipNeverGivesTheSourceBack() {
