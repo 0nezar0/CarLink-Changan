@@ -1,7 +1,7 @@
 package com.carlink.core.settings
 
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
+import org.robolectric.RuntimeEnvironment
 import com.carlink.core.connection.aa.AaSessionSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29], application = android.app.Application::class)
 class AiBoxAndroidAutoSettingsTest {
-    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val context: Context get() = RuntimeEnvironment.getApplication()
 
     @Before fun clear() {
         context.getSharedPreferences("carlink_aibox_aa", Context.MODE_PRIVATE).edit().clear().commit()

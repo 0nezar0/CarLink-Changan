@@ -1,7 +1,7 @@
 package com.carlink.core.entry
 
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
+import org.robolectric.RuntimeEnvironment
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29], application = android.app.Application::class)
 class AiBoxAndroidModeTest {
-    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val context: Context get() = RuntimeEnvironment.getApplication()
 
     private val box4ee1 = AiBoxAndroidMode.UsbDescriptor(0x18d1, 0x4ee1, "Google", "Android", "BOXSERIAL12345")
     private val box2d01 = AiBoxAndroidMode.UsbDescriptor(0x18d1, 0x2d01, "Google", "Android", "BOXSERIAL12345")
