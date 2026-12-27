@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.carlink.core.connection.DeviceCapabilities
 import com.carlink.core.connection.DeviceSignals
-import com.carlink.core.settings.LitePicture
 
 /** The driver's choice in Settings › General › Visual effects. */
 enum class RenderingMode { AUTO, FULL, LITE }
@@ -33,8 +32,8 @@ object RenderingPolicy {
     }
 
     /** What Automatic resolves to on this device. */
-    fun autoIsLite(context: Context): Boolean = lite(RenderingMode.AUTO, DeviceCapabilities.signals(context), LitePicture.inEffect(context))
+    fun autoIsLite(context: Context): Boolean = lite(RenderingMode.AUTO, DeviceCapabilities.signals(context), false /* TODO(Phase 6): restore LitePicture.inEffect(context) */)
 
     fun lite(context: Context, mode: RenderingMode): Boolean =
-        lite(mode, DeviceCapabilities.signals(context), mode == RenderingMode.AUTO && LitePicture.inEffect(context))
+        lite(mode, DeviceCapabilities.signals(context), false /* TODO(Phase 6): restore LitePicture.inEffect(context) */)
 }

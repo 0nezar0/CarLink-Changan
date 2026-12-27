@@ -187,7 +187,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         return listOf(
             "connection ${u.connectionMethod}",
             "picture ${u.picture}",
-            "lite mode ${u.liteMode}${if (com.carlink.core.settings.LiteModeMemory(app).engaged) " (engaged)" else ""}",
+            // TODO(Phase 6): restore lite mode line when LiteModeMemory is ported.
             "Direct video output ${on(AirPlayPersistence.loadDirectVideoOutput(app))}",
             "root mode ${on(c.rootMode)}",
             "Android Auto on this screen ${on(c.androidAutoOnScreen)}",
@@ -214,13 +214,12 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
 
     /** UI only: which kinds of phone are plugged in by USB, refreshed on attach and detach. */
     private val _usbKinds = MutableStateFlow(com.carlink.app.ui.premium.usbPhoneKinds(app))
-    /** CarLink 10169: UI only, an AI Box in Android mode is on USB (read from the device list, nothing opened). */
-    private val _androidBox = MutableStateFlow(com.carlink.app.ui.home.androidBoxPlugged(app))
+    // TODO(Phase 5): restore androidBoxPlugged when AI Box detection is ported.
+    private val _androidBox = MutableStateFlow(false)
     val androidBox: StateFlow<Boolean> = _androidBox.asStateFlow()
     private val usbReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
             _usbKinds.value = com.carlink.app.ui.premium.usbPhoneKinds(app)
-            _androidBox.value = com.carlink.app.ui.home.androidBoxPlugged(app)
         }
     }
 
@@ -275,7 +274,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         _hevcPrompt.value = false
         uiPreferences.hevcPromptDone = true
         // Either answer is the driver's choice, so the picture policy never undoes it (HevcChoice).
-        com.carlink.core.settings.HevcChoice.setByUser(app, enable)
+        // TODO(Phase 2): restore HevcChoice.setByUser(app, enable) when HEVC choice is ported.
     }
 
     private val _cs75FirstLaunchPrompt = MutableStateFlow(
@@ -300,8 +299,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         _cs75FirstLaunchPrompt.value = false
         uiPreferences.cs75FirstLaunchPromptDone = true
         if (isCs75) {
-            setCarBrand(com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS)
-            enableCs75Bars()
+            // TODO(Phase 2): restore CarBrand.CHANGAN_CS75_PLUS and enableCs75Bars() when CS75 defaults & bar-hider are ported.
         }
         refreshHevcPrompt()
     }
@@ -313,7 +311,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     /** The guide was answered: Open goes to Android's Accessibility settings; Later just closes it. */
     fun answerCs75AccessibilityGuide(open: Boolean) {
         _cs75AccessibilityGuide.value = false
-        if (open) com.carlink.app.switcher.FceBarAccessibilityService.openSettings(app)
+        // TODO(Phase 3): restore FceBarAccessibilityService.openSettings(app)
     }
 
     /**
@@ -323,19 +321,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
      * the unified settings), plus the experimental in-CarLink status-bar hide (`hide_app_status_bar` = true). Both bars need the CarLink Accessibility service, which only the driver can turn on, so the guide
      * dialog follows when it is off.
      */
-    private fun enableCs75Bars() {
-        com.carlink.app.switcher.NavigationBarPreference.setEnabled(app, true)
-        // The brand's own defaults were just written to the store; read them before changing one field.
-        _unified.value = unifiedStore.load()
-        updateSettings {
-            it.copy(
-                hideCarStatusBarMode = Cs75FirstLaunchPrompt.hideModeAfterYes(it.hideCarStatusBarMode),
-                hideAppStatusBar = true, // the experimental in-CarLink hide (`hide_app_status_bar`), confirmed with the Yes path
-            )
-        }
-        com.carlink.app.switcher.SwitcherController.onSettingChanged()
-        _cs75AccessibilityGuide.value = !com.carlink.app.switcher.FceBarAccessibilityService.isEnabled(app)
-    }
+    // TODO(Phase 3): restore enableCs75Bars() when NavigationBarPreference and FceBarAccessibilityService are ported.
 
     private fun readVehicle() = VehicleChoice(Connection.carBrand(app), com.carlink.core.settings.CarBrand.detect(app))
 
@@ -373,7 +359,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     val wirelessUnavailable: StateFlow<Boolean> = combine(_stereoBluetooth, _connection) { report, prefs ->
         // Setup's pairing step: the module setting only ever unblocks Android Auto.
         report != null && com.carlink.core.connection.DeviceEnvironment.wirelessBlocked(
-            com.carlink.core.connection.DeviceEnvironment.effective(prefs.useAndroidBluetooth, report.classification),
+            com.carlink.core.connection.DeviceEnvironment.effective(prefs.useAndroidBluetooth, false, report),
             prefs.wirelessOnExternalBluetooth, com.carlink.core.core.Engine.ANDROID_AUTO)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
@@ -446,31 +432,9 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     fun switchTo(phone: PairedPhone) = connect(phone)
 
     /** CarLink 10168: Home's box button. AutoKit opens its screen; an AI Box starts like a wired iPhone. */
-    fun connectBox() {
-        val box = com.carlink.core.autokit.BoxLink.state.value
-        when (box.kind) {
-            com.carlink.core.autokit.BoxKind.AUTOKIT -> if (!com.carlink.core.autokit.AutoKitRoute.openAttached(app))
-                com.carlink.core.diagnostics.EventLog.add("AutoKit", "Home box button: no AutoKit attached")
-            com.carlink.core.autokit.BoxKind.AI_BOX -> {
-                com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "Home box button: wired start")
-                connectUsb(PhoneKind.IPHONE)
-            }
-            // CarLink 10169: an AI Box in Android mode starts like a wired Android phone (Android Auto on USB).
-            null -> if (_androidBox.value) {
-                com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "Home box button: wired Android Auto start")
-                com.carlink.core.entry.AiBoxAndroidMode.markExplicit(app)
-                connectUsb(PhoneKind.ANDROID)
-            }
-        }
-    }
-
-    /** CarLink 10168: back to the box's picture once it is connected. */
-    fun openBox() {
-        when (com.carlink.core.autokit.BoxLink.state.value.kind) {
-            com.carlink.core.autokit.BoxKind.AUTOKIT -> com.carlink.core.autokit.AutoKitRoute.openAttached(app)
-            else -> returnToProjection()
-        }
-    }
+    // TODO(Phase 5): restore connectBox() and openBox() when AI Box / AutoKit is ported.
+    fun connectBox() {}
+    fun openBox() { returnToProjection() }
 
     /** Wired start for a phone that is already plugged in but was not started automatically. */
     fun connectUsb(kind: PhoneKind) {
@@ -479,17 +443,8 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** User answered the AI Box prompt: "Yes, AI Box" saves it and does one automatic USB AA reconnect. */
-    fun answerAiBoxPrompt(isBox: Boolean) {
-        val answered = com.carlink.core.entry.AiBoxAndroidMode.answerPrompt(app, isBox)
-        if (!answered || !isBox) return
-        val state = link.value
-        val activeUsbAa = state.transport == Transport.USB && state.engine == Engine.ANDROID_AUTO &&
-            (state.stage == LinkStage.CONNECTING || state.stage == LinkStage.CONNECTED)
-        if (activeUsbAa) {
-            com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "box identity: prompt=box -> reconnecting USB Android Auto once")
-            connectUsb(PhoneKind.ANDROID)
-        }
-    }
+    // TODO(Phase 5): restore answerAiBoxPrompt(isBox) when AiBoxAndroidMode is ported.
+    fun answerAiBoxPrompt(isBox: Boolean) {}
 
     /** Retry the last attempt with the same phone and transport. */
     fun retry() {
@@ -509,8 +464,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
 
     /** Cancel an attempt or end a session; pauses automatic starts (DESIGN_SPEC §6.2.1). */
     fun disconnect() {
-        // CarLink 10168: Home's Cancel/Disconnect during a box session ends the box session.
-        if (com.carlink.core.autokit.BoxLink.cancelSession()) return
+        // TODO(Phase 5): restore BoxLink.cancelSession() when autokit is ported.
         session.disconnect()
         _connection.value = readConnection()
     }
@@ -533,7 +487,6 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         val intent = when (link.value.engine) {
             Engine.CARPLAY -> Intent(app, CarPlayHostActivity::class.java)
             Engine.ANDROID_AUTO -> Intent(app, AapProjectionActivity::class.java)
-                .putExtra(AapProjectionActivity.EXTRA_LAUNCH_SOURCE, "CarLink returnToProjection")
             null -> return
         }
         app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
@@ -546,7 +499,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         unifiedStore.load().let { if (it != _unified.value) _unified.value = it }
         _connection.value = readConnection()
         phonesRepository.refresh()
-        _androidBox.value = com.carlink.app.ui.home.androidBoxPlugged(app)
+        // TODO(Phase 5): restore androidBoxPlugged(app)
         _permissionsNeeded.value = missingPermissions().isNotEmpty()
         refreshNetwork()
         val method = _unified.value.connectionMethod
@@ -571,7 +524,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
             savedSameWifi = settings.homeWifi.ssid,
             savedHotspot = effective.carHotspot.ssid,
             method = settings.connectionMethod,
-            headUnitServerNetworkReady = WirelessPolicy.canProbeHeadUnitServer(settings, wifi),
+            headUnitServerNetworkReady = wifi.joinedSsid != null || wifi.systemHotspot != null,
         )
     }
 
@@ -630,15 +583,8 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
      * Saves a change to the unified settings and writes it into both engines. A blocked start
      * checks again, so a password or connection type the driver just gave takes effect at once.
      */
-    fun setAdvancedDiagnostics(enabled: Boolean) {
-        // Unlike connection preferences, this only affects the next attempt.
-        viewModelScope.launch {
-            val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                unifiedStore.setAdvancedDiagnostics(enabled)
-            }
-            if (saved != null) _unified.value = _unified.value.copy(advancedDiagnostics = saved)
-        }
-    }
+    // TODO(Phase 6): restore setAdvancedDiagnostics when AdvancedDiagnostics is ported.
+    fun setAdvancedDiagnostics(enabled: Boolean) {}
 
     fun updateSettings(change: (UnifiedSettings) -> UnifiedSettings) {
         val changed = change(_unified.value)
@@ -737,7 +683,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         session.forgetPhone(phone.address)
         phonesRepository.forget(phone.address)
         if (!busy) kotlin.concurrent.thread(name = "carlink-repair-p2p") {
-            runCatching { com.carlink.core.engine.WifiDirectReset.removeGroup(app, owner = "WifiDirectReset.CarLinkViewModel") }
+            runCatching { com.carlink.core.engine.WifiDirectReset.removeGroup(app) }
         }
         com.carlink.core.diagnostics.EventLog.add("CarLink", "forget and re-pair: ${phone.kind} phone forgotten")
         openBluetoothSettings()

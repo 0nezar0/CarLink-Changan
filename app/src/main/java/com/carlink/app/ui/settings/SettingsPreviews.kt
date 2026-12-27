@@ -91,10 +91,10 @@ private fun SettingsPhonePreview() {
 private fun SettingsCs75PhonePreview() {
     CarLinkTheme(profile = UiProfile.HANDHELD, themeMode = ThemeMode.DARK) {
         SettingsContent(
-            settingsPreviewUi(carBrand = com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS),
+            settingsPreviewUi(carBrand = com.carlink.core.settings.CarBrand.OTHER),
             SettingsPreviewActions,
             onBack = {},
-            startCategory = SettingsCategory.CHANGAN_CS75,
+            startCategory = SettingsCategory.CAR,
         )
     }
 }
@@ -104,10 +104,10 @@ private fun SettingsCs75PhonePreview() {
 private fun SettingsCs75HeadUnitPreview() {
     CarLinkTheme(profile = UiProfile.CAR, themeMode = ThemeMode.DARK) {
         SettingsContent(
-            settingsPreviewUi(carBrand = com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS),
+            settingsPreviewUi(carBrand = com.carlink.core.settings.CarBrand.OTHER),
             SettingsPreviewActions,
             onBack = {},
-            startCategory = SettingsCategory.CHANGAN_CS75,
+            startCategory = SettingsCategory.CAR,
         )
     }
 }

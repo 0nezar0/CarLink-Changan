@@ -43,7 +43,6 @@ import com.carlink.app.R
 import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.diagnostics.CarLinkFileProvider
 import com.carlink.app.diagnostics.ConnectionLog
-import com.carlink.app.diagnostics.fullLogStars
 import com.carlink.app.diagnostics.GitHubIssueReport
 import com.carlink.app.diagnostics.IssueReporter
 import com.carlink.app.ui.CarLinkViewModel
@@ -147,26 +146,26 @@ internal suspend fun saveConnectionLog(context: Context, inputs: IssueReporter.I
         runCatching {
             val summary = runCatching { IssueReporter.build(context, inputs).fields.filterKeys { it != "log" }.entries.joinToString("\n\n") { "## ${it.key}\n${it.value}" } }
                 .getOrElse { "Report summary failed: $it" }
-            val file = ConnectionLog.export(context, logHeader(context) + "\n\n" + summary, inputs.secrets)
+            val file = ConnectionLog.export(context, logHeader(context) + "\n\n" + summary)
             val usb = context.getExternalFilesDirs(null).drop(1).firstOrNull { it != null &&
                 android.os.Environment.isExternalStorageRemovable(it) &&
                 android.os.Environment.getExternalStorageState(it) == android.os.Environment.MEDIA_MOUNTED }
             if (usb != null) {
-                java.io.File(usb, com.carlink.app.update.UpdateFiles.FOLDER_NAME).let { dir -> dir.mkdirs(); file.copyTo(java.io.File(dir, file.name), overwrite = true).absolutePath }
+                java.io.File(usb, "CarLink").let { dir -> dir.mkdirs(); file.copyTo(java.io.File(dir, file.name), overwrite = true).absolutePath }
             } else if (android.os.Build.VERSION.SDK_INT >= 29) {
                 val values = android.content.ContentValues().apply {
                     put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, file.name)
                     put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/" + com.carlink.app.update.UpdateFiles.FOLDER_NAME)
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/" + "CarLink")
                 }
                 val resolver = context.contentResolver
                 val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
                 resolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
-                "${android.os.Environment.DIRECTORY_DOWNLOADS}/${com.carlink.app.update.UpdateFiles.FOLDER_NAME}/${file.name}"
+                "${android.os.Environment.DIRECTORY_DOWNLOADS}/${"CarLink"}/${file.name}"
             } else {
                 val publicDir = runCatching {
                     @Suppress("DEPRECATION")
-                    java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), com.carlink.app.update.UpdateFiles.FOLDER_NAME)
+                    java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "CarLink")
                 }.getOrNull()
                 val granted = androidx.core.content.ContextCompat.checkSelfPermission(context,
                     android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -192,8 +191,8 @@ internal suspend fun saveConnectionLog(context: Context, inputs: IssueReporter.I
  */
 internal fun exportCleanLog(context: Context, secrets: () -> List<String>): String {
     val privateValues = runCatching(secrets).getOrDefault(emptyList())
-    val text = ConnectionLog.export(context, logHeader(context), privateValues).readText()
-    return fullLogStars(GitHubIssueReport.clean(text, emptyList()))
+    val text = ConnectionLog.export(context, logHeader(context)).readText()
+    return GitHubIssueReport.clean(text, privateValues)
 }
 
 /**
@@ -263,7 +262,7 @@ internal fun IssueConfirmSheet(
             Spacer(Modifier.height(if (isCar) 20.dp else 14.dp))
             Note(R.drawable.carlink_ic_lock, stringResource(R.string.carlink_report_public))
             Spacer(Modifier.height(10.dp))
-            Note(R.drawable.carlink_ic_info, stringResource(R.string.carlink_report_email, ltr(AppInfo.CONTACT_EMAIL)))
+            Note(R.drawable.carlink_ic_info, stringResource(R.string.carlink_report_email, ltr("0nezar0@users.noreply.github.com")))
             Spacer(Modifier.height(10.dp))
             Note(R.drawable.carlink_ic_info, stringResource(R.string.carlink_report_sign_in))
             Spacer(Modifier.height(10.dp))

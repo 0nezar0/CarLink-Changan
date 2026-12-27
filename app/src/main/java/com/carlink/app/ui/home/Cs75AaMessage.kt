@@ -1,6 +1,5 @@
 package com.carlink.app.ui.home
 
-import com.carlink.core.connection.HeadUnitQuirks
 import com.carlink.core.core.Engine
 import com.carlink.core.core.LinkProblem
 import com.carlink.core.core.LinkState
@@ -17,7 +16,7 @@ internal fun cs75AaServerOnly(
     engine: Engine?,
     transport: Transport?,
     problem: LinkProblem?,
-    fingerprintMatches: Boolean = HeadUnitQuirks.aaNativeBluetoothRefused(),
+    fingerprintMatches: Boolean = false /* TODO(Phase 6): restore HeadUnitQuirks.aaNativeBluetoothRefused() */,
 ): Boolean = fingerprintMatches && engine == Engine.ANDROID_AUTO && transport == Transport.WIRELESS &&
     problem == LinkProblem.PHONE_DID_NOT_ANSWER
 

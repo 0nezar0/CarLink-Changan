@@ -25,6 +25,11 @@ class UiPreferences(context: Context) : UpdatePrefs {
             !com.carlink.core.connection.DeviceCapabilities.signals(app).constrained)
         set(value) = prefs.edit().putBoolean(KEY_FLOATING_SWITCHER, value).apply()
 
+    /** True while a projection session is connected (used by upstream SwitcherController). */
+    var projectionConnected: Boolean
+        get() = prefs.getBoolean(KEY_PROJECTION_CONNECTED, false)
+        set(value) = prefs.edit().putBoolean(KEY_PROJECTION_CONNECTED, value).apply()
+
     /** The first-time setup was finished or skipped (it then runs only when the driver asks). */
     var setupDone: Boolean
         get() = prefs.getBoolean(KEY_SETUP_DONE, false)
@@ -93,6 +98,7 @@ class UiPreferences(context: Context) : UpdatePrefs {
         private const val KEY_SCALE = "interface_scale"
         private const val KEY_RENDERING = "rendering_mode"
         private const val KEY_FLOATING_SWITCHER = "floating_switcher"
+        private const val KEY_PROJECTION_CONNECTED = "projection_connected"
         private const val KEY_SETUP_DONE = "setup_done"
         private const val KEY_AUTO_UPDATES = "update_auto_check"
         private const val KEY_IGNORED_UPDATE = "update_ignored_tag"

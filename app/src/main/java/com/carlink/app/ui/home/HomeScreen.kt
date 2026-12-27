@@ -168,8 +168,7 @@ internal data class HomeUi(
      * link small, the fullest link that still scans in the large view, and its plain text with a log excerpt).
      */
     val report: com.carlink.app.diagnostics.GitHubIssueReport.Report? = null,
-    /** CarLink 10168: a connection box on USB and its progress (AutoKit, AI Box). */
-    val box: com.carlink.core.autokit.BoxLinkState = com.carlink.core.autokit.BoxLinkState(),
+    // TODO(Phase 5): restore box: BoxLinkState when autokit is ported.
 ) {
     /**
      * Wireless cannot start for the default phone's engine here (for either engine when no phone is
@@ -239,9 +238,7 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
     val permissionsNeeded by vm.permissionsNeeded.collectAsStateWithLifecycle()
     val usual by vm.usual.collectAsStateWithLifecycle()
     val stereo by vm.stereoBluetooth.collectAsStateWithLifecycle()
-    val coreBox by com.carlink.core.autokit.BoxLink.state.collectAsStateWithLifecycle()
-    val androidBox by vm.androidBox.collectAsStateWithLifecycle()
-    val box = shownBox(coreBox, androidBox)
+    // TODO(Phase 5): restore BoxLink.state observation when autokit is ported.
     val fixProblem = rememberProblemFix(vm)
     val reportProblem = com.carlink.app.ui.diagnostics.rememberReportProblem(vm)
     // A failure gets its report ready at once, so the driver only scans the code on Home.
@@ -287,8 +284,8 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
         }
     }
     HomeContent(HomeUi(home, connection, network, permissionsNeeded, usual,
-        stereo?.classification?.let { com.carlink.core.connection.DeviceEnvironment.effective(connection.useAndroidBluetooth, it) },
-        report = failureReport, attemptPath = attemptPath, box = box), actions)
+        stereo?.let { com.carlink.core.connection.DeviceEnvironment.effective(connection.useAndroidBluetooth, false, it) },
+        report = failureReport, attemptPath = attemptPath), actions)
     // A second USB phone: the floating overlay asks over any screen; without the overlay
     // permission Home asks itself.
     val pendingSwitch by vm.pendingSwitch.collectAsStateWithLifecycle()
@@ -573,7 +570,7 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
         null -> ui.home.defaultPhone?.kind ?: PhoneKind.UNKNOWN
     }
     val boxShown = boxSession(ui) || boxReady(mode, ui)
-    val engine = if (boxShown) listOfNotNull(link.engine?.takeIf { boxSession(ui) }?.let { engineName(it) }, ui.box.kind?.label).joinToString(" · ")
+    val engine = if (boxShown) link.engine?.takeIf { boxSession(ui) }?.let { engineName(it) }
         else link.engine?.let { engineName(it) } ?: ui.home.defaultPhone?.kind?.engine?.let { engineName(it) }
     LinkDial(reading, modifier) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -826,7 +823,7 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
                 GlassButton(stringResource(R.string.carlink_home_cancel), actions::disconnect, icon = R.drawable.carlink_ic_close)
             }
             HomeMode.CONNECTED -> {
-                if (boxSession(ui)) IonButton(stringResource(R.string.carlink_box_return, ui.box.kind?.label ?: ""), actions::openBox,
+                if (boxSession(ui)) IonButton(stringResource(R.string.carlink_box_return, ""), actions::openBox,
                     icon = R.drawable.carlink_ic_play_arrow_filled)
                 else IonButton(stringResource(R.string.carlink_home_return, engine), actions::returnToProjection,
                     icon = R.drawable.carlink_ic_play_arrow_filled)
@@ -870,6 +867,7 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
  */
 internal fun failureCopyRes(
     problem: LinkProblem?,
+    engine: Engine? = null,
     nativeAndroidAuto: Boolean = false,
     /** Wireless Android Auto on the CS75, whose Bluetooth refuses Android Auto ([cs75AaServerOnly]). */
     cs75AaServerOnly: Boolean = false,
@@ -890,9 +888,7 @@ internal fun failureCopyRes(
     LinkProblem.VPN_CONSENT -> R.string.carlink_home_error_vpn_title to R.string.carlink_home_error_vpn_body
     LinkProblem.PHONE_REFUSED_WIFI -> R.string.carlink_home_error_refused_title to R.string.carlink_home_error_refused_body
     LinkProblem.PHONE_NEVER_REACHED_CAR -> R.string.carlink_home_error_unreached_title to R.string.carlink_home_error_unreached_body
-    LinkProblem.PHONE_WIFI_OFF -> R.string.carlink_home_error_wifi_phone_off_title to R.string.carlink_home_error_wifi_phone_off_body
     LinkProblem.LINK_TOO_WEAK -> R.string.carlink_home_error_weak_title to R.string.carlink_home_error_weak_body
-    LinkProblem.IDLE_TIMEOUT -> R.string.carlink_home_error_idle_title to R.string.carlink_home_error_idle_body
     LinkProblem.PHONE_DID_NOT_ANSWER -> R.string.carlink_home_error_no_answer_title to
         (if (cs75AaServerOnly) R.string.carlink_cs75_aa_server_only_body else R.string.carlink_home_error_no_answer_body)
     LinkProblem.BLUETOOTH -> R.string.carlink_home_error_bluetooth_title to R.string.carlink_home_error_bluetooth_body
@@ -904,11 +900,12 @@ internal fun failureCopyRes(
     LinkProblem.HEAD_UNIT_SERVER_STUCK -> R.string.carlink_home_error_hu_server_stuck_title to (
         if (nativeAndroidAuto) R.string.carlink_home_error_hu_server_stuck_body else R.string.carlink_home_error_hu_server_stuck_body_phone)
     LinkProblem.ENGINE, null -> R.string.carlink_home_error_engine_title to R.string.carlink_home_error_engine_body
+    else -> R.string.carlink_home_error_engine_title to R.string.carlink_home_error_engine_body
 }
 
 @Composable
 internal fun failureCopy(link: LinkState, nativeAndroidAuto: Boolean = false): Pair<String, String> {
-    val (title, copyBody) = failureCopyRes(link.problem, nativeAndroidAuto, cs75AaServerOnly(link))
+    val (title, copyBody) = failureCopyRes(link.problem, link.engine, nativeAndroidAuto, cs75AaServerOnly(link))
     // A screen with no Wi-Fi Direct (#11): don't offer Wi-Fi Direct in the advice.
     val body = if (iphoneHotspotAdvice(link, onIphoneHotspot(link))) R.string.carlink_home_error_iphone_hotspot_body
     else if (wifiDirectHere()) copyBody else when (link.problem) {
@@ -928,7 +925,7 @@ private fun onIphoneHotspot(link: LinkState): Boolean {
     val context = androidx.compose.ui.platform.LocalContext.current
     return androidx.compose.runtime.remember(link) {
         link.stage == com.carlink.core.core.LinkStage.FAILED && link.engine == com.carlink.core.core.Engine.CARPLAY &&
-            runCatching { com.carlink.core.settings.WifiEnvironmentReader.read(context).joinedIphoneHotspot }.getOrDefault(false)
+            false /* TODO(Phase 6): restore joinedIphoneHotspot check */
     }
 }
 

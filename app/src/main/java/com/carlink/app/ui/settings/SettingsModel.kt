@@ -18,7 +18,6 @@ import com.carlink.core.core.Engine
 import com.carlink.core.settings.AdvancedSetting
 import com.carlink.core.settings.AdvancedSettings
 import com.carlink.core.settings.AudioDelay
-import com.carlink.core.settings.LiteMode
 import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.settings.Control
 import com.carlink.core.settings.DayNight
@@ -130,19 +129,12 @@ private val standardCategoryOrder = listOf(
  * CarLink 10182 (owner's request): box support (AutoKit and AI Box) has its own category before
  * it, where this build supports boxes ([boxes]), instead of leading CS75 / Added Features.
  */
+// TODO(Phase 3/5): restore BOXES, CHANGAN_CS75, ADDED_FEATURES categories when those features are ported.
 internal fun categoryOrder(carBrand: CarBrand?, boxes: Boolean = false): List<SettingsCategory> =
-    standardCategoryOrder + (if (boxes) listOf(SettingsCategory.BOXES) else emptyList()) +
-        if (carBrand?.isChanganCs75Plus == true) SettingsCategory.CHANGAN_CS75 else SettingsCategory.ADDED_FEATURES
+    standardCategoryOrder
 
-/** [categoryOrder] with this build's box support. */
 @androidx.compose.runtime.Composable
-internal fun settingsCategories(carBrand: CarBrand?): List<SettingsCategory> {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val boxes = androidx.compose.runtime.remember(context) {
-        runCatching { com.shilapi.xcertplay.airplay.AiBoxVideoProfile.boxSupport(context) }.getOrDefault(false)
-    }
-    return categoryOrder(carBrand, boxes)
-}
+internal fun settingsCategories(carBrand: CarBrand?): List<SettingsCategory> = categoryOrder(carBrand, false)
 
 @get:StringRes
 internal val SettingsCategory.title: Int
@@ -153,10 +145,7 @@ internal val SettingsCategory.title: Int
         SettingsCategory.NAVIGATION -> R.string.carlink_settings_cat_navigation
         SettingsCategory.CAR -> R.string.carlink_settings_cat_car
         SettingsCategory.GENERAL -> R.string.carlink_settings_cat_general
-        SettingsCategory.BOXES -> R.string.carlink_settings_cat_boxes
         // CarLink 10182 (owner's request): titled "Extra features" as for other cars; its CS75 content stays.
-        SettingsCategory.CHANGAN_CS75 -> R.string.carlink_settings_cat_added_features
-        SettingsCategory.ADDED_FEATURES -> R.string.carlink_settings_cat_added_features
     }
 
 @get:StringRes
@@ -168,9 +157,6 @@ internal val SettingsCategory.summary: Int
         SettingsCategory.NAVIGATION -> R.string.carlink_settings_cat_navigation_summary
         SettingsCategory.CAR -> R.string.carlink_settings_cat_car_summary
         SettingsCategory.GENERAL -> R.string.carlink_settings_cat_general_summary
-        SettingsCategory.BOXES -> R.string.carlink_settings_cat_boxes_summary
-        SettingsCategory.CHANGAN_CS75 -> R.string.carlink_settings_cat_cs75_summary
-        SettingsCategory.ADDED_FEATURES -> R.string.carlink_settings_cat_added_features_summary
     }
 
 @get:DrawableRes
@@ -182,9 +168,6 @@ internal val SettingsCategory.icon: Int
         SettingsCategory.NAVIGATION -> R.drawable.carlink_ic_navigation
         SettingsCategory.CAR -> R.drawable.carlink_ic_directions_car
         SettingsCategory.GENERAL -> R.drawable.carlink_ic_tune
-        SettingsCategory.BOXES -> R.drawable.carlink_ic_box
-        SettingsCategory.CHANGAN_CS75 -> R.drawable.carlink_ic_dashboard
-        SettingsCategory.ADDED_FEATURES -> R.drawable.carlink_ic_layers
     }
 
 @get:DrawableRes
@@ -196,9 +179,6 @@ internal val SettingsCategory.selectedIcon: Int
         SettingsCategory.NAVIGATION -> R.drawable.carlink_ic_navigation_filled
         SettingsCategory.CAR -> R.drawable.carlink_ic_directions_car_filled
         SettingsCategory.GENERAL -> R.drawable.carlink_ic_tune_filled
-        SettingsCategory.BOXES -> R.drawable.carlink_ic_box
-        SettingsCategory.CHANGAN_CS75 -> R.drawable.carlink_ic_dashboard_filled
-        SettingsCategory.ADDED_FEATURES -> R.drawable.carlink_ic_layers
     }
 
 /** The bottom sheets Settings opens; saved by [key] so a rotation keeps the sheet open. */
@@ -234,7 +214,7 @@ internal fun advancedValueLabel(setting: AdvancedSetting, value: String?): Strin
 
 @Composable
 internal fun advancedOptionLabel(option: com.carlink.core.settings.SettingOption): String =
-    option.formatNumber?.let { stringResource(option.label, it) } ?: stringResource(option.label)
+    option.label.of(LocalContext.current)
 // ---- Labels -------------------------------------------------------------------------------
 
 @Composable
@@ -244,6 +224,7 @@ internal fun connectionMethodLabel(method: ConnectionMethod): String = stringRes
         ConnectionMethod.SAME_WIFI -> R.string.carlink_settings_method_same_wifi
         ConnectionMethod.CAR_HOTSPOT -> R.string.carlink_settings_method_hotspot
         ConnectionMethod.WIFI_DIRECT -> R.string.carlink_settings_method_direct
+        ConnectionMethod.HEADUNIT_SERVER -> R.string.carlink_settings_method_auto
     },
 )
 
@@ -260,7 +241,6 @@ internal fun vehicleLabel(profile: VehicleProfile): String = stringResource(
 internal fun carBrandLabel(brand: CarBrand?): String = when (brand) {
     null -> stringResource(R.string.carlink_settings_car_not_chosen)
     CarBrand.OTHER -> stringResource(R.string.carlink_settings_car_other)
-    CarBrand.CHANGAN_CS75_PLUS -> stringResource(R.string.carlink_settings_car_brand_cs75)
     else -> brand.displayName
 }
 
@@ -291,14 +271,7 @@ internal fun interfaceSizeLabel(size: InterfaceSize): String = stringResource(
     },
 )
 
-@Composable
-internal fun liteModeLabel(mode: LiteMode): String = stringResource(
-    when (mode) {
-        LiteMode.OFF -> R.string.carlink_state_off
-        LiteMode.AUTO -> R.string.carlink_settings_picture_auto
-        LiteMode.ALWAYS -> R.string.carlink_settings_lite_mode_always
-    },
-)
+// TODO(Phase 6): restore liteModeLabel when LiteMode is ported.
 
 @Composable
 internal fun audioDelayLabel(delay: AudioDelay): String = stringResource(
@@ -306,6 +279,7 @@ internal fun audioDelayLabel(delay: AudioDelay): String = stringResource(
         AudioDelay.LOW -> R.string.carlink_settings_audio_delay_low
         AudioDelay.NORMAL -> R.string.carlink_settings_audio_delay_normal
         AudioDelay.HIGH -> R.string.carlink_settings_audio_delay_high
+        AudioDelay.VERY_HIGH -> R.string.carlink_settings_audio_delay_high
     },
 )
 
@@ -316,6 +290,7 @@ internal fun dayNightLabel(mode: DayNight): String = stringResource(
         DayNight.DAY -> R.string.carlink_settings_daynight_day
         DayNight.NIGHT -> R.string.carlink_settings_daynight_night
         DayNight.SCHEDULE -> R.string.carlink_settings_daynight_schedule
+        DayNight.SYSTEM -> R.string.carlink_settings_daynight_auto
     },
 )
 
@@ -383,7 +358,7 @@ internal fun shownConnectionMethods(wifiDirect: Boolean, current: ConnectionMeth
 @Composable
 internal fun rememberWifiDirectHere(): Boolean {
     val context = LocalContext.current
-    return remember { WifiDirectSupport.hardwareSupported(context) }
+    return remember { WifiDirectSupport.supported(context) }
 }
 
 /** The detail line of each connection method, shared by every list of methods. */
@@ -392,4 +367,70 @@ internal fun connectionMethodDetail(method: ConnectionMethod): Int = when (metho
     ConnectionMethod.SAME_WIFI -> R.string.carlink_settings_method_same_wifi_detail
     ConnectionMethod.CAR_HOTSPOT -> R.string.carlink_settings_method_hotspot_detail
     ConnectionMethod.WIFI_DIRECT -> R.string.carlink_settings_method_direct_detail
+    ConnectionMethod.HEADUNIT_SERVER -> R.string.carlink_settings_method_auto_detail
 }
+
+// Label resource helpers used by upstream diagnostics/LogSummaryReader.kt
+internal fun connectionMethodLabelRes(method: ConnectionMethod): Int = when (method) {
+    ConnectionMethod.AUTOMATIC -> R.string.carlink_settings_method_auto
+    ConnectionMethod.SAME_WIFI -> R.string.carlink_settings_method_same_wifi
+    ConnectionMethod.CAR_HOTSPOT -> R.string.carlink_settings_method_hotspot
+    ConnectionMethod.WIFI_DIRECT -> R.string.carlink_settings_method_direct
+    ConnectionMethod.HEADUNIT_SERVER -> R.string.carlink_settings_method_auto
+}
+
+internal fun pictureLabelRes(picture: Picture): Int = when (picture) {
+    Picture.AUTOMATIC -> R.string.carlink_settings_picture_auto
+    Picture.BEST -> R.string.carlink_settings_picture_best
+    Picture.BALANCED -> R.string.carlink_settings_picture_balanced
+    Picture.LIGHT -> R.string.carlink_settings_picture_light
+    Picture.CUSTOM -> R.string.carlink_settings_custom
+}
+
+internal fun interfaceSizeLabelRes(size: InterfaceSize): Int = when (size) {
+    InterfaceSize.SMALL -> R.string.carlink_settings_size_small
+    InterfaceSize.MEDIUM -> R.string.carlink_settings_size_medium
+    InterfaceSize.LARGE -> R.string.carlink_settings_size_large
+    InterfaceSize.EXTRA_LARGE -> R.string.carlink_settings_size_extra_large
+    InterfaceSize.CUSTOM -> R.string.carlink_settings_custom
+}
+
+internal fun audioDelayLabelRes(delay: AudioDelay): Int = when (delay) {
+    AudioDelay.LOW -> R.string.carlink_settings_audio_delay_low
+    AudioDelay.NORMAL -> R.string.carlink_settings_audio_delay_normal
+    AudioDelay.HIGH, AudioDelay.VERY_HIGH -> R.string.carlink_settings_audio_delay_high
+}
+
+internal fun dayNightLabelRes(mode: DayNight): Int = when (mode) {
+    DayNight.AUTOMATIC, DayNight.SYSTEM -> R.string.carlink_settings_daynight_auto
+    DayNight.DAY -> R.string.carlink_settings_daynight_day
+    DayNight.NIGHT -> R.string.carlink_settings_daynight_night
+    DayNight.SCHEDULE -> R.string.carlink_settings_daynight_schedule
+}
+
+internal fun themeLabelRes(mode: ThemeMode): Int = when (mode) {
+    ThemeMode.FOLLOW_SYSTEM -> R.string.carlink_settings_appearance_follow
+    ThemeMode.DARK -> R.string.carlink_settings_appearance_dark
+    ThemeMode.LIGHT -> R.string.carlink_settings_appearance_light
+}
+
+internal fun renderingLabelRes(mode: com.carlink.app.ui.theme.RenderingMode): Int = when (mode) {
+    com.carlink.app.ui.theme.RenderingMode.AUTO -> R.string.carlink_settings_rendering_auto
+    com.carlink.app.ui.theme.RenderingMode.FULL -> R.string.carlink_settings_rendering_full
+    com.carlink.app.ui.theme.RenderingMode.LITE -> R.string.carlink_settings_rendering_lite
+}
+
+internal fun layoutLabelRes(mode: UiProfileMode): Int = when (mode) {
+    UiProfileMode.AUTO -> R.string.carlink_settings_layout_auto
+    UiProfileMode.CAR -> R.string.carlink_settings_layout_car
+    UiProfileMode.HANDHELD -> R.string.carlink_settings_layout_handheld
+}
+
+internal fun carLinkScaleLabelRes(scale: Float): Int = when (carLinkScales.indexOf(nearestScale(scale))) {
+    0 -> R.string.carlink_settings_size_small
+    2 -> R.string.carlink_settings_size_large
+    3 -> R.string.carlink_settings_size_extra_large
+    else -> R.string.carlink_settings_size_default
+}
+
+internal fun chargingPlugsLabelRes(plugs: com.carlink.core.ev.EvPlugs): Int = R.string.carlink_settings_charging_plugs

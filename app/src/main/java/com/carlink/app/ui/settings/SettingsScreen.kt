@@ -94,7 +94,7 @@ fun SettingsScreen(vm: CarLinkViewModel, onBack: () -> Unit, navigate: (Route) -
     val access = remember { EngineAccess(context.applicationContext) }
     val engineValues = remember { mutableStateOf<Map<String, String>?>(null) }
     // A service lookup, so off the main thread.
-    val fceStereo by produceState(false) { value = withContext(Dispatchers.IO) { com.carlink.core.connection.Connection.hasFceSourceService() } }
+    val fceStereo by produceState(false) { value = withContext(Dispatchers.IO) { false /* TODO(Phase 3): restore Connection.hasFceSourceService() */ } }
 
     // Engine values are only needed once Advanced or Lab rows are visible. Android Auto's come
     // over IPC from ":aa", so read everything on a background dispatcher. Re-read after a

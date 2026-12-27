@@ -46,6 +46,16 @@ enum class Route {
 internal fun backReturnsToProjection(route: Route, fromCar: Boolean, live: Boolean) =
     route == Route.SETTINGS && fromCar && live
 
+/** A wheel knob in CarLink's own screens (used by SwitcherRules). */
+internal fun knobStep(keys: Map<com.carlink.core.settings.WheelAction, Int>, keyCode: Int): Int {
+    if (com.carlink.core.settings.WheelAction.UP in keys || com.carlink.core.settings.WheelAction.DOWN in keys) return 0
+    return when (keyCode) {
+        keys[com.carlink.core.settings.WheelAction.LEFT] -> -1
+        keys[com.carlink.core.settings.WheelAction.RIGHT] -> 1
+        else -> 0
+    }
+}
+
 @Composable
 fun CarLinkApp(vm: CarLinkViewModel, onExitToCarHome: () -> Unit) {
     // Back stack of routes; Home is always at the bottom. The first-time setup runs over Home at
@@ -80,7 +90,7 @@ fun CarLinkApp(vm: CarLinkViewModel, onExitToCarHome: () -> Unit) {
     val reduceMotion = LocalReduceMotion.current
     val travel = with(LocalDensity.current) { 48.dp.roundToPx() }
     val askHevc by vm.hevcPrompt.collectAsStateWithLifecycle()
-    val askAiBox by com.carlink.core.entry.AiBoxAndroidMode.pendingPrompt.collectAsStateWithLifecycle()
+    // TODO(Phase 5): restore AiBoxAndroidMode.pendingPrompt when AI Box identity prompt is ported.
     val askCs75FirstLaunch by vm.cs75FirstLaunchPrompt.collectAsStateWithLifecycle()
     val askCs75Accessibility by vm.cs75AccessibilityGuide.collectAsStateWithLifecycle()
     // A Surface (not a plain background) so every screen's text defaults to onBackground.
@@ -93,10 +103,6 @@ fun CarLinkApp(vm: CarLinkViewModel, onExitToCarHome: () -> Unit) {
         if (askCs75FirstLaunch) Cs75FirstLaunchDialog(onAnswer = vm::answerCs75FirstLaunch)
         if (askCs75Accessibility) Cs75AccessibilityGuideDialog(onAnswer = vm::answerCs75AccessibilityGuide)
         if (askHevc) HevcPromptDialog(onAnswer = vm::answerHevcPrompt)
-        if (askAiBox != null) com.carlink.app.ui.settings.AiBoxIdentityDialog(
-            onAnswer = vm::answerAiBoxPrompt,
-            onDismiss = { com.carlink.core.entry.AiBoxAndroidMode.dismissPrompt() },
-        )
         Box(Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = route,

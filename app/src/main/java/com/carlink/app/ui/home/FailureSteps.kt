@@ -66,13 +66,14 @@ internal fun failedStep(link: LinkState): Int? {
         LinkProblem.BLUETOOTH_OFF, LinkProblem.PHONE_NOT_PAIRED, LinkProblem.PAIRING_LOST, LinkProblem.NO_IPHONE_SELECTED,
         LinkProblem.BLUETOOTH, LinkProblem.PHONE_DID_NOT_ANSWER, LinkProblem.EXTERNAL_BLUETOOTH, LinkProblem.EXTERNAL_MODULE,
         LinkProblem.USB -> 0
-        LinkProblem.PHONE_REFUSED_WIFI, LinkProblem.PHONE_NEVER_REACHED_CAR, LinkProblem.PHONE_WIFI_OFF -> 2
-        LinkProblem.LINK_TOO_WEAK, LinkProblem.IDLE_TIMEOUT -> 3
+        LinkProblem.PHONE_REFUSED_WIFI, LinkProblem.PHONE_NEVER_REACHED_CAR, LinkProblem.PHONE_DID_NOT_JOIN -> 2
+        LinkProblem.LINK_TOO_WEAK -> 3
         LinkProblem.CARPLAY_AUTH_MISSING, LinkProblem.WIFI_OFF, LinkProblem.LOCATION_OFF, LinkProblem.SAME_WIFI_DETAILS_MISSING,
         LinkProblem.SAME_WIFI_NOT_JOINED, LinkProblem.CAR_HOTSPOT_DETAILS_MISSING, LinkProblem.CAR_HOTSPOT_OFF,
         LinkProblem.PERMISSIONS, LinkProblem.OVERLAY, LinkProblem.VPN_CONSENT, LinkProblem.HEAD_UNIT_SERVER_OFF,
         LinkProblem.HEAD_UNIT_SERVER_STUCK -> return null
         LinkProblem.ENGINE, null -> null
+        else -> null
     }
     return byProblem ?: link.step.takeIf { it in 1..4 }?.minus(1)
 }

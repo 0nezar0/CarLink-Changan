@@ -27,10 +27,7 @@ class HomeActivity : ComponentActivity() {
     private val vm: CarLinkViewModel by viewModels()
 
     /** Settings › General › Language before Android 13 (only the locale; night mode and sizes still follow the car). */
-    override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(newBase)
-        com.carlink.core.settings.AppLanguage.overrideConfiguration(newBase)?.let { applyOverrideConfiguration(it) }
-    }
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(com.carlink.core.settings.AppLanguage.wrap(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -40,7 +37,8 @@ class HomeActivity : ComponentActivity() {
             val display by vm.display.collectAsStateWithLifecycle()
             val unified by vm.unified.collectAsStateWithLifecycle()
             androidx.compose.runtime.SideEffect {
-                AppImmersiveStatusBar.apply(window, unified.hideAppStatusBar)
+                // TODO(Phase 3): restore unified.hideAppStatusBar when bar-hider is ported.
+                AppImmersiveStatusBar.apply(window, false)
             }
             val profile = remember(display.uiProfileMode) { UiProfileDetector.detect(this, display.uiProfileMode) }
             CarLinkTheme(profile, display.themeMode, display.interfaceScale, display.liteRendering) {
@@ -74,19 +72,16 @@ class HomeActivity : ComponentActivity() {
                 override fun ignore() = updater.ignore()
                 override fun later() = updater.later()
                 override fun download() {
-                    if (com.carlink.app.update.UpdateFiles.needsStoragePermission(this@HomeActivity)) {
-                        runCatching { askStorage.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) }
-                            .onFailure { updater.download() }
-                    } else updater.download()
+                    // TODO(Phase 2): restore UpdateFiles storage permission check when manual install fallback is ported.
+                    updater.download()
                 }
                 override fun cancel() = updater.cancel()
                 override fun openSettings() = updater.openInstallPermission()
-                override fun installManually() { updater.installManually() }
+                override fun installManually() { /* TODO(Phase 2): restore updater.installManually() */ }
                 override fun dismiss() = updater.dismiss()
             }
         }
-        val manualApk by updater.manualApk.collectAsStateWithLifecycle()
-        UpdateDialog(state, updater.current.toString(), actions, manualPath = manualApk?.absolutePath)
+        UpdateDialog(state, updater.current.toString(), actions, manualPath = null)
     }
 
     override fun onPause() {
@@ -107,7 +102,8 @@ class HomeActivity : ComponentActivity() {
     }
 
     private fun applyImmersiveStatusBar() {
-        AppImmersiveStatusBar.apply(window, vm.unified.value.hideAppStatusBar)
+        // TODO(Phase 3): restore vm.unified.value.hideAppStatusBar when bar-hider is ported.
+        AppImmersiveStatusBar.apply(window, false)
     }
 
     override fun onResume() {
@@ -153,7 +149,7 @@ class HomeActivity : ComponentActivity() {
         intent.removeExtra("page")
         Connection.get(this).stop()
         val app = applicationContext
-        Thread({ com.carlink.core.engine.WifiDirectReset.removeGroup(app, owner = "WifiDirectReset.HomeActivity") }, "carlink-wifi-recovery").start()
+        Thread({ com.carlink.core.engine.WifiDirectReset.removeGroup(app) }, "carlink-wifi-recovery").start()
     }
 
     private fun consumeAutoPhone(intent: Intent) {

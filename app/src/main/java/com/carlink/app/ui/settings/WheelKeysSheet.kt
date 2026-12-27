@@ -179,6 +179,7 @@ internal val WheelAction.label: Int
         WheelAction.PLAY_PAUSE -> R.string.carlink_wheel_action_play_pause
         WheelAction.NEXT -> R.string.carlink_wheel_action_next
         WheelAction.PREVIOUS -> R.string.carlink_wheel_action_previous
+        else -> R.string.carlink_wheel_action_play_pause
     }
 
 @get:DrawableRes
@@ -190,6 +191,7 @@ private val WheelAction.icon: Int
         WheelAction.PLAY_PAUSE -> R.drawable.carlink_ic_play_pause
         WheelAction.NEXT -> R.drawable.carlink_ic_skip_next
         WheelAction.PREVIOUS -> R.drawable.carlink_ic_skip_previous
+        else -> R.drawable.carlink_ic_play_pause
     }
 
 /** "MEDIA_NEXT · 87", "Key 312" for a vendor code Android has no name for, or "Not set". */

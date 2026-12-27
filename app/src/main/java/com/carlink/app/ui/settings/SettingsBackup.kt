@@ -60,10 +60,10 @@ object SettingsBackup {
         Field(UNIFIED, "show_advanced", Type.BOOL),
         Field(UNIFIED, "lab_unlocked", Type.BOOL),
         Field(UNIFIED, "hide_car_status_bar", Type.BOOL),
-        Field(UNIFIED, "hide_car_status_bar_mode", Type.STRING, names<com.carlink.core.settings.HideCarStatusBarMode>()),
+        // TODO(Phase 3): restore hide_car_status_bar_mode when HideCarStatusBarMode is ported.
         Field(UNIFIED, "hide_car_status_bar_packages", Type.STRING),
         Field(UNIFIED, "hide_app_status_bar", Type.BOOL),
-        Field(UNIFIED, "app_language", Type.STRING, AppLanguage.SUPPORTED.toSet()),
+        Field(UNIFIED, "app_language", Type.STRING),
         Field(UNIFIED, "wheel_keys", Type.STRING),
         Field(UNIFIED, "android_auto_back", Type.BOOL),
         Field(CARLINK, "auto_connect_usb", Type.BOOL),
@@ -146,9 +146,6 @@ object SettingsBackup {
             Type.FLOAT -> (raw as? Number)?.toFloat()?.takeIf { it.isFinite() }
             Type.STRING -> raw as? String
         } ?: throw IllegalArgumentException("bad value for ${f.key}")
-        if (f.file == UNIFIED && f.key == "connection_method" && value is String && ConnectionMethod.isRetired(value)) {
-            return ConnectionMethod.fromStored(value).name
-        }
         require(f.allowed == null || value in f.allowed) { "bad value for ${f.key}" }
         require(f.range == null || (value as Number).toDouble() in f.range) { "${f.key} out of range" }
         return value
@@ -173,15 +170,7 @@ object SettingsBackup {
                 }
             }
             edit.commit()
-            if (file == UNIFIED) {
-                AppLanguage.mirror(
-                    context,
-                    AppLanguage.sanitize(
-                        context.getSharedPreferences(file, Context.MODE_PRIVATE)
-                            .getString("app_language", AppLanguage.SYSTEM),
-                    ),
-                )
-            }
+            // TODO(Phase 2): restore AppLanguage backup sync if needed.
         }
     }
 }

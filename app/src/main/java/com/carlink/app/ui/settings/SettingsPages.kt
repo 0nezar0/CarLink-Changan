@@ -31,8 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.carlink.app.switcher.NavigationBarPreference
-import com.carlink.app.switcher.FceBarAccessibilityService
 import androidx.compose.runtime.remember
 import com.carlink.app.R
 import com.carlink.core.settings.AdvancedSetting
@@ -40,8 +38,6 @@ import com.carlink.core.settings.Applies
 import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.settings.Control
 import com.carlink.core.settings.DayNight
-import com.carlink.core.settings.LiteMode
-import com.carlink.core.settings.LiteModeMemory
 import com.carlink.core.settings.SettingsCategory
 import com.carlink.core.settings.Tier
 import com.carlink.app.ui.Route
@@ -74,16 +70,10 @@ internal fun CategoryPage(
             SettingsCategory.NAVIGATION -> NavigationEssentials(ui, actions)
             SettingsCategory.CAR -> CarEssentials(ui, actions, openSheet)
             SettingsCategory.GENERAL -> GeneralEssentials(ui, actions, openSheet, versionTaps, onVersionTap)
-            // CarLink 10182 (owner's request): the box settings have their own tab (10173 had them lead the last one).
-            SettingsCategory.BOXES -> BoxSettingsCard()
-            SettingsCategory.CHANGAN_CS75 -> ChanganSettingsSection(ui, actions)
-            SettingsCategory.ADDED_FEATURES -> AddedFeaturesSection(ui, actions)
+            // TODO(Phase 3/5): restore BOXES, CHANGAN_CS75, ADDED_FEATURES tabs when ported.
         }
-        // The boxes, CS75 and added-features panes have no Advanced/Lab engine rows.
-        if (category != SettingsCategory.BOXES && category != SettingsCategory.CHANGAN_CS75 && category != SettingsCategory.ADDED_FEATURES) {
-            if (ui.unified.showAdvanced) EngineSection(category, Tier.ADVANCED, ui, actions, openSheet)
-            if (ui.unified.labUnlocked) EngineSection(category, Tier.LAB, ui, actions, openSheet)
-        }
+        if (ui.unified.showAdvanced) EngineSection(category, Tier.ADVANCED, ui, actions, openSheet)
+        if (ui.unified.labUnlocked) EngineSection(category, Tier.LAB, ui, actions, openSheet)
     }
 }
 
@@ -163,13 +153,7 @@ private fun ConnectionEssentials(ui: SettingsUi, actions: SettingsActions, openS
                     description = stringResource(R.string.carlink_settings_same_wifi_wired_detail), icon = R.drawable.carlink_ic_wifi)
             }
         }
-        if (ui.unified.showAdvanced) {
-            GroupDivider()
-            ChoiceRow(stringResource(R.string.carlink_settings_headunit_server_address),
-                ui.unified.headunitServerAddress.ifEmpty { stringResource(R.string.carlink_settings_headunit_server_address_auto) },
-                { openSheet(SheetKey.of(EssentialSheet.HEADUNIT_SERVER_ADDRESS)) },
-                description = stringResource(R.string.carlink_settings_headunit_server_address_detail), icon = R.drawable.carlink_ic_android)
-        }
+        // TODO(Phase 6): restore headunitServerAddress row if needed.
         // Advanced, and only where the probe found an external Bluetooth module.
         if (ui.unified.showAdvanced && ui.stereoBluetoothExternal) {
             GroupDivider()
@@ -252,19 +236,7 @@ private fun DisplayEssentials(ui: SettingsUi, actions: SettingsActions, openShee
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_settings_group_projection)) }) {
         ChoiceRow(stringResource(R.string.carlink_settings_picture), pictureLabel(u.picture), { openSheet(SheetKey.of(EssentialSheet.PICTURE)) },
             description = stringResource(R.string.carlink_settings_picture_detail), icon = R.drawable.carlink_ic_aspect_ratio)
-        GroupDivider()
-        val liteEngaged = u.liteMode == LiteMode.AUTO && LiteModeMemory(androidx.compose.ui.platform.LocalContext.current).engaged
-        // Lite mode shapes the Automatic picture only: say so instead of looking on and doing nothing.
-        val liteNote = when {
-            u.liteMode != LiteMode.OFF && u.picture != com.carlink.core.settings.Picture.AUTOMATIC ->
-                stringResource(R.string.carlink_settings_lite_mode_needs_automatic)
-            liteEngaged -> stringResource(R.string.carlink_settings_lite_mode_engaged)
-            else -> null
-        }
-        ChoiceRow(stringResource(R.string.carlink_settings_lite_mode),
-            liteModeLabel(u.liteMode) + (liteNote?.let { " · $it" } ?: ""),
-            { openSheet(SheetKey.of(EssentialSheet.LITE_MODE)) },
-            description = stringResource(R.string.carlink_settings_lite_mode_detail), icon = R.drawable.carlink_ic_tune)
+        // TODO(Phase 6): restore Lite mode row when LiteMode / LiteModeMemory is ported.
         GroupDivider()
         ChoiceRow(stringResource(R.string.carlink_settings_interface_size), interfaceSizeLabel(u.interfaceSize),
             { openSheet(SheetKey.of(EssentialSheet.INTERFACE_SIZE)) },
@@ -300,14 +272,7 @@ private fun SoundEssentials(ui: SettingsUi, actions: SettingsActions, openSheet:
         SwitchRow(stringResource(R.string.carlink_settings_resume_music), u.resumeMusic,
             { on -> actions.update { it.copy(resumeMusic = on) } },
             description = stringResource(R.string.carlink_settings_resume_music_detail), icon = R.drawable.carlink_ic_play_arrow)
-        GroupDivider()
-        // Only stereos with the FCE firmware do it, and only with the sound through CarLink.
-        if (ui.fceStereo && !u.soundThroughCarBluetooth) {
-            SwitchRow(stringResource(R.string.carlink_settings_resume_assistant), u.resumeAfterAssistant,
-                { on -> actions.update { it.copy(resumeAfterAssistant = on) } },
-                description = stringResource(R.string.carlink_settings_resume_assistant_detail), icon = R.drawable.carlink_ic_play_arrow)
-            GroupDivider()
-        }
+        // TODO(Phase 4): restore resumeAfterAssistant toggle when FCE audio/assistant resume is ported.
         SwitchRow(stringResource(R.string.carlink_settings_duck_directions), u.duckMusicForDirections,
             { on -> actions.update { it.copy(duckMusicForDirections = on) } },
             description = stringResource(R.string.carlink_settings_duck_directions_detail), icon = R.drawable.carlink_ic_navigation)
@@ -360,91 +325,7 @@ private fun NavigationEssentials(ui: SettingsUi, actions: SettingsActions) {
     }
 }
 
-@Composable
-internal fun NavigationBarToggleRow(brandKey: Any? = null) {
-    val context = LocalContext.current
-    var navigationEnabled by remember(brandKey) { mutableStateOf(NavigationBarPreference.enabled(context)) }
-    var navigationSide by remember(brandKey) { mutableStateOf(NavigationBarPreference.side(context)) }
-    var hideDuringProjection by remember(brandKey) { mutableStateOf(NavigationBarPreference.hideDuringProjection(context)) }
-    var chooseSide by rememberSaveable { mutableStateOf(false) }
-    SwitchRow(
-        title = stringResource(R.string.carlink_cs75_nav_title),
-        checked = navigationEnabled,
-        onCheckedChange = { enabled ->
-            NavigationBarPreference.setEnabled(context, enabled)
-            navigationEnabled = enabled
-            if (enabled && !FceBarAccessibilityService.isEnabled(context)) FceBarAccessibilityService.openSettings(context) // CarLink v1.7.7
-        },
-        description = stringResource(R.string.carlink_cs75_nav_description),
-    )
-    if (navigationEnabled) {
-        GroupDivider()
-        SwitchRow(
-            title = stringResource(R.string.carlink_cs75_nav_hide_projection_title),
-            checked = hideDuringProjection,
-            onCheckedChange = { hide ->
-                NavigationBarPreference.setHideDuringProjection(context, hide)
-                hideDuringProjection = hide
-            },
-            description = stringResource(R.string.carlink_cs75_nav_hide_projection_detail),
-        )
-    }
-    ChoiceRow(
-        title = stringResource(R.string.carlink_cs75_nav_side_title),
-        value = stringResource(when (navigationSide) {
-            NavigationBarPreference.Side.LEFT -> R.string.carlink_cs75_nav_side_left
-            NavigationBarPreference.Side.RIGHT -> R.string.carlink_cs75_nav_side_right
-            NavigationBarPreference.Side.BOTH -> R.string.carlink_cs75_nav_side_both
-        }),
-        onClick = { chooseSide = true },
-        description = stringResource(R.string.carlink_cs75_nav_side_detail),
-    )
-    if (chooseSide) {
-        ChoiceSheet(
-            title = stringResource(R.string.carlink_cs75_nav_side_title),
-            body = stringResource(R.string.carlink_cs75_nav_side_detail),
-            nextConnection = false,
-            // Right, both, left: the edges in the order they sit, with both between them.
-            options = listOf(NavigationBarPreference.Side.RIGHT, NavigationBarPreference.Side.BOTH,
-                NavigationBarPreference.Side.LEFT).map { side ->
-                Preset(side, stringResource(when (side) {
-                    NavigationBarPreference.Side.LEFT -> R.string.carlink_cs75_nav_side_left
-                    NavigationBarPreference.Side.RIGHT -> R.string.carlink_cs75_nav_side_right
-                    NavigationBarPreference.Side.BOTH -> R.string.carlink_cs75_nav_side_both
-                }))
-            },
-            selected = navigationSide,
-            onSelect = { side ->
-                NavigationBarPreference.setSide(context, side)
-                navigationSide = side
-                chooseSide = false
-            },
-            onDismiss = { chooseSide = false },
-        )
-    }
-}
-
-@Composable
-internal fun HideAppStatusBarToggleRow(ui: SettingsUi, actions: SettingsActions) {
-    SwitchRow(
-        title = stringResource(R.string.carlink_settings_hide_app_status_bar),
-        checked = ui.unified.hideAppStatusBar,
-        onCheckedChange = { on -> actions.update { it.copy(hideAppStatusBar = on) } },
-        description = stringResource(R.string.carlink_settings_hide_app_status_bar_detail),
-        titleBadge = { ExperimentalTag() },
-    )
-}
-
-@Composable
-internal fun AddedFeaturesSection(ui: SettingsUi, actions: SettingsActions) {
-    if (ui.carBrand != null) CarStatusBarHideControls(ui, actions)
-    else GlassGroup { CarStatusBarAccessibilityNotice() }
-    GlassGroup {
-        NavigationBarToggleRow(ui.carBrand)
-        GroupDivider()
-        HideAppStatusBarToggleRow(ui, actions)
-    }
-}
+// TODO(Phase 3): restore NavigationBarToggleRow, HideAppStatusBarToggleRow and AddedFeaturesSection when bar-hider is ported.
 
 @Composable
 private fun CarEssentials(ui: SettingsUi, actions: SettingsActions, openSheet: (String) -> Unit) {
@@ -482,7 +363,8 @@ private fun GeneralEssentials(ui: SettingsUi, actions: SettingsActions, openShee
                               onVersionTap: () -> Unit) {
     val d = ui.display
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_settings_group_carlink)) }) {
-        ChoiceRow(stringResource(R.string.carlink_settings_language), languageLabel(ui.unified.appLanguage),
+        val currentLang = com.carlink.core.settings.AppLanguage.current(LocalContext.current)
+        ChoiceRow(stringResource(R.string.carlink_settings_language), languageLabel(currentLang),
             { openSheet(SheetKey.of(EssentialSheet.LANGUAGE)) },
             description = stringResource(R.string.carlink_settings_language_detail), icon = R.drawable.carlink_ic_translate)
         GroupDivider()
@@ -598,6 +480,7 @@ internal fun methodIcon(method: ConnectionMethod): Int = when (method) {
     ConnectionMethod.SAME_WIFI -> R.drawable.carlink_ic_wifi
     ConnectionMethod.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
     ConnectionMethod.WIFI_DIRECT -> R.drawable.carlink_ic_p2p
+    ConnectionMethod.HEADUNIT_SERVER -> R.drawable.carlink_ic_wifi
 }
 
 internal fun dayNightIcon(mode: DayNight): Int = when (mode) {
@@ -605,6 +488,7 @@ internal fun dayNightIcon(mode: DayNight): Int = when (mode) {
     DayNight.DAY -> R.drawable.carlink_ic_light_mode
     DayNight.NIGHT -> R.drawable.carlink_ic_dark_mode
     DayNight.SCHEDULE -> R.drawable.carlink_ic_schedule
+    DayNight.SYSTEM -> R.drawable.carlink_ic_brightness_auto
 }
 
 internal fun themeIcon(mode: com.carlink.app.ui.theme.ThemeMode): Int = when (mode) {
@@ -648,4 +532,4 @@ private fun ErrorLogRows(actions: SettingsActions) {
 @Composable
 internal fun languageLabel(tag: String): String =
     if (tag == com.carlink.core.settings.AppLanguage.SYSTEM) stringResource(R.string.carlink_settings_language_system)
-    else com.carlink.app.ui.components.ltrIfLatin(com.carlink.core.settings.AppLanguage.nativeName(tag))
+    else com.carlink.app.ui.components.ltrIfLatin(com.carlink.core.settings.AppLanguage.nameOf(tag))

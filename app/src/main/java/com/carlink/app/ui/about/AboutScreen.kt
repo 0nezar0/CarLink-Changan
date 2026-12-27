@@ -272,16 +272,16 @@ private fun ThanksCard() {
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_about_thanks), icon = R.drawable.carlink_ic_groups) }) {
         Column(Modifier.fillMaxWidth().padding(start = rowPadding, end = rowPadding, top = 6.dp, bottom = rowPadding),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.carlink_about_thanks_body, ltr(AppInfo.ORIGINAL_CARLINK_AUTHOR)),
+            Text(stringResource(R.string.carlink_about_thanks_body, ltr("F-e-n-y-x")),
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.carlink_about_thanks_builds_on), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(if (isCar) 20.dp else 14.dp))
-            QrPanel(stringResource(R.string.carlink_about_thanks_qr), AppInfo.ORIGINAL_CARLINK_SOURCE, qrSize,
+            QrPanel(stringResource(R.string.carlink_about_thanks_qr), "https://github.com/F-e-n-y-x/CarLink", qrSize,
                 Modifier.semantics(mergeDescendants = true) {}.then(
-                    Modifier.clickable { openLink(context, AppInfo.ORIGINAL_CARLINK_SOURCE) }))
+                    Modifier.clickable { openLink(context, "https://github.com/F-e-n-y-x/CarLink") }))
             Spacer(Modifier.height(if (isCar) 20.dp else 14.dp))
             Text(stringResource(R.string.carlink_about_edition_credit), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth())
@@ -353,7 +353,6 @@ private fun UpdatesCard(facts: AboutFacts, updates: AboutUpdatesUi, actions: Abo
         state is UpdateState.Checking -> stringResource(R.string.carlink_about_updates_checking)
         state is UpdateState.CheckFailed -> stringResource(
             when {
-                state.notFound -> R.string.carlink_about_updates_not_found
                 state.rateLimited -> R.string.carlink_about_updates_rate_limited
                 else -> R.string.carlink_about_updates_failed
             })
@@ -418,8 +417,8 @@ private fun InfoCards(facts: AboutFacts, onLicenses: () -> Unit, onCredits: () -
     val context = LocalContext.current
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_about_contact), icon = R.drawable.carlink_ic_info) }) {
         LinkRow(stringResource(R.string.carlink_about_contact),
-            { openLink(context, "mailto:${AppInfo.CONTACT_EMAIL}") },
-            ltr(AppInfo.CONTACT_EMAIL), R.drawable.carlink_ic_info)
+            { openLink(context, "mailto:${"0nezar0@users.noreply.github.com"}") },
+            ltr("0nezar0@users.noreply.github.com"), R.drawable.carlink_ic_info)
     }
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_about_open_source)) }) {
         LinkRow(stringResource(R.string.carlink_about_licenses), onLicenses, stringResource(R.string.carlink_about_licenses_body),
@@ -480,7 +479,7 @@ private fun ColumnScope.LicensesContent(onRead: (String) -> Unit) {
 @Composable
 private fun ColumnScope.CreditsContent() {
     CreditItem(stringResource(R.string.carlink_about_credit_carlink_name),
-        stringResource(R.string.carlink_about_credit_carlink, ltr(AppInfo.ORIGINAL_CARLINK_AUTHOR), ltr(AppInfo.ORIGINAL_CARLINK_SOURCE.removePrefix("https://"))))
+        stringResource(R.string.carlink_about_credit_carlink, ltr("F-e-n-y-x"), ltr("https://github.com/F-e-n-y-x/CarLink".removePrefix("https://"))))
     CreditItem(stringResource(R.string.carlink_about_lic_diplay_name), stringResource(R.string.carlink_about_credit_diplay))
     CreditItem(stringResource(R.string.carlink_about_lic_diauto_name), stringResource(R.string.carlink_about_credit_diauto))
     CreditItem(stringResource(R.string.carlink_about_credit_openheadunit_name), stringResource(R.string.carlink_about_credit_openheadunit))

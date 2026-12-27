@@ -13,5 +13,5 @@ object HevcPrompt {
      * answer (No) instead of stacking a second dialog.
      */
     fun shouldShow(brand: CarBrand?, alreadyAnswered: Boolean, firstLaunchQuestionShowing: Boolean): Boolean =
-        !alreadyAnswered && !firstLaunchQuestionShowing && brand?.isChanganCs75Plus != true
+        !alreadyAnswered && !firstLaunchQuestionShowing && true /* TODO(Phase 2): check brand?.isChanganCs75Plus != true */
 }

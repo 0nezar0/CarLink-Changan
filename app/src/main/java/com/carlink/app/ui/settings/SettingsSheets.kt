@@ -59,8 +59,6 @@ import com.carlink.core.settings.VehicleProfile
 import com.carlink.core.settings.Control
 import com.carlink.core.settings.DayNight
 import com.carlink.core.settings.InterfaceSize
-import com.carlink.core.settings.LiteMode
-import com.carlink.core.settings.LiteModeMemory
 import com.carlink.core.settings.Picture
 import com.carlink.core.settings.WifiDetails
 import com.carlink.core.settings.isValid
@@ -105,8 +103,7 @@ internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsAc
             },
             u.connectionMethod, onSelect = { m -> select { it.copy(connectionMethod = m) } }, onDismiss = onDismiss,
         )
-        EssentialSheet.HEADUNIT_SERVER_ADDRESS -> HeadunitServerAddressSheet(u.headunitServerAddress,
-            onSave = { a -> select { it.copy(headunitServerAddress = a) } }, onDismiss = onDismiss)
+        EssentialSheet.HEADUNIT_SERVER_ADDRESS -> onDismiss() // TODO(Phase 6): restore HeadunitServerAddressSheet
         EssentialSheet.CAR_HOTSPOT -> WifiSheet(
             stringResource(R.string.carlink_settings_hotspot), stringResource(R.string.carlink_settings_hotspot_sheet_body),
             u.carHotspot, suggestion = null, onSave = { w -> actions.saveCarHotspot(w); onDismiss() }, onDismiss = onDismiss,
@@ -153,6 +150,7 @@ internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsAc
                     DayNight.DAY -> R.string.carlink_settings_daynight_day_detail
                     DayNight.NIGHT -> R.string.carlink_settings_daynight_night_detail
                     DayNight.SCHEDULE -> R.string.carlink_settings_daynight_schedule_detail
+                    DayNight.SYSTEM -> R.string.carlink_settings_daynight_auto_detail
                 }), dayNightIcon(m))
             },
             u.dayNight, onSelect = { m -> select { it.copy(dayNight = m) } }, onDismiss = onDismiss,
@@ -189,26 +187,12 @@ internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsAc
                 Preset(a, audioDelayLabel(a), stringResource(when (a) {
                     AudioDelay.LOW -> R.string.carlink_settings_audio_delay_low_detail
                     AudioDelay.NORMAL -> R.string.carlink_settings_audio_delay_normal_detail
-                    AudioDelay.HIGH -> R.string.carlink_settings_audio_delay_high_detail
+                    AudioDelay.HIGH, AudioDelay.VERY_HIGH -> R.string.carlink_settings_audio_delay_high_detail
                 }))
             },
             u.audioDelay, onSelect = { a -> select { it.copy(audioDelay = a) } }, onDismiss = onDismiss,
         )
-        EssentialSheet.LITE_MODE -> {
-            val context = androidx.compose.ui.platform.LocalContext.current
-            ChoiceSheet(
-                stringResource(R.string.carlink_settings_lite_mode), stringResource(R.string.carlink_settings_lite_mode_sheet_body), true,
-                LiteMode.entries.map { m ->
-                    Preset(m, liteModeLabel(m), stringResource(when (m) {
-                        LiteMode.OFF -> R.string.carlink_settings_lite_mode_off_detail
-                        LiteMode.AUTO -> R.string.carlink_settings_lite_mode_auto_detail
-                        LiteMode.ALWAYS -> R.string.carlink_settings_lite_mode_always_detail
-                    }))
-                },
-                // Choosing again clears what Auto learned, so the driver can always undo it.
-                u.liteMode, onSelect = { m -> LiteModeMemory(context).reset(); select { it.copy(liteMode = m) } }, onDismiss = onDismiss,
-            )
-        }
+        EssentialSheet.LITE_MODE -> onDismiss() // TODO(Phase 6): restore LiteMode sheet
         EssentialSheet.MEDIA_LEVEL, EssentialSheet.NAVIGATION_LEVEL, EssentialSheet.CALL_LEVEL, EssentialSheet.MIC_GAIN -> {
             val sheet = SheetKey.essential(key)!!
             val (title, body, current) = when (sheet) {
@@ -248,18 +232,20 @@ internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsAc
         )
         EssentialSheet.LANGUAGE -> {
             val context = androidx.compose.ui.platform.LocalContext.current
+            val currentLang = com.carlink.core.settings.AppLanguage.current(context)
+            val tags = listOf(com.carlink.core.settings.AppLanguage.SYSTEM) + com.carlink.core.settings.AppLanguage.available
             ChoiceSheet(
                 stringResource(R.string.carlink_settings_language), null, false,
-                com.carlink.core.settings.AppLanguage.SUPPORTED.map { tag ->
+                tags.map { tag ->
                     Preset(tag, languageLabel(tag),
                         if (tag == com.carlink.core.settings.AppLanguage.SYSTEM) stringResource(R.string.carlink_settings_language_system_detail) else null,
                         if (tag == com.carlink.core.settings.AppLanguage.SYSTEM) R.drawable.carlink_ic_translate else null)
                 },
-                u.appLanguage,
+                currentLang,
                 onSelect = { tag ->
-                    val changed = tag != u.appLanguage
-                    select { it.copy(appLanguage = tag) }
-                    // Android 13+ restarts the screens itself (per-app language); older Android needs a new screen.
+                    val changed = tag != currentLang
+                    com.carlink.core.settings.AppLanguage.choose(context, tag)
+                    onDismiss()
                     if (changed && android.os.Build.VERSION.SDK_INT < 33) context.findActivity()?.recreate()
                 },
                 onDismiss = onDismiss,
@@ -381,7 +367,7 @@ internal fun CarBrandNote(selected: CarBrand?, detected: CarBrand?, showChoice: 
         Spacer(Modifier.width(if (isCar) 14.dp else 10.dp))
         Text(stringResource(when {
                 byd -> R.string.carlink_settings_car_explain_byd
-                (selected ?: detected)?.isChanganCs75Plus == true -> R.string.carlink_settings_car_explain_changan
+                // TODO(Phase 2): restore isChanganCs75Plus explanation
                 else -> R.string.carlink_settings_car_explain_other
             }),
             style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
@@ -797,7 +783,5 @@ private tailrec fun android.content.Context.findActivity(): android.app.Activity
  * in a private build). The list itself is the name alone.
  */
 @androidx.annotation.DrawableRes
-internal fun brandLogo(brand: CarBrand?): Int? = when (brand) {
-    CarBrand.CHANGAN, CarBrand.CHANGAN_CS75_PLUS -> R.drawable.carlink_logo_changan
-    else -> null
-}
+// TODO(Phase 2): restore Changan brandLogo when CarBrand.CHANGAN_CS75_PLUS is ported.
+internal fun brandLogo(brand: CarBrand?): Int? = null
