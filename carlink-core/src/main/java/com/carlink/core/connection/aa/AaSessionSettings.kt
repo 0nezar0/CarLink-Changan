@@ -226,7 +226,6 @@ object AaSessionSettings {
         if (settings.interfaceSize != InterfaceSize.CUSTOM) put("dpi-pixel-density", 0)
     }
 
-    /** Interface size as a percentage of the Automatic density (Custom: Advanced owns the DPI). */
     const val NIGHT_MODE_KEY = "night-mode"
 
     /** DiAuto's value for [dayNight]. */
@@ -238,6 +237,7 @@ object AaSessionSettings {
         DayNight.SCHEDULE -> 3
     }
 
+    /** Interface size as a percentage of the Automatic density (Custom: Advanced owns the DPI). */
     fun sizePercent(size: InterfaceSize): Int = when (size) {
         // One step up since 2026-11-18 (Small is the old Medium), matching CarPlay's widths.
         InterfaceSize.SMALL, InterfaceSize.CUSTOM -> 100
