@@ -1,0 +1,314 @@
+# Builds CarLink for Changan CS75 Plus 2023 with the CarPlay MFi files and the app signing key
+# injected at build time from GitHub Actions secrets. Nothing secret is stored in this repository.
+#
+# Secrets (Settings > Secrets and variables > Actions):
+#   CARLINK_MFI_IDENTITY_PK8_B64     base64 of offline-mfi/identity.pk8     (required)
+#   CARLINK_MFI_CERTIFICATE_P7B_B64  base64 of offline-mfi/certificate.p7b  (required)
+#   CARLINK_KEYSTORE_B64             base64 of the installed app's keystore (release only)
+#   CARLINK_KEYSTORE_PASSWORD / CARLINK_KEY_ALIAS / CARLINK_KEY_PASSWORD   optional; default to the
+#                                    Android debug-keystore values (android / androiddebugkey / android)
+#
+# Modes:
+#   release   R8, ARM only, package com.carlink.app.hudtest, signed with the installed app's key.
+#             The signer must equal EXPECTED_CERT_SHA256 or the build fails, so an APK signed with
+#             any other key never comes out of this workflow. Used on workflow_dispatch (default),
+#             v* tags and push to main.
+#   validate  Decodes the MFi secrets, builds a debug APK and checks the MFi files inside it match
+#             the secrets. Used on workflow_dispatch if chosen, and automatically on a push to main
+#             while CARLINK_KEYSTORE_B64 is not set.
+#
+# This workflow never creates a GitHub release. The signed APK is uploaded only on manual runs
+# with upload_test_apk enabled, after tests, MFi validation and signer checks. The artifact expires
+# after one day. Pushes and tags validate without uploading a signed APK.
+# version-code: scripts/check-version-code.sh compares carlink.versionCode with every published
+# release in 0nezar0/carlink-releases (pre-releases included). It fails the job on v* tags, main,
+# and workflow_dispatch release builds when the number is not strictly greater. Other branches and
+# validate builds only warn. If the releases API is unreachable, the script warns and does not
+# fail (documented in docs/RELEASING.md); that is not a pass.
+# Never add pull_request /
+# pull_request_target triggers: secrets must not reach code from forks.
+#
+# Screenshots: a second job, "screenshots", runs in parallel with "build" and records the
+# ScreenshotGallery (./gradlew :app:recordScreenshots, same setup as screenshots.yml). It uses no
+# MFi or signing secrets. On workflow_dispatch the "screenshots" input (boolean, default true)
+# turns it on or off; "screenshot_areas" and "screenshot_only" are optional (-Pcarlink.gallery.areas
+# / -Pcarlink.only). Push to main and v* tags record the gallery too. The images are uploaded as
+# the artifact "carlink-screenshots", which expires after 1 day, and are not committed. This job
+# has continue-on-error: a flake must not fail or block the APK build.
+name: Build CarLink
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Build mode
+        type: choice
+        options: [release, validate]
+        default: release
+      upload_test_apk:
+        description: 'Release mode only: upload the signed APK as a 1-day artifact (requested test builds)'
+        type: boolean
+        default: false
+      screenshots:
+        description: 'Record the ScreenshotGallery in a parallel job with no secrets (default on)'
+        type: boolean
+        default: true
+      screenshot_areas:
+        description: 'Optional gallery areas, comma-separated (empty = all areas); passed as -Pcarlink.gallery.areas'
+        type: string
+        default: ''
+      screenshot_only:
+        description: 'Optional regex on the image file names, for example _car-landscape_; passed as -Pcarlink.only'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-carlink-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Compare carlink.versionCode with published releases before the long test and APK jobs.
+  # No signing or MFi secrets. Public repo API only (GITHUB_TOKEN is enough).
+  version-code:
+    if: (github.repository == '0nezar0/CarLink-Changan' || github.repository == '0nezar0/CarLinkBox-Changan')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Check versionCode is newer than published releases
+        env:
+          MODE: ${{ inputs.mode || 'release' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/check-version-code.sh
+
+  # Gate every APK build on the complete pure/unit test suite. This job has no signing or MFi secrets.
+  tests:
+    if: (github.repository == '0nezar0/CarLink-Changan' || github.repository == '0nezar0/CarLinkBox-Changan')
+    needs: version-code
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      # Robolectric's Android jars (see scripts/ci/robolectric.sh): reused between runs, one cache
+      # per job because each job needs different SDK levels.
+      - name: Robolectric cache key
+        id: robolectric
+        run: echo "key=$(scripts/ci/robolectric.sh key)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Robolectric's Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ github.job }}-${{ steps.robolectric.outputs.key }}
+          restore-keys: ${{ github.job }}-robolectric-
+
+      - name: Check resource collisions and run unit tests
+        run: |
+          set -euo pipefail
+          python3 scripts/resource_collisions.py --check
+          scripts/ci/robolectric.sh run ./gradlew --no-daemon :app:testDebugUnitTest :carlink-core:testDebugUnitTest \
+            :androidauto:testGithubDebugUnitTest :carplay-shared:testDebugUnitTest \
+            :carplay-common:testDebugUnitTest --stacktrace
+
+  build:
+    # Forks never run this (they also never receive the secrets).
+    if: (github.repository == '0nezar0/CarLink-Changan' || github.repository == '0nezar0/CarLinkBox-Changan')
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPECTED_CERT_SHA256: 4b194c0c5d3f25bb65927771c30e5a78bb57a4aca1e85babd763b03dd9554a6b
+      MODE: ${{ inputs.mode || 'release' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: CarPlay MFi files from secrets
+        env:
+          MFI_PK8_B64: ${{ secrets.CARLINK_MFI_IDENTITY_PK8_B64 }}
+          MFI_P7B_B64: ${{ secrets.CARLINK_MFI_CERTIFICATE_P7B_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MFI_PK8_B64" ] || [ -z "$MFI_P7B_B64" ]; then
+            echo "::error::CARLINK_MFI_IDENTITY_PK8_B64 and CARLINK_MFI_CERTIFICATE_P7B_B64 are required."; exit 1
+          fi
+          umask 077
+          mkdir -p mfi/offline-mfi
+          printf '%s' "$MFI_PK8_B64" | base64 -d > mfi/offline-mfi/identity.pk8
+          printf '%s' "$MFI_P7B_B64" | base64 -d > mfi/offline-mfi/certificate.p7b
+          for f in identity.pk8 certificate.p7b; do
+            test -s "mfi/offline-mfi/$f" || { echo "::error::$f decoded empty"; exit 1; }
+          done
+          echo "DIPLAY_AUTH_ASSETS_DIR=$GITHUB_WORKSPACE/mfi" >> "$GITHUB_ENV"
+          echo "CarPlay MFi files are in place (contents not shown)."
+
+      - name: Signing key from secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.CARLINK_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          keystore="$RUNNER_TEMP/carlink-release.keystore"
+          echo "KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_B64" ]; then
+            umask 077
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$keystore"
+            test -s "$keystore"
+            echo "Signing key is in place."
+          elif [ "$MODE" = release ]; then
+            if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+              echo "::warning::CARLINK_KEYSTORE_B64 is not set: validating only, no signed APK."
+              echo "MODE=validate" >> "$GITHUB_ENV"
+            else
+              echo "::error::A release build needs the CARLINK_KEYSTORE_B64 secret."; exit 1
+            fi
+          fi
+
+      - name: Build
+        env:
+          KS_PASSWORD: ${{ secrets.CARLINK_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.CARLINK_KEY_ALIAS }}
+          KS_KEY_PASSWORD: ${{ secrets.CARLINK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = release ]; then
+            export ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH"
+            export ANDROID_KEYSTORE_PASSWORD="${KS_PASSWORD:-android}"
+            export ANDROID_KEY_ALIAS="${KS_ALIAS:-androiddebugkey}"
+            export ANDROID_KEY_PASSWORD="${KS_KEY_PASSWORD:-android}"
+            ./gradlew :app:assembleRelease --stacktrace \
+              -Pcarlink.applicationId=com.carlink.app.hudtest \
+              -Pcarlink.abis=arm64-v8a,armeabi-v7a
+            apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          else
+            ./gradlew :app:assembleDebug --stacktrace -Pcarlink.abis=arm64-v8a,armeabi-v7a
+            apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          fi
+          echo "APK=$apk" >> "$GITHUB_ENV"
+
+      - name: Check the CarPlay files inside the APK match the secrets
+        run: |
+          set -euo pipefail
+          names=$(unzip -Z1 "$APK")
+          for f in identity.pk8 certificate.p7b; do
+            grep -qx "assets/offline-mfi/$f" <<< "$names" \
+              || { echo "::error::assets/offline-mfi/$f is missing from the APK"; exit 1; }
+            unzip -p "$APK" "assets/offline-mfi/$f" | cmp -s - "mfi/offline-mfi/$f" \
+              || { echo "::error::assets/offline-mfi/$f differs from the secret"; exit 1; }
+            echo "assets/offline-mfi/$f is inside and matches"
+          done
+
+      - name: Check the signer is the installed app's key
+        if: env.MODE == 'release'
+        run: |
+          set -euo pipefail
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify "$APK"
+          certs=$("$apksigner" verify --print-certs "$APK")
+          printf '%s\n' "$certs"
+          got=$(grep -oE 'certificate SHA-256 digest: [0-9a-f]{64}' <<< "$certs" | head -1 | awk '{print $NF}' || true)
+          echo "Signer SHA-256: $got"
+          if [ "$got" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::APK signer $got is not the expected $EXPECTED_CERT_SHA256"; exit 1
+          fi
+
+      - name: Upload the signed test APK (opt-in, expires in 1 day)
+        if: env.MODE == 'release' && github.event_name == 'workflow_dispatch' && inputs.upload_test_apk == true
+        uses: actions/upload-artifact@v5
+        with:
+          name: carlink-test-apk
+          path: ${{ env.APK }}
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Remove the APK and the secrets from the runner
+        if: always()
+        run: |
+          rm -rf mfi/offline-mfi app/build/generated/carlinkAuthAssets app/build/outputs/apk out
+          rm -f "${KEYSTORE_PATH:-$RUNNER_TEMP/carlink-release.keystore}" ${APK:-}
+
+  # Parallel with "build". No secrets are referenced, so none are available to this job.
+  # continue-on-error: a flake must not fail the workflow or block the APK.
+  screenshots:
+    if: (github.repository == '0nezar0/CarLink-Changan' || github.repository == '0nezar0/CarLinkBox-Changan') && (github.event_name != 'workflow_dispatch' || inputs.screenshots == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      # Robolectric's Android jars (see scripts/ci/robolectric.sh): reused between runs, one cache
+      # per job because each job needs different SDK levels.
+      - name: Robolectric cache key
+        id: robolectric
+        run: echo "key=$(scripts/ci/robolectric.sh key)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Robolectric's Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ github.job }}-${{ steps.robolectric.outputs.key }}
+          restore-keys: ${{ github.job }}-robolectric-
+
+      - name: Record the gallery
+        env:
+          AREAS: ${{ inputs.screenshot_areas }}
+          ONLY: ${{ inputs.screenshot_only }}
+        run: |
+          set -euo pipefail
+          touch "$RUNNER_TEMP/gallery-start"
+          args=()
+          [ -n "$AREAS" ] && args+=("-Pcarlink.gallery.areas=$AREAS")
+          [ -n "$ONLY" ] && args+=("-Pcarlink.only=$ONLY")
+          scripts/ci/robolectric.sh run ./gradlew --no-daemon :app:recordScreenshots "${args[@]}" --stacktrace
+
+      - name: Collect the images that were just rendered
+        run: |
+          set -euo pipefail
+          mkdir -p out-shots
+          find docs/screenshots -type f \( -name '*.webp' -o -name '*.png' \) -newer "$RUNNER_TEMP/gallery-start" \
+            | while read -r f; do rel="${f#docs/screenshots/}"; mkdir -p "out-shots/$(dirname "$rel")"; cp "$f" "out-shots/$rel"; done
+          echo "images: $(find out-shots -type f | wc -l)"
+
+      - name: Upload the images (artifact, expires in 1 day)
+        uses: actions/upload-artifact@v5
+        with:
+          name: carlink-screenshots
+          path: out-shots
+          retention-days: 1
+          if-no-files-found: error
