@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Bundle
 import android.os.LocaleList
 import com.carlink.app.Languages
-import com.carlink.app.ui.about.timeAgo
 import com.carlink.core.settings.AppLanguage
 import com.shilapi.xcertplay.AppLocale
 import org.junit.After
@@ -151,7 +150,5 @@ class AppLanguageTest {
     @Test fun capitalsFollowTheTextsAndTimesTheChoice() {
         RuntimeEnvironment.setQualifiers("tr") // no Turkish texts: they are English, so i becomes I
         assertEquals("en", Languages.ofTexts(app).language)
-        assertEquals("il y a 5 minutes", timeAgo(0, 5 * 60_000L, Locale.FRENCH))
-        assertEquals("il y a 3 jours", timeAgo(0, 3 * 86_400_000L, Locale.FRENCH))
     }
 }

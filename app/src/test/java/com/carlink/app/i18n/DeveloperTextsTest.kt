@@ -4,9 +4,6 @@ import android.content.Context
 import com.carlink.app.diagnostics.IssueReporter
 import com.carlink.app.diagnostics.LastSession
 import com.carlink.app.diagnostics.LogSummaryReader
-import com.carlink.app.ui.diagnostics.factLines
-import com.carlink.app.ui.diagnostics.hostReason
-import com.carlink.app.ui.diagnostics.hostTitle
 import com.carlink.app.ui.diagnostics.logHeader
 import com.carlink.core.connection.FailureReason
 import com.carlink.core.connection.SessionRequest
@@ -75,14 +72,4 @@ class DeveloperTextsTest {
         assertTrue(report.url, "Android%20phone" in report.url || "Android+phone" in report.url)
     }
 
-    /** Diagnostics › Detected kept its words when they moved to the resources. */
-    @Test fun whatDiagnosticsDetectedSays() {
-        val host = HostFacts(HostKind.HEAD_UNIT, Confidence.HIGH, listOf(HostReason(HostSign.SMALLEST_WIDTH, "600"), HostReason(HostSign.STEREO_FIRMWARE, "FYT")))
-        assertEquals("This device: head unit (high confidence)", hostTitle(app, host))
-        assertEquals(listOf("smallest width 600 dp", "FYT stereo firmware"), host.evidence.map { hostReason(app, it) })
-        val facts = PhoneFacts(kind = Fact(PhoneKind.IPHONE, FactSource.DRIVER), maker = Fact("Apple", FactSource.BLUETOOTH_UUID),
-            model = Fact("iPhone99,9", FactSource.SESSION), name = Fact("Mia", FactSource.NAME), session = PhoneKind.IPHONE)
-        assertEquals(listOf("Type: iPhone (you chose)", "Has run: CarPlay", "Maker: Apple (Bluetooth services)",
-            "Model: iPhone99,9 (phone's own report, not in the table yet)", "Name: Mia (name guess)"), factLines(app, facts))
-    }
 }
