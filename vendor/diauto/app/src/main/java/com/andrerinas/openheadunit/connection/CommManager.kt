@@ -667,7 +667,10 @@ class CommManager(
         // Only media keys can be held back, so nothing else pays for the Bluetooth probe.
         if (isMedia) {
             val routing = settings.mediaKeyRouting
-            if (!MediaKeyRoutingPolicy.shouldForward(routing, true, btMediaLinkForKeys())) {
+            // CarLink: a wheel key from the car's key service (source "carlink-car-keys") was already found to be
+            // CarLink's, so routing Never does not drop it. Other sources and the other modes are unchanged.
+            val carKeyWithNever = source == "carlink-car-keys" && routing == MediaKeyRoutingPolicy.Mode.NEVER
+            if (!carKeyWithNever && !MediaKeyRoutingPolicy.shouldForward(routing, true, btMediaLinkForKeys())) {
                 AppLog.v("CommManager: Not sending media key $logicalCode to Android Auto " +
                         "(routing=$routing, src=$source)")
                 return
