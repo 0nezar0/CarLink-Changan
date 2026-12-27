@@ -1,6 +1,10 @@
 package com.carlink.core.settings
 
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
+import android.net.Uri
 import android.os.Bundle
 import com.carlink.core.connection.aa.AaSessionSettings
 import com.carlink.core.engine.AndroidAutoSettings
@@ -77,7 +81,21 @@ class AiBoxEngineRestoreTest {
         assertFalse(AiBoxEngineRestore.boxInUse(ctx))
     }
 
+    /** The engine's process cannot answer. Robolectric starts the manifest's real provider, so this one takes its place. */
+    class SilentProvider : ContentProvider() {
+        override fun onCreate() = true
+        override fun call(method: String, arg: String?, extras: Bundle?): Bundle? = null
+        override fun query(uri: Uri, projection: Array<out String>?, selection: String?,
+                           selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
+    }
+
     @Test fun withoutTheEngineTheBoxDoesNotWrite() {
+        Robolectric.setupContentProvider(SilentProvider::class.java, AndroidAutoSettingsProvider.authority(ctx))
         assertFalse(AiBoxEngineRestore.saveDirect(ctx))
+        assertFalse(AiBoxEngineRestore.boxInUse(ctx))
     }
 }
