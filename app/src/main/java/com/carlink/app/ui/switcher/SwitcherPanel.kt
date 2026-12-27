@@ -574,7 +574,7 @@ data class BoxSwitcherUi(
     val nightMode: Int = 0,
     /** The size chosen for this engine through the box, as shown (applies from the next connection). */
     val sizeLabel: String = "",
-    /** Preview only: shows Apply now without a box (CarLink 10191). */
+    /** Shows Apply now without AutoKit: an AI Box size was changed, or a preview (CarLink 10191). */
     val canApplySize: Boolean = false,
     val edge: Edge = Edge.RIGHT,
     val safePadding: PaddingValues = PaddingValues(),

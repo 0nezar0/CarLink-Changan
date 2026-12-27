@@ -1,7 +1,10 @@
 package com.carlink.core.settings
 
 import android.content.Context
+import android.os.Bundle
+import com.carlink.core.connection.HeadUnitSignals
 import com.carlink.core.connection.aa.AaSessionSettings
+import com.carlink.core.engine.AndroidAutoSettings
 
 /**
  * The AI Box's own Android Auto settings, kept apart from direct Android Auto's (owner, 2026-12-27:
@@ -27,6 +30,7 @@ object AiBoxAndroidAutoSettings {
     private const val KEY_MIC_AEC = "mic_echo_canceler"
     private const val KEY_MIC_NS = "mic_noise_suppressor"
     private const val KEY_MIC_AGC = "mic_auto_gain"
+    private const val KEY_DAY_NIGHT = "day_night"
 
     const val DEFAULT_PERCENT = 75
     /** Resolution choice that leaves the session's resolution as direct's settings make it. */
@@ -47,14 +51,18 @@ object AiBoxAndroidAutoSettings {
         val micEchoCanceler: Boolean = false,
         val micNoiseSuppressor: Boolean = false,
         val micAutoGain: Boolean = false,
+        /** Null until the driver picks one for the box: direct's is used. */
+        val dayNight: DayNight? = null,
     ) {
-        /** [size] as the floating panel names it. */
-        val interfaceSize: InterfaceSize get() = InterfaceSize.valueOf(size.name)
-
         /** The percent of the Automatic density this size asks for. */
         val percent: Int
             get() = if (size == Size.CUSTOM) customPercent else AaSessionSettings.sizePercent(
-                interfaceSize,
+                when (size) {
+                    Size.SMALL -> InterfaceSize.SMALL
+                    Size.MEDIUM -> InterfaceSize.MEDIUM
+                    Size.LARGE -> InterfaceSize.LARGE
+                    else -> InterfaceSize.EXTRA_LARGE
+                },
             )
     }
 
@@ -72,6 +80,7 @@ object AiBoxAndroidAutoSettings {
             micEchoCanceler = p.getBoolean(KEY_MIC_AEC, false),
             micNoiseSuppressor = p.getBoolean(KEY_MIC_NS, false),
             micAutoGain = p.getBoolean(KEY_MIC_AGC, false),
+            dayNight = p.getString(KEY_DAY_NIGHT, null)?.let { runCatching { DayNight.valueOf(it) }.getOrNull() },
         )
     }
 
@@ -80,8 +89,22 @@ object AiBoxAndroidAutoSettings {
             .putInt(KEY_PERCENT, customPercent.coerceIn(AaSessionSettings.CUSTOM_PERCENT_RANGE)).apply()
     }
 
-    /** A size picked in the floating panel during a box session. */
-    fun saveSize(context: Context, size: InterfaceSize) = saveSize(context, Size.valueOf(size.name))
+    /** The floating panel's size tile: the next size, Custom keeping its percent. */
+    fun cycleSize(context: Context) {
+        val sizes = Size.entries
+        saveSize(context, sizes[(load(context).size.ordinal + 1).mod(sizes.size)])
+    }
+
+    /**
+     * The box's own day/night, kept for its next sessions and applied at once to a running one (DiAuto
+     * takes it live). Writes to the engine: off the main thread.
+     */
+    fun setDayNight(context: Context, mode: DayNight) {
+        prefs(context).edit().putString(KEY_DAY_NIGHT, mode.name).commit()
+        if (!AiBoxEngineRestore.boxInUse(context)) return
+        val value = AaSessionSettings.nightMode(mode, stereoLights = HeadUnitSignals.lightsNight(context) != null)
+        AndroidAutoSettings.writeEngine(context, Bundle().apply { putInt(AaSessionSettings.NIGHT_MODE_KEY, value) })
+    }
 
     fun saveResolution(context: Context, id: Int) {
         prefs(context).edit().putInt(KEY_RESOLUTION, id.takeIf { it in RESOLUTIONS } ?: SAME_AS_DIRECT).apply()
@@ -102,7 +125,7 @@ object AiBoxAndroidAutoSettings {
      * [session] with the box's values in place of direct's, for an AI Box Android Auto session.
      * The size is a percent of the Automatic density, so a DPI typed in Advanced for direct is not used.
      */
-    fun overlay(session: Map<String, Any>, box: Values): Map<String, Any> = session.toMutableMap().apply {
+    fun overlay(session: Map<String, Any>, box: Values, stereoLights: Boolean = false): Map<String, Any> = session.toMutableMap().apply {
         put(AaSessionSettings.SIZE_PERCENT_KEY, box.percent)
         put("dpi-pixel-density", 0)
         if (box.resolutionId != SAME_AS_DIRECT) put("resolutionId", box.resolutionId)
@@ -116,6 +139,7 @@ object AiBoxAndroidAutoSettings {
         put("mic-echo-canceler", box.micEchoCanceler)
         put("mic-noise-suppressor", box.micNoiseSuppressor)
         put("mic-auto-gain-control", box.micAutoGain)
+        box.dayNight?.let { put(AaSessionSettings.NIGHT_MODE_KEY, AaSessionSettings.nightMode(it, stereoLights)) }
         put(SETTINGS_SET_KEY, "box")
         put(BOX_SIZE_LABEL_KEY, if (box.size == Size.CUSTOM) "CUSTOM ${box.customPercent}%" else box.size.name)
     }

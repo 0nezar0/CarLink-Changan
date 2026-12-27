@@ -38,6 +38,7 @@ internal fun BoxSettingsCard() {
     var kitDpi by remember { mutableStateOf(com.carlink.core.autokit.AutoKitAndroidAutoDpi.dpi(context)) }
     // CarLink 10175: the AutoKit box's version as it last sent it; display only.
     val boxVersion = remember(sheet) { com.carlink.core.autokit.AutoKitBoxInfo.version(context) }
+    var aiBoxFloating by remember { mutableStateOf(com.carlink.core.autokit.AiBoxFloatingButton.enabled(context)) }
     // The AI Box's own Android Auto settings, separate from direct's (owner, 2026-12-27).
     var boxAa by remember { mutableStateOf(com.carlink.core.settings.AiBoxAndroidAutoSettings.load(context)) }
     fun reloadBoxAa() { boxAa = com.carlink.core.settings.AiBoxAndroidAutoSettings.load(context) }
@@ -139,6 +140,10 @@ internal fun BoxSettingsCard() {
                 stringResource(R.string.carlink_box_aibox_forget_devices_detail),
                 value = if (rememberedCount > 0) rememberedCount.toString() else stringResource(R.string.carlink_box_aibox_forget_none),
             )
+            GroupDivider()
+            SwitchRow(stringResource(R.string.carlink_box_floating), aiBoxFloating,
+                { aiBoxFloating = it; com.carlink.core.autokit.AiBoxFloatingButton.setEnabled(context, it) },
+                description = stringResource(R.string.carlink_box_floating_detail))
             GroupDivider()
             SwitchRow(stringResource(R.string.carlink_box_guard), recovery,
                 { recovery = it; AiBoxVideoProfile.setRecovery(context, it) },

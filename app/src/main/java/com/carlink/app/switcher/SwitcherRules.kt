@@ -32,6 +32,15 @@ object SwitcherRules {
     }
 
     /**
+     * An AI Box in Android mode is projecting ([boxInUse]: the engine runs with the box's settings). It has its
+     * own button switch and the box's panel, like AutoKit, instead of the direct switcher.
+     */
+    fun isAiBox(session: SessionState, boxInUse: Boolean): Boolean =
+        boxInUse && (session as? SessionState.Active)?.request.let {
+            it?.engine == Engine.ANDROID_AUTO && it.transport == com.carlink.core.core.Transport.USB
+        }
+
+    /**
      * CarLink 10188: the box's own floating button (owner: one only for the box). Shown while the box's
      * picture is up and its screen is in front, never over CarLink's own screens, only with its own switch
      * on and Android letting CarLink draw over other apps. Independent of the direct switcher's setting.

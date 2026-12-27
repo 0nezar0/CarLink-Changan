@@ -32,6 +32,13 @@ class SwitcherRulesTest {
         prompt: Boolean = false,
     ) = SwitcherRules.shouldShow(session, front, carLinkScreen, permission, enabled, prompt)
 
+    @Test fun onlyAUsbAndroidAutoSessionWithTheBoxsSettingsIsTheAiBox() {
+        assertTrue(SwitcherRules.isAiBox(connected(androidAuto), boxInUse = true))
+        assertFalse(SwitcherRules.isAiBox(connected(androidAuto), boxInUse = false))
+        assertFalse(SwitcherRules.isAiBox(connected(carPlay), boxInUse = true))
+        assertFalse(SwitcherRules.isAiBox(SessionState.Idle, boxInUse = true))
+    }
+
     @Test
     fun showsOverEachEnginesOwnProjectionWhenConnected() {
         assertTrue(show(connected(carPlay), setOf(Engine.CARPLAY)))

@@ -49,14 +49,24 @@ class AiBoxAndroidAutoSettingsTest {
         assertEquals(AaSessionSettings.CUSTOM_PERCENT_RANGE.last, AiBoxAndroidAutoSettings.load(context).percent)
     }
 
-    @Test fun aSizePickedInThePanelIsTheBoxsAndNotDirects() {
+    @Test fun thePanelsSizeTileGoesThroughTheBoxsSizesAndLeavesDirectAlone() {
         val before = UnifiedSettingsStore(context).load()
-        InterfaceSize.entries.forEach { size ->
-            AiBoxAndroidAutoSettings.saveSize(context, size)
-            assertEquals(size, AiBoxAndroidAutoSettings.load(context).interfaceSize)
-        }
-        assertEquals(75, AiBoxAndroidAutoSettings.load(context).percent)
+        AiBoxAndroidAutoSettings.saveSize(context, AiBoxAndroidAutoSettings.Size.CUSTOM, 60)
+        val seen = List(5) { AiBoxAndroidAutoSettings.cycleSize(context); AiBoxAndroidAutoSettings.load(context).size }
+        assertEquals(AiBoxAndroidAutoSettings.Size.entries.toList(), seen)
+        assertEquals(60, AiBoxAndroidAutoSettings.load(context).percent)
         assertEquals(before, UnifiedSettingsStore(context).load())
+    }
+
+    @Test fun dayAndNightFollowDirectUntilChosenForTheBox() {
+        val direct = mapOf<String, Any>(AaSessionSettings.NIGHT_MODE_KEY to 2)
+        fun sent() = AiBoxAndroidAutoSettings.overlay(direct, AiBoxAndroidAutoSettings.load(context), stereoLights = true)[AaSessionSettings.NIGHT_MODE_KEY]
+        assertEquals(2, sent())
+        AiBoxAndroidAutoSettings.setDayNight(context, DayNight.DAY)
+        assertEquals(1, sent())
+        AiBoxAndroidAutoSettings.setDayNight(context, DayNight.AUTOMATIC)
+        assertEquals(6, sent())
+        assertEquals(DayNight.AUTOMATIC, UnifiedSettingsStore(context).load().dayNight)
     }
 
     @Test fun boxSettingsDoNotChangeDirectsSettings() {

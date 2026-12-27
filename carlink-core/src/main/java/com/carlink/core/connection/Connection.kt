@@ -433,7 +433,8 @@ object Connection {
                 val sessionValues = if (box && com.carlink.core.settings.AiBoxEngineRestore.saveDirect(app)) {
                     val boxValues = com.carlink.core.settings.AiBoxAndroidAutoSettings.load(app)
                     com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "Android Auto settings: box")
-                    values.copy(values = com.carlink.core.settings.AiBoxAndroidAutoSettings.overlay(values.values, boxValues))
+                    values.copy(values = com.carlink.core.settings.AiBoxAndroidAutoSettings.overlay(values.values, boxValues,
+                        stereoLights = HeadUnitSignals.lightsNight(app) != null))
                 } else {
                     values.copy(values = values.values + (com.carlink.core.settings.AiBoxAndroidAutoSettings.SETTINGS_SET_KEY to "direct"))
                 }
