@@ -41,6 +41,7 @@ internal fun BoxSettingsCard() {
     // The AI Box's own Android Auto settings, separate from direct's (owner, 2026-12-27).
     var boxAa by remember { mutableStateOf(com.carlink.core.settings.AiBoxAndroidAutoSettings.load(context)) }
     fun reloadBoxAa() { boxAa = com.carlink.core.settings.AiBoxAndroidAutoSettings.load(context) }
+    var rememberedCount by remember { mutableStateOf(com.carlink.core.entry.AiBoxAndroidMode.rememberedCount(context)) }
     // CarLink 10162: the AI Box USB grant needs this app's ADB key when no permission dialog appears.
     var adb by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -128,6 +129,16 @@ internal fun BoxSettingsCard() {
             SwitchRow(stringResource(R.string.carlink_box_aibox_mic_agc), boxAa.micAutoGain,
                 { com.carlink.core.settings.AiBoxAndroidAutoSettings.saveMicAutoGain(context, it); reloadBoxAa() },
                 description = next)
+            GroupDivider()
+            LinkRow(
+                stringResource(R.string.carlink_box_aibox_forget_devices),
+                {
+                    com.carlink.core.entry.AiBoxAndroidMode.forgetRemembered(context)
+                    rememberedCount = com.carlink.core.entry.AiBoxAndroidMode.rememberedCount(context)
+                },
+                stringResource(R.string.carlink_box_aibox_forget_devices_detail),
+                value = if (rememberedCount > 0) rememberedCount.toString() else stringResource(R.string.carlink_box_aibox_forget_none),
+            )
             GroupDivider()
             SwitchRow(stringResource(R.string.carlink_box_guard), recovery,
                 { recovery = it; AiBoxVideoProfile.setRecovery(context, it) },

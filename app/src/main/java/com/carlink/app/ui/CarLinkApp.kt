@@ -80,6 +80,8 @@ fun CarLinkApp(vm: CarLinkViewModel, onExitToCarHome: () -> Unit) {
     val reduceMotion = LocalReduceMotion.current
     val travel = with(LocalDensity.current) { 48.dp.roundToPx() }
     val askHevc by vm.hevcPrompt.collectAsStateWithLifecycle()
+    val askAiBox by com.carlink.core.entry.AiBoxAndroidMode.pendingPrompt.collectAsStateWithLifecycle()
+    val appContext = androidx.compose.ui.platform.LocalContext.current
     val askCs75FirstLaunch by vm.cs75FirstLaunchPrompt.collectAsStateWithLifecycle()
     val askCs75Accessibility by vm.cs75AccessibilityGuide.collectAsStateWithLifecycle()
     // A Surface (not a plain background) so every screen's text defaults to onBackground.
@@ -92,6 +94,10 @@ fun CarLinkApp(vm: CarLinkViewModel, onExitToCarHome: () -> Unit) {
         if (askCs75FirstLaunch) Cs75FirstLaunchDialog(onAnswer = vm::answerCs75FirstLaunch)
         if (askCs75Accessibility) Cs75AccessibilityGuideDialog(onAnswer = vm::answerCs75AccessibilityGuide)
         if (askHevc) HevcPromptDialog(onAnswer = vm::answerHevcPrompt)
+        if (askAiBox != null) com.carlink.app.ui.settings.AiBoxIdentityDialog(
+            onAnswer = { isBox -> com.carlink.core.entry.AiBoxAndroidMode.answerPrompt(appContext, isBox) },
+            onDismiss = { com.carlink.core.entry.AiBoxAndroidMode.dismissPrompt() },
+        )
         Box(Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = route,

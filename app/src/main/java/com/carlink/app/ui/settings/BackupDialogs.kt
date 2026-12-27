@@ -57,6 +57,19 @@ internal fun RestoreConfirmDialog(backup: SettingsBackup.Backup, onConfirm: () -
  * if the screen goes black. The status-bar hide is not part of this question (its broadcast is Changan-specific).
  */
 @Composable
+internal fun AiBoxIdentityDialog(onAnswer: (Boolean) -> Unit, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.carlink_box_aibox_prompt_title)) },
+        text = { Text(stringResource(R.string.carlink_box_aibox_prompt_body), color = scheme.onSurface) },
+        confirmButton = { IonButton(stringResource(R.string.carlink_box_aibox_prompt_yes), { onAnswer(true) }) },
+        dismissButton = { GlassButton(stringResource(R.string.carlink_box_aibox_prompt_no), { onAnswer(false) }) },
+        containerColor = scheme.surfaceContainerHigh,
+    )
+}
+
+@Composable
 internal fun HevcPromptDialog(onAnswer: (Boolean) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     AlertDialog(

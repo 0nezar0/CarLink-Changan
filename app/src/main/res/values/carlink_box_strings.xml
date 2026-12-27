@@ -91,4 +91,11 @@
     <string name="carlink_box_aibox_mic_recognition">Voice recognition</string>
     <string name="carlink_box_aibox_mic_communication">Voice communication</string>
     <string name="carlink_box_aibox_mic_bluetooth">Bluetooth headset</string>
+    <string name="carlink_box_aibox_prompt_title">Is this an AI Box?</string>
+    <string name="carlink_box_aibox_prompt_body">Use the AI Box\'s own Android Auto settings (size, resolution, sound and microphone) for this USB device? Your choice is remembered. If the session has already started, box settings apply on the next connection.</string>
+    <string name="carlink_box_aibox_prompt_yes">Yes, AI Box</string>
+    <string name="carlink_box_aibox_prompt_no">No, phone</string>
+    <string name="carlink_box_aibox_forget_devices">Forget remembered USB devices</string>
+    <string name="carlink_box_aibox_forget_devices_detail">Clears USB devices remembered as an AI Box or phone so CarLink asks again on the next connection.</string>
+    <string name="carlink_box_aibox_forget_none">None</string>
 </resources>
