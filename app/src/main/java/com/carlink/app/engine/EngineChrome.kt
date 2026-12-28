@@ -464,8 +464,8 @@ object EngineChrome {
 
     /** CarLink's mark: the frame in text color and the phone in the accent, as in Compose's CarLinkMark. */
     private fun mark(context: Context, t: Tokens): Drawable? {
-        val frame = context.getDrawable(R.drawable.carlink_logo_mark_primary)?.mutate()?.apply { setTint(t.text) }
-        val phone = context.getDrawable(R.drawable.carlink_logo_mark_accent)?.mutate()?.apply { setTint(t.accent) }
+        val frame = context.getDrawable(R.drawable.carlink_box_mark_primary)?.mutate()?.apply { setTint(t.text) }
+        val phone = context.getDrawable(R.drawable.carlink_box_mark_accent)?.mutate()?.apply { setTint(t.accent) }
         return if (frame == null || phone == null) frame ?: phone else LayerDrawable(arrayOf(frame, phone))
     }
 
