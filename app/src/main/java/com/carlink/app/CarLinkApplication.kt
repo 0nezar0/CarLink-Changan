@@ -68,6 +68,10 @@ class CarLinkApplication : App() {
         } else {
             // Performance experiments and the device facts for the Diagnostics export (docs/perf/).
             com.carlink.core.perf.Perf.install(this, BuildConfig.FIELD_BUILD, BuildConfig.VERSION_CODE)
+            // v1.6.5: once, dark theme and Bluetooth audio if those old defaults were never
+            // changed.
+            com.carlink.app.ui.DarkThemeDefaultMigration.apply(this)
+            com.carlink.core.settings.BluetoothAudioDefaultMigration.apply(this)
             // Settings > Display > Screen type reaches detection before any session (CarPlay's turning canvas).
             com.carlink.app.ui.applyScreenType(com.carlink.app.ui.UiPreferences(this).uiProfileMode)
             // The floating switcher over CarPlay / Android Auto (and the USB switch prompt).
