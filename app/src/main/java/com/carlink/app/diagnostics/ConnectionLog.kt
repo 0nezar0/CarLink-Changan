@@ -330,4 +330,26 @@ object ConnectionLog {
     private val DIAUTO_LINE = Regex("(\\d{4,})\\s+\\[(\\d)]\\s?(?:\\[\\d+]\\s)?(.*)")
     private val DIPLAY_LINE = Regex("(\\d{2}):(\\d{2}):(\\d{2})\\.(\\d{3})\\s+(.*)")
     private val DIPLAY_HEADER = Regex("DiPlay log started (\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3})")
+
+    /**
+     * Merges entries saved on disk with the in-memory buffer so lines written by another CarLink
+     * process are not dropped. An entry counts as saved when time, tag and first line match.
+     */
+    internal fun mergeSaved(saved: List<EventLog.Entry>, entries: List<EventLog.Entry>): List<EventLog.Entry> {
+        fun key(e: EventLog.Entry) = Triple(e.timeMillis, e.tag, e.message.lineSequence().firstOrNull().orEmpty())
+        val written = saved.mapTo(HashSet(), ::key)
+        return (saved + entries.filter { key(it) !in written }).sortedBy { it.timeMillis }
+    }
+
+    /** Explains which processes the unfiltered system log covers at export time. */
+    fun systemLogNote(exporter: String, live: List<Pair<Int, String>>, packageName: String): String {
+        val alive = if (live.isEmpty()) "unknown" else live.sortedBy { it.first }.joinToString(", ") { (pid, name) ->
+            com.carlink.core.diagnostics.ProcessTag.format(pid, name, packageName)
+        }
+        return "(every line of this app's user id, from live and ended CarLink processes, as far back as Android keeps it; " +
+            "a missing line proves nothing) exported by ${exporter.ifEmpty { "pid=? proc=?" }}; alive at export: $alive"
+    }
+
+    /** No --pid filter: Android already limits an app to its own user id, and a pid filter would drop ended processes. */
+    fun appLogcatCommand(): List<String> = listOf("logcat", "-d", "-v", "threadtime", "-t", "5000")
 }
