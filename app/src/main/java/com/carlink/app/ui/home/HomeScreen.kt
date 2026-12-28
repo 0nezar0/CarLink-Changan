@@ -573,7 +573,7 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
         null -> ui.home.defaultPhone?.kind ?: PhoneKind.UNKNOWN
     }
     val boxShown = boxSession(ui) || boxReady(mode, ui)
-    val engine = if (boxShown) link.engine?.takeIf { boxSession(ui) }?.let { engineName(it) }
+    val engine = if (boxShown) listOfNotNull(link.engine?.takeIf { boxSession(ui) }?.let { engineName(it) }, ui.box.kind?.label).joinToString(" · ")
         else link.engine?.let { engineName(it) } ?: ui.home.defaultPhone?.kind?.engine?.let { engineName(it) }
     LinkDial(reading, modifier) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -827,7 +827,7 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
                 GlassButton(stringResource(R.string.carlink_home_cancel), actions::disconnect, icon = R.drawable.carlink_ic_close)
             }
             HomeMode.CONNECTED -> {
-                if (boxSession(ui)) IonButton(stringResource(R.string.carlink_box_return, ""), actions::openBox,
+                if (boxSession(ui)) IonButton(stringResource(R.string.carlink_box_return, ui.box.kind?.label ?: ""), actions::openBox,
                     icon = R.drawable.carlink_ic_play_arrow_filled)
                 else IonButton(stringResource(R.string.carlink_home_return, engine), actions::returnToProjection,
                     icon = R.drawable.carlink_ic_play_arrow_filled)

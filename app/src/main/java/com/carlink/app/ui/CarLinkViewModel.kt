@@ -219,6 +219,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     private val usbReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
             _usbKinds.value = com.carlink.app.ui.premium.usbPhoneKinds(app)
+            _androidBox.value = com.carlink.app.ui.home.androidBoxPlugged(app)
         }
     }
 
