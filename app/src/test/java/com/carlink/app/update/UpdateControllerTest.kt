@@ -78,7 +78,7 @@ class UpdateControllerTest {
             source = { checks++; outcome }, http = http,
             verifier = UpdateVerifier(JavaSha256, { facts }, Updates.RELEASE_PACKAGE, 10000L),
             installer = installer, prefs = prefs, current = AppVersion(1, 0, 0), supported = supported,
-            downloadDir = downloadDir, clock = { now }, log = log, awaitSessionQuiet = awaitSessionQuiet,
+            downloadDir = { downloadDir }, clock = { now }, log = log, awaitSessionQuiet = awaitSessionQuiet,
         )
     }
 
@@ -470,7 +470,8 @@ class UpdateControllerTest {
         assertEquals(UpdateError.INSTALL_CANCELLED, (c.state.value as UpdateState.Failed).error)
         assertTrue(c.state.value.offersManualInstall)
         c.dismiss()
-        assertTrue("closing the failure deletes it", downloadDir.listFiles().isNullOrEmpty())
+        assertNull(c.manualApk.value)
+        assertTrue("closing the failure keeps the checked file in Downloads/CarLink Box", downloadDir.listFiles()!!.size == 1)
     }
 
     @Test fun aSuccessfulInstallDeletesTheApk() {
@@ -479,7 +480,7 @@ class UpdateControllerTest {
         c.download()
         c.onInstallStatus(InstallStatus.Success)
         assertEquals(UpdateState.Idle, c.state.value)
-        assertTrue(downloadDir.listFiles().isNullOrEmpty())
+        assertTrue("the installed APK stays, so the folder keeps one copy to reinstall from", downloadDir.listFiles()!!.size == 1)
     }
 
     @Test fun anInstallScreenThatNeverComesCanBeInstalledByHand() {
@@ -507,10 +508,97 @@ class UpdateControllerTest {
         val c = controller()
         c.checkNow()
         c.download()
-        c.installManually()
-        val failed = c.state.value as UpdateState.Failed
-        assertEquals(UpdateError.INSTALL, failed.error)
+        installer.folderOpens = false
+        assertEquals(ManualInstall.NONE, c.installManually())
+        assertEquals("Installing stays up; the dialog shows the file's path", UpdateState.Installing(release), c.state.value)
         assertEquals(1, downloadDir.listFiles()!!.size)
+    }
+
+    private val keptApk get() = File(downloadDir, "CarLinkBox-CS75Plus2023-v1.1.apk")
+
+    @Test fun manualInstallOpensTheVerifiedApkWhileInstalling() {
+        val c = controller()
+        c.checkNow()
+        assertNull(c.manualApk.value)
+        c.download()
+        // A head unit may block the session silently: the dialog already offers the file.
+        assertEquals(UpdateState.Installing(release), c.state.value)
+        assertEquals(keptApk, c.manualApk.value)
+        assertEquals(ManualInstall.INSTALLER, c.installManually())
+        assertEquals(listOf(keptApk), installer.openedManually)
+        assertTrue("opening it by hand never deletes it", keptApk.exists())
+        c.dismiss()
+        assertNull(c.manualApk.value)
+        assertTrue("closing the dialog keeps the file", keptApk.exists())
+    }
+
+    @Test fun installFailureKeepsTheFileForManualInstall() {
+        val c = controller()
+        c.checkNow()
+        c.download()
+        c.onInstallStatus(InstallStatus.Failure("INSTALL_FAILED_ABORTED"))
+        assertEquals(UpdateError.INSTALL, (c.state.value as UpdateState.Failed).error)
+        assertTrue(keptApk.exists())
+        assertEquals(keptApk, c.manualApk.value)
+        assertEquals(ManualInstall.INSTALLER, c.installManually())
+        assertEquals(listOf(keptApk), installer.openedManually)
+        assertEquals("the file is still there after the manual install was opened", apkBytes, keptApk.readText())
+    }
+
+    @Test fun cancelledInstallKeepsTheFileForManualInstall() {
+        val c = controller()
+        c.checkNow()
+        c.download()
+        c.onInstallStatus(InstallStatus.Aborted)
+        assertEquals(UpdateError.INSTALL_CANCELLED, (c.state.value as UpdateState.Failed).error)
+        assertEquals(keptApk, c.manualApk.value)
+        assertEquals(ManualInstall.INSTALLER, c.installManually())
+    }
+
+    @Test fun sessionThatCannotBeWrittenKeepsTheFileForManualInstall() {
+        installer.installFails = true
+        val c = controller()
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateError.INSTALL, (c.state.value as UpdateState.Failed).error)
+        assertTrue(keptApk.exists())
+        assertEquals(keptApk, c.manualApk.value)
+    }
+
+    @Test fun manualInstallIsOfferedWhileWaitingForPermission() {
+        installer.allowed = false
+        val c = controller()
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateState.NeedsPermission(release), c.state.value)
+        assertEquals(keptApk, c.manualApk.value)
+        assertEquals(ManualInstall.INSTALLER, c.installManually())
+        c.cancel()
+        assertNull(c.manualApk.value)
+        assertEquals(ManualInstall.NONE, c.installManually())
+    }
+
+    @Test fun manualInstallFallsBackToTheFolderAndThenToThePath() {
+        val c = controller()
+        c.checkNow()
+        c.download()
+        c.onInstallStatus(InstallStatus.Failure(null))
+        installer.viewerExists = false
+        assertEquals(ManualInstall.FOLDER, c.installManually())
+        assertEquals(listOf(keptApk), installer.folderOpened)
+        installer.folderOpens = false
+        assertEquals(ManualInstall.NONE, c.installManually())
+        // Nothing opened: the file and the path the dialog shows are still there.
+        assertTrue(keptApk.exists())
+        assertEquals(keptApk, c.manualApk.value)
+    }
+
+    @Test fun manualInstallNeverReachesAFileThatFailedVerification() {
+        checksum = "0".repeat(64)
+        val c = assertFailure(UpdateError.CHECKSUM_MISMATCH)
+        assertNull(c.manualApk.value)
+        assertEquals(ManualInstall.NONE, c.installManually())
+        assertTrue(installer.openedManually.isEmpty())
     }
 
     @Test fun noManualInstallAfterAFailedCheck() {
@@ -599,8 +687,17 @@ class UpdateControllerTest {
         assertEquals(UpdateState.Installing(release), c.state.value)
     }
 
+    @Test fun startKeepsReportsAndOtherFilesNextToTheUpdates() {
+        val dir = File(temp.root, "updates").apply { mkdirs() }
+        val report = File(dir, "carlink-report.txt").apply { writeText("report") }
+        val current = File(dir, "CarLinkBox-CS75Plus2023-v1.0.apk").apply { writeText("same") }
+        controller()
+        assertTrue(report.exists())
+        assertTrue(current.exists())
+    }
+
     @Test fun staleDownloadsAreRemovedAtStart() {
-        val stale = File(temp.root, "updates/CarLink-0.9.0.apk").apply { parentFile!!.mkdirs(); writeText("old") }
+        val stale = File(temp.root, "updates/CarLinkBox-CS75Plus2023-v0.9.apk").apply { parentFile!!.mkdirs(); writeText("old") }
         controller()
         assertFalse(stale.exists())
     }
@@ -632,10 +729,19 @@ class UpdateControllerTest {
         val openedManually = mutableListOf<File>()
         override fun canInstall() = allowed
         override fun openInstallPermissionSettings() { openedSettings = true }
-        override fun install(file: File) {
+        var tamperOnInstall = false
+        override fun install(file: File, expectedSha256: String) {
             if (installFails) throw IOException("session refused")
+            if (tamperOnInstall) file.writeText("changed during copy")
+            val actual = JavaSha256.sha256Hex(file)
+            if (!actual.equals(expectedSha256.trim(), ignoreCase = true)) {
+                throw ApkChecksumChangedException(actual, expectedSha256)
+            }
             installed += file.readText()
         }
+        var folderOpens = true
+        val folderOpened = mutableListOf<File>()
         override fun openForManualInstall(file: File): Boolean = viewerExists.also { if (it) openedManually += file }
+        override fun openContainingFolder(file: File): Boolean { folderOpened += file; return folderOpens }
     }
 }

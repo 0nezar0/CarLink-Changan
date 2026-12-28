@@ -1,5 +1,6 @@
 package com.carlink.app.update
 
+import android.app.DownloadManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -7,9 +8,9 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import android.provider.Settings
 import android.util.Log
-import androidx.core.content.FileProvider
 import com.carlink.app.diagnostics.CarLinkFileProvider
 import java.io.File
 import java.io.IOException
@@ -22,14 +23,33 @@ interface UpdateInstaller {
     /** Opens Android's "Install unknown apps" page for CarLink. */
     fun openInstallPermissionSettings()
 
-    /** Writes [file] into a PackageInstaller session and commits it. Blocking; throws [IOException]. */
-    fun install(file: File)
+    /**
+     * Writes [file] into a PackageInstaller session, hashing the bytes as they are copied, and
+     * commits only when that SHA-256 matches [expectedSha256] (the release `.sha256`). Blocking;
+     * throws [ApkChecksumChangedException] when the file no longer matches, or [IOException].
+     */
+    fun install(file: File, expectedSha256: String)
 
-    /** Opens the checked [file] in Android's installer screen (ACTION_VIEW). False when no app took it. */
+    /**
+     * Manual fallback: hands the already verified [file] to Android's installer (or a file manager)
+     * with an ACTION_VIEW intent on a content:// URI. False when nothing could be started.
+     */
     fun openForManualInstall(file: File): Boolean
+
+    /** Last resort of the manual fallback: opens the folder that holds [file]. False when no app can show it. */
+    fun openContainingFolder(file: File): Boolean
 }
 
 /** What the PackageInstaller session reported. */
+private const val APK_MIME = "application/vnd.android.package-archive"
+
+/**
+ * The APK's SHA-256 no longer matches the release checksum while it was being copied into the
+ * install session. The session must be abandoned and the file must not be installed.
+ */
+class ApkChecksumChangedException(actual: String, expected: String) :
+    IOException("SHA-256 changed before install: expected ${expected.trim()}, got $actual")
+
 sealed interface InstallStatus {
     /** Android shows its confirmation screen. */
     data object WaitingForUser : InstallStatus
@@ -56,15 +76,29 @@ class PackageInstallerUpdater(context: Context) : UpdateInstaller {
     }
 
     override fun openForManualInstall(file: File): Boolean {
-        // A content:// URI from CarLink's provider (cache/updates only), read access granted to the installer.
-        val uri = runCatching { FileProvider.getUriForFile(app, CarLinkFileProvider.authority(app), file) }.getOrNull()
-            ?: return false
-        val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+        val uri = runCatching { CarLinkFileProvider.uriFor(app, file) }.getOrNull() ?: return false
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, APK_MIME)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching { app.startActivity(view) }.isSuccess
     }
 
-    override fun install(file: File) {
+    override fun openContainingFolder(file: File): Boolean {
+        val folder = file.parentFile ?: return false
+        // A file manager that understands a folder; the folder is shown by its content:// URI.
+        val uri = runCatching { CarLinkFileProvider.uriFor(app, folder) }.getOrNull()
+        val intents = buildList {
+            if (uri != null) add(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "resource/folder"))
+            if (uri != null) add(Intent(Intent.ACTION_VIEW).setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR))
+            add(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+        }
+        return intents.any { intent ->
+            val launch = intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { app.startActivity(launch) }.isSuccess
+        }
+    }
+
+    override fun install(file: File, expectedSha256: String) {
         val installer = app.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(app.packageName)
@@ -78,10 +112,11 @@ class PackageInstallerUpdater(context: Context) : UpdateInstaller {
         val sessionId = installer.createSession(params)
         try {
             installer.openSession(sessionId).use { session ->
-                file.inputStream().use { input ->
-                    session.openWrite("CarLink.apk", 0, file.length()).use { output ->
-                        input.copyTo(output, 64 * 1024)
-                        session.fsync(output)
+                session.openWrite("CarLink.apk", 0, file.length()).use { output ->
+                    val actual = JavaSha256.copyAndSha256Hex(file, output)
+                    session.fsync(output)
+                    if (!actual.equals(expectedSha256.trim(), ignoreCase = true)) {
+                        throw ApkChecksumChangedException(actual, expectedSha256)
                     }
                 }
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or

@@ -51,7 +51,7 @@ object Updates {
             prefs = prefs,
             current = current,
             supported = supported,
-            downloadDir = File(app.cacheDir, "updates"),
+            downloadDir = { UpdateFiles.folder(app) },
             log = { Log.i(TAG, it) },
             awaitSessionQuiet = {
                 val connection = com.carlink.core.connection.Connection.get(app)

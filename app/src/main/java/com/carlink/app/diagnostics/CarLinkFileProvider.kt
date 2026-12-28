@@ -17,6 +17,8 @@ class CarLinkFileProvider : FileProvider() {
 
         fun authority(context: Context) = "${context.packageName}.carlink.files"
 
+        fun uriFor(context: Context, file: File): android.net.Uri = getUriForFile(context, authority(context), file)
+
         /** Opens the system share sheet for a text file in `cache/shared/`. */
         fun shareText(context: Context, file: File, subject: String, chooserTitle: String) {
             val uri = getUriForFile(context, authority(context), file)

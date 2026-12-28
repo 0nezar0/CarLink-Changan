@@ -171,7 +171,6 @@ object SettingsBackup {
                 }
             }
             edit.commit()
-            // TODO(Phase 2): restore AppLanguage backup sync if needed.
         }
     }
 }

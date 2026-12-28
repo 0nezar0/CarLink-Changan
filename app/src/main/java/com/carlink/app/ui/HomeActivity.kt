@@ -72,16 +72,19 @@ class HomeActivity : ComponentActivity() {
                 override fun ignore() = updater.ignore()
                 override fun later() = updater.later()
                 override fun download() {
-                    // TODO(Phase 2): restore UpdateFiles storage permission check when manual install fallback is ported.
-                    updater.download()
+                    if (com.carlink.app.update.UpdateFiles.needsStoragePermission(this@HomeActivity)) {
+                        runCatching { askStorage.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) }
+                            .onFailure { updater.download() }
+                    } else updater.download()
                 }
                 override fun cancel() = updater.cancel()
                 override fun openSettings() = updater.openInstallPermission()
-                override fun installManually() { /* TODO(Phase 2): restore updater.installManually() */ }
+                override fun installManually() { updater.installManually() }
                 override fun dismiss() = updater.dismiss()
             }
         }
-        UpdateDialog(state, updater.current.toString(), actions, manualPath = null)
+        val manualApk by updater.manualApk.collectAsStateWithLifecycle()
+        UpdateDialog(state, updater.current.toString(), actions, manualPath = manualApk?.absolutePath)
     }
 
     override fun onPause() {

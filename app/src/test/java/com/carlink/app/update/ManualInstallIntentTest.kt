@@ -2,11 +2,13 @@ package com.carlink.app.update
 
 import android.app.Application
 import android.content.Intent
+import android.os.Environment
+import androidx.core.content.FileProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,17 +18,29 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * "Install manually": the verified APK in cache/updates is handed to Android's installer through
- * CarLinkFileProvider as a content:// URI with read access, never as a file:// path, and nothing
- * outside that folder is handed out.
+ * The manual install fallback's intent: the verified APK in Downloads/CarLink is handed to Android
+ * through CarLinkFileProvider as a content:// URI with read access, never as a file:// path.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29], application = Application::class)
 class ManualInstallIntentTest {
     private val app: Application = RuntimeEnvironment.getApplication()
 
+    /** FileProvider caches its roots per authority for the whole JVM; every test has its own temp roots. */
+    @Before fun forgetCachedRoots() {
+        val cache = FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }
+        (cache.get(null) as MutableMap<*, *>).clear()
+    }
+
+    private fun apkInOwnDownloads(): File {
+        // On a device getExternalFilesDir(DIRECTORY_DOWNLOADS) is <files dir>/Download; Robolectric lays
+        // type directories out differently, so the real layout is spelled out here.
+        val dir = File(File(androidx.core.content.ContextCompat.getExternalFilesDirs(app, null)[0], Environment.DIRECTORY_DOWNLOADS), UpdateFiles.FOLDER_NAME).apply { mkdirs() }
+        return File(dir, "CarLink-CS75Plus2023-v1.1.apk").apply { writeText("apk") }
+    }
+
     @Test fun opensTheApkWithTheViewIntentOnAContentUri() {
-        val file = File(File(app.cacheDir, "updates").apply { mkdirs() }, "CarLink-1.1.0.apk").apply { writeText("apk") }
+        val file = apkInOwnDownloads()
         assertTrue(PackageInstallerUpdater(app).openForManualInstall(file))
         val intent = shadowOf(app).nextStartedActivity
         assertNotNull(intent)
@@ -40,8 +54,15 @@ class ManualInstallIntentTest {
     }
 
     @Test fun aFileOutsideTheUpdateFolderIsNotHandedOut() {
-        val stray = File(app.filesDir.apply { mkdirs() }, "stray.apk").apply { writeText("apk") }
+        val stray = File.createTempFile("stray", ".apk")
         assertFalse(PackageInstallerUpdater(app).openForManualInstall(stray))
-        assertNull(shadowOf(app).nextStartedActivity)
+        assertEquals(null, shadowOf(app).nextStartedActivity)
+        stray.delete()
+    }
+
+    @Test fun theCacheFolderFallbackIsServedToo() {
+        val dir = File(File(app.cacheDir, "updates"), UpdateFiles.FOLDER_NAME).apply { mkdirs() }
+        val file = File(dir, "CarLink-CS75Plus2023-v1.1.apk").apply { writeText("apk") }
+        assertTrue(PackageInstallerUpdater(app).openForManualInstall(file))
     }
 }
