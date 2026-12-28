@@ -1,9 +1,12 @@
 package com.carlink.app.ui.settings
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.carlink.app.R
@@ -44,7 +47,8 @@ internal fun RestoreConfirmDialog(backup: SettingsBackup.Backup, onConfirm: () -
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.carlink_restore_title)) },
-        text = { Text(body, color = scheme.onSurfaceVariant) },
+        // Scrolls when a longer translation makes the body taller than the dialog on a short screen.
+        text = { Text(body, color = scheme.onSurfaceVariant, modifier = Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { IonButton(stringResource(R.string.carlink_restore_confirm), onConfirm, icon = R.drawable.carlink_ic_restart_alt) },
         dismissButton = { GlassButton(stringResource(R.string.carlink_home_cancel), onDismiss) },
         containerColor = scheme.surfaceContainerHigh,

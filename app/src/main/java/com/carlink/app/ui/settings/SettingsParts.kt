@@ -146,7 +146,8 @@ internal fun Tag(text: String, color: Color, @DrawableRes icon: Int? = null) {
             Icon(painterResource(icon), null, Modifier.size(if (isCar) 22.dp else 14.dp), tint = color)
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+        // Two lines at most: a longer translation wraps inside the pill instead of being cut.
+        Text(text, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 2)
     }
 }
 

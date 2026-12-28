@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -628,7 +629,8 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(if (usb) R.string.carlink_transport_cable else R.string.carlink_transport_wireless)
                                 .uppercase(java.util.Locale.ROOT), style = label, color = colors.success,
-                                maxLines = 1, modifier = Modifier.alignByBaseline())
+                                maxLines = 1, softWrap = false,
+                                modifier = Modifier.alignByBaseline().wrapContentSize(unbounded = true))
                         }
                     }
                     if (stepShown) {

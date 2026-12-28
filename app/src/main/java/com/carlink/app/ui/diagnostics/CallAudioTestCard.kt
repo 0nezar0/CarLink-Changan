@@ -2,6 +2,8 @@ package com.carlink.app.ui.diagnostics
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,8 +47,37 @@ internal fun CallAudioTestCard(sessionRunning: Boolean) {
     var running by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<Int?>(null) }
     var peak by remember { mutableStateOf(0) }
-    GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_diag_call_test), icon = R.drawable.carlink_ic_mic) }) {
-        Row(Modifier.fillMaxWidth().padding(rowPadding), verticalAlignment = Alignment.CenterVertically) {
+    val startTest: () -> Unit = {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            status = R.string.carlink_diag_call_test_permission
+        } else {
+            val settings = UnifiedSettingsStore(context).load()
+            running = true
+            scope.launch {
+                val result = CallAudioTest.run(settings.micGainDb, settings.callAudioAsMedia) { phase ->
+                    status = when (phase) {
+                        CallAudioTest.Phase.RECORDING -> R.string.carlink_diag_call_test_recording
+                        CallAudioTest.Phase.PLAYING -> R.string.carlink_diag_call_test_playing
+                    }
+                }
+                status = when (result) {
+                    is CallAudioTest.Result.Done -> {
+                        peak = result.peakPercent
+                        if (result.clipped) R.string.carlink_diag_call_test_clipped else R.string.carlink_diag_call_test_result
+                    }
+                    CallAudioTest.Result.Silent -> R.string.carlink_diag_call_test_silent
+                    CallAudioTest.Result.Failed -> R.string.carlink_diag_call_test_failed
+                }
+                running = false
+            }
+        }
+    }
+    val button: @Composable () -> Unit = {
+        if (!running && !sessionRunning) GlassButton(stringResource(R.string.carlink_diag_call_test_start),
+            onClick = startTest, icon = R.drawable.carlink_ic_mic)
+    }
+    val details: @Composable (Modifier) -> Unit = { modifier ->
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             RowGlyph(R.drawable.carlink_ic_graphic_eq, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(if (isCar) 24.dp else 16.dp))
             Column(Modifier.weight(1f)) {
@@ -60,32 +91,27 @@ internal fun CallAudioTestCard(sessionRunning: Boolean) {
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
             }
-            Spacer(Modifier.width(16.dp))
-            if (!running && !sessionRunning) GlassButton(stringResource(R.string.carlink_diag_call_test_start), onClick = {
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                    status = R.string.carlink_diag_call_test_permission
-                    return@GlassButton
-                }
-                val settings = UnifiedSettingsStore(context).load()
-                running = true
-                scope.launch {
-                    val result = CallAudioTest.run(settings.micGainDb, settings.callAudioAsMedia) { phase ->
-                        status = when (phase) {
-                            CallAudioTest.Phase.RECORDING -> R.string.carlink_diag_call_test_recording
-                            CallAudioTest.Phase.PLAYING -> R.string.carlink_diag_call_test_playing
-                        }
+        }
+    }
+    GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_diag_call_test), icon = R.drawable.carlink_ic_mic) }) {
+        // On a narrow card the button beside the description leaves it a few letters wide, so a longer
+        // translation breaks inside words. There the button goes under the description instead.
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(rowPadding)) {
+            if (maxWidth < 760.dp) {
+                Column(Modifier.fillMaxWidth()) {
+                    details(Modifier.fillMaxWidth())
+                    if (!running && !sessionRunning) {
+                        Spacer(Modifier.height(12.dp))
+                        Box(Modifier.align(Alignment.End)) { button() }
                     }
-                    status = when (result) {
-                        is CallAudioTest.Result.Done -> {
-                            peak = result.peakPercent
-                            if (result.clipped) R.string.carlink_diag_call_test_clipped else R.string.carlink_diag_call_test_result
-                        }
-                        CallAudioTest.Result.Silent -> R.string.carlink_diag_call_test_silent
-                        CallAudioTest.Result.Failed -> R.string.carlink_diag_call_test_failed
-                    }
-                    running = false
                 }
-            }, icon = R.drawable.carlink_ic_mic)
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    details(Modifier.weight(1f))
+                    Spacer(Modifier.width(16.dp))
+                    button()
+                }
+            }
         }
     }
 }
