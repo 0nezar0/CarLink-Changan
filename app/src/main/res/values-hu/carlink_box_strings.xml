@@ -20,7 +20,7 @@
     <string name="carlink_box_aibox_mic_communication">Hangkommunikáció</string>
     <string name="carlink_box_aibox_mic_bluetooth">Bluetooth-headset</string>
     <string name="carlink_box_aibox_prompt_title">Ez egy AI Box?</string>
-    <string name="carlink_box_aibox_prompt_body">Használja az AI Box saját Android Auto-beállításait (méret, felbontás, hang és mikrofon) ehhez az USB-eszközhöz? A választást megjegyezzük. Ha a munkamenet már elindult, a következő kapcsolódáskor lép életbe.</string>
+    <string name="carlink_box_aibox_prompt_body">Használja az AI Box saját Android Auto-beállításait (méret, felbontás, hang és mikrofon) ehhez az USB-eszközhöz? A választást megjegyezzük. Ha munkamenet közben az AI Boxot választja, az Android Auto egyszer újracsatlakozik, hogy alkalmazza őket.</string>
     <string name="carlink_box_aibox_prompt_yes">Igen, AI Box</string>
     <string name="carlink_box_aibox_prompt_no">Nem, telefon</string>
     <string name="carlink_box_aibox_forget_devices">Megjegyzett USB-eszközök törlése</string>

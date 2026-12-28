@@ -214,8 +214,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
 
     /** UI only: which kinds of phone are plugged in by USB, refreshed on attach and detach. */
     private val _usbKinds = MutableStateFlow(com.carlink.app.ui.premium.usbPhoneKinds(app))
-    // TODO(Phase 5): restore androidBoxPlugged when AI Box detection is ported.
-    private val _androidBox = MutableStateFlow(false)
+    private val _androidBox = MutableStateFlow(com.carlink.app.ui.home.androidBoxPlugged(app))
     val androidBox: StateFlow<Boolean> = _androidBox.asStateFlow()
     private val usbReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
@@ -447,10 +446,29 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
      */
     fun switchTo(phone: PairedPhone) = connect(phone)
 
-    /** CarLink 10168: Home's box button. AutoKit opens its screen; an AI Box starts like a wired iPhone. */
-    // TODO(Phase 5): restore connectBox() and openBox() when AI Box / AutoKit is ported.
-    fun connectBox() {}
-    fun openBox() { returnToProjection() }
+    /** CarLink 10168: Home's box button. AutoKit opens its screen; an AI Box starts like a wired iPhone or Android Auto box. */
+    fun connectBox() {
+        val box = com.carlink.core.autokit.BoxLink.state.value
+        if (box.kind == com.carlink.core.autokit.BoxKind.AUTOKIT) {
+            com.carlink.core.autokit.AutoKitRoute.openAttached(app)
+            return
+        }
+        if (box.kind == com.carlink.core.autokit.BoxKind.AI_BOX) {
+            session.connect(null, PhoneKind.IPHONE, com.carlink.core.autokit.BoxKind.AI_BOX.label, Transport.USB)
+            return
+        }
+        // Android-mode AI Box: start USB Android Auto explicitly as the box (8a4ac7052).
+        session.connect(null, PhoneKind.ANDROID, com.carlink.core.autokit.BoxKind.AI_BOX.label, Transport.USB, aiBox = true)
+    }
+
+    fun openBox() {
+        val box = com.carlink.core.autokit.BoxLink.state.value
+        if (box.kind == com.carlink.core.autokit.BoxKind.AUTOKIT) {
+            com.carlink.core.autokit.AutoKitRoute.openAttached(app)
+        } else {
+            returnToProjection()
+        }
+    }
 
     /** Wired start for a phone that is already plugged in but was not started automatically. */
     fun connectUsb(kind: PhoneKind) {
@@ -458,9 +476,12 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         session.connect(null, kind, null, Transport.USB)
     }
 
-    /** User answered the AI Box prompt: "Yes, AI Box" saves it and does one automatic USB AA reconnect. */
-    // TODO(Phase 5): restore answerAiBoxPrompt(isBox) when AiBoxAndroidMode is ported.
-    fun answerAiBoxPrompt(isBox: Boolean) {}
+    /** User answered the AI Box prompt: "Yes, AI Box" saves it and restarts USB Android Auto once as the box. */
+    fun answerAiBoxPrompt(isBox: Boolean) {
+        val restart = com.carlink.core.entry.AiBoxAndroidMode.answerPrompt(app, isBox)
+        _androidBox.value = com.carlink.app.ui.home.androidBoxPlugged(app)
+        if (restart) session.restartAsAiBox()
+    }
 
     /** Retry the last attempt with the same phone and transport. */
     fun retry() {
@@ -480,7 +501,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
 
     /** Cancel an attempt or end a session; pauses automatic starts (DESIGN_SPEC §6.2.1). */
     fun disconnect() {
-        // TODO(Phase 5): restore BoxLink.cancelSession() when autokit is ported.
+        com.carlink.core.autokit.BoxLink.cancelSession()
         session.disconnect()
         _connection.value = readConnection()
     }
@@ -515,7 +536,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         unifiedStore.load().let { if (it != _unified.value) _unified.value = it }
         _connection.value = readConnection()
         phonesRepository.refresh()
-        // TODO(Phase 5): restore androidBoxPlugged(app)
+        _androidBox.value = com.carlink.app.ui.home.androidBoxPlugged(app)
         _permissionsNeeded.value = missingPermissions().isNotEmpty()
         refreshNetwork()
         val method = _unified.value.connectionMethod

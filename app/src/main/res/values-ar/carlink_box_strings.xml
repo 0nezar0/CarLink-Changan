@@ -92,7 +92,7 @@
     <string name="carlink_box_aibox_mic_communication">الاتصال الصوتي</string>
     <string name="carlink_box_aibox_mic_bluetooth">سماعة بلوتوث</string>
     <string name="carlink_box_aibox_prompt_title">هل هذا الجهاز قطعة AI Box؟</string>
-    <string name="carlink_box_aibox_prompt_body">تبي تستخدم إعدادات AI Box الخاصة (الحجم، الدقة، الصوت والميكروفون) لجهاز USB هذا؟ بينحفظ اختيارك للمرات الجاية. إذا الجلسة بدأت بالفعل، تتطبق إعدادات القطعة في الاتصال الجاي.</string>
+    <string name="carlink_box_aibox_prompt_body">تبي تستخدم إعدادات AI Box الخاصة (الحجم، الدقة، الصوت والميكروفون) لجهاز USB هذا؟ بينحفظ اختيارك للمرات الجاية. إذا اخترت AI Box والجلسة شغالة، يعيد أندرويد أوتو الاتصال مرة وحدة عشان تتطبق.</string>
     <string name="carlink_box_aibox_prompt_yes">نعم، AI Box</string>
     <string name="carlink_box_aibox_prompt_no">لا، جوال</string>
     <string name="carlink_box_aibox_forget_devices">نسيان أجهزة USB المحفوظة</string>

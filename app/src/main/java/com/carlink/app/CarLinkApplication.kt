@@ -59,6 +59,8 @@ class CarLinkApplication : App() {
             host = HomeLauncher,
             waitingView = CarPlayWaitingContent::create,
         ))
+        // The box screen shows Home's connecting screen until its picture appears.
+        com.carlink.core.autokit.BoxLink.waitingView = com.carlink.app.ui.home.BoxWaitingContent::create
         // Field logging for UI lag and reconnects (PERF ui/stall/net/cpu lines, docs/perf/LEDGER.md B1).
         com.carlink.core.perf.PerfProbe.install(this, engineProcess = isAndroidAutoProcess,
             probes = BuildConfig.DEBUG || BuildConfig.FIELD_BUILD)

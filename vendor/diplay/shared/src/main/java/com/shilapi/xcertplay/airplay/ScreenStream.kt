@@ -173,11 +173,13 @@ class ScreenStream(
                     val normalized = AiBoxAccessUnits.normalize(payload, codec, boxLengthSize)
                     if (normalized == null) {
                         boxRejected++
-                        boxMeter.rejected()
-                        if (!boxWaitingForKeyframe) {
+                        val startedResync = !boxWaitingForKeyframe
+                        boxMeter.rejected(arrivalNanos, startedResync)
+                        if (startedResync) {
                             boxWaitingForKeyframe = true
-                            boxMeter.resync(arrivalNanos)
-                            onDiagnostic("AIBox video invalid access unit rejected=$boxRejected; waiting for keyframe")
+                            onDiagnostic("AIBox video invalid access unit bytes=${payload.size} codec=$codec rejected=$boxRejected; resync")
+                            // Empty input uses the existing decoder recovery, which rebuilds the reference chain and requests IDR.
+                            listener.onFrame(ByteArray(0), ScreenCodec.senderNanos(header), arrivalNanos)
                         }
                         return
                     }

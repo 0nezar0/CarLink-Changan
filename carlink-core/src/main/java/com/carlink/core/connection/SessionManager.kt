@@ -1251,6 +1251,23 @@ class SessionManager(
         runCatching { startPerfSession() }.onFailure { Log.w(TAG, "could not decide the perf experiments", it) }
     }
 
+    /** AutoKit owns a separate activity. Yield only an automatically selected wireless request. */
+    fun yieldAutomaticWirelessToBox(open: () -> Unit): Boolean {
+        val request = when (val current = _state.value) {
+            is SessionState.Active -> current.request
+            is SessionState.Blocked -> current.request
+            else -> return false
+        }
+        if (!request.automatic || request.transport != Transport.WIRELESS) return false
+        note("USB box takes priority over automatic wireless ${request.engine}")
+        _pendingChoice.value = null
+        if (_pendingSwitch.value?.transport == Transport.WIRELESS) _pendingSwitch.value = null
+        stop()
+        val expected = token
+        main.post { if (token == expected && _state.value == SessionState.Idle) open() }
+        return true
+    }
+
     private fun start(asked: SessionRequest) {
         // Keep the separate AutoKit screen isolated without changing the AI Box route.
         if (com.carlink.core.autokit.AutoKitRoute.holdsSession()) {

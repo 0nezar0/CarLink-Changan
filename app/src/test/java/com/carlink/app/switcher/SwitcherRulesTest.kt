@@ -33,6 +33,17 @@ class SwitcherRulesTest {
     ) = SwitcherRules.shouldShow(session, front, carLinkScreen, permission, enabled, panelOpen)
 
     @Test
+    fun theAiBoxIsAUsbSessionOfTheEngineThatFoundTheBox() {
+        val wiredCarPlay = connected(SessionRequest(Engine.CARPLAY, Transport.USB, null, "iPhone"))
+        assertTrue(SwitcherRules.isAiBox(connected(androidAuto), androidBox = true, carPlayBox = false))
+        assertFalse(SwitcherRules.isAiBox(connected(androidAuto), androidBox = false, carPlayBox = true))
+        assertTrue(SwitcherRules.isAiBox(wiredCarPlay, androidBox = false, carPlayBox = true))
+        assertFalse(SwitcherRules.isAiBox(wiredCarPlay, androidBox = true, carPlayBox = false))
+        assertFalse(SwitcherRules.isAiBox(connected(carPlay), androidBox = true, carPlayBox = true))
+        assertFalse(SwitcherRules.isAiBox(SessionState.Idle, androidBox = true, carPlayBox = true))
+    }
+
+    @Test
     fun showsOverEachEnginesOwnProjectionWhenConnected() {
         assertTrue(show(connected(carPlay), setOf(Engine.CARPLAY)))
         assertTrue(show(connected(androidAuto), setOf(Engine.ANDROID_AUTO)))

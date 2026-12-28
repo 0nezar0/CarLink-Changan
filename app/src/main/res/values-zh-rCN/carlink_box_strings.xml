@@ -20,7 +20,7 @@
     <string name="carlink_box_aibox_mic_communication">语音通信</string>
     <string name="carlink_box_aibox_mic_bluetooth">蓝牙耳机</string>
     <string name="carlink_box_aibox_prompt_title">这是 AI Box 吗？</string>
-    <string name="carlink_box_aibox_prompt_body">为此 USB 设备使用 AI Box 专属的 Android Auto 设置（大小、分辨率、声音和麦克风）吗？系统会记住你的选择。如果会话已开始，将在下次连接时生效。</string>
+    <string name="carlink_box_aibox_prompt_body">为此 USB 设备使用 AI Box 专属的 Android Auto 设置（大小、分辨率、声音和麦克风）吗？系统会记住你的选择。如果在会话进行中选择 AI Box，Android Auto 会重新连接一次以应用这些设置。</string>
     <string name="carlink_box_aibox_prompt_yes">是，AI Box</string>
     <string name="carlink_box_aibox_prompt_no">不是，手机</string>
     <string name="carlink_box_aibox_forget_devices">忘记已记住的 USB 设备</string>

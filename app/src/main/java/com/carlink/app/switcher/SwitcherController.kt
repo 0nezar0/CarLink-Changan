@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -148,6 +150,12 @@ object SwitcherController {
         app = application
         ProjectionVisibility.installInMainProcess(application)
         scope.launch {
+            com.carlink.core.autokit.BoxLink.state.collect {
+                syncFceBar()
+                evaluate()
+            }
+        }
+        scope.launch {
             ProjectionVisibility.front.collect { state ->
                 val projectionChanged = state.projections.isEmpty() != front.projections.isEmpty()
                 front = state
@@ -155,7 +163,7 @@ object SwitcherController {
                 if (projectionChanged && button != null) relayout()
                 // Any CarLink or projection activity means a session can exist; only then is the
                 // session layer touched (creating it early would change its start-up behaviour).
-                if (state.projections.isNotEmpty() || state.carLinkScreenInFront) observeSession()
+                if (state.projections.isNotEmpty() || state.carLinkScreenInFront || state.box) observeSession()
                 evaluate()
                 syncFceBar(force = true)
             }
@@ -192,7 +200,7 @@ object SwitcherController {
      * / brand no longer applies.
      */
     private fun syncFceBar(force: Boolean = false) {
-        val projectionInFront = front.projections.isNotEmpty()
+        val projectionInFront = front.projections.isNotEmpty() || front.box
         val hide = FceSystemBar.shouldHide(app, projectionInFront)
         if (hide) {
             if (fceBarHidden != true) {
@@ -288,16 +296,23 @@ object SwitcherController {
         else removePrompt()
         // The prompt is the one question on screen: the panel steps aside while it asks.
         if (panel != null && (prompt != null || !panelMayShow())) closePanel(reevaluate = false)
-        val show = SwitcherRules.shouldShow(session, front.projections, front.carLinkScreenInFront,
-            canDrawOverlays(), preferences.floatingSwitcher, panelOpen = panel != null)
-        val inputs = "show=$show phase=${(session as? SessionState.Active)?.phase?.javaClass?.simpleName} " +
+        val aiBox = isAiBox()
+        val projection = SwitcherRules.shouldShow(session, front.projections, front.carLinkScreenInFront,
+            canDrawOverlays(), if (aiBox) com.carlink.core.autokit.AiBoxFloatingButton.enabled(app) else preferences.floatingSwitcher,
+            panelOpen = panel != null || boxPanel != null)
+        val direct = projection && !aiBox
+        val box = (projection && aiBox) || (!projection && SwitcherRules.shouldShowBox(
+            com.carlink.core.autokit.BoxLink.state.value.connected, front.box, front.carLinkScreenInFront,
+            canDrawOverlays(), com.carlink.core.autokit.AutoKitFloatingButton.enabled(app), prompt != null))
+        val show = direct || (box && boxPanel == null)
+        boxMode = box
+        if (!box && boxPanel != null) closeBoxPanel(reevaluate = false)
+        val inputs = "show=$show box=$box aiBox=$aiBox phase=${(session as? SessionState.Active)?.phase?.javaClass?.simpleName} " +
             "projections=${front.projections} carLinkInFront=${front.carLinkScreenInFront} overlay=${canDrawOverlays()} " +
-            "enabled=${preferences.floatingSwitcher} panel=${panel != null} prompt=${prompt != null}"
+            "enabled=${preferences.floatingSwitcher} panel=${panel != null} boxPanel=${boxPanel != null} prompt=${prompt != null}"
         if (inputs != lastDecision) {
             lastDecision = inputs
             Log.i(TAG, inputs)
-            // The shared log only gets decisions that show the button or hide it: CarLink moving to
-            // the front and back with nothing to show filled reports with noise (issue #2).
             if (show || lastLoggedShow) com.carlink.core.diagnostics.EventLog.add("Switcher", inputs)
             lastLoggedShow = show
         }
@@ -335,7 +350,11 @@ object SwitcherController {
     }
 
     private val buttonCallbacks = object : ButtonWindow.Callbacks {
-        override fun onTap() = if (panel != null) closePanel() else openPanel(wheel = false)
+        override fun onTap() = when {
+            boxMode -> if (boxPanel != null) closeBoxPanel() else openBoxPanel()
+            panel != null -> closePanel()
+            else -> openPanel(wheel = false)
+        }
         override fun onTouchStart() = wake()
         override fun onDrag(x: Int, y: Int): Spot = geometry().clampDrag(x, y)
         override fun onRelease(x: Int, y: Int) {
@@ -815,5 +834,174 @@ object SwitcherController {
         if (Build.VERSION.SDK_INT < 30) return app
         val display = app.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY) ?: return app
         return app.createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+    }
+
+    // ---- Box floating panel (AutoKit + AI Box) ------------------------------------------------
+
+    private var boxMode = false
+    private var boxPanel: PanelWindow? = null
+    private var boxUi by mutableStateOf<com.carlink.app.ui.switcher.BoxSwitcherUi?>(null)
+
+    private fun isAiBox() = SwitcherRules.isAiBox(session,
+        androidBox = com.carlink.core.settings.AiBoxEngineRestore.boxInUse(app),
+        carPlayBox = com.shilapi.xcertplay.CarPlayHostIntegration.aiBoxSession())
+    private fun aiBoxCarPlay() = (session as? SessionState.Active)?.request?.engine == Engine.CARPLAY
+
+    private fun openBoxPanel() {
+        if (boxPanel != null) return
+        val state = com.carlink.core.autokit.BoxLink.state.value
+        val aiBox = isAiBox()
+        val geometry = geometry()
+        screenGeometry = geometry
+        val activeSince = (session as? SessionState.Active)?.connectedAt?.let {
+            it + SystemClock.elapsedRealtime() - SystemClock.uptimeMillis()
+        }
+        boxUi = com.carlink.app.ui.switcher.BoxSwitcherUi(
+            boxName = if (aiBox) com.carlink.core.autokit.BoxKind.AI_BOX.label else state.kind?.label ?: "AutoKit",
+            engine = if (aiBox) (session as? SessionState.Active)?.request?.engine else state.engine,
+            connectedSince = if (aiBox) activeSince else state.connectedAt,
+            dimmer = ScreenDimmer.level,
+            nightMode = if (aiBox) nightTile(aiBoxDayNight()) else com.carlink.core.autokit.AutoKitNightMode.mode(app),
+            sizeLabel = if (aiBox) aiBoxSizeLabel() else boxSizeLabel(state.engine),
+            edge = anchor?.let { if (it.x + geometry.button / 2 < geometry.screenWidth / 2) Edge.LEFT else Edge.RIGHT } ?: Edge.RIGHT,
+        )
+        val view = PanelWindow(themedContext(), windowManager, place = null, onBack = { closeBoxPanel() }) {
+            Themed {
+                val ui = boxUi ?: return@Themed
+                val density = LocalDensity.current
+                val insets = screenGeometry?.insets ?: SafeInsets(0, 0, 0, 0)
+                val padding = with(density) { PaddingValues(insets.left.toDp(), insets.top.toDp(), insets.right.toDp(), insets.bottom.toDp()) }
+                com.carlink.app.ui.switcher.BoxSwitcherOverlay(ui.copy(safePadding = padding), if (aiBox) aiBoxActions else boxActions)
+            }
+        }
+        runCatching { view.show() }.onFailure { Log.w(TAG, "cannot add the box panel", it); return }
+        boxPanel = view
+        removeButton()
+    }
+
+    private fun boxSizeLabel(engine: Engine?): String {
+        val auto = app.getString(R.string.carlink_box_size_auto_direct)
+        if (engine == Engine.ANDROID_AUTO) return when (val d = com.carlink.core.autokit.AutoKitAndroidAutoDpi.dpi(app)) {
+            com.carlink.core.autokit.AutoKitAndroidAutoDpi.AUTO -> auto
+            com.carlink.core.autokit.AutoKitAndroidAutoDpi.WIDE -> app.getString(R.string.carlink_box_aa_dpi_wide)
+            else -> "$d DPI"
+        }
+        return when (com.carlink.core.autokit.AutoKitCarPlaySize.widthMm(app)) {
+            com.carlink.core.autokit.AutoKitCarPlaySize.LARGE -> app.getString(R.string.carlink_box_size_large)
+            com.carlink.core.autokit.AutoKitCarPlaySize.MEDIUM -> app.getString(R.string.carlink_box_size_medium)
+            com.carlink.core.autokit.AutoKitCarPlaySize.SMALL -> app.getString(R.string.carlink_box_size_small)
+            else -> auto
+        }
+    }
+
+    private fun closeBoxPanel(reevaluate: Boolean = true) {
+        val view = boxPanel ?: return
+        boxPanel = null
+        view.remove()
+        boxUi = null
+        if (reevaluate) evaluate()
+    }
+
+    private val boxActions = object : com.carlink.app.ui.switcher.BoxSwitcherActions {
+        override fun close() = closeBoxPanel()
+        override fun openHome() {
+            closeBoxPanel()
+            runCatching {
+                app.startActivity(Intent(app, HomeActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            }.onFailure { Log.w(TAG, "cannot open Home", it) }
+        }
+        override fun disconnect() {
+            closeBoxPanel()
+            com.carlink.core.diagnostics.EventLog.add("Switcher", "box disconnected from the floating button")
+            com.carlink.core.autokit.BoxLink.cancelSession()
+        }
+        override fun cycleDimmer() {
+            ScreenDimmer.set(app, com.carlink.app.ui.switcher.nextDimLevel(ScreenDimmer.level, ScreenDimmer.ALPHAS.size))
+            boxUi = boxUi?.copy(dimmer = ScreenDimmer.level)
+        }
+        override fun cycleNightMode() {
+            val next = com.carlink.core.autokit.AutoKitNightMode.next(com.carlink.core.autokit.AutoKitNightMode.mode(app))
+            com.carlink.core.autokit.AutoKitNightMode.setMode(app, next)
+            boxUi = boxUi?.copy(nightMode = next)
+        }
+        override fun cycleSize() {
+            val engine = com.carlink.core.autokit.BoxLink.state.value.engine
+            if (engine == Engine.ANDROID_AUTO) {
+                val list = com.carlink.core.autokit.AutoKitAndroidAutoDpi.CHOICES
+                val now = com.carlink.core.autokit.AutoKitAndroidAutoDpi.dpi(app)
+                com.carlink.core.autokit.AutoKitAndroidAutoDpi.setDpi(app, list[(list.indexOf(now) + 1).mod(list.size)])
+            } else {
+                val list = com.carlink.core.autokit.AutoKitCarPlaySize.CHOICES
+                val now = com.carlink.core.autokit.AutoKitCarPlaySize.widthMm(app)
+                com.carlink.core.autokit.AutoKitCarPlaySize.setWidthMm(app, list[(list.indexOf(now) + 1).mod(list.size)])
+            }
+            boxUi = boxUi?.copy(sizeLabel = boxSizeLabel(engine))
+        }
+        override fun openStereoLauncher() {
+            closeBoxPanel()
+            runCatching {
+                app.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.onFailure { Log.w(TAG, "cannot open the stereo's launcher", it) }
+        }
+    }
+
+    private fun aiBoxDayNight() = (if (aiBoxCarPlay()) when (com.shilapi.xcertplay.airplay.AiBoxSettings.nightModeKey(app)) {
+        "system" -> com.carlink.core.settings.DayNight.AUTOMATIC
+        "day" -> com.carlink.core.settings.DayNight.DAY
+        "night" -> com.carlink.core.settings.DayNight.NIGHT
+        else -> null
+    } else com.carlink.core.settings.AiBoxAndroidAutoSettings.load(app).dayNight)
+        ?: UnifiedSettingsStore(app).load().dayNight
+
+    private fun nightTile(mode: com.carlink.core.settings.DayNight) = when (mode) {
+        com.carlink.core.settings.DayNight.DAY -> 1
+        com.carlink.core.settings.DayNight.NIGHT -> 2
+        else -> 0
+    }
+
+    private fun aiBoxSizeLabel(): String {
+        if (aiBoxCarPlay()) return app.getString(com.carlink.app.ui.settings.aiBoxCarPlaySizeLabel(com.shilapi.xcertplay.airplay.AiBoxSettings.widthMm(app)))
+        val box = com.carlink.core.settings.AiBoxAndroidAutoSettings.load(app)
+        val name = when (box.size) {
+            com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.SMALL -> app.getString(R.string.carlink_settings_size_small)
+            com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.MEDIUM -> app.getString(R.string.carlink_settings_size_medium)
+            com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.LARGE -> app.getString(R.string.carlink_settings_size_large)
+            com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.EXTRA_LARGE -> app.getString(R.string.carlink_settings_size_extra_large)
+            com.carlink.core.settings.AiBoxAndroidAutoSettings.Size.CUSTOM -> return app.getString(R.string.carlink_switcher_size_percent, box.customPercent)
+        }
+        return "$name ${box.percent}%"
+    }
+
+    private val aiBoxActions = object : com.carlink.app.ui.switcher.BoxSwitcherActions by boxActions {
+        override fun disconnect() {
+            closeBoxPanel()
+            com.carlink.core.diagnostics.EventLog.add("Switcher", "AI Box disconnected from the floating button")
+            Connection.get(app).disconnect()
+        }
+        override fun cycleNightMode() {
+            val next = com.carlink.app.ui.switcher.nextDayNight(aiBoxDayNight())
+            boxUi = boxUi?.copy(nightMode = nightTile(next))
+            if (aiBoxCarPlay()) {
+                com.shilapi.xcertplay.airplay.AiBoxSettings.setNightModeKey(app, when (next) {
+                    com.carlink.core.settings.DayNight.DAY -> "day"
+                    com.carlink.core.settings.DayNight.NIGHT -> "night"
+                    else -> "system"
+                })
+                com.shilapi.xcertplay.CarPlayHostIntegration.reloadNightMode()
+                return
+            }
+            scope.launch(Dispatchers.IO) { com.carlink.core.settings.AiBoxAndroidAutoSettings.setDayNight(app, next) }
+        }
+        override fun cycleSize() {
+            if (aiBoxCarPlay()) com.shilapi.xcertplay.airplay.AiBoxSettings.cycleWidth(app)
+            else com.carlink.core.settings.AiBoxAndroidAutoSettings.cycleSize(app)
+            boxUi = boxUi?.copy(sizeLabel = aiBoxSizeLabel(), canApplySize = true)
+        }
+        override fun applySize() {
+            val confirmed = aiBoxCarPlay() || (session as? SessionState.Active)?.request?.aiBox == true
+            closeBoxPanel()
+            if (confirmed) Connection.get(app).retry() else Connection.get(app).restartAsAiBox()
+        }
     }
 }

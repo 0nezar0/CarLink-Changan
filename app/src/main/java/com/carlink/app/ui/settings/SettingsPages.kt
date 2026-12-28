@@ -78,12 +78,12 @@ internal fun CategoryPage(
             SettingsCategory.NAVIGATION -> NavigationEssentials(ui, actions)
             SettingsCategory.CAR -> CarEssentials(ui, actions, openSheet)
             SettingsCategory.GENERAL -> GeneralEssentials(ui, actions, openSheet, versionTaps, onVersionTap)
-            // TODO(Phase 5): restore BOXES tab when AutoKit / AI Box is ported.
+            SettingsCategory.BOXES -> BoxSettingsCard()
             SettingsCategory.CHANGAN_CS75 -> ChanganSettingsSection(ui, actions)
             SettingsCategory.ADDED_FEATURES -> AddedFeaturesSection(ui, actions)
         }
         // The CS75 and added-features panes have no Advanced/Lab engine rows.
-        if (category != SettingsCategory.CHANGAN_CS75 && category != SettingsCategory.ADDED_FEATURES) {
+        if (category != SettingsCategory.BOXES && category != SettingsCategory.CHANGAN_CS75 && category != SettingsCategory.ADDED_FEATURES) {
             if (ui.unified.showAdvanced) EngineSection(category, Tier.ADVANCED, ui, actions, openSheet)
             if (ui.unified.labUnlocked) EngineSection(category, Tier.LAB, ui, actions, openSheet)
         }

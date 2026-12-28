@@ -90,7 +90,7 @@ fun CarLinkApp(vm: CarLinkViewModel, onExitToCarHome: () -> Unit) {
     val reduceMotion = LocalReduceMotion.current
     val travel = with(LocalDensity.current) { 48.dp.roundToPx() }
     val askHevc by vm.hevcPrompt.collectAsStateWithLifecycle()
-    // TODO(Phase 5): restore AiBoxAndroidMode.pendingPrompt when AI Box identity prompt is ported.
+    val askAiBox by com.carlink.core.entry.AiBoxAndroidMode.pendingPrompt.collectAsStateWithLifecycle()
     val askCs75FirstLaunch by vm.cs75FirstLaunchPrompt.collectAsStateWithLifecycle()
     val askCs75Accessibility by vm.cs75AccessibilityGuide.collectAsStateWithLifecycle()
     // A Surface (not a plain background) so every screen's text defaults to onBackground.
@@ -101,6 +101,7 @@ fun CarLinkApp(vm: CarLinkViewModel, onExitToCarHome: () -> Unit) {
     ) {
         // Every screen draws its atmosphere behind the system bars and pads its own content.
         if (askCs75FirstLaunch) Cs75FirstLaunchDialog(onAnswer = vm::answerCs75FirstLaunch)
+        if (askAiBox != null) com.carlink.app.ui.settings.AiBoxIdentityDialog(onAnswer = vm::answerAiBoxPrompt, onDismiss = { com.carlink.core.entry.AiBoxAndroidMode.dismissPrompt() })
         if (askCs75Accessibility) Cs75AccessibilityGuideDialog(onAnswer = vm::answerCs75AccessibilityGuide)
         if (askHevc) HevcPromptDialog(onAnswer = vm::answerHevcPrompt)
         Box(Modifier.fillMaxSize()) {

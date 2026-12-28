@@ -20,7 +20,7 @@
     <string name="carlink_box_aibox_mic_communication">Comunicación de voz</string>
     <string name="carlink_box_aibox_mic_bluetooth">Auriculares Bluetooth</string>
     <string name="carlink_box_aibox_prompt_title">¿Es esto un AI Box?</string>
-    <string name="carlink_box_aibox_prompt_body">¿Usar los ajustes propios de Android Auto del AI Box (tamaño, resolución, sonido y micrófono) para este dispositivo USB? Tu elección se recuerda. Si la sesión ya comenzó, se aplican en la próxima conexión.</string>
+    <string name="carlink_box_aibox_prompt_body">¿Usar los ajustes propios de Android Auto del AI Box (tamaño, resolución, sonido y micrófono) para este dispositivo USB? Tu elección se recuerda. Si eliges AI Box durante una sesión, Android Auto se vuelve a conectar una vez para aplicarlos.</string>
     <string name="carlink_box_aibox_prompt_yes">Sí, AI Box</string>
     <string name="carlink_box_aibox_prompt_no">No, teléfono</string>
     <string name="carlink_box_aibox_forget_devices">Olvidar dispositivos USB recordados</string>

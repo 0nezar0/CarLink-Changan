@@ -43,6 +43,30 @@ object SwitcherRules {
     }
 
     /**
+     * An AI Box is projecting: [androidBox], Android Auto runs with the box's settings, or [carPlayBox], CarPlay
+     * found the box on USB. It has its own button switch and the box's panel, like AutoKit, instead of the
+     * direct switcher.
+     */
+    fun isAiBox(session: SessionState, androidBox: Boolean, carPlayBox: Boolean): Boolean {
+        val request = (session as? SessionState.Active)?.request ?: return false
+        return request.transport == com.carlink.core.core.Transport.USB &&
+            if (request.engine == Engine.CARPLAY) carPlayBox else androidBox
+    }
+
+    /**
+     * The box's own floating button. Shown while the box's picture is up and its screen is in front,
+     * never over CarLink's own screens, only with its own switch on and Android letting CarLink draw over other apps.
+     */
+    fun shouldShowBox(
+        boxConnected: Boolean,
+        boxInFront: Boolean,
+        carLinkScreenInFront: Boolean,
+        canDrawOverlays: Boolean,
+        enabled: Boolean,
+        promptShowing: Boolean = false,
+    ): Boolean = enabled && canDrawOverlays && !carLinkScreenInFront && !promptShowing && boxConnected && boxInFront
+
+    /**
      * The panel (and the wheel's "CarLink controls" key) works over a session's own projection in
      * any phase, failed included, whatever the button's setting: where the button is off by default
      * (constrained units) the wheel is the driver's only way to it.
@@ -230,3 +254,6 @@ fun panelKey(keys: Map<WheelAction, Int>, keyCode: Int): PanelKey {
     if (step != 0) return PanelKey.Step(step)
     return WheelKeys.remap(keys)[keyCode]?.let { PanelKey.As(it) } ?: PanelKey.Pass
 }
+
+/** Side of the screen the box panel docks to. */
+enum class Edge { LEFT, RIGHT }

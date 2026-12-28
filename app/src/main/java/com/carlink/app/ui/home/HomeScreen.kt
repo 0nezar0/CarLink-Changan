@@ -169,7 +169,7 @@ internal data class HomeUi(
      * link small, the fullest link that still scans in the large view, and its plain text with a log excerpt).
      */
     val report: com.carlink.app.diagnostics.GitHubIssueReport.Report? = null,
-    // TODO(Phase 5): restore box: BoxLinkState when autokit is ported.
+    val box: com.carlink.core.autokit.BoxLinkState = com.carlink.core.autokit.BoxLinkState(),
 ) {
     /**
      * Wireless cannot start for the default phone's engine here (for either engine when no phone is
@@ -239,7 +239,9 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
     val permissionsNeeded by vm.permissionsNeeded.collectAsStateWithLifecycle()
     val usual by vm.usual.collectAsStateWithLifecycle()
     val stereo by vm.stereoBluetooth.collectAsStateWithLifecycle()
-    // TODO(Phase 5): restore BoxLink.state observation when autokit is ported.
+    val coreBox by com.carlink.core.autokit.BoxLink.state.collectAsStateWithLifecycle()
+    val androidBox by vm.androidBox.collectAsStateWithLifecycle()
+    val box = shownBox(coreBox, androidBox)
     val fixProblem = rememberProblemFix(vm)
     val reportProblem = com.carlink.app.ui.diagnostics.rememberReportProblem(vm)
     // A failure gets its report ready at once, so the driver only scans the code on Home.
@@ -286,7 +288,7 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
     }
     HomeContent(HomeUi(home, connection, network, permissionsNeeded, usual,
         stereo?.let { com.carlink.core.connection.DeviceEnvironment.effective(connection.useAndroidBluetooth, false, it) },
-        report = failureReport, attemptPath = attemptPath), actions)
+        report = failureReport, attemptPath = attemptPath, box = box), actions)
     // A second USB phone: the floating overlay asks over any screen; without the overlay
     // permission Home asks itself.
     val pendingSwitch by vm.pendingSwitch.collectAsStateWithLifecycle()
