@@ -666,6 +666,14 @@ class CommManager(
         _transport?.send(logicalCode, isPress)
     }
 
+    /** CarLink: sends the same Back pair through the shared, remappable key path. */
+    fun sendBackKeyToProjection(source: String) {
+        val downTime = SystemClock.uptimeMillis()
+        com.andrerinas.openheadunit.aap.ProjectionKeyPolicy.backKeyEvents().forEach { (keyCode, isPress) ->
+            sendKey(keyCode, isPress, downTime, source)
+        }
+    }
+
     /**
      * Whether a Bluetooth media link is up, for [MediaKeyRoutingPolicy]. Null when the adapter would
      * not say.

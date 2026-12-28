@@ -300,7 +300,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         uiPreferences.cs75FirstLaunchPromptDone = true
         if (isCs75) {
             setCarBrand(com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS)
-            // TODO(Phase 3): restore enableCs75Bars() when NavigationBarPreference and FceBarAccessibilityService are ported.
+            enableCs75Bars()
         }
         refreshHevcPrompt()
     }
@@ -312,7 +312,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     /** The guide was answered: Open goes to Android's Accessibility settings; Later just closes it. */
     fun answerCs75AccessibilityGuide(open: Boolean) {
         _cs75AccessibilityGuide.value = false
-        // TODO(Phase 3): restore FceBarAccessibilityService.openSettings(app)
+        if (open) com.carlink.app.switcher.FceBarAccessibilityService.openSettings(app)
     }
 
     /**
@@ -322,7 +322,19 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
      * the unified settings), plus the experimental in-CarLink status-bar hide (`hide_app_status_bar` = true). Both bars need the CarLink Accessibility service, which only the driver can turn on, so the guide
      * dialog follows when it is off.
      */
-    // TODO(Phase 3): restore enableCs75Bars() when NavigationBarPreference and FceBarAccessibilityService are ported.
+    private fun enableCs75Bars() {
+        com.carlink.app.switcher.NavigationBarPreference.setEnabled(app, true)
+        // The brand's own defaults were just written to the store; read them before changing one field.
+        _unified.value = unifiedStore.load()
+        updateSettings {
+            it.copy(
+                hideCarStatusBarMode = Cs75FirstLaunchPrompt.hideModeAfterYes(it.hideCarStatusBarMode),
+                hideAppStatusBar = true, // the experimental in-CarLink hide (hide_app_status_bar), confirmed with the Yes path
+            )
+        }
+        com.carlink.app.switcher.SwitcherController.onSettingChanged()
+        _cs75AccessibilityGuide.value = !com.carlink.app.switcher.FceBarAccessibilityService.isEnabled(app)
+    }
 
     private fun readVehicle() = VehicleChoice(Connection.carBrand(app), com.carlink.core.settings.CarBrand.detect(app))
 
