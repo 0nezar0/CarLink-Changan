@@ -5333,7 +5333,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         // CarLink: the brand badge (BYD logo by default) only on a BYD (vehicleIntegrations); every other car
         // gets CarLink's icon.
         resources.openRawResource(
-            if (CarPlayHostIntegration.vehicleIntegrations) CarBrandBadge.fromKey(AirPlayPersistence.loadCarBrand(this)).iconRawRes
+            CarPlayHostIntegration.carButtonIcon ?: if (CarPlayHostIntegration.vehicleIntegrations) CarBrandBadge.fromKey(AirPlayPersistence.loadCarBrand(this)).iconRawRes // CarLink
             else AirPlayIconSizing.packagedIcon(false),
         ).use { it.readBytes() }
 

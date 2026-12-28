@@ -367,7 +367,7 @@ internal fun CarBrandNote(selected: CarBrand?, detected: CarBrand?, showChoice: 
         Spacer(Modifier.width(if (isCar) 14.dp else 10.dp))
         Text(stringResource(when {
                 byd -> R.string.carlink_settings_car_explain_byd
-                // TODO(Phase 2): restore isChanganCs75Plus explanation
+                (selected ?: detected)?.isChanganCs75Plus == true -> R.string.carlink_settings_car_explain_changan
                 else -> R.string.carlink_settings_car_explain_other
             }),
             style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
@@ -783,5 +783,7 @@ private tailrec fun android.content.Context.findActivity(): android.app.Activity
  * in a private build). The list itself is the name alone.
  */
 @androidx.annotation.DrawableRes
-// TODO(Phase 2): restore Changan brandLogo when CarBrand.CHANGAN_CS75_PLUS is ported.
-internal fun brandLogo(brand: CarBrand?): Int? = null
+internal fun brandLogo(brand: CarBrand?): Int? = when (brand) {
+    CarBrand.CHANGAN, CarBrand.CHANGAN_CS75_PLUS -> R.drawable.carlink_logo_changan
+    else -> null
+}
