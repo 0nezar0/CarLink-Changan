@@ -166,7 +166,13 @@ private fun ConnectionEssentials(ui: SettingsUi, actions: SettingsActions, openS
                     description = stringResource(R.string.carlink_settings_same_wifi_wired_detail), icon = R.drawable.carlink_ic_wifi)
             }
         }
-        // TODO(Phase 6): restore headunitServerAddress row if needed.
+        if (ui.unified.showAdvanced) {
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_settings_headunit_server_address),
+                ui.unified.headunitServerAddress.ifEmpty { stringResource(R.string.carlink_settings_headunit_server_address_auto) },
+                { openSheet(SheetKey.of(EssentialSheet.HEADUNIT_SERVER_ADDRESS)) },
+                description = stringResource(R.string.carlink_settings_headunit_server_address_detail), icon = R.drawable.carlink_ic_android)
+        }
         // Advanced, and only where the probe found an external Bluetooth module.
         if (ui.unified.showAdvanced && ui.stereoBluetoothExternal) {
             GroupDivider()

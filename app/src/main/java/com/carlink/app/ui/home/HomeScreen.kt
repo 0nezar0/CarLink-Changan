@@ -929,7 +929,7 @@ private fun onIphoneHotspot(link: LinkState): Boolean {
     val context = androidx.compose.ui.platform.LocalContext.current
     return androidx.compose.runtime.remember(link) {
         link.stage == com.carlink.core.core.LinkStage.FAILED && link.engine == com.carlink.core.core.Engine.CARPLAY &&
-            false /* TODO(Phase 6): restore joinedIphoneHotspot check */
+            runCatching { com.carlink.core.settings.WifiEnvironmentReader.read(context).joinedIphoneHotspot }.getOrDefault(false)
     }
 }
 

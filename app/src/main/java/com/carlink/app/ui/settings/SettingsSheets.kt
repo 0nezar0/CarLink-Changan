@@ -103,7 +103,8 @@ internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsAc
             },
             u.connectionMethod, onSelect = { m -> select { it.copy(connectionMethod = m) } }, onDismiss = onDismiss,
         )
-        EssentialSheet.HEADUNIT_SERVER_ADDRESS -> onDismiss() // TODO(Phase 6): restore HeadunitServerAddressSheet
+        EssentialSheet.HEADUNIT_SERVER_ADDRESS -> HeadunitServerAddressSheet(u.headunitServerAddress,
+            onSave = { a -> select { it.copy(headunitServerAddress = a) } }, onDismiss = onDismiss)
         EssentialSheet.CAR_HOTSPOT -> WifiSheet(
             stringResource(R.string.carlink_settings_hotspot), stringResource(R.string.carlink_settings_hotspot_sheet_body),
             u.carHotspot, suggestion = null, onSave = { w -> actions.saveCarHotspot(w); onDismiss() }, onDismiss = onDismiss,

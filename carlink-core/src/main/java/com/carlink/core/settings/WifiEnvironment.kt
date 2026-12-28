@@ -46,7 +46,11 @@ data class WifiEnvironment(
     val joinedAddress: java.net.InetAddress? = null,
     /** Android treats [joinedSsid] as metered, as phones' hotspots ask it to; null when unknown. */
     val joinedMetered: Boolean? = null,
-)
+) {
+    /** True when this screen's joined Wi-Fi IPv4 is in iOS Personal Hotspot's 172.20.10.0/28 range. */
+    val joinedIphoneHotspot: Boolean
+        get() = joinedAddress?.let(com.shilapi.xcertplay.network.WifiStationWatch::iphoneHotspotRange) == true
+}
 
 /** SSID ≤32 UTF-8 bytes, password empty (open network) or 8–63 characters: what both engines accept. */
 fun WifiDetails.isValid(): Boolean {
