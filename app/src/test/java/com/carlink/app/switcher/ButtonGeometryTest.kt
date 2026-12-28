@@ -13,14 +13,13 @@ class ButtonGeometryTest {
         insets = SafeInsets(top = 40))
     private val rhd = lhd.copy(rightHandDrive = true)
 
-    @Test fun restsWhereItIsDropped() {
-        assertEquals(Spot(900, 500), lhd.snapClear(900, 500))
-        assertEquals(Spot(300, 60), lhd.snapClear(300, 60))
+    @Test fun snapsToNearestHorizontalEdge() {
+        assertEquals(Spot(10, 500), lhd.snapClear(300, 500))
+        assertEquals(Spot(1920 - 10 - 100, 500), lhd.snapClear(1200, 500))
     }
 
     @Test fun goesAllTheWayToEitherSide() {
-        // #130: a drop on the driver's side (over CarPlay's dock) rests there, just the edge away.
-        assertEquals(Spot(20, 500), lhd.snapClear(20, 500))
+        assertEquals(Spot(10, 500), lhd.snapClear(20, 500))
         assertEquals(Spot(10, 500), lhd.snapClear(0, 500))
         assertEquals(Spot(1920 - 10 - 100, 500), lhd.snapClear(1900, 500))
         assertEquals(Spot(10, 500), rhd.snapClear(0, 500))
@@ -96,7 +95,7 @@ class ButtonGeometryTest {
         // The same spot on a smaller screen keeps its relative place and stays clear.
         val small = lhd.copy(screenWidth = 1280, screenHeight = 720)
         val moved = small.fromFraction(fx, fy)
-        assertEquals(small.snapClear(moved.x, moved.y), moved)
+        assertEquals(small.snapClear(moved.x, moved.y).y, moved.y)
     }
 
     @Test fun firstSpotIsOnThePassengersSide() {

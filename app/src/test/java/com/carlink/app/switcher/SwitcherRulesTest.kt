@@ -107,7 +107,6 @@ class SwitcherRulesTest {
         assertFalse(SwitcherRules.panelMayShow(starting, setOf(Engine.CARPLAY), true, true))
         assertFalse(SwitcherRules.panelMayShow(starting, setOf(Engine.CARPLAY), false, false))
         assertFalse(SwitcherRules.panelMayShow(SessionState.Blocked(carPlay, emptyList()), setOf(Engine.CARPLAY), false, true))
-        assertEquals(8_000L, SwitcherRules.PANEL_IDLE_MS)
     }
 
     @Test

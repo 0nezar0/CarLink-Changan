@@ -94,9 +94,6 @@ object SwitcherRules {
     /** The prompt declines by itself after this long, so an unattended car keeps its session. */
     const val SWITCH_PROMPT_TIMEOUT_MS = 30_000L
 
-    /** The panel closes by itself after this long without a touch or a key. */
-    const val PANEL_IDLE_MS = 8_000L
-
     /** The button's resting spot is kept per engine and orientation: CarPlay's and Android Auto's chrome differ. */
     fun positionKey(engine: Engine, landscape: Boolean): String =
         "${if (engine == Engine.CARPLAY) "carplay" else "aa"}_${if (landscape) "land" else "port"}"
@@ -161,8 +158,11 @@ data class ButtonGeometry(
     private val minY get() = insets.top + edge
     private val maxY get() = (screenHeight - insets.bottom - edge - button).coerceAtLeast(minY)
 
-    /** Where a button dropped with its top-left corner at ([x], [y]) rests: right there, or just inside the bars and edges. */
-    fun snapClear(x: Int, y: Int): Spot = Spot(x.coerceIn(minX, maxX), y.coerceIn(minY, maxY))
+    /** Where a button dropped with its top-left corner at ([x], [y]) rests: snapped to the left or right edge, clear of bars. */
+    fun snapClear(x: Int, y: Int): Spot {
+        val edgeX = if (x + button / 2 < screenWidth / 2) minX else maxX
+        return Spot(edgeX, y.coerceIn(minY, maxY))
+    }
 
     /** Keeps a button being dragged on screen (it may cross a bar while the finger moves it). */
     fun clampDrag(x: Int, y: Int): Spot =
@@ -182,9 +182,9 @@ data class ButtonGeometry(
     companion object {
         /** The closest the button rests to a screen edge, in CarLink dp. */
         const val EDGE_DP = 8
-        /** The button: a 72 dp disc in a 76 dp touch window. */
-        const val DISC_DP = 72
-        const val TOUCH_DP = 76
+        /** The 10216 glass disc button: 64 dp on a car screen, 56 dp on a phone. */
+        const val CAR_BUTTON_DP = 64
+        const val HANDHELD_BUTTON_DP = 56
         const val DEFAULT_Y = 0.33f
     }
 }

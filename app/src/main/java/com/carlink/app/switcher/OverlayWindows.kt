@@ -4,10 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
-import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -138,18 +135,11 @@ internal class ButtonWindow(
     }
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private val handler = Handler(Looper.getMainLooper())
     private var downRawX = 0f
     private var downRawY = 0f
     private var startX = 0
     private var startY = 0
     private var dragging = false
-    /** The finger moved before the long press: neither a tap nor a drag (a brush while reaching for the dock). */
-    private var brushed = false
-    private val lift = Runnable {
-        dragging = true
-        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-    }
 
     init {
         isClickable = true
@@ -174,31 +164,21 @@ internal class ButtonWindow(
                 downRawX = event.rawX; downRawY = event.rawY
                 startX = params.x; startY = params.y
                 dragging = false
-                brushed = false
-                handler.postDelayed(lift, LONG_PRESS_MS)
                 callbacks.onTouchStart()
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.rawX - downRawX
                 val dy = event.rawY - downRawY
-                if (!dragging && !brushed && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
-                    brushed = true
-                    handler.removeCallbacks(lift)
-                }
+                if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) dragging = true
                 if (dragging) {
                     val spot = callbacks.onDrag(startX + dx.toInt(), startY + dy.toInt())
                     moveTo(spot.x, spot.y)
                 }
             }
             MotionEvent.ACTION_UP -> {
-                handler.removeCallbacks(lift)
-                when {
-                    dragging -> callbacks.onRelease(params.x, params.y)
-                    !brushed -> performClick()
-                }
+                if (dragging) callbacks.onRelease(params.x, params.y) else performClick()
             }
             MotionEvent.ACTION_CANCEL -> {
-                handler.removeCallbacks(lift)
                 if (dragging) callbacks.onRelease(params.x, params.y)
             }
         }
@@ -209,16 +189,6 @@ internal class ButtonWindow(
         super.performClick()
         callbacks.onTap()
         return true
-    }
-
-    override fun onDetachedFromWindow() {
-        handler.removeCallbacks(lift)
-        super.onDetachedFromWindow()
-    }
-
-    companion object {
-        /** How long a press is held before the button follows the finger. */
-        const val LONG_PRESS_MS = 400L
     }
 }
 
