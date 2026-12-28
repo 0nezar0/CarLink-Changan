@@ -271,6 +271,16 @@ class DeviceEnvironment(
             runCatching { PhoneClassifier.classifyUsb(UsbRouterActivity.describe(device)).engine == engine }.getOrDefault(false)
         }
 
+    // CarLink: restored from 10216, the USB priority hold and the confirmed box's exclusive priority.
+    override fun usbPriorityPresent(): Boolean = observeUsbPriority(app, autoConnectUsb)
+
+    override fun boxBlocksOtherUsb(attach: android.content.Intent?): Boolean {
+        observeUsbPriority(app, autoConnectUsb)
+        if (!confirmedBoxPresent) return false
+        val device = attach?.let { UsbRouterActivity.usbDevice(it) } ?: return true
+        return !isConfirmedAiBox(app, device)
+    }
+
     // A marker the next start checks: did the system die under this attempt? Another path ends a Wi-Fi Direct one.
     override fun onStarting(path: WirelessPath?) = WifiDirectCrashGuard.starting(app, path)
 
@@ -341,6 +351,34 @@ class DeviceEnvironment(
     override fun log(message: String) = EventLog.add("CarLink", message)
 
     companion object {
+        // CarLink: restored from 10216.
+        private val usbPriorityHold = UsbPriorityHold()
+        private val confirmedBoxHold = UsbPriorityHold()
+        private var confirmedBoxPresent = false
+
+        private fun isConfirmedAiBox(context: Context, device: android.hardware.usb.UsbDevice): Boolean =
+            com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(context) &&
+                com.shilapi.xcertplay.transport.IphoneUsbMatcher.isExperimentalAiBox(device)
+
+        /** No SessionManager is created just to observe a boot-time USB inventory. */
+        internal fun observeUsbPriority(context: Context, autoConnectUsb: Boolean = CarLinkPreferences(context).autoConnectUsb): Boolean {
+            val seen = runCatching {
+                val devices = context.getSystemService(UsbManager::class.java)?.deviceList?.values ?: return@runCatching null
+                val box = devices.any { device -> com.carlink.core.autokit.AutoKitRoute.known(context, device) || isConfirmedAiBox(context, device) }
+                val phone = autoConnectUsb && devices.any { com.carlink.core.entry.AiBoxUsbTrace.classify(context, it).engine != null }
+                box to phone
+            }.getOrNull()
+            val now = android.os.SystemClock.elapsedRealtime()
+            confirmedBoxPresent = seen?.first ?: confirmedBoxPresent
+            val confirmedBoxHeld = confirmedBoxHold.update(seen?.first, now)
+            val present = seen?.let { it.first || it.second }
+            // Android-mode 18d1 phones share IDs with the AI Box. They are wired projection
+            // devices, never identified as a box solely by VID/PID. Respect auto USB off.
+            if (!autoConnectUsb && present == false && !confirmedBoxHeld) usbPriorityHold.clear()
+            val wiredHeld = usbPriorityHold.update(present, now)
+            return confirmedBoxHeld || wiredHeld
+        }
+
         private const val TAG = "CarLink-Session"
         private const val KEY_LAST_PHONE = "address"
         /**

@@ -304,6 +304,10 @@ class SessionManager(
         fun tryOtherBluetooth(engine: Engine, phoneAddress: String?): BluetoothRoute? = null
         fun endBluetoothTry() {}
         fun usbPhonePresent(engine: Engine): Boolean
+        /** CarLink, restored from 10216: a usable wired phone or enabled box has priority over automatic wireless starts of either engine. */
+        fun usbPriorityPresent(): Boolean = autoConnectUsb && Engine.entries.any(::usbPhonePresent)
+        /** CarLink, restored from 10216: a confirmed box is present and this attach is not its own USB link. */
+        fun boxBlocksOtherUsb(attach: Intent?): Boolean = false
         /** The phone of a USB session was unplugged: bring CarLink's Home back in front. */
         fun returnHome()
         /** The screen is on (interactive); Home's automatic start waits for it, as nobody sees a start behind a dark screen. */
@@ -589,7 +593,9 @@ class SessionManager(
     fun onUsbPhone(kind: PhoneKind, phoneName: String?, attach: Intent?) {
         val engine = kind.engine ?: return
         if (!environment.autoConnectUsb) return note("USB $engine phone: automatic USB start is off")
+        if (environment.boxBlocksOtherUsb(attach)) return note("USB $engine phone: an attached box has exclusive automatic priority") // CarLink, 10216
         val current = _state.value
+        clearAutomaticWirelessOffers() // CarLink, 10216
         // Both engines re-enumerate the phone on purpose while connecting (CarPlay's
         // configuration switch, Android Auto's accessory switch); each is a new attach.
         if (current is SessionState.Active && current.request.engine == engine && current.request.transport == Transport.USB) {
@@ -693,8 +699,13 @@ class SessionManager(
         // While connecting, the engines re-enumerate the phone on purpose; once projecting they do
         // not, so an unplug then returns to Home almost at once (user request, 2026-10-09). A
         // session that showed a picture and is now retrying is past its re-enumeration too (K15).
-        val grace = if (current.phase == SessionState.Phase.Connected || everConnected) USB_GONE_CONNECTED_GRACE_MILLIS
-            else USB_GONE_GRACE_MILLIS
+        val grace = when {
+            current.phase == SessionState.Phase.Connected || everConnected -> USB_GONE_CONNECTED_GRACE_MILLIS
+            // CarLink, restored from 10216: the AA accessory can disappear for 5-6 s when an AI Box reconnects.
+            // Keep the first wired AA session alive for the same window as USB priority.
+            current.request.engine == Engine.ANDROID_AUTO -> USB_GONE_AA_START_GRACE_MILLIS
+            else -> USB_GONE_GRACE_MILLIS
+        }
         main.postDelayed(usbGoneCheck, grace)
     }
 
@@ -782,7 +793,7 @@ class SessionManager(
             // Nothing wireless can start here; neither a start nor a switch offer would help.
             environment.wirelessUnavailable(engine, address) -> note("Bluetooth $engine phone: wireless is not available on this stereo")
             environment.autoConnectPaused -> note("Bluetooth $engine phone: paused by the driver")
-            usbHolds(engine) -> note("Bluetooth $engine phone: a $engine phone is on USB; not starting wireless")
+            usbHoldsAutomatic() -> note("Bluetooth $engine phone: USB has priority; automatic wireless skipped") // CarLink, 10216
             _state.value.isActive -> {
                 // Another phone reached the car while one is projecting: offer it, never take over
                 // (user request, 2026-10-09: "show that a device is available to switch").
@@ -813,6 +824,21 @@ class SessionManager(
      * still choose wireless with Connect.
      */
     private fun usbHolds(engine: Engine) = environment.autoConnectUsb && environment.usbPhonePresent(engine)
+
+    /** CarLink, restored from 10216: a wired phone, a box, the AutoKit screen or a USB session holds automatic wireless starts. */
+    private fun usbHoldsAutomatic(): Boolean = environment.usbPriorityPresent() ||
+        com.carlink.core.autokit.AutoKitRoute.holdsSession() ||
+        (_state.value as? SessionState.Active)?.request?.transport == Transport.USB
+
+    private fun clearAutomaticWirelessOffers() {
+        _pendingChoice.value = null
+        if (_pendingSwitch.value?.transport == Transport.WIRELESS) _pendingSwitch.value = null
+    }
+
+    /** CarLink, restored from 10216: observe the inventory before routing attaches. */
+    fun onUsbInventoryChanged() {
+        if (usbHoldsAutomatic()) clearAutomaticWirelessOffers()
+    }
 
     /**
      * This screen lost [address]'s Bluetooth pairing (detect/PairingLoss). Shown on Home as a
@@ -848,7 +874,7 @@ class SessionManager(
             !environment.screenOn() -> return note("Home shown: the screen is off; not connecting until it wakes")
             // No Bluetooth attempt and no Wi-Fi Direct churn on a stereo where wireless cannot start.
             environment.wirelessUnavailable(engine, address) -> return note("Home shown: wireless is not available on this stereo; not connecting")
-            usbHolds(engine) -> return note("Home shown: a $engine phone is on USB; not connecting wirelessly")
+            usbHoldsAutomatic() -> return note("Home shown: USB has priority; automatic wireless skipped") // CarLink, 10216
             now - lastHomeAutoStart < HOME_AUTO_START_COOLDOWN_MILLIS -> return
             // Home coming back because a session just ended is not "the car started".
             now - lastSessionEndedAt < HOME_AUTO_START_COOLDOWN_MILLIS -> return
@@ -889,7 +915,7 @@ class SessionManager(
         if (!environment.autoConnectBluetooth || environment.autoConnectPaused || _state.value !is SessionState.Idle) return
         if (!environment.screenOn()) return note("Home shown: the screen is off; not connecting until it wakes")
         // Phones that cannot start wirelessly here (or are on USB) are no candidates.
-        val usable = options.filter { o -> o.kind.engine?.let { !environment.wirelessUnavailable(it, o.address) && !usbHolds(it) } == true }
+        val usable = options.filter { o -> o.kind.engine?.let { !environment.wirelessUnavailable(it, o.address) && !usbHoldsAutomatic() } == true }
         when (val decision = PhoneChoice.decide(usable, lastPhone)) {
             is PhoneChoice.Decision.Start -> onHomeShown(decision.phone.address, decision.phone.kind, decision.phone.name)
             is PhoneChoice.Decision.Ask -> {
@@ -1269,7 +1295,12 @@ class SessionManager(
         if (_pendingSwitch.value?.transport == Transport.WIRELESS) _pendingSwitch.value = null
         stop()
         val expected = token
-        main.post { if (token == expected && _state.value == SessionState.Idle) open() }
+        // CarLink, restored from 10216: open the box only once the engines have stopped.
+        whenEnginesStopped {
+            main.post {
+                if (token == expected && _state.value == SessionState.Idle) open()
+            }
+        }
         return true
     }
 
@@ -1279,7 +1310,8 @@ class SessionManager(
             note("AutoKit screen owns the projection; close it first")
             return
         }
-        val boxAttached = com.carlink.core.autokit.BoxLink.state.value.attached
+        // CarLink, restored from 10216: the hold also covers a wired phone and the 20 s absence grace.
+        val boxAttached = com.carlink.core.autokit.BoxLink.state.value.attached || usbHoldsAutomatic()
         if (boxHoldsAutomatic(asked, boxAttached)) {
             _pendingChoice.value = null
             if (_pendingSwitch.value?.transport == Transport.WIRELESS) _pendingSwitch.value = null
@@ -1371,6 +1403,12 @@ class SessionManager(
         notice: Notice? = null,
         warm: Boolean = false,
     ) {
+        // CarLink, restored from 10216.
+        if (boxHoldsAutomatic(request, usbHoldsAutomatic())) {
+            note("USB has priority; abandoning automatic wireless before preparing a path")
+            stop()
+            return
+        }
         val path = paths[index]
         val problems = if (request.selfMode) emptyList() else environment.preflight(request, path)
         // WifiManager.connectionInfo reads "not joined" for a moment while Wi-Fi settles after a Wi-Fi
@@ -1425,6 +1463,12 @@ class SessionManager(
         lateinit var restart: () -> Unit
         fun startWhenFree() = whenEnginesStopped {
             if (sessionToken != token) return@whenEnginesStopped
+            // CarLink, restored from 10216.
+            if (boxHoldsAutomatic(request, usbHoldsAutomatic())) {
+                note("USB has priority; abandoning automatic wireless before settings")
+                stop()
+                return@whenEnginesStopped
+            }
             // Nothing is stopping, yet the engine still holds a session: one kept after this process restarted
             // (init) that this manager never adopted. Starting over it threw in the adapter; stop it first, once.
             if (!releasedKept && adapters.getValue(plan.engine).hasSession()) {
@@ -1439,6 +1483,12 @@ class SessionManager(
                     .exceptionOrNull() as? com.carlink.core.engine.EngineSettingsException
                 main.post {
                     if (sessionToken != token) return@post
+                    // CarLink, restored from 10216.
+                    if (boxHoldsAutomatic(request, usbHoldsAutomatic())) {
+                        note("USB has priority; abandoning automatic wireless before engine start")
+                        stop()
+                        return@post
+                    }
                     // After boot a slow stereo can need longer than the deadline to start ":aa"; a recovery has its own tries.
                     if (refused != null && !everConnected && !askedAgain) {
                         askedAgain = true
@@ -2183,6 +2233,8 @@ class SessionManager(
         const val REJOIN_RECHECK_WINDOW_MILLIS = 4_000L
         const val REJOIN_RECHECK_MILLIS = 250L
         const val USB_GONE_GRACE_MILLIS = 3_500L
+        /** CarLink, restored from 10216. */
+        const val USB_GONE_AA_START_GRACE_MILLIS = UsbPriorityHold.ABSENT_GRACE_MS
 
         /** How long a phone may stay silent before Home says it is not answering (USB too). */
         const val NOT_ANSWERING_MILLIS = AdaptiveDeadlines.HINT_MILLIS

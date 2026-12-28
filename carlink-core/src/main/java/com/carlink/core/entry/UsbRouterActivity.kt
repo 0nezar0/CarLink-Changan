@@ -43,6 +43,7 @@ class UsbRouterActivity : Activity() {
     private fun route(intent: Intent) {
         if (intent.action != UsbManager.ACTION_USB_DEVICE_ATTACHED) return
         val device = usbDevice(intent) ?: return
+        Connection.onUsbInventoryChanged(this) // CarLink, restored from 10216
         if (com.carlink.core.autokit.AutoKitRoute.known(this, device)) {
             AiBoxUsbTrace.record(this, device, "autokit-system-attach", PhoneKind.UNKNOWN)
             UsbWatcher.get(this).claim(device)
