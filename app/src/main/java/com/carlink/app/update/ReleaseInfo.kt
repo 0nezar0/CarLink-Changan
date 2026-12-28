@@ -4,19 +4,37 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Where CarLink's releases are published (built locally and uploaded; docs/RELEASING.md). */
+/**
+ * Where this build's releases are published. [OWNER_REPO] is the only place to change: point it at
+ * any GitHub repository whose releases carry `CarLink-CS75Plus2023-vX.Y.apk` and its `.sha256`.
+ * The app asks GitHub without signing in, so the repository's releases must be public; a private
+ * repository answers 404 ([CheckOutcome.NotFound]). Upstream CarLink (F-e-n-y-x) is never asked:
+ * its APKs are another package and key and could not install over this build.
+ */
 object ReleaseRepo {
-    const val OWNER_REPO = "F-e-n-y-x/CarLink"
+    const val OWNER_REPO = "0nezar0/carlink-releases"
     const val LATEST_URL = "https://api.github.com/repos/$OWNER_REPO/releases/latest"
-    /** The newest releases, pre-releases included (drafts are visible only when signed in): the Beta channel. */
+    /** The newest releases, pre-releases included (drafts are visible only when signed in): "Get test versions". */
     const val LIST_URL = "https://api.github.com/repos/$OWNER_REPO/releases?per_page=20"
     const val DOWNLOAD_PREFIX = "https://github.com/$OWNER_REPO/releases/download/"
     const val ACCEPT = "application/vnd.github+json"
+    /** The release page, for people who install by hand. */
+    const val RELEASES_PAGE = "https://github.com/$OWNER_REPO/releases"
 
-    /** The universal APK (every ABI; the only name 1.0.x copies know), or the one for [abi]. */
-    fun apkName(version: AppVersion, abi: String? = null) =
-        if (abi == null) "CarLink-$version.apk" else "CarLink-$version-$abi.apk"
-    fun checksumName(version: AppVersion, abi: String? = null) = "${apkName(version, abi)}.sha256"
+    // CarLink Box (owner, 2026-12-24): new files are named CarLinkBox-…; the old CarLink-… name is
+    // still read, because builds up to 2.5.3 find only that one and releases carry both meanwhile.
+    private const val APK_PREFIX = "CarLinkBox-CS75Plus2023-"
+    private const val OLD_APK_PREFIX = "CarLink-CS75Plus2023-"
+
+    fun apkName(version: AppVersion) = "$APK_PREFIX${version.tag}.apk"
+    fun checksumName(version: AppVersion) = "${apkName(version)}.sha256"
+
+    /** The version in an APK asset's name (`CarLinkBox-CS75Plus2023-v1.1.apk`, the old `CarLink-…`, `-v1.1.0.apk`), or null for any other file. */
+    fun apkVersion(assetName: String): AppVersion? {
+        if (!assetName.endsWith(".apk")) return null
+        val prefix = listOf(APK_PREFIX, OLD_APK_PREFIX).firstOrNull { assetName.startsWith(it) } ?: return null
+        return AppVersion.parseTag(assetName.removePrefix(prefix).removeSuffix(".apk"))
+    }
 }
 
 /** A published release that carries an installable APK and its checksum. */
@@ -82,26 +100,25 @@ object ReleaseParser {
         val tag = release.optString("tag_name")
         val version = AppVersion.parseTag(tag) ?: return ParsedRelease.Unusable(ParsedRelease.Reason.MALFORMED_TAG)
         val assets = release.optJSONArray("assets")
-        val found = HashMap<String, Asset>()
+        val found = LinkedHashMap<String, Asset>()
         for (i in 0 until (assets?.length() ?: 0)) {
             val asset = assets!!.optJSONObject(i) ?: continue
             val url = asset.optString("browser_download_url")
             if (!url.startsWith(ReleaseRepo.DOWNLOAD_PREFIX)) continue
             found[asset.optString("name")] = Asset(url, asset.optLong("size", 0L), parseDigest(asset.optString("digest")))
         }
-        // Only the primary ABI: a later one could move an x86_64 unit off translated arm64, or an
-        // arm64 unit to 32-bit. Its APK only with its own checksum, never the universal one's.
-        val abi = abis.firstOrNull()?.takeIf {
-            val own = found[ReleaseRepo.apkName(version, it)]
-            own != null && (own.sha256 != null || ReleaseRepo.checksumName(version, it) in found)
-        }
-        val apk = found[ReleaseRepo.apkName(version, abi)] ?: return ParsedRelease.Unusable(ParsedRelease.Reason.NO_APK)
-        val checksumUrl = found[ReleaseRepo.checksumName(version, abi)]?.url
+        // This build's APK named for the tag's version (v1.1 and v1.1.0 are the same): the
+        // CarLinkBox-… name first, then the old CarLink-… one. One APK for every ABI.
+        val candidates = found.entries.filter { ReleaseRepo.apkVersion(it.key) == version }
+        val apkEntry = candidates.firstOrNull { it.key == ReleaseRepo.apkName(version) } ?: candidates.firstOrNull()
+            ?: return ParsedRelease.Unusable(ParsedRelease.Reason.NO_APK)
+        val apk = apkEntry.value
+        val checksumUrl = found[apkEntry.key + ".sha256"]?.url
         if (apk.sha256 == null && checksumUrl == null) return ParsedRelease.Unusable(ParsedRelease.Reason.NO_CHECKSUM)
         return ParsedRelease.Usable(ReleaseInfo(
             tag = tag.trim(),
             version = version,
-            title = release.optString("name").takeIf { it.isNotBlank() && it != "null" } ?: "CarLink $version",
+            title = release.optString("name").takeIf { it.isNotBlank() && it != "null" } ?: "CarLink Box $version",
             notes = release.optString("body").takeIf { it != "null" }.orEmpty(),
             apkUrl = apk.url,
             apkSize = apk.size.coerceAtLeast(0L),

@@ -12,8 +12,12 @@ import java.io.File
 
 /** The app's one [UpdateController], wired to Android (network, PackageManager, PackageInstaller). */
 object Updates {
-    /** The release package; the debug build (`.hudtest`) never checks or installs. */
-    const val RELEASE_PACKAGE = "com.carlink.app"
+    /**
+     * The package of the APK installed in the car: the release build from the "Build CarLink"
+     * workflow (`-Pcarlink.applicationId=com.carlink.app.hudtest`). The local debug build has the
+     * same package but never checks or installs (BuildConfig.DEBUG).
+     */
+    const val RELEASE_PACKAGE = "com.carlink.app.hudtest"
     private const val TAG = "CarLink-Update"
 
     @Volatile private var instance: UpdateController? = null

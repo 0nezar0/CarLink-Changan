@@ -354,6 +354,7 @@ private fun UpdatesCard(facts: AboutFacts, updates: AboutUpdatesUi, actions: Abo
         state is UpdateState.CheckFailed -> stringResource(
             when {
                 state.rateLimited -> R.string.carlink_about_updates_rate_limited
+                state.notFound -> R.string.carlink_about_updates_not_found
                 else -> R.string.carlink_about_updates_failed
             })
         else -> lastChecked

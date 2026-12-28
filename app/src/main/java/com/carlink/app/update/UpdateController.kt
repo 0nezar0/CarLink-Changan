@@ -21,7 +21,7 @@ sealed interface UpdateState {
     data object Checking : UpdateState
     /** The answer to a check the driver asked for. */
     data object UpToDate : UpdateState
-    data class CheckFailed(val rateLimited: Boolean) : UpdateState
+    data class CheckFailed(val rateLimited: Boolean, val notFound: Boolean = false) : UpdateState
 
     data class Available(val release: ReleaseInfo) : UpdateState
     data class Downloading(val release: ReleaseInfo, val bytes: Long, val total: Long?) : UpdateState
@@ -199,6 +199,7 @@ class UpdateController(
                 }
                 CheckOutcome.RateLimited -> { failedAt = now; retryWait = UpdatePolicy.RATE_LIMITED_RETRY_MILLIS }
                 is CheckOutcome.Failed -> { failedAt = now; retryWait = UpdatePolicy.RETRY_MILLIS }
+                CheckOutcome.NotFound -> { failedAt = now; retryWait = UpdatePolicy.RETRY_MILLIS }
             }
             if (outcome is CheckOutcome.Newer) _newer.value = outcome.release
             _state.value = when (outcome) {
@@ -208,6 +209,7 @@ class UpdateController(
                 CheckOutcome.UpToDate -> if (manual) UpdateState.UpToDate else UpdateState.Idle
                 CheckOutcome.RateLimited -> if (manual) UpdateState.CheckFailed(rateLimited = true) else UpdateState.Idle
                 is CheckOutcome.Failed -> if (manual) UpdateState.CheckFailed(rateLimited = false) else UpdateState.Idle
+                CheckOutcome.NotFound -> if (manual) UpdateState.CheckFailed(rateLimited = false, notFound = true) else UpdateState.Idle
             }
         }
         checkJob = job
