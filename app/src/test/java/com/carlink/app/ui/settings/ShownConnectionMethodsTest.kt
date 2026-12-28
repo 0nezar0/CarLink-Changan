@@ -5,8 +5,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ShownConnectionMethodsTest {
+    private val visibleWhenDirectSupported = listOf(
+        ConnectionMethod.AUTOMATIC,
+        ConnectionMethod.SAME_WIFI,
+        ConnectionMethod.CAR_HOTSPOT,
+        ConnectionMethod.WIFI_DIRECT,
+    )
+
     @Test fun allShownWhenSupported() =
-        assertEquals(ConnectionMethod.entries, shownConnectionMethods(true, ConnectionMethod.AUTOMATIC))
+        assertEquals(visibleWhenDirectSupported, shownConnectionMethods(true, ConnectionMethod.AUTOMATIC))
 
     @Test fun directHiddenWhenUnsupported() = assertEquals(
         listOf(ConnectionMethod.AUTOMATIC, ConnectionMethod.SAME_WIFI, ConnectionMethod.CAR_HOTSPOT),
@@ -14,7 +21,7 @@ class ShownConnectionMethodsTest {
     )
 
     @Test fun directKeptWhenItIsTheCurrentChoice() =
-        assertEquals(ConnectionMethod.entries, shownConnectionMethods(false, ConnectionMethod.WIFI_DIRECT))
+        assertEquals(visibleWhenDirectSupported, shownConnectionMethods(false, ConnectionMethod.WIFI_DIRECT))
 
     @Test fun directHiddenWhenNoCurrentChoice() = assertEquals(
         listOf(ConnectionMethod.AUTOMATIC, ConnectionMethod.SAME_WIFI, ConnectionMethod.CAR_HOTSPOT),

@@ -70,7 +70,7 @@ class HardCodedTextTest {
 
     /** Developers read these files' texts: the log, the log summary and the issue report. */
     private val english = setOf("diagnostics/", "ui/CarLinkViewModel.kt", "ui/LaunchIntoProjection.kt",
-        "settings/CarPlaySoftwareVideo.kt", "detect/ExternalBluetoothProbe.kt", "detect/KindEvidence.kt")
+        "settings/CarPlaySoftwareVideo.kt", "detect/ExternalBluetoothProbe.kt", "detect/KindEvidence.kt", "detect/BluetoothDiagnostics.kt", "detect/BluetoothProfileSupport.kt")
 
     @Test fun noVisibleTextIsWrittenInKotlin() {
         val composables = sources().flatMap { KotlinTexts.composables(it.readText()) }.toSet()
