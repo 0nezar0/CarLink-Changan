@@ -364,7 +364,22 @@ object Connection {
                     stereoLights = HeadUnitSignals.lightsNight(app) != null, audioStreams = QzdHeadUnit.audioStreams(app),
                     perf = perf)
                 values.problem?.let { Log.w(TAG, "Android Auto settings: $it") }
-                AaSessionSettings.apply(app, values)
+                // The AI Box in Android mode uses its own settings (settings/AiBoxAndroidAutoSettings).
+                val box = plan.transport == com.carlink.core.core.Transport.USB &&
+                    com.carlink.core.entry.AiBoxAndroidMode.resolveSession(app, plan.aiBox,
+                        plan.usbAttach?.let { com.carlink.core.entry.UsbRouterActivity.usbDevice(it) }).isBox
+                // Put direct's saved values back first, so a value the box wrote last time is not kept
+                // when this session leaves it to direct. Without a saved copy the box writes nothing.
+                com.carlink.core.settings.AiBoxEngineRestore.restoreDirect(app)
+                val sessionValues = if (box && com.carlink.core.settings.AiBoxEngineRestore.saveDirect(app)) {
+                    val boxValues = com.carlink.core.settings.AiBoxAndroidAutoSettings.load(app)
+                    com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "Android Auto settings: box")
+                    values.copy(values = com.carlink.core.settings.AiBoxAndroidAutoSettings.overlay(values.values, boxValues,
+                        stereoLights = HeadUnitSignals.lightsNight(app) != null))
+                } else {
+                    values.copy(values = values.values + (com.carlink.core.settings.AiBoxAndroidAutoSettings.SETTINGS_SET_KEY to "direct"))
+                }
+                AaSessionSettings.apply(app, sessionValues)
             }
         }
     }

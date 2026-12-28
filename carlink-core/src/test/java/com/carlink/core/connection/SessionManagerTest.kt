@@ -16,6 +16,7 @@ import com.shilapi.xcertplay.CarPlayHostIntegration.HostState
 import com.shilapi.xcertplay.orchestration.CarPlayStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -592,6 +593,38 @@ class SessionManagerTest {
         androidAuto.emit(AdapterEvent.Connected); idle()
         assertEquals(SessionState.Phase.Connected, (m.state.value as SessionState.Active).phase)
         assertEquals(listOf("AA:BB" to WirelessPath.WIFI_DIRECT), remembered)
+    }
+
+    @Test fun confirmingTheAiBoxRestartsTheRunningUsbSessionOnce() {
+        val m = manager()
+        m.onUsbPhone(PhoneKind.ANDROID, "Box", Intent()); idle()
+        androidAuto.emit(AdapterEvent.Connected); idle()
+        assertFalse(applied.single().aiBox)
+        m.restartAsAiBox(); idle()
+        assertEquals(2, starts.size)
+        assertTrue(applied.last().aiBox)
+        assertNull(applied.last().usbAttach)
+        m.restartAsAiBox(); idle()
+        assertEquals(2, starts.size)
+    }
+
+    @Test fun aRetryOfTheAiBoxIsStillTheBoxAndALaterPhoneIsNot() {
+        val m = manager()
+        m.connect(null, PhoneKind.ANDROID, null, Transport.USB, aiBox = true); idle()
+        m.retry(); idle()
+        assertEquals(listOf(true, true), applied.map { it.aiBox })
+        m.stop(); idle()
+        m.onUsbPhone(PhoneKind.ANDROID, "Pixel", Intent()); idle()
+        assertFalse(applied.last().aiBox)
+    }
+
+    @Test fun confirmingTheAiBoxLeavesOtherSessionsAlone() {
+        val m = manager()
+        m.restartAsAiBox(); idle()
+        assertTrue(starts.isEmpty())
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        m.restartAsAiBox(); idle()
+        assertEquals(1, starts.size)
     }
 
     @Test fun aTapDoesNotSaveTheListedTypeButAConnectionDoes() { // module stereo, 2026-11-08

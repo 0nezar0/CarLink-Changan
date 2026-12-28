@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.util.Log
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.utils.Settings
+import com.carlink.core.settings.AiBoxEngineRestore
 import com.carlink.core.diagnostics.EventLog
 import com.carlink.core.settings.AppLanguage
 import java.util.concurrent.Callable
@@ -130,16 +131,26 @@ object AndroidAutoSettings {
     fun read(context: Context, keys: List<String>? = null): Bundle = readOrNull(context, keys) ?: Bundle()
 
     /** [read], but null when the ":aa" process did not answer: an empty Bundle means nothing is saved. */
-    fun readOrNull(context: Context, keys: List<String>? = null): Bundle? {
+    fun readOrNull(context: Context, keys: List<String>? = null): Bundle? =
+        readEngine(context, keys)?.also { AiBoxEngineRestore.overlayDirect(context, it, keys) }
+
+    /** Reads what the ":aa" engine itself currently holds, without overlaying direct's saved copy. */
+    internal fun readEngine(context: Context, keys: List<String>? = null): Bundle? {
         val extras = keys?.let { Bundle().apply { putStringArrayList(AndroidAutoSettingsProvider.EXTRA_KEYS, ArrayList(it)) } }
         return call(context, AndroidAutoSettingsProvider.METHOD_GET, extras).getOrNull()
     }
 
     /**
+     * Writes direct's [values] (keeping them in [AiBoxEngineRestore] while an AI Box session owns the engine).
+     */
+    fun write(context: Context, values: Bundle): Boolean =
+        writeEngine(context, AiBoxEngineRestore.keepDirect(context, values))
+
+    /**
      * Whether ":aa" took [values]. A process that died is asked once more (the call starts a new one);
      * a hung one is not. Never throws: the callers that must not go on without it check the answer.
      */
-    fun write(context: Context, values: Bundle): Boolean {
+    internal fun writeEngine(context: Context, values: Bundle): Boolean {
         if (values.isEmpty) return true
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(answerTimeoutMillis) // for both tries together
         var answer = call(context, AndroidAutoSettingsProvider.METHOD_PUT, values, deadline)

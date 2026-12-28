@@ -101,6 +101,8 @@ data class SessionPlan(
     val selfMode: Boolean = false,
     /** Right after a connection-type switch: the join deadline [SwitchJoinPolicy] allows (the phone first leaves its old network); 0 = none. */
     val joinGraceMillis: Long = 0,
+    /** [SessionRequest.aiBox]. */
+    val aiBox: Boolean = false,
 )
 
 /** What an engine reports during a session. */

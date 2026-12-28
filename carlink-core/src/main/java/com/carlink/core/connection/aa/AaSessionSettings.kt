@@ -100,14 +100,7 @@ object AaSessionSettings {
             // 0 = follow the screen's rotation. The picture size is agreed once per session, so a
             // turned screen reports ORIENTATION_CHANGED and SessionManager reconnects (issue #31).
             put("screen-orientation", 0)
-            put("night-mode", when (settings.dayNight) {
-                // The stereo's headlight signal (DiAuto's CAR_SIGNAL reads Settings.System car_mode), else sunrise/sunset.
-                DayNight.AUTOMATIC -> if (stereoLights) 6 else 0
-                DayNight.SYSTEM -> 0 // only where [NIGHT_SYSTEM_KEY]'s hook cannot say (AaSystemNight)
-                DayNight.DAY -> 1
-                DayNight.NIGHT -> 2
-                DayNight.SCHEDULE -> 3
-            })
+            put(NIGHT_MODE_KEY, nightMode(settings.dayNight, stereoLights))
             put(NIGHT_SYSTEM_KEY, settings.dayNight == DayNight.SYSTEM)
             put("night-mode-manual-start", settings.nightStartMinute)
             put("night-mode-manual-end", settings.nightEndMinute)
@@ -238,6 +231,18 @@ object AaSessionSettings {
         if (settings.androidAutoSize != InterfaceSize.CUSTOM) put("dpi-pixel-density", 0)
     }
 
+    const val NIGHT_MODE_KEY = "night-mode"
+
+    /** DiAuto's value for [dayNight]. */
+    fun nightMode(dayNight: DayNight, stereoLights: Boolean): Int = when (dayNight) {
+        // The stereo's headlight signal (DiAuto's CAR_SIGNAL reads Settings.System car_mode), else sunrise/sunset.
+        DayNight.AUTOMATIC -> if (stereoLights) 6 else 0
+        DayNight.SYSTEM -> 0 // only where [NIGHT_SYSTEM_KEY]'s hook cannot say (AaSystemNight)
+        DayNight.DAY -> 1
+        DayNight.NIGHT -> 2
+        DayNight.SCHEDULE -> 3
+    }
+
     /** Interface size as a percentage of the Automatic density (Custom: Advanced owns the DPI). */
     fun sizePercent(size: InterfaceSize): Int = when (size) {
         // One step up since 2026-11-18 (Small is the old Medium), matching CarPlay's widths.
@@ -344,7 +349,7 @@ object AaSessionSettings {
             }
         }
         com.carlink.core.settings.AppLanguage.forAndroidAuto(context, bundle)
-        if (!AndroidAutoSettings.write(context, bundle)) {
+        if (!AndroidAutoSettings.writeEngine(context, bundle)) {
             throw com.carlink.core.engine.EngineSettingsException("Android Auto did not take its settings")
         }
     }
