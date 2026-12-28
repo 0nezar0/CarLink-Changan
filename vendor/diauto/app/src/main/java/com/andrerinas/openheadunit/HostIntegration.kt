@@ -133,6 +133,9 @@ object HostIntegration {
     var relayoutTurningScreen: (() -> Unit)? = null
 
     /** CarLink: what [onEngineEvent] reports. Detail strings are `key=value` pairs joined by `;`. */
+    // CarLink: only commands received in :aa, never derived from the current link owner.
+    @Volatile var diagnosticAaSession: Int? = null
+
     enum class EngineEvent {
         /** The Wi-Fi radio is off, so the Wi-Fi Direct route cannot start (API 29+ cannot turn it on). */
         WIFI_OFF,
