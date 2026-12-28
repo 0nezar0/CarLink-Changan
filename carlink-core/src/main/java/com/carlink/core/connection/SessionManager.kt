@@ -202,6 +202,13 @@ class SessionManager(
     /** Decides the performance experiments for a new connection request (docs/perf/LEDGER.md); once per request. */
     private val startPerfSession: () -> Unit = {},
 ) {
+    /** A timestamp is present only if the AP reported a continuous period with no clients. */
+    data class CarHotspotClientReading(val count: Int, val emptySinceMs: Long?)
+
+    interface CarHotspotClientWatch : AutoCloseable {
+        fun reading(): CarHotspotClientReading?
+    }
+
     /** Everything [SessionManager] reads from the device and the stored preferences. */
     interface Environment {
         val autoConnectUsb: Boolean

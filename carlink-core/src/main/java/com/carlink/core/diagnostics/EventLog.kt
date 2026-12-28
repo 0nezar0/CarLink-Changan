@@ -43,7 +43,10 @@ object EventLog {
     fun add(tag: String, message: String) = add(tag, message, System.currentTimeMillis())
 
     /** [add] with an explicit time (tests, imported entries). */
-    fun add(tag: String, message: String, timeMillis: Long) {
+    fun add(tag: String, message: String, timeMillis: Long) = add(tag, message, timeMillis, null)
+
+    /** afterPersist runs on the writer after a successful append. */
+    internal fun add(tag: String, message: String, timeMillis: Long, afterPersist: (() -> Unit)?) {
         val entry = Entry(timeMillis, tag, LogMasking.mask(message))
         file?.let { target ->
             synchronized(lock) { if (firstSaved == null) firstSaved = entry }
@@ -51,6 +54,7 @@ object EventLog {
                 runCatching {
                     if (target.length() > FILE_LIMIT_BYTES) target.renameTo(java.io.File(target.parentFile, "carlink.previous.log"))
                     target.appendText("${entry.timeMillis} [${entry.tag}] ${entry.message}\n")
+                    afterPersist?.invoke()
                 }
             }
         }
