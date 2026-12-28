@@ -51,8 +51,10 @@ class HardCodedTextTest {
             "AI Box", "AutoKit", "PCT%",
             "CarPlay · ", "Android Auto · ", "AI Box · ", "AI Box · CarPlay · ", "AutoKit · ",
         ),
-        // Diagnostic summary label, not shown directly to the driver.
+        // Diagnostic summary labels and fallback log errors, not driver-facing UI copy.
         "settings/AiBoxAndroidAutoSettings.kt" to setOf("CUSTOM \${box.customPercent}%"),
+        "settings/LiteMode.kt" to setOf("; Lite mode: \$FPS fps, direct video, same resolution"),
+        "ui/diagnostics/FullLogQr.kt" to setOf("The full log could not be prepared (\${it.javaClass.simpleName})."),
         // AutoKit box wire configuration payload, not user-facing UI text.
         "autokit/CarPlayBoxMessages.kt" to setOf(
             "oemIconVisible = 1\\nname = \$name\\nmodel = Magic-Car-Link-1.00\\noemIconPath = /etc/oem_icon.png\\n",

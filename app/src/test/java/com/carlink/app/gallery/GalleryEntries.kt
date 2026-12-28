@@ -311,7 +311,22 @@ private fun diagnosticsEntries(): List<GalleryEntry> = listOf(
         DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
         com.carlink.app.ui.diagnostics.IssueQrSheet(com.carlink.app.ui.diagnostics.previewIssueReport(), onShareLog = {}, onCopyLog = {}, onDone = {})
     },
-    // TODO(Phase 6): restore full-log-qr gallery entries when FullLogQr is ported.
+    GalleryEntry("diagnostics", "full-log-qr", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait")) {
+        DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
+        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.previewFullLogReady(), {}, {}, {}, {})
+    },
+    GalleryEntry("diagnostics", "full-log-qr-ar", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait"), locale = "ar") {
+        DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
+        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.previewFullLogReady(), {}, {}, {}, {})
+    },
+    GalleryEntry("diagnostics", "full-log-qr-no-network", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait")) {
+        DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
+        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.FullLogQrUi.NoNetwork, {}, {}, {}, {})
+    },
+    GalleryEntry("diagnostics", "full-log-qr-no-network-ar", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait"), locale = "ar") {
+        DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
+        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.FullLogQrUi.NoNetwork, {}, {}, {}, {})
+    },
     // The log panel's buttons in Arabic, QR for the full log among them.
     GalleryEntry("diagnostics", "idle-ar", configs = setOf("tablet", "car-landscape", "phone-portrait"), locale = "ar") {
         DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)

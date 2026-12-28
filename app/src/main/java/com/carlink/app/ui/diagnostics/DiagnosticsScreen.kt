@@ -476,7 +476,6 @@ private fun ActiveSession(ui: DiagnosticsUi) {
         }
         if (timerLabel != null && elapsed != null) add(SessionTile(timerLabel, formatElapsed(elapsed)))
         addAll(connectionStatusTiles(ui))
-        addAll(connectionStatusTiles(ui))
     }
     StatGrid(tiles.size, minTileWidth = if (isCar) 200.dp else 130.dp) { i, m ->
         StatTile(tiles[i].label, tiles[i].value, m, maxLines = tiles[i].maxLines, labelLines = tiles[i].labelLines)
