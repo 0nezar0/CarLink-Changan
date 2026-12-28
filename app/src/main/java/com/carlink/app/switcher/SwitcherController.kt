@@ -34,7 +34,7 @@ import androidx.core.content.ContextCompat
 import com.carlink.app.R
 import com.carlink.app.ui.HomeActivity
 import com.carlink.app.ui.UiPreferences
-import com.carlink.app.ui.switcher.SwitchPromptCard
+import com.carlink.app.ui.switcher.SwitchPrompt
 import com.carlink.app.ui.switcher.SwitcherActions
 import com.carlink.app.ui.switcher.SwitcherBubble
 import com.carlink.app.ui.switcher.SwitcherOverlay
@@ -672,9 +672,8 @@ object SwitcherController {
         screenGeometry = geometry
         anchor = button?.spot ?: restore(geometry)
         restartAutoDecline()
-        val gap = (16 * canvasDensity(min(geometry.screenWidth, geometry.screenHeight))).toInt()
         val view = PanelWindow(themedContext(), windowManager,
-            place = { w, h -> panelSpot(anchor, geometry.button, w, h, geometry.screenWidth, geometry.screenHeight, geometry.insets, gap) },
+            place = null,
             onBack = ::declineSwitch, keyFor = { code ->
                 // A stray wheel press must not answer the question: the controls button does nothing here.
                 if (code == controlsKey()) PanelKey.Pass else panelKey(UnifiedSettingsStore(app).load().wheelKeys, code)
@@ -682,12 +681,15 @@ object SwitcherController {
             Themed {
                 val asked = promptRequest ?: return@Themed
                 val current = sessionEngine() ?: if (asked.engine == Engine.CARPLAY) Engine.ANDROID_AUTO else Engine.CARPLAY
-                // Room for the card's shadow inside its own window.
-                SwitchPromptCard(
+                val insets = screenGeometry?.insets ?: SafeInsets()
+                val density = LocalDensity.current
+                val padding = with(density) {
+                    PaddingValues(insets.left.toDp(), insets.top.toDp(), insets.right.toDp(), insets.bottom.toDp())
+                }
+                SwitchPrompt(
                     phoneName = asked.phoneName ?: app.getString(R.string.carlink_switcher_phone_fallback),
                     newEngine = asked.engine, currentEngine = current, newTransport = asked.transport,
-                    deadline = promptDeadline, totalMillis = SwitcherRules.SWITCH_PROMPT_TIMEOUT_MS,
-                    onSwitch = ::acceptSwitch, onDecline = ::declineSwitch, modifier = Modifier.padding(20.dp),
+                    onSwitch = ::acceptSwitch, onDecline = ::declineSwitch, safePadding = padding,
                 )
             }
         }

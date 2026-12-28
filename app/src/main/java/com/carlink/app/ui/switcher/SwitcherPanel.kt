@@ -665,36 +665,3 @@ fun BoxSwitcherOverlay(ui: BoxSwitcherUi, actions: BoxSwitcherActions, modifier:
     }
 }
 
-@Composable
-fun SwitchPromptCard(
-    phoneName: String,
-    newEngine: Engine,
-    currentEngine: Engine,
-    newTransport: Transport,
-    deadline: Long,
-    totalMillis: Long,
-    onSwitch: () -> Unit,
-    onDecline: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier
-            .width(340.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(scheme.surface)
-            .border(1.dp, scheme.outlineVariant, RoundedCornerShape(20.dp))
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            stringResource(R.string.carlink_home_switch_title, phoneName),
-            style = MaterialTheme.typography.titleMedium,
-            color = scheme.onSurface,
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IonButton(stringResource(R.string.carlink_home_switch_action), onSwitch, Modifier.weight(1f))
-            GlassButton(stringResource(R.string.carlink_switcher_not_now), onDecline, Modifier.weight(1f))
-        }
-    }
-}

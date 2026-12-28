@@ -24,7 +24,7 @@ import com.carlink.app.switcher.ButtonGeometry
 import com.carlink.app.switcher.Edge
 import com.carlink.app.switcher.SafeInsets
 import com.carlink.app.switcher.Spot
-import com.carlink.app.ui.switcher.SwitchPromptCard
+import com.carlink.app.ui.switcher.SwitchPrompt
 import com.carlink.app.ui.switcher.SwitcherActions
 import com.carlink.app.ui.switcher.SwitcherBubble
 import com.carlink.app.ui.switcher.SwitcherOverlay
@@ -92,11 +92,8 @@ internal fun switcherEntries(): List<GalleryEntry> = with(HomeFakes) {
             Scene(panel = ui(since = since).copy(interfaceSize = InterfaceSize.LARGE, sizePending = true))
         },
         entry("switch-prompt", phone = true) {
-            val deadline = remember { SystemClock.uptimeMillis() + 18_600 }
-            Scene { anchor, button, insets ->
-                PromptAt(anchor, button, insets) {
-                    SwitchPromptCard("Pixel 9", Engine.ANDROID_AUTO, Engine.CARPLAY, Transport.USB, deadline, 30_000, {}, {})
-                }
+            Scene { _, _, _ ->
+                SwitchPrompt("Pixel 9", Engine.ANDROID_AUTO, Engine.CARPLAY, onSwitch = {}, onDecline = {}, newTransport = Transport.USB)
             }
         },
     )
@@ -124,19 +121,6 @@ private fun Scene(at: At = At.RIGHT, panel: SwitcherUi? = null,
             SwitcherOverlay(panel, GallerySwitcherActions)
         }
         extra?.invoke(spot, geometry.button, SafeInsets())
-    }
-}
-
-@Composable
-private fun PromptAt(anchor: Spot, button: Int, insets: SafeInsets, content: @Composable () -> Unit) {
-    androidx.compose.ui.layout.Layout(content, Modifier.fillMaxSize()) { measurables, constraints ->
-        val gap = 16.dp.roundToPx()
-        val card = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            val spot = com.carlink.app.switcher.panelSpot(anchor, button, card.width, card.height, constraints.maxWidth,
-                constraints.maxHeight, insets, gap)
-            card.place(spot.x, spot.y)
-        }
     }
 }
 
