@@ -195,7 +195,7 @@ object AdvancedSettings {
         AdvancedSetting("cp_hevc", Engine.CARPLAY, SettingsCategory.DISPLAY, Tier.ADVANCED,
             R.string.carlink_engine_cp_hevc, R.string.carlink_engine_cp_hevc_detail,
             // Automatic picture sets it per device (CarPlaySettingsPolicy.map), so an edit makes Picture Custom.
-            Applies.NEXT_CONNECTION, carPlayToggle(AirPlayPersistence::loadHevcEnabled, AirPlayPersistence::saveHevcEnabled),
+            Applies.NEXT_CONNECTION, carPlayToggle(AirPlayPersistence::loadHevcEnabled, HevcChoice::setByUser),
             Overrides.PICTURE),
         AdvancedSetting("cp_adapt_pip", Engine.CARPLAY, SettingsCategory.DISPLAY, Tier.ADVANCED,
             R.string.carlink_engine_cp_adapt_pip, R.string.carlink_engine_cp_adapt_pip_detail,

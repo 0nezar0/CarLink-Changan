@@ -370,3 +370,9 @@ gets them; the app manifest adds only `HomeActivity` and CarLink's UI entries.
 - DiAuto's `CarKeyReceiver`, `RemoteControlReceiver` and `MediaButtonReceiver` ship disabled.
   `connection/DeviceEnvironment` enables them only while Android Auto is engaged: `CarKeyReceiver` aborts
   every ordered key broadcast and would otherwise take the steering-wheel keys from CarPlay.
+
+## CarLink-Changan on upstream v1.1.2 (`trial/upstream-1.1.2-base`)
+
+| File (symbols) | Change | Why |
+|---|---|---|
+| DiPlay `common/.../AirPlayPersistence.kt` (`hevcDefault`, `loadHevcEnabled`), `// CarLink` | A host may set the value `loadHevcEnabled` returns while `hevc_enabled` was never stored. Default false, as before. | The Changan CS75 Plus build starts CarPlay's HEVC on (`CarLinkApplication`). |

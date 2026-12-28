@@ -274,7 +274,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         _hevcPrompt.value = false
         uiPreferences.hevcPromptDone = true
         // Either answer is the driver's choice, so the picture policy never undoes it (HevcChoice).
-        // TODO(Phase 2): restore HevcChoice.setByUser(app, enable) when HEVC choice is ported.
+        com.carlink.core.settings.HevcChoice.setByUser(app, enable)
     }
 
     private val _cs75FirstLaunchPrompt = MutableStateFlow(

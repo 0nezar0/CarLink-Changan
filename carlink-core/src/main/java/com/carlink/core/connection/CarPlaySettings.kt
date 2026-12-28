@@ -4,6 +4,7 @@ import android.content.Context
 import com.carlink.core.settings.AudioDelay
 import com.carlink.core.settings.AudioLevels
 import com.carlink.core.settings.DayNight
+import com.carlink.core.settings.HevcChoice
 import com.carlink.core.settings.InterfaceSize
 import com.carlink.core.settings.Picture
 import com.carlink.core.settings.UnifiedSettings
@@ -333,7 +334,12 @@ object CarPlaySettingsPolicy {
         values.pictureNote?.let { com.carlink.core.diagnostics.EventLog.add("CarLink", it) }
         values.displayScalePercent?.let { AirPlayPersistence.saveDisplayScalePercent(context, it) }
         values.fps?.let { AirPlayPersistence.saveFps(context, it) }
-        values.hevc?.let { AirPlayPersistence.saveHevcEnabled(context, it) }
+        values.hevc?.let {
+            // A driver's own Off (HevcChoice) is never turned back on by Automatic picture.
+            if (!HevcChoice.blocksPolicyWrite(HevcChoice.userChoice(context), it)) {
+                AirPlayPersistence.saveHevcEnabled(context, it)
+            }
+        }
         values.directVideoOutput?.let { AirPlayPersistence.saveDirectVideoOutput(context, it) }
         CarPlayHostIntegration.sessionPicture = com.carlink.core.settings.CarPlaySoftwareVideo.prepare(context, values.sessionPicture,
             AirPlayPersistence.loadDisplayScalePercent(context), AirPlayPersistence.loadFps(context)) { // #175
