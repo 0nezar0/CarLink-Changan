@@ -129,9 +129,9 @@ private val standardCategoryOrder = listOf(
  * CarLink 10182 (owner's request): box support (AutoKit and AI Box) has its own category before
  * it, where this build supports boxes ([boxes]), instead of leading CS75 / Added Features.
  */
-// TODO(Phase 3/5): restore BOXES, CHANGAN_CS75, ADDED_FEATURES categories when those features are ported.
+// TODO(Phase 5): restore BOXES category when AutoKit / AI Box is ported.
 internal fun categoryOrder(carBrand: CarBrand?, boxes: Boolean = false): List<SettingsCategory> =
-    standardCategoryOrder
+    standardCategoryOrder + (if (carBrand?.isChanganCs75Plus == true) SettingsCategory.CHANGAN_CS75 else SettingsCategory.ADDED_FEATURES)
 
 @androidx.compose.runtime.Composable
 internal fun settingsCategories(carBrand: CarBrand?): List<SettingsCategory> = categoryOrder(carBrand, false)
@@ -146,6 +146,8 @@ internal val SettingsCategory.title: Int
         SettingsCategory.CAR -> R.string.carlink_settings_cat_car
         SettingsCategory.GENERAL -> R.string.carlink_settings_cat_general
         // CarLink 10182 (owner's request): titled "Extra features" as for other cars; its CS75 content stays.
+        SettingsCategory.CHANGAN_CS75 -> R.string.carlink_settings_cat_added_features
+        SettingsCategory.ADDED_FEATURES -> R.string.carlink_settings_cat_added_features
     }
 
 @get:StringRes
@@ -157,6 +159,8 @@ internal val SettingsCategory.summary: Int
         SettingsCategory.NAVIGATION -> R.string.carlink_settings_cat_navigation_summary
         SettingsCategory.CAR -> R.string.carlink_settings_cat_car_summary
         SettingsCategory.GENERAL -> R.string.carlink_settings_cat_general_summary
+        SettingsCategory.CHANGAN_CS75 -> R.string.carlink_settings_cat_cs75_summary
+        SettingsCategory.ADDED_FEATURES -> R.string.carlink_settings_cat_added_features_summary
     }
 
 @get:DrawableRes
@@ -168,6 +172,8 @@ internal val SettingsCategory.icon: Int
         SettingsCategory.NAVIGATION -> R.drawable.carlink_ic_navigation
         SettingsCategory.CAR -> R.drawable.carlink_ic_directions_car
         SettingsCategory.GENERAL -> R.drawable.carlink_ic_tune
+        SettingsCategory.CHANGAN_CS75 -> R.drawable.carlink_ic_dashboard
+        SettingsCategory.ADDED_FEATURES -> R.drawable.carlink_ic_layers
     }
 
 @get:DrawableRes
@@ -179,6 +185,8 @@ internal val SettingsCategory.selectedIcon: Int
         SettingsCategory.NAVIGATION -> R.drawable.carlink_ic_navigation_filled
         SettingsCategory.CAR -> R.drawable.carlink_ic_directions_car_filled
         SettingsCategory.GENERAL -> R.drawable.carlink_ic_tune_filled
+        SettingsCategory.CHANGAN_CS75 -> R.drawable.carlink_ic_dashboard_filled
+        SettingsCategory.ADDED_FEATURES -> R.drawable.carlink_ic_layers
     }
 
 /** The bottom sheets Settings opens; saved by [key] so a rotation keeps the sheet open. */

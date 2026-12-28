@@ -337,7 +337,11 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
     GalleryEntry("settings", "root-ar", locale = "ar") {
         SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {})
     },
-    // TODO(Phase 3/5): restore boxes-tab, box-size, box-panel and cs75-extra-features gallery entries.
+    // TODO(Phase 5): restore boxes-tab, box-size and box-panel gallery entries.
+    GalleryEntry("settings", "cs75-extra-features-ar", configs = setOf("cs75-1920x720"), locale = "ar") {
+        SettingsContent(settingsPreviewUi(carBrand = CarBrand.CHANGAN_CS75_PLUS), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.CHANGAN_CS75)
+    },
     // Opened from the car tile in Android Auto / CarPlay: the way back to the live picture.
     GalleryEntry("settings", "from-car-live") {
         SettingsContent(settingsPreviewUi().copy(liveEngine = "Android Auto"), SettingsPreviewActions, onBack = {})

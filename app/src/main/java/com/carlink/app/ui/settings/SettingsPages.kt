@@ -32,7 +32,15 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.carlink.app.R
+import com.carlink.app.switcher.FceBarAccessibilityService
+import com.carlink.app.switcher.NavigationBarPreference
 import com.carlink.core.settings.AdvancedSetting
 import com.carlink.core.settings.Applies
 import com.carlink.core.settings.ConnectionMethod
@@ -70,10 +78,15 @@ internal fun CategoryPage(
             SettingsCategory.NAVIGATION -> NavigationEssentials(ui, actions)
             SettingsCategory.CAR -> CarEssentials(ui, actions, openSheet)
             SettingsCategory.GENERAL -> GeneralEssentials(ui, actions, openSheet, versionTaps, onVersionTap)
-            // TODO(Phase 3/5): restore BOXES, CHANGAN_CS75, ADDED_FEATURES tabs when ported.
+            // TODO(Phase 5): restore BOXES tab when AutoKit / AI Box is ported.
+            SettingsCategory.CHANGAN_CS75 -> ChanganSettingsSection(ui, actions)
+            SettingsCategory.ADDED_FEATURES -> AddedFeaturesSection(ui, actions)
         }
-        if (ui.unified.showAdvanced) EngineSection(category, Tier.ADVANCED, ui, actions, openSheet)
-        if (ui.unified.labUnlocked) EngineSection(category, Tier.LAB, ui, actions, openSheet)
+        // The CS75 and added-features panes have no Advanced/Lab engine rows.
+        if (category != SettingsCategory.CHANGAN_CS75 && category != SettingsCategory.ADDED_FEATURES) {
+            if (ui.unified.showAdvanced) EngineSection(category, Tier.ADVANCED, ui, actions, openSheet)
+            if (ui.unified.labUnlocked) EngineSection(category, Tier.LAB, ui, actions, openSheet)
+        }
     }
 }
 
@@ -325,7 +338,90 @@ private fun NavigationEssentials(ui: SettingsUi, actions: SettingsActions) {
     }
 }
 
-// TODO(Phase 3): restore NavigationBarToggleRow, HideAppStatusBarToggleRow and AddedFeaturesSection when bar-hider is ported.
+@Composable
+internal fun NavigationBarToggleRow(brandKey: Any? = null) {
+    val context = LocalContext.current
+    var navigationEnabled by remember(brandKey) { mutableStateOf(NavigationBarPreference.enabled(context)) }
+    var navigationSide by remember(brandKey) { mutableStateOf(NavigationBarPreference.side(context)) }
+    var hideDuringProjection by remember(brandKey) { mutableStateOf(NavigationBarPreference.hideDuringProjection(context)) }
+    var chooseSide by rememberSaveable { mutableStateOf(false) }
+    SwitchRow(
+        title = stringResource(R.string.carlink_cs75_nav_title),
+        checked = navigationEnabled,
+        onCheckedChange = { enabled ->
+            NavigationBarPreference.setEnabled(context, enabled)
+            navigationEnabled = enabled
+            if (enabled && !FceBarAccessibilityService.isEnabled(context)) FceBarAccessibilityService.openSettings(context) // CarLink v1.7.7
+        },
+        description = stringResource(R.string.carlink_cs75_nav_description),
+    )
+    if (navigationEnabled) {
+        GroupDivider()
+        SwitchRow(
+            title = stringResource(R.string.carlink_cs75_nav_hide_projection_title),
+            checked = hideDuringProjection,
+            onCheckedChange = { hide ->
+                NavigationBarPreference.setHideDuringProjection(context, hide)
+                hideDuringProjection = hide
+            },
+            description = stringResource(R.string.carlink_cs75_nav_hide_projection_detail),
+        )
+    }
+    ChoiceRow(
+        title = stringResource(R.string.carlink_cs75_nav_side_title),
+        value = stringResource(when (navigationSide) {
+            NavigationBarPreference.Side.LEFT -> R.string.carlink_cs75_nav_side_left
+            NavigationBarPreference.Side.RIGHT -> R.string.carlink_cs75_nav_side_right
+            NavigationBarPreference.Side.BOTH -> R.string.carlink_cs75_nav_side_both
+        }),
+        onClick = { chooseSide = true },
+        description = stringResource(R.string.carlink_cs75_nav_side_detail),
+    )
+    if (chooseSide) {
+        ChoiceSheet(
+            title = stringResource(R.string.carlink_cs75_nav_side_title),
+            body = stringResource(R.string.carlink_cs75_nav_side_detail),
+            nextConnection = false,
+            options = listOf(NavigationBarPreference.Side.RIGHT, NavigationBarPreference.Side.BOTH,
+                NavigationBarPreference.Side.LEFT).map { side ->
+                Preset(side, stringResource(when (side) {
+                    NavigationBarPreference.Side.LEFT -> R.string.carlink_cs75_nav_side_left
+                    NavigationBarPreference.Side.RIGHT -> R.string.carlink_cs75_nav_side_right
+                    NavigationBarPreference.Side.BOTH -> R.string.carlink_cs75_nav_side_both
+                }))
+            },
+            selected = navigationSide,
+            onSelect = { side ->
+                NavigationBarPreference.setSide(context, side)
+                navigationSide = side
+                chooseSide = false
+            },
+            onDismiss = { chooseSide = false },
+        )
+    }
+}
+
+@Composable
+internal fun HideAppStatusBarToggleRow(ui: SettingsUi, actions: SettingsActions) {
+    SwitchRow(
+        title = stringResource(R.string.carlink_settings_hide_app_status_bar),
+        checked = ui.unified.hideAppStatusBar,
+        onCheckedChange = { on -> actions.update { it.copy(hideAppStatusBar = on) } },
+        description = stringResource(R.string.carlink_settings_hide_app_status_bar_detail),
+        titleBadge = { ExperimentalTag() },
+    )
+}
+
+@Composable
+internal fun AddedFeaturesSection(ui: SettingsUi, actions: SettingsActions) {
+    if (ui.carBrand != null) CarStatusBarHideControls(ui, actions)
+    else GlassGroup { CarStatusBarAccessibilityNotice() }
+    GlassGroup {
+        NavigationBarToggleRow(ui.carBrand)
+        GroupDivider()
+        HideAppStatusBarToggleRow(ui, actions)
+    }
+}
 
 @Composable
 private fun CarEssentials(ui: SettingsUi, actions: SettingsActions, openSheet: (String) -> Unit) {
