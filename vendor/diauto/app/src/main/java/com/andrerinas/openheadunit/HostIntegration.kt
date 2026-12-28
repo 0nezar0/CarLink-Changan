@@ -133,6 +133,11 @@ object HostIntegration {
     var relayoutTurningScreen: (() -> Unit)? = null
 
     /** CarLink: what [onEngineEvent] reports. Detail strings are `key=value` pairs joined by `;`. */
+    /** CarLink: file where [HostMediaSnapshot] writes live decoder stats for Connection status. */
+    @Volatile
+    @JvmStatic
+    var mediaSnapshotFile: java.io.File? = null
+
     // CarLink: only commands received in :aa, never derived from the current link owner.
     @Volatile var diagnosticAaSession: Int? = null
 
@@ -199,6 +204,14 @@ object HostIntegration {
         QUICK_RECONNECT,
         /** CarLink: the phone's ServiceDiscoveryRequest named itself. Detail: `name=;brand=` (URL-encoded). */
         PHONE_INFO,
+        /** CarLink: diagnostic-only immutable Android Auto link attempt snapshots. */
+        LINK_START,
+        /** CarLink: diagnostic-only Android Auto link became live. */
+        LINK_LIVE,
+        /** CarLink: diagnostic-only Android Auto link trigger observed. */
+        LINK_TRIGGER,
+        /** CarLink: Android Auto keepalive ping summary line for the persistent log. */
+        LINK_PING,
     }
 
     /**
