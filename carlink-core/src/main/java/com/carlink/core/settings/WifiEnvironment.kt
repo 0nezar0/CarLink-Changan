@@ -130,3 +130,8 @@ object WifiEnvironmentReader {
             ?.let { (ssid, password) -> WifiDetails(ssid, password) }
             ?.takeIf { it.isValid() && it.password.isNotEmpty() }
 }
+
+/** The car hotspot's state for pre-flight: on while a live link runs over it, else what the firmware said. */
+object CarHotspotTruth {
+    fun decide(reading: Boolean?, liveLinkOnHotspot: Boolean): Boolean? = if (liveLinkOnHotspot) true else reading
+}
