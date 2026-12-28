@@ -212,6 +212,16 @@ jobs:
           fi
           echo "APK=$apk" >> "$GITHUB_ENV"
 
+      - name: Check native libraries are stored uncompressed
+        run: |
+          set -euo pipefail
+          deflated=$(unzip -v "$APK" | awk '$NF ~ /^lib\/.*\.so$/ && $2 != "Stored" {print $NF}')
+          if [ -n "$deflated" ]; then
+            printf '::error::Deflated native library: %s\n' $deflated
+            exit 1
+          fi
+          echo "All native libraries are stored uncompressed"
+
       - name: Check the CarPlay files inside the APK match the secrets
         run: |
           set -euo pipefail

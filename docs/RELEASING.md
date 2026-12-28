@@ -29,9 +29,10 @@ published exactly as `scripts/release.sh` produces it.
   (`Build.SUPPORTED_ABIS[0]`) when that asset has a checksum (`digest` or `.sha256`), else the universal
   one (`ReleaseParser`). It never steps down to a later ABI: an x86_64 unit, which may run the
   universal APK as translated arm64, and an arm64 unit missing its asset keep the universal APK.
-- Native libraries are stored compressed (`useLegacyPackaging`), so Android extracts them at
-  install: smaller download, slower install, and the installed app takes the extracted libraries'
-  space in addition to the APK.
+- Native libraries are stored uncompressed (`useLegacyPackaging = false`) and loaded straight from
+  the APK. A head unit that installs by copying the APK into a system app folder does not extract
+  deflated libraries, so they would fail to load. `build.yml` fails the build if any `.so` is
+  deflated.
 - `CHANGELOG.md` gets a `## [X.Y.Z] - YYYY-MM-DD` section, written for drivers. Its text becomes
   the release notes that the update popup shows (unless you pass `--notes-file`).
 

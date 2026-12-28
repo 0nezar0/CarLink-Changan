@@ -251,10 +251,11 @@ android {
     }
 
     packaging {
-        // Native libraries deflated in the APK (extractNativeLibs=true): about 6 MB less to
-        // download; Android extracts one ABI's libraries at install. Nothing maps a .so straight
-        // from the APK (only System.loadLibrary; the app_process tools load no native code).
-        jniLibs { useLegacyPackaging = true }
+        // CarLink: native libraries stored uncompressed and page-aligned, loaded straight from
+        // the APK. The CS75 head unit installs by copying the APK into a system app folder, and
+        // that path does not extract deflated libraries, so libusb1.0.so failed to load and the
+        // wired USB reset never ran. Same packaging as 10216.
+        jniLibs { useLegacyPackaging = false }
         resources {
             excludes += listOf(
                 "META-INF/DEPENDENCIES", "META-INF/LICENSE", "META-INF/LICENSE.txt",
