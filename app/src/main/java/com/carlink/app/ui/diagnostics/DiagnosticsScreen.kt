@@ -465,11 +465,20 @@ private fun ActiveSession(ui: DiagnosticsUi) {
         color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
     Spacer(Modifier.height(if (isCar) 20.dp else 14.dp))
 
+    ui.status?.staleReadingAgeMs?.let { age ->
+        Text(stringResource(R.string.carlink_status_last_reading_background, (age / 1000).toInt()),
+            style = MaterialTheme.typography.bodySmall, color = CarLinkTokens.colors.onSurfaceTertiary)
+        Spacer(Modifier.height(if (isCar) 12.dp else 8.dp))
+    }
 
     val tiles = buildList {
         add(SessionTile(stringResource(R.string.carlink_diag_tile_engine), link.engine?.let { engineName(it) } ?: unknown))
         add(SessionTile(stringResource(R.string.carlink_diag_tile_transport),
-            link.transport?.let { t -> transportName(t) } ?: if (ui.selfMode) stringResource(R.string.carlink_diag_transport_self) else unknown))
+            link.transport?.let { t ->
+                val name = transportName(t)
+                val path = ui.status?.wirelessPath
+                if (path != null) stringResource(R.string.carlink_transport_with_path, name, wirelessPathName(path)) else name
+            } ?: if (ui.selfMode) stringResource(R.string.carlink_diag_transport_self) else unknown))
         if (link.stepCount > 0 && (link.stage == LinkStage.WAITING || link.stage == LinkStage.CONNECTING)) {
             add(SessionTile(stringResource(R.string.carlink_diag_tile_step),
                 stringResource(R.string.carlink_diag_step_value, link.step.coerceIn(1, link.stepCount), link.stepCount)))
