@@ -1227,6 +1227,18 @@ class SessionManager(
     }
 
     private fun start(asked: SessionRequest) {
+        // Keep the separate AutoKit screen isolated without changing the AI Box route.
+        if (com.carlink.core.autokit.AutoKitRoute.holdsSession()) {
+            note("AutoKit screen owns the projection; close it first")
+            return
+        }
+        val boxAttached = com.carlink.core.autokit.BoxLink.state.value.attached
+        if (boxHoldsAutomatic(asked, boxAttached)) {
+            _pendingChoice.value = null
+            if (_pendingSwitch.value?.transport == Transport.WIRELESS) _pendingSwitch.value = null
+            note("USB box has priority (automatic wireless start skipped)")
+            return
+        }
         val request = ofThisDrive(asked)
         request.phoneAddress?.let(::forgetServiceRead)
         _pendingChoice.value = null // a phone is starting: an open "Which phone?" is answered
@@ -2241,3 +2253,7 @@ fun FailureReason.retryText(engine: Engine): String {
 
 /** Where an attempt runs, for the log: the wireless path, "USB", or "SELF_MODE" (Android Auto on this screen; one word for report.py). */
 internal fun where(path: WirelessPath?, selfMode: Boolean): String = if (selfMode) "SELF_MODE" else path?.name ?: "USB"
+
+/** AutoKit/AI Box owns USB: yield only an automatically selected wireless request. */
+internal fun boxHoldsAutomatic(request: SessionRequest, boxAttached: Boolean): Boolean =
+    boxAttached && request.automatic && request.transport == Transport.WIRELESS
