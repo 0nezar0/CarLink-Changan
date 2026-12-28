@@ -58,7 +58,7 @@ class AaCommandReceiver : BroadcastReceiver() {
             AaEngineHooks.refreshExperiments(app)
         }
         when (command) {
-            AaProtocol.COMMAND_START_WIRELESS -> handler.startWireless(address, profile)
+            AaProtocol.COMMAND_START_WIRELESS -> handler.startWireless(address, profile, intent.getStringExtra(AaProtocol.EXTRA_OWNER_TOKEN))
             AaProtocol.COMMAND_START_USB -> handler.startUsb(usbDevice(intent), address, profile)
             AaProtocol.COMMAND_START_SELF -> handler.startSelf(profile)
             AaProtocol.COMMAND_POKE -> address?.let { handler.poke(it) }
@@ -68,10 +68,10 @@ class AaCommandReceiver : BroadcastReceiver() {
             AaProtocol.COMMAND_REPORT -> AaEngineHooks.report(app)
             AaProtocol.COMMAND_VOICE -> com.andrerinas.openheadunit.App.provide(app).commManager.sendToggleVoiceAssistant()
             AaProtocol.COMMAND_KEY -> intent.getIntExtra(AaProtocol.EXTRA_KEY_CODE, -1).takeIf { it > 0 }?.let { code ->
-                // TODO(Phase 6): gate via AaKeyGate when SessionOwners is ported.
                 val comm = com.andrerinas.openheadunit.App.provide(app).commManager
-                comm.sendKey(code, true, null, "carlink-car-keys")
-                comm.sendKey(code, false, null, "carlink-car-keys")
+                val gate = AaKeyGate.shared ?: AaEngineHooks.keyGate(app)
+                gate.press(intent.getStringExtra(AaProtocol.EXTRA_OWNER_TOKEN)) { down -> comm.sendKey(code, down, null, "carlink-car-keys") }
+                    ?.let { why -> com.andrerinas.openheadunit.utils.AppLog.w("CarLink: key $code refused: $why ${com.carlink.core.diagnostics.ProcessTag.current}") }
             }
             AaProtocol.COMMAND_SET_SIZE -> AaEngineHooks.setSize(app, intent.getIntExtra(AaProtocol.EXTRA_SIZE_PERCENT, 100))
             AaProtocol.COMMAND_USB_PERMISSION ->
@@ -111,6 +111,8 @@ class AaCommandReceiver : BroadcastReceiver() {
                 }, delayMillis, java.util.concurrent.TimeUnit.MILLISECONDS)
             },
             cancelled = { epoch != null && AaEngineMonitor.shared.stopEpoch != epoch },
+            refusal = { token -> com.carlink.core.connection.SharedOwner.get(app).refusal(android.os.Process.myPid(), token) },
+            logLine = { com.carlink.core.diagnostics.EventLog.add("CarLink", com.carlink.core.diagnostics.ProcessTag.append(it)) },
         )
     }
 }

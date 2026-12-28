@@ -29,6 +29,8 @@ internal object AaProtocol {
     const val EXTRA_VEHICLE_PROFILE = "vehicle_profile"
     /** The session's token in the shared owner record: wireless starts and wheel keys carry it. */
     const val EXTRA_OWNER_TOKEN = "owner_token"
+    /** [KIND_START_REFUSED]'s detail when another session holds a live link: "reason=live-link;detail=…". */
+    const val REFUSED_LIVE_LINK = "live-link"
 
     const val COMMAND_START_WIRELESS = "start_wireless"
     const val COMMAND_START_USB = "start_usb"

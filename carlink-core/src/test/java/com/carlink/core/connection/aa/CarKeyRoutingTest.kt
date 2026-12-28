@@ -34,7 +34,7 @@ class QuietEngineApp : App() {
 /**
  * [AaProtocol.COMMAND_KEY] with DiAuto's media-key routing set to Never, down to the messages queued for
  * the phone: the key was already found to be CarLink's, so the setting must not drop it. The key still
- * goes through CommManager.sendKey (AaKeyGate is not on this branch yet); only the source "carlink-car-keys" is let through.
+ * goes through [AaKeyGate] and CommManager.sendKey; only the source "carlink-car-keys" is let through.
  */
 @ConscryptMode(ConscryptMode.Mode.OFF)
 @RunWith(RobolectricTestRunner::class)
@@ -53,6 +53,7 @@ class CarKeyRoutingTest {
         .get(comm) as MutableStateFlow<CommManager.ConnectionState>
 
     @Before fun aRunningSession() {
+        AaKeyGate.shared = null
         val parts = App.provide(app)
         parts.settings.mediaKeyRouting = MediaKeyRoutingPolicy.Mode.NEVER
         val transport = AapTransport(parts.audioDecoder, parts.videoDecoder,
@@ -70,6 +71,7 @@ class CarKeyRoutingTest {
         app.unregisterReceiver(receiver)
         set(comm, "_transport", null)
         state().value = CommManager.ConnectionState.Disconnected()
+        AaKeyGate.shared = null
     }
 
     private fun settle(expected: Int) {

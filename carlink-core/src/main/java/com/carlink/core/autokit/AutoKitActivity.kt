@@ -13,7 +13,8 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.carlink.core.connection.Connection
 import com.carlink.core.connection.SessionState
-// TODO(Phase 6): check SharedOwner / OwnerPhase in busy() when SessionOwners is ported.
+import com.carlink.core.connection.OwnerPhase
+import com.carlink.core.connection.SharedOwner
 import com.carlink.core.diagnostics.EventLog
 import com.carlink.core.entry.UsbRouterActivity
 import kotlinx.coroutines.*
@@ -28,7 +29,10 @@ object AutoKitRoute {
     fun known(context: Context, device: UsbDevice): Boolean =
         enabled(context) && (device.deviceName in recognized || AutoKitIdentity.matches(device))
     fun busy(context: Context): Boolean = runCatching {
-        Connection.get(context).state.value is SessionState.Active
+        val owner = SharedOwner.get(context)
+        val recorded = owner.read()
+        Connection.get(context).state.value is SessionState.Active ||
+            owner.live(recorded) || recorded.phase == OwnerPhase.STOPPING
     }.getOrDefault(true)
     fun holdsSession() = open
 

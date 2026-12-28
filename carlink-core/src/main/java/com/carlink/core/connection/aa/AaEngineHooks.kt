@@ -106,6 +106,7 @@ object AaEngineHooks {
                 resume.scheduleAfterFirstPicture(prefs.getBoolean(AaSessionSettings.RESUME_MUSIC_KEY, false), { pressPlay(app) }, TAG)
             }
             AaEngineMonitor.shared.onEngineEvent(kind.name)
+            if (kind.name == "LINK_PING") AaOwnerLink.onKeepalive(app)
             sendEvent(app, kind.name, detail)
             // The first frame also flips the state report's flag; send it so the two agree.
             if (kind == HostIntegration.EngineEvent.FIRST_VIDEO_FRAME) report(app)
@@ -117,6 +118,8 @@ object AaEngineHooks {
                 if (it is ConnectionState.TransportStarted) CallModeGuard.start(app)
                 if (it is ConnectionState.Disconnected) CallModeGuard.stop()
                 report(app, it)
+                // The shared owner record: a live link here, whichever main process started it.
+                AaOwnerLink.onConnection(app, connectionName(it))
             }
         }
     }
@@ -143,6 +146,14 @@ object AaEngineHooks {
     }.getOrDefault(true) || com.carlink.core.connection.FceWheelKeys.inCarCall()
 
     @Volatile private var sessionPercent = 100
+
+    /** This process's [AaKeyGate], filled from the shared owner record. */
+    @Synchronized
+    internal fun keyGate(context: Context): AaKeyGate = AaKeyGate.shared ?: run {
+        val app = context.applicationContext
+        AaKeyGate { com.carlink.core.connection.SharedOwner.get(app).read().token.ifEmpty { null } }
+            .also { it.load(); AaKeyGate.shared = it }
+    }
 
     /** An explicit play key (not play/pause) to the phone, only while Android Auto runs. */
     private fun pressPlay(app: Context): Boolean {
@@ -225,20 +236,23 @@ object AaEngineHooks {
             .putExtra(AaProtocol.EXTRA_DETAIL, detail))
     }
 
+    private fun connectionName(state: ConnectionState): String = when (state) {
+        is ConnectionState.Disconnected -> AaProtocol.CONNECTION_DISCONNECTED
+        ConnectionState.Connecting -> AaProtocol.CONNECTION_CONNECTING
+        ConnectionState.Connected -> AaProtocol.CONNECTION_CONNECTED
+        ConnectionState.StartingTransport -> AaProtocol.CONNECTION_STARTING_TRANSPORT
+        ConnectionState.HandshakeComplete -> AaProtocol.CONNECTION_HANDSHAKE_COMPLETE
+        ConnectionState.TransportStarted -> AaProtocol.CONNECTION_TRANSPORT_STARTED
+        is ConnectionState.Error -> AaProtocol.CONNECTION_ERROR
+    }
+
     internal fun report(context: Context) {
         report(context.applicationContext, App.provide(context).commManager.connectionState.value)
     }
 
     private fun report(context: Context, state: ConnectionState) {
-        val (name, message) = when (state) {
-            is ConnectionState.Disconnected -> AaProtocol.CONNECTION_DISCONNECTED to null
-            ConnectionState.Connecting -> AaProtocol.CONNECTION_CONNECTING to null
-            ConnectionState.Connected -> AaProtocol.CONNECTION_CONNECTED to null
-            ConnectionState.StartingTransport -> AaProtocol.CONNECTION_STARTING_TRANSPORT to null
-            ConnectionState.HandshakeComplete -> AaProtocol.CONNECTION_HANDSHAKE_COMPLETE to null
-            ConnectionState.TransportStarted -> AaProtocol.CONNECTION_TRANSPORT_STARTED to null
-            is ConnectionState.Error -> AaProtocol.CONNECTION_ERROR to state.message
-        }
+        val name = connectionName(state)
+        val message = (state as? ConnectionState.Error)?.message
         val projecting = state is ConnectionState.HandshakeComplete || state is ConnectionState.TransportStarted
         val firstFrame = projecting && App.provide(context).videoDecoder.framesRenderedThisSession > 0L
         context.sendBroadcast(Intent(AaProtocol.ACTION_STATE).setPackage(context.packageName)

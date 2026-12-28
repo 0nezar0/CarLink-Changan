@@ -202,7 +202,7 @@ internal object FceWheelKeys {
 
     /** The owner's requested source into the shared owner record (a fake in tests). */
     @Volatile internal var sourceRequested: (app: Context, token: String, name: String) -> Unit =
-        { _, _, _ -> /* TODO(Phase 6): record FCE source in SharedOwner when SessionOwners is ported */ }
+        { app, token, name -> com.carlink.core.connection.SharedOwner.get(app).setSource(token, name) }
 
     /** The car's source list once found, kept for the process (its files do not change while the unit runs); touched on [work] only. */
     private var sources: List<Map<String, String>>? = null

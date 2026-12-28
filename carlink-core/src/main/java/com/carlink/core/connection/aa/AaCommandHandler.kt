@@ -66,13 +66,23 @@ internal class AaCommandHandler(
     private val scheduleRelease: (generation: Long, delayMillis: Long) -> Unit = { _, _ -> },
     /** True once a stop was asked for after the command this handler runs was issued: waits end and nothing more starts. */
     private val cancelled: () -> Boolean = { false },
+    /** The shared owner record's verdict on a start from the owner token given ([com.carlink.core.connection.SessionOwners.refusal]). */
+    private val refusal: (ownerToken: String?) -> String? = { null },
+    private val logLine: (String) -> Unit = {},
 ) {
     /**
      * Wireless start (DA§11.2): host flags and poke targets for this session, then
      * `ACTION_START_WIRELESS` followed by `ACTION_NATIVE_AA_POKE(mac)`. The service is restarted only
      * when [WirelessStartPolicy] finds it wedged; a session that is connecting or up is left alone.
      */
-    fun startWireless(address: String?, profile: VehicleProfile) {
+    fun startWireless(address: String?, profile: VehicleProfile, ownerToken: String? = null) {
+        runCatching { refusal(ownerToken) }.getOrNull()?.let { why ->
+            Log.w(TAG, "start_wireless refused: $why")
+            logLine("start_wireless refused: $why")
+            emit(AaProtocol.KIND_START_REFUSED, "reason=${AaProtocol.REFUSED_LIVE_LINK};detail=$why")
+            report()
+            return
+        }
         engine.setKeepGroupOnStop(false)
         if (monitor.keptGroup.cancel()) Log.i(TAG, "reusing kept group") // the engine adopts it
         engine.setUsbOnlySession(false)

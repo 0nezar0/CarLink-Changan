@@ -103,6 +103,8 @@ data class SessionPlan(
     val joinGraceMillis: Long = 0,
     /** [SessionRequest.aiBox]. */
     val aiBox: Boolean = false,
+    /** The session's token in the shared owner record ([SharedOwner]). */
+    val ownerToken: String? = null,
 )
 
 /** What an engine reports during a session. */
