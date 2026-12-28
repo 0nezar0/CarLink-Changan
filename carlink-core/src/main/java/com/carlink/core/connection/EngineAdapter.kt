@@ -121,6 +121,13 @@ sealed interface AdapterEvent {
     /** Projection is up (first frame shown). */
     data object Connected : AdapterEvent
 
+    /**
+     * The engine found the phone's head unit server and is connecting through it, on whatever
+     * wireless path the attempt started on (the probe beside the car hotspot, Same Wi-Fi, Wi-Fi
+     * Direct and Automatic). [transport] is the engine's network route, for the log.
+     */
+    data class ViaHeadUnitServer(val transport: String? = null) : AdapterEvent
+
     /** The session ended without an error (phone left, driver exited, engine closed). */
     data class Ended(val byUser: Boolean) : AdapterEvent
 

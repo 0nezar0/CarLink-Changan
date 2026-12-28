@@ -46,6 +46,8 @@ class NativeAaHandshakeManager(
     private val scope: CoroutineScope
 ) {
     companion object {
+        private const val NETWORK_WAKE_GRACE_MS = 6_000L // CarLink: 10216
+        private const val NETWORK_WAKE_POLL_MS = 100L // CarLink: 10216
         private val AA_UUID = UUID.fromString("4de17a00-52cb-11e6-bdf4-0800200c9a66")
         private val HFP_UUID = UUID.fromString("0000111e-0000-1000-8000-00805f9b34fb")
         // The phone-wake targets, and the rules for when a poke may run at all, live in
@@ -1066,6 +1068,27 @@ class NativeAaHandshakeManager(
      * the manual poke alike. The outcome separates a stand-down, which opens nothing, from a poke
      * that nothing answered. [userAsked] is the Connect button: the user picked this phone.
      */
+    // CarLink: 10216 behaviour, the head start given to the head unit server probe.
+    private fun probesServerAlongsideNative(): Boolean =
+        com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.probesAlongsideNative(
+            settings.wifiConnectionMode, settings.carlinkHeadUnitServerProbe
+        )
+
+    private fun wakeAlreadyUnnecessary(): Boolean =
+        !isRunning || isHandshakeInFlight() || isHandoffSettling() || commManager.isBusy
+
+    private suspend fun awaitNetworkWakeFallback(): Boolean {
+        AppLog.i("NativeAA: Giving Head Unit Server and inbound Android Auto a head start before HFP wake.")
+        val deadline = SystemClock.elapsedRealtime() + NETWORK_WAKE_GRACE_MS
+        while (!wakeAlreadyUnnecessary()) {
+            val remainingMs = deadline - SystemClock.elapsedRealtime()
+            if (remainingMs <= 0L) return true
+            delay(minOf(NETWORK_WAKE_POLL_MS, remainingMs))
+        }
+        AppLog.i("NativeAA: Skipping HFP/HSP wake; connection is already in progress or stopped.")
+        return false
+    }
+
     private suspend fun pokeDevice(
         device: BluetoothDevice,
         holdMs: Long,
@@ -1081,13 +1104,25 @@ class NativeAaHandshakeManager(
             AppLog.i("NativeAA: Not poking ${device.name ?: "unnamed"} (${device.address}) — it is an Apple device.")
             return BluetoothWakePolicy.WakeOutcome.NO_ANSWER // CarLink: opened nothing, no escalation or hint
         }
+        // CarLink: 10216 behaviour. With the head unit server probe beside Native AA, give the
+        // server and an inbound phone a head start before the HFP/HSP wake.
+        val protectBluetoothLinks = settings.carlinkPreserveBluetoothLinks
+        if (protectBluetoothLinks && probesServerAlongsideNative() && !awaitNetworkWakeFallback()) {
+            return BluetoothWakePolicy.WakeOutcome.NO_ANSWER
+        }
         // A poke that connects takes the phone's single hands-free slot, and this unit's own client
         // is dropped to make room. The link read is adapter-wide, so the policy is also told what
         // the target itself is doing, and says whose link it takes it to be.
         val handsFreeLink = BluetoothWakePolicy.HandsFreeLink.of(BluetoothHelper.handsFreeLinkState(context, device.address)) // CarLink: per phone, and kept for holdPoke
+        val targetLink = BluetoothWakePolicy.TargetLink.of(BluetoothHelper.deviceConnectionState(device))
+        // CarLink: 10216 behaviour. Do not take a Bluetooth link that is up or cannot be read.
+        if (protectBluetoothLinks && !BluetoothWakePolicy.mayWakeWithoutTakingBluetoothLink(handsFreeLink, targetLink)) {
+            AppLog.i("NativeAA: Not opening HFP/HSP wake; preserving Bluetooth (hands-free=${handsFreeLink}, target=${targetLink}).")
+            return BluetoothWakePolicy.WakeOutcome.NO_ANSWER
+        }
         val decision = BluetoothWakePolicy.wakeDecision(
             handsFreeLink = handsFreeLink,
-            targetLink = BluetoothWakePolicy.TargetLink.of(BluetoothHelper.deviceConnectionState(device)),
+            targetLink = targetLink,
             userAsked = userAsked,
         )
         var escalated = false
@@ -1123,8 +1158,21 @@ class NativeAaHandshakeManager(
         val acceptedBefore = aaAcceptCount
         var slotTaken = false
         try {
-            for (uuid in BluetoothWakePolicy.POKE_TARGETS) {
+            for ((index, uuid) in BluetoothWakePolicy.POKE_TARGETS.withIndex()) {
                 currentCoroutineContext().ensureActive() // CarLink: a cancelled poke (stop, session over) must not dial the next profile; the blocked connect() above cannot be interrupted, so this is the earliest exit
+                if (protectBluetoothLinks) { // CarLink: 10216 behaviour
+                    if (index > 0) {
+                        val currentHandsFree = BluetoothWakePolicy.HandsFreeLink.of(
+                            BluetoothHelper.handsFreeLinkState(context, device.address)
+                        )
+                        val currentTarget = BluetoothWakePolicy.TargetLink.of(BluetoothHelper.deviceConnectionState(device))
+                        if (!BluetoothWakePolicy.mayWakeWithoutTakingBluetoothLink(currentHandsFree, currentTarget)) {
+                            AppLog.i("NativeAA: Skipping fallback wake; Bluetooth became active or unreadable.")
+                            return BluetoothWakePolicy.WakeOutcome.NO_ANSWER
+                        }
+                    }
+                    if (wakeAlreadyUnnecessary()) return BluetoothWakePolicy.WakeOutcome.NO_ANSWER
+                }
                 val profile = BluetoothWakePolicy.profileName(uuid)
                 var socket: BluetoothSocket? = null
                 try {

@@ -45,6 +45,17 @@ class Settings(private val context: Context) {
             prefs.edit().putStringSet("network-addresses", addrs).apply()
         }
 
+    /**
+     * CarLink: Native AA also probes for Android Auto's head unit server on 5277
+     * (HeadUnitServerProbePolicy). Written by CarLink every session; off for standalone DiAuto.
+     */
+    val carlinkHeadUnitServerProbe: Boolean
+        get() = prefs.getBoolean(com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.SETTING_KEY, false)
+
+    /** CarLink: preserve existing Bluetooth links on native wireless sessions. */
+    val carlinkPreserveBluetoothLinks: Boolean
+        get() = prefs.getBoolean(com.andrerinas.openheadunit.aap.BluetoothWakePolicy.PRESERVE_BLUETOOTH_LINKS_KEY, false)
+
     var bluetoothAddress: String
         get() = prefs.getString("bt-address", "")!!
         set(value) = prefs.edit().putString("bt-address", value).apply()

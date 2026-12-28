@@ -191,6 +191,8 @@ internal class AaSessionTracker(
             EngineEvent.BOOT_LOOP_PAUSE.name -> fail(FailureReason.ENGINE, "wireless is paused by the engine's boot-loop guard")
             EngineEvent.USB_PERMISSION_DENIED.name -> fail(FailureReason.USB, "USB access was not allowed")
             EngineEvent.FIRST_VIDEO_FRAME.name -> if (sessionLive) connect(now) else emptyList()
+            // The engine found the phone's head unit server beside this path's normal handshake.
+            EngineEvent.HEAD_UNIT_SERVER_FOUND.name -> listOf(AdapterEvent.ViaHeadUnitServer(d["transport"]))
             EngineEvent.HEAD_UNIT_SERVER_CLOSED.name -> fail(FailureReason.HEAD_UNIT_SERVER_OFF,
                 "Android Auto's head unit server is not running (127.0.0.1:5277)")
             // Only Self Mode and the Head unit server path dial 5277. A server that took the connection

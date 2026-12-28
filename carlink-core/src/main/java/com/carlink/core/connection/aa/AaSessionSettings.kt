@@ -200,6 +200,18 @@ object AaSessionSettings {
                     }
                 }
             }
+            // CarLink: wireless Android Auto also looks for the phone's head unit server (5277) beside
+            // the normal handshake, on Wi-Fi Direct as 10216 did, and on the car hotspot, Same Wi-Fi
+            // and whatever Automatic tries. Written every session so no route inherits it.
+            // 10216 kept existing Bluetooth links on native wireless routes other than the server path.
+            put(com.andrerinas.openheadunit.aap.BluetoothWakePolicy.PRESERVE_BLUETOOTH_LINKS_KEY,
+                transport == Transport.WIRELESS && route != WirelessPath.HEADUNIT_SERVER)
+            val serverDiscovery = transport == Transport.WIRELESS
+            put(HEADUNIT_SERVER_PROBE_KEY, serverDiscovery)
+            // The engine accepts only a local IPv4 hint on the connected subnet; USB clears it.
+            val address = settings.headunitServerAddress.trim()
+            put(HEADUNIT_SERVER_ADDRESSES_KEY,
+                if (serverDiscovery && address.isNotEmpty()) setOf(address) else emptySet<String>())
         }
         return AaSessionValues(values, problem)
     }
@@ -354,3 +366,9 @@ object AaSessionSettings {
         }
     }
 }
+
+    /** DiAuto's Settings.networkAddresses: tried before the gateway when on a connected local subnet. */
+    const val HEADUNIT_SERVER_ADDRESSES_KEY = "network-addresses"
+
+    /** DiAuto's HeadUnitServerProbePolicy.SETTING_KEY: Native AA also probes for a head unit server. */
+    const val HEADUNIT_SERVER_PROBE_KEY = "carlink-headunit-server-probe"

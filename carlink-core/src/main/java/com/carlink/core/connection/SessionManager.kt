@@ -498,6 +498,9 @@ class SessionManager(
         var totalFired = false
         var phoneSilent = false
         var connectedOnce = false
+        /** The engine found the phone's head unit server beside this attempt's path and connects through it. */
+        var headUnitServerDetected = false
+        var headUnitServerTransport: String? = null
         /** The engine's screen waits for CarLink to come to front ([AdapterEvent.HostDeferred]): the phone was not asked yet. */
         var hostDeferred = false
         /** The phone was linked with this screen's own Bluetooth when it began. */
@@ -1529,7 +1532,13 @@ class SessionManager(
                     startedAfterRead -= it.uppercase()
                 }
                 if (connectedSince == null) connectedSince = now
-                note("${plan.engine} connected on ${where(plan.path, plan.selfMode)} in $took ms")
+                if (a.headUnitServerDetected && plan.path != WirelessPath.HEADUNIT_SERVER) {
+                    // Honest label: the server carried the session, inside the network path that was tried.
+                    note("${plan.engine} connected via the phone's head unit server on ${where(plan.path, plan.selfMode)}" +
+                        " (engine route ${a.headUnitServerTransport ?: "unknown"}) in $took ms")
+                } else {
+                    note("${plan.engine} connected on ${where(plan.path, plan.selfMode)} in $took ms")
+                }
                 environment.onConnected(plan.engine) // its audio can play from here (#126)
                 if (plan.path != null && request.phoneAddress != null) {
                     environment.rememberWorkingPath(plan.engine, request.phoneAddress, plan.path, once = request.directOnce)
@@ -1551,12 +1560,20 @@ class SessionManager(
                     stageMillis = if (current.stageMillis.containsKey(a.stage)) current.stageMillis
                     else current.stageMillis + (a.stage to now - a.stageSince))
             }
+            is AdapterEvent.ViaHeadUnitServer -> {
+                if (!a.headUnitServerDetected) {
+                    note("${plan.engine}: found the phone's head unit server on ${where(plan.path, plan.selfMode)}" +
+                        " (engine route ${event.transport ?: "unknown"}); connecting through it")
+                }
+                a.headUnitServerDetected = true
+                a.headUnitServerTransport = event.transport
+            }
             is AdapterEvent.Stalled -> {
                 val now = clock()
                 note("${plan.engine} stuck at ${a.stage} after ${now - a.stageSince} ms: ${event.detail}")
                 noPicture(a)
                 // A restart would drop the head unit server's only connection (it stays deaf after).
-                if (plan.path == WirelessPath.HEADUNIT_SERVER) return
+                if (plan.path == WirelessPath.HEADUNIT_SERVER || a.headUnitServerDetected) return
                 if (event.reason == FailureReason.PHONE_DID_NOT_JOIN && quickRetries > 0 &&
                     (quickRetryReason == event.reason || quickRetries >= MAX_QUICK_RETRIES)) {
                     // Refused again, or no fresh start left: its Wi-Fi is off or it won't take this network, which only the driver can change.

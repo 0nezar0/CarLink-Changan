@@ -255,4 +255,18 @@ class AaSessionSettingsTest {
         val dilink = values(profile = VehicleProfile.BYD_DILINK, bydHeadUnit = true).values
         assertEquals(true, dilink["music-via-bluetooth"])
     }
+
+    @Test fun wirelessAndroidAutoLooksForTheHeadUnitServerBesideEveryPath() {
+        for (path in listOf(WirelessPath.WIFI_DIRECT, WirelessPath.CAR_HOTSPOT, WirelessPath.SAME_WIFI, WirelessPath.HEADUNIT_SERVER)) {
+            assertEquals(path.name, true, values(path = path).values[AaSessionSettings.HEADUNIT_SERVER_PROBE_KEY])
+        }
+        assertEquals(false, values(transport = Transport.USB, path = null).values[AaSessionSettings.HEADUNIT_SERVER_PROBE_KEY])
+    }
+
+    @Test fun wirelessNativeRoutesPreserveExistingBluetoothLinksAsIn10216() {
+        val key = com.andrerinas.openheadunit.aap.BluetoothWakePolicy.PRESERVE_BLUETOOTH_LINKS_KEY
+        assertEquals(true, values(path = WirelessPath.WIFI_DIRECT).values[key])
+        assertEquals(true, values(path = WirelessPath.CAR_HOTSPOT).values[key])
+        assertEquals(false, values(transport = Transport.USB, path = null).values[key])
+    }
 }
