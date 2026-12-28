@@ -72,7 +72,8 @@ class SettingsStoresTest {
 
     @Test fun everyEnumValueRoundTrips() {
         val store = UnifiedSettingsStore(app)
-        ConnectionMethod.entries.forEach { store.save(UnifiedSettings(connectionMethod = it)); assertEquals(it, store.load().connectionMethod) }
+        // The removed Head unit server method loads as Automatic; savedHeadUnitServerMethodMigratesToAutomatic covers it.
+        ConnectionMethod.entries.forEach { store.save(UnifiedSettings(connectionMethod = it)); assertEquals(if (it == ConnectionMethod.HEADUNIT_SERVER) ConnectionMethod.AUTOMATIC else it, store.load().connectionMethod) }
         Picture.entries.forEach { store.save(UnifiedSettings(picture = it)); assertEquals(it, store.load().picture) }
         InterfaceSize.entries.forEach { store.save(UnifiedSettings(interfaceSize = it)); assertEquals(it, store.load().interfaceSize) }
         DayNight.entries.forEach { store.save(UnifiedSettings(dayNight = it)); assertEquals(it, store.load().dayNight) }
