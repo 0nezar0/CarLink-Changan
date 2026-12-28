@@ -25,6 +25,12 @@ object HeadUnitScreenConfig {
     private var turnRegionH: Int = 0
     private var turnScale: Float = 1.0f
     private var turnSizeFactorUsed: Float = 1.0f
+
+    // CarLink: a stream larger than the panel (HostIntegration.aboveScreenResolution): the largest part of
+    // it with the panel's shape, scaled down to the panel. 0 = not in use.
+    private var aboveRegionW: Int = 0
+    private var aboveRegionH: Int = 0
+    private var aboveScreen: Boolean = false
     
     // Flag to determine if the projection should stretch and ignore aspect ratio
     private var stretchToFill: Boolean = false 
@@ -354,9 +360,20 @@ object HeadUnitScreenConfig {
         realH: Int,
         portrait: Boolean
     ): Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType {
+        if (keepsAboveScreen(requested, portrait)) return requested // CarLink
         val panelCeiling = autoResolutionForPanel(realW, realH, portrait, canNegotiateHevcHighResolution())
         return if (pixelsOf(requested) > pixelsOf(panelCeiling)) panelCeiling else requested
     }
+
+    /** CarLink: the host keeps a landscape 1440p choice on a smaller panel; the phone sends it only as H.265. */
+    private fun keepsAboveScreen(
+        requested: Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType, portrait: Boolean,
+    ): Boolean = !portrait && !forcedScale && Build.VERSION.SDK_INT >= 24 &&
+        requested == Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._2560x1440 &&
+        hostAboveScreen() && canNegotiateHevcHighResolution()
+
+    private fun hostAboveScreen(): Boolean =
+        com.andrerinas.openheadunit.HostIntegration.aboveScreenResolution?.invoke() == true
 
     private fun sizeOf(type: Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType): SessionShapePolicy.Size {
         val parts = type.toString().replace("_", "").split("x")
@@ -505,13 +522,18 @@ object HeadUnitScreenConfig {
             else requestedFor(screenWidthPx, screenHeightPx)
         if (session == null) {
             negotiatedResolutionType = cappedFor(preCapResolution, realScreenWidthPx, realScreenHeightPx, isPortraitDisplay)
+            // CarLink: decided with the resolution and held with it, whatever the window or the settings do later.
+            aboveScreen = keepsAboveScreen(negotiatedResolutionType, isPortraitDisplay) &&
+                pixelsOf(negotiatedResolutionType) > pixelsOf(autoResolutionForPanel(
+                    realScreenWidthPx, realScreenHeightPx, isPortraitDisplay, canNegotiateHevcHighResolution()))
         }
         AppLog.i(
             "[RES_CAP] resolutionId=${currentSettings.resolutionId} " +
                 "realScreen=${realScreenWidthPx}x${realScreenHeightPx} usable=${screenWidthPx}x${screenHeightPx} " +
                 "portrait=$isPortraitDisplay locked=$isResolutionLocked chosen=$preCapResolution " +
                 "capped=$negotiatedResolutionType changed=${preCapResolution != negotiatedResolutionType} " +
-                "session=${session?.resolution ?: "none"}"
+                "session=${session?.resolution ?: "none"} " +
+                "aboveScreen=$aboveScreen hevcHardware=${VideoDecoder.isHevcSupported()}" // CarLink
         )
 
         // 2. Perform scaling calculations (now safe because negotiatedResolutionType is set)
@@ -544,6 +566,16 @@ object HeadUnitScreenConfig {
             scaleFactor = maxOf(1f, screenWidthPx.toFloat() / getNegotiatedWidth(), screenHeightPx.toFloat() / getNegotiatedHeight())
         }
         
+        // CarLink: the whole stream width (or height, on a panel taller than 16:9), cut to the panel's shape.
+        if (aboveScreen && screenWidthPx > 0 && screenHeightPx > 0) {
+            val scale = minOf(getNegotiatedWidth() / screenWidthPx.toFloat(), getNegotiatedHeight() / screenHeightPx.toFloat())
+            aboveRegionW = ((screenWidthPx * scale).roundToInt() and 1.inv()).coerceIn(2, getNegotiatedWidth())
+            aboveRegionH = ((screenHeightPx * scale).roundToInt() and 1.inv()).coerceIn(2, getNegotiatedHeight())
+        } else {
+            aboveRegionW = 0
+            aboveRegionH = 0
+        }
+
         AppLog.i("[UI_DEBUG] CarScreen isSmallScreen: $isSmallScreen, scaleFactor: $scaleFactor, margins: w=${getWidthMargin()}, h=${getHeightMargin()}")
     }
 
@@ -600,12 +632,14 @@ object HeadUnitScreenConfig {
 
     fun getHeightMargin(): Int {
         if (turning() && turnRegionH > 0) return getNegotiatedHeight() - turnRegionH // CarLink
+        if (aboveRegionH > 0) return getNegotiatedHeight() - aboveRegionH // CarLink
         val margin = ((getAdjustedHeight() - screenHeightPx) / scaleFactor).roundToInt()
         return margin.coerceAtLeast(0)
     }
 
     fun getWidthMargin(): Int {
         if (turning() && turnRegionW > 0) return getNegotiatedWidth() - turnRegionW // CarLink
+        if (aboveRegionW > 0) return getNegotiatedWidth() - aboveRegionW // CarLink
         val margin = ((getAdjustedWidth() - screenWidthPx) / scaleFactor).roundToInt()
         return margin.coerceAtLeast(0)
     }
@@ -630,6 +664,7 @@ object HeadUnitScreenConfig {
             return 1.0f
         }
         if (turning() && turnRegionW > 0) return getNegotiatedWidth().toFloat() / turnRegionW // CarLink
+        if (aboveRegionW > 0) return getNegotiatedWidth().toFloat() / aboveRegionW // CarLink
         return canvasScale(getNegotiatedWidth(), getWidthMargin()) // CarLink: #174, see canvasScale
     }
         // Stretch option PR #259
@@ -638,6 +673,7 @@ object HeadUnitScreenConfig {
             return 1.0f
         }
         if (turning() && turnRegionH > 0) return getNegotiatedHeight().toFloat() / turnRegionH // CarLink
+        if (aboveRegionH > 0) return getNegotiatedHeight().toFloat() / aboveRegionH // CarLink
         return canvasScale(getNegotiatedHeight(), getHeightMargin()) // CarLink: #174, see canvasScale
     }
 
@@ -799,6 +835,7 @@ object HeadUnitScreenConfig {
         // the hash will change, triggering a clean unlock and recalculation.
         hash = 31 * hash + realScreenWidthPx
         hash = 31 * hash + realScreenHeightPx
+        hash = 31 * hash + (if (hostAboveScreen()) 1 else 0) // CarLink
         return hash
     }
 

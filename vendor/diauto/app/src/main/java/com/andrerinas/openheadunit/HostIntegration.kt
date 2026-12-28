@@ -261,6 +261,15 @@ object HostIntegration {
     var turningHighResStream: Boolean = false
 
     /**
+     * CarLink: whether a 1440p choice is kept on a panel smaller than it (hardware HEVC only), with the
+     * whole width of the stream shown. For the AI Box: it ignores the announced density but follows the
+     * resolution, so a larger canvas is what makes its interface smaller. Null or false = the panel cap.
+     */
+    @Volatile
+    @JvmStatic
+    var aboveScreenResolution: (() -> Boolean)? = null
+
+    /**
      * CarLink: the density announced when the DPI setting is Automatic (0), from the device's own
      * density and the visible codec area (codec size less margins, in pixels). Null = the device's
      * density (standalone).

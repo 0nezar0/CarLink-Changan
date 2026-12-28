@@ -49,6 +49,10 @@ object AaEngineHooks {
         if (HostIntegration.turningScreen) Thread({ highResDecoder(app) }, "carlink-aa-decoder-probe").start()
         val prefs = app.getSharedPreferences(com.andrerinas.openheadunit.utils.Settings.PREFS_NAME, Context.MODE_PRIVATE)
         AaSystemNight.install(app, prefs)
+        // AI Box: only its own 1440p choice goes above the screen. Direct Android Auto keeps the panel's limit.
+        HostIntegration.aboveScreenResolution = {
+            prefs.getString(com.carlink.core.settings.AiBoxAndroidAutoSettings.SETTINGS_SET_KEY, null) == "box"
+        }
         HostIntegration.automaticDensityDpi = { dpi, w, h ->
             // Asked once per session (service discovery): the density the phone keeps until it reconnects.
             // A turning screen connects at the smallest size and shows the chosen one by its region
