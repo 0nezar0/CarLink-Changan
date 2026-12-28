@@ -168,7 +168,7 @@ class CarPlayMediaEngine(
         val peer = session.remoteAddress ?: return null
         val streamKey = StreamKey(session, type)
         Log.i(TAG, "airplay screen key connectionID=${unsignedPlistDecimal(stream["streamConnectionID"])}")
-        val screen = ScreenStream(key, peer, session::logDebug)
+        val screen = ScreenStream(key, peer, session::logDebug, streamType = type, aiBoxRecovery = session.aiBoxVideoRecovery && type == STREAM_TYPE_MAIN_SCREEN) // CarLink
         sink.setVideoDiagnosticHandler(type) {
             if (type == STREAM_TYPE_MAIN_SCREEN && streams[streamKey] === screen && it == "first frame rendered") {
                 session.videoFrameRendered()
@@ -235,7 +235,7 @@ class CarPlayMediaEngine(
             (stream["audioFormat"] as? Number)?.toLong() ?: 0L,
             type,
             audioType,
-        ).copy(resends = audio.resends) // CarLink: #97
+        ).copy(aiBoxCallLevelDb = session.aiBoxCallLevelDb) // CarLink.copy(resends = audio.resends) // CarLink: #97
         Log.i(
             TAG,
             "airplay audio format type=$type audioType=$audioType codec=${format.codec} " +
@@ -714,6 +714,7 @@ class CarPlayMediaEngine(
             codec = format.codec,
             bitrate = if (format.codec == AudioCodecKind.OPUS) opusBitrate else null,
             opusClockRate = MicrophoneConfig.opusClockRate(formatBits),
+            aiBoxMicGainDb = session.aiBoxMicGainDb, // CarLink
         )
     }
 

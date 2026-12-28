@@ -250,7 +250,8 @@ class CarPlayController(
             if (config.iphoneDevices.isNotEmpty()) {
                 IphoneUsbMatcher(config.iphoneDevices)
             } else {
-                IphoneUsbMatcher.appleVendor()
+                // CarLink: with the AI Box switch off the box is not matched; Apple discovery is unchanged.
+                IphoneUsbMatcher.appleVendor { com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(appContext) }
             },
             onDiagnostic = ::connectionDiagnostic,
         )
@@ -2710,7 +2711,10 @@ class CarPlayController(
                             runCatching { result.device.serialNumber }.getOrNull()?.takeIf { it.isNotBlank() }
                         } else null
                         val reuseRemembered = reuseSerial != null && WiredReuseMemory.knows(appContext, reuseSerial)
-                        val action = WiredConfigurationAction.choose(
+                        // CarLink: the experimental box already advertises full CarPlay; do not send an iPhone mode-switch command.
+                        val aiBox = carPlayMode && IphoneUsbMatcher.isExperimentalAiBox(result.device)
+                        val action = if (aiBox) WiredConfigurationAction.USE
+                        else WiredConfigurationAction.choose(
                             found = configuration != null,
                             carPlayMode = carPlayMode,
                             transitionsTried = reenumerationAttempts,
@@ -2913,7 +2917,19 @@ class CarPlayController(
         )
     }
 
+    @Volatile private var wiredBoxVideoConfig: AirPlayConfig? = null // CarLink
+
+    /** CarLink: this controller's wired session is the confirmed AI Box, using AiBoxSettings. */
+    val aiBoxSession: Boolean get() = wiredBoxVideoConfig != null
+
     private fun openDataPaths(device: UsbDevice) {
+        wiredBoxVideoConfig = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(appContext) && IphoneUsbMatcher.isExperimentalAiBox(device)) { // CarLink
+            com.shilapi.xcertplay.airplay.AiBoxVideoProfile.apply(appContext, airPlayConfig).also {
+                connectionDiagnostic("AIBox video profile fps=${it.main.fps} hevc=${it.hevc} recovery=${it.aiBoxVideoRecovery} " +
+                    "physical=${it.main.widthPhysicalMm}x${it.main.heightPhysicalMm}mm callDb=${it.aiBoxCallLevelDb} micDb=${it.aiBoxMicGainDb} " +
+                    com.shilapi.xcertplay.airplay.AiBoxVideoProfile.hevcCapability(it.main.widthPixels, it.main.heightPixels, it.main.fps))
+            }
+        } else null
         phase = Phase.DATAPATHS
         wiredTimeline.mark(WiredStartupTimeline.Milestone.DATA_PATHS) // CarLink
         armWiredStuckReset(device) // CarLink
@@ -3867,7 +3883,7 @@ class CarPlayController(
                 ncm = ncm,
                 linkLocal = config.linkLocal,
                 hostMac = hostMac,
-                config = airPlayConfig,
+                config = wiredBoxVideoConfig ?: airPlayConfig, // CarLink
                 identity = identity,
                 pairings = pairings,
                 mfi = mfiSession?.client,

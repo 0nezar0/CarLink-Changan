@@ -24,6 +24,7 @@ data class AudioFormat(
     val rtpClockRate: Int = sampleRate,
     /** CarLink: #97 the lost packets of this stream the iPhone was asked for again; null when it never is. */
     val resends: AudioResendWait? = null,
+    val aiBoxCallLevelDb: Int? = null, // CarLink: per-stream, null for direct phones
 )
 
 /**

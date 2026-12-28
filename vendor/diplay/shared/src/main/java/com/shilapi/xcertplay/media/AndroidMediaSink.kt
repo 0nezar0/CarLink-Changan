@@ -2037,6 +2037,7 @@ private class AudioRenderer(
     @Volatile private var navigationAttenuationDb = 0
     private var appliedNavigationAttenuationDb: Int? = null
     private var levelChannel = "" // CarLink: HostAudio.playbackPcm
+    private val aiBoxCallPcm = format.aiBoxCallLevelDb?.let { HostAudio.aiBoxPcmGain?.invoke(it) } // CarLink
     @Volatile private var callAttenuationDb = 0
     private var appliedCallAttenuationDb: Int? = null
     private var pcm = ByteArray(64 * 1024)
@@ -2913,7 +2914,9 @@ private class AudioRenderer(
         attenuateNavigation(data, offset, length)
         applyCallAttenuation()
         attenuateCall(data, offset, length)
-        HostAudio.playbackPcm?.invoke(levelChannel, data, offset, length) // CarLink
+        // CarLink: never inherit direct call gain for an AI Box call; other playback is unchanged.
+        if (levelChannel == "PHONE" && format.aiBoxCallLevelDb != null) aiBoxCallPcm?.invoke(data, offset, length)
+        else HostAudio.playbackPcm?.invoke(levelChannel, data, offset, length)
         if (!fadeApplied) {
             applyFadeIn(data, offset, length)
             fadeApplied = true

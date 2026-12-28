@@ -309,6 +309,14 @@ object CarPlayHostIntegration {
     @Volatile
     internal var stereoNightChanged: (() -> Unit)? = null
 
+    /** CarLink: the running CarPlay session is the AI Box, not a phone's own cable. Main thread. */
+    fun aiBoxSession(): Boolean = HostSessions.aiBoxSession()
+
+    /** CarLink: the AI Box's day/night (AiBoxSettings) changed; an open host applies it at once. Main thread. */
+    fun reloadNightMode() { nightModeReload?.invoke() }
+    @Volatile
+    internal var nightModeReload: (() -> Unit)? = null
+
     /** CarLink: opens Siri on the running session's iPhone (the stereo's voice key); false without one. */
     fun requestSiri(): Boolean = CarPlayBackgroundSession.snapshot()?.controller?.requestSiri() == true
 
@@ -351,6 +359,7 @@ internal object HostSessions {
         fun end(done: () -> Unit)
         fun retryNow(): Boolean
         fun setInterfaceSizeLive(widthMm: Int): Boolean = false // CarLink
+        fun aiBoxSession(): Boolean = false // CarLink
     }
 
     private const val MAX_ROUNDS = 8
@@ -404,6 +413,8 @@ internal object HostSessions {
     fun retryNow(): Boolean = liveHosts().lastOrNull()?.retryNow() == true
 
     fun setInterfaceSizeLive(widthMm: Int): Boolean = liveHosts().lastOrNull()?.setInterfaceSizeLive(widthMm) == true
+
+    fun aiBoxSession(): Boolean = liveHosts().lastOrNull()?.aiBoxSession() == true // CarLink
 
     /** Guards [step] against a stop action that completes without clearing its session. */
     private var rounds = 0

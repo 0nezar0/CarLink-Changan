@@ -19,6 +19,10 @@ object HostAudio {
     @JvmStatic
     var microphonePcm: ((data: ByteArray, offset: Int, length: Int) -> Unit)? = null
 
+    /** CarLink: create a separate gain for a confirmed AI Box stream (0 dB returns null). */
+    @Volatile
+    var aiBoxPcmGain: ((Int) -> ((ByteArray, Int, Int) -> Unit)?)? = null
+
     /**
      * Legacy stream types by `AudioChannel` name, used where DiPlay's own stream choice is automatic (0).
      * Joying/QZD CarService sorts sources by stream type (CarLink).
