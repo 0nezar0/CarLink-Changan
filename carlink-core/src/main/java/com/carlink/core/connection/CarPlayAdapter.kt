@@ -191,7 +191,7 @@ class CarPlayAdapter internal constructor(
         if (listener == null) return
         if (status is CarPlayStatus.HotspotReady) logApIpv6(status)
         val lost = lostAt
-        if (lost != null && status != null && CarPlayEventMapping.stageOf(status, Transport.USB) == ProgressStage.HANDSHAKE) {
+        if (lost != null && status != null && CarPlayEventMapping.stageOf(status, Transport.USB) in setOf(ProgressStage.HANDSHAKE, ProgressStage.STARTING_PROJECTION)) {
             // Before the listener: the screens read it with the state this event makes.
             WiredDrops.note(lost)
             lostAt = null
