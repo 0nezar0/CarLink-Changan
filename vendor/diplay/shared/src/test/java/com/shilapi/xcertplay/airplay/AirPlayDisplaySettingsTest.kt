@@ -5,6 +5,20 @@ import org.junit.Test
 
 class AirPlayDisplaySettingsTest {
     @Test
+    fun automaticWidthUsesDisplayMetrics() {
+        assertEquals(305, AirPlayDisplaySettings.automaticWidthPhysicalMm(1920, 160f))
+        assertEquals(205, AirPlayDisplaySettings.automaticWidthPhysicalMm(1280, 160f))
+    }
+
+    @Test
+    fun implausibleOrMissingMetricsFallBackToMedium() {
+        val fallback = CarPlaySize.DEFAULT.widthMillimeters
+        assertEquals(fallback, AirPlayDisplaySettings.automaticWidthPhysicalMm(1920, 0f))
+        assertEquals(fallback, AirPlayDisplaySettings.automaticWidthPhysicalMm(1920, 40f))
+        assertEquals(fallback, AirPlayDisplaySettings.automaticWidthPhysicalMm(1920, Float.NaN))
+    }
+
+    @Test
     fun maximumObservedWidthScalesPhysicalSizeWithCurrentActivityWidth() {
         val size = AirPlayDisplaySettings.resolvePhysicalSizeMm(
             currentWidthPixels = 768,

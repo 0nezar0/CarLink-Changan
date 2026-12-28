@@ -299,7 +299,8 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         _cs75FirstLaunchPrompt.value = false
         uiPreferences.cs75FirstLaunchPromptDone = true
         if (isCs75) {
-            // TODO(Phase 2): restore CarBrand.CHANGAN_CS75_PLUS and enableCs75Bars() when CS75 defaults & bar-hider are ported.
+            setCarBrand(com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS)
+            // TODO(Phase 3): restore enableCs75Bars() when NavigationBarPreference and FceBarAccessibilityService are ported.
         }
         refreshHevcPrompt()
     }

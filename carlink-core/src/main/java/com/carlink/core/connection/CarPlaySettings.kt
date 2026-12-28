@@ -4,6 +4,7 @@ import android.content.Context
 import com.carlink.core.settings.AudioDelay
 import com.carlink.core.settings.AudioLevels
 import com.carlink.core.settings.DayNight
+import com.carlink.core.settings.Cs75ProjectionDefaults
 import com.carlink.core.settings.HevcChoice
 import com.carlink.core.settings.InterfaceSize
 import com.carlink.core.settings.Picture
@@ -334,9 +335,13 @@ object CarPlaySettingsPolicy {
         values.pictureNote?.let { com.carlink.core.diagnostics.EventLog.add("CarLink", it) }
         values.displayScalePercent?.let { AirPlayPersistence.saveDisplayScalePercent(context, it) }
         values.fps?.let { AirPlayPersistence.saveFps(context, it) }
-        values.hevc?.let {
+        // CS75 Plus: on unless the driver chose Off, whatever the picture policy or a fallback says.
+        val cs75Hevc = Cs75ProjectionDefaults.hevcOverride(context)
+        if (cs75Hevc != null) {
+            AirPlayPersistence.saveHevcEnabled(context, cs75Hevc)
+        } else values.hevc?.let {
             // A driver's own Off (HevcChoice) is never turned back on by Automatic picture.
-            if (!HevcChoice.blocksPolicyWrite(HevcChoice.userChoice(context), it)) {
+            if (!Cs75ProjectionDefaults.shouldSuppressHevcWrite(context, it)) {
                 AirPlayPersistence.saveHevcEnabled(context, it)
             }
         }
@@ -345,7 +350,11 @@ object CarPlaySettingsPolicy {
             AirPlayPersistence.loadDisplayScalePercent(context), AirPlayPersistence.loadFps(context)) { // #175
             CarPlayHostIntegration.offersHevc(context, values.sessionPicture?.hevc)
         }
-        values.widthPhysicalMm?.let { AirPlayPersistence.saveWidthPhysicalMm(context, it) }
+        values.widthPhysicalMm?.let {
+            if (!Cs75ProjectionDefaults.shouldPreserveWidth(context)) {
+                AirPlayPersistence.saveWidthPhysicalMm(context, it)
+            }
+        }
         CarPlayHostIntegration.followStereoNight = values.followStereoNight
         AirPlayPersistence.saveCarPlayNightMode(context, CarPlayNightMode.fromKey(values.nightModeKey))
         AirPlayPersistence.saveAppAppearance(context, AppAppearance.fromKey(values.appearanceKey))

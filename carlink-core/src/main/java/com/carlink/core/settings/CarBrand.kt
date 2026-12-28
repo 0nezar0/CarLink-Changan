@@ -86,10 +86,15 @@ enum class CarBrand(val displayName: String, val profile: VehicleProfile = Vehic
  * `BYD_DILINK` becomes [CarBrand.BYD], `GENERIC` becomes [CarBrand.OTHER]. With nothing stored,
  * [chosen] is null and [profile] is what [detect] finds, as before brands existed.
  */
-class CarBrandStore(private val prefs: SharedPreferences, private val detect: () -> VehicleProfile) {
+class CarBrandStore(
+    private val prefs: SharedPreferences,
+    private val appContext: Context? = null,
+    private val detect: () -> VehicleProfile,
+) {
 
     constructor(context: Context) : this(
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
+        context.applicationContext,
         { VehicleProfile.detect(context.applicationContext) },
     )
 
@@ -104,6 +109,7 @@ class CarBrandStore(private val prefs: SharedPreferences, private val detect: ()
                 prefs.edit().putString(KEY_BRAND, migrated.name).remove(KEY_LEGACY_PROFILE).apply()
                 migrated
             }
+        if (brand.isChanganCs75Plus) applyCs75ProjectionDefaults()
         return brand
     }
 
@@ -129,7 +135,12 @@ class CarBrandStore(private val prefs: SharedPreferences, private val detect: ()
     fun set(brand: CarBrand): Boolean {
         val previous = profile()
         prefs.edit().putString(KEY_BRAND, brand.name).remove(KEY_LEGACY_PROFILE).apply()
+        if (brand.isChanganCs75Plus) applyCs75ProjectionDefaults()
         return brand.profile != previous
+    }
+
+    private fun applyCs75ProjectionDefaults() {
+        appContext?.let { Cs75ProjectionDefaults.applyIfUnset(it) }
     }
 
     companion object {
@@ -139,4 +150,17 @@ class CarBrandStore(private val prefs: SharedPreferences, private val detect: ()
         const val KEY_LEGACY_PROFILE = "vehicle_profile"
         const val KEY_CS75_MIGRATED = "car_brand_cs75_migrated"
     }
+}
+
+/**
+ * CarPlay's Automatic picture on a [CarBrand.CHANGAN_CS75_PLUS]: at most [FPS] frames a second, because the CS75 Plus
+ * head unit (Allwinner T7) stutters at 60. Only the Automatic picture: Best, Advanced › Frame rate
+ * and Lite mode keep their own frame rates.
+ */
+object ChanganPicture {
+    const val FPS = 30
+
+    fun apply(brand: CarBrand?, choice: com.carlink.core.connection.PictureChoice): com.carlink.core.connection.PictureChoice =
+        if (brand?.isChanganCs75Plus != true || choice.carPlayFps <= FPS) choice
+        else choice.copy(carPlayFps = FPS, summary = choice.summary + "; Changan CS75 Plus: CarPlay $FPS fps")
 }

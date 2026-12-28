@@ -17,7 +17,13 @@ class CarPlayHevcMemory(context: Context) {
     val failed: Boolean get() = prefs.getBoolean(KEY_FAILED, false)
 
     /** Automatic's CarPlay [choice] with HEVC off where it failed or is on trial; notes what this attempt sends. */
-    fun apply(choice: PictureChoice): PictureChoice {
+    fun apply(choice: PictureChoice, exempt: Boolean = false): PictureChoice {
+        // [exempt] (the CS75 Plus): HEVC is never given up here, so nothing is suspected or remembered.
+        if (exempt) {
+            hevcInUse = false
+            suspect = false
+            return choice
+        }
         val out = when {
             choice.carPlayHevc != true -> choice
             failed -> choice.copy(carPlayHevc = false).also {

@@ -298,7 +298,8 @@ object Connection {
         val settings = effectiveSettings(stored, wifi)
         val profile = vehicleProfile(app)
         // Every start, so the HEVC fallback knows whether this attempt sends HEVC (presets: never).
-        val picture = CarPlayHevcMemory(app).apply(automaticPicture(app, settings))
+        val picture = CarPlayHevcMemory(app).apply(automaticPicture(app, settings),
+            exempt = carBrand(app)?.isChanganCs75Plus == true)
         // The session's performance experiments (docs/perf/): decided once per connection request in
         // SessionManager.start (every attempt of it reuses the set), handed to the engine with its
         // other settings.
@@ -375,6 +376,11 @@ object Connection {
         StereoQuirks.current()?.let { quirk ->
             choice = quirk.apply(choice)
             com.carlink.core.diagnostics.EventLog.add("CarLink", "Stereo quirk profile ${quirk.id}: ${quirk.describe()} (${quirk.evidence})")
+        }
+        // A Changan's CarPlay at 30 fps (settings/CarBrand.kt, ChanganPicture).
+        com.carlink.core.settings.ChanganPicture.apply(carBrand(app), choice).takeIf { it != choice }?.let {
+            choice = it
+            com.carlink.core.diagnostics.EventLog.add("CarLink", "Changan: CarPlay ${it.carPlayFps} fps")
         }
         return choice
     }
