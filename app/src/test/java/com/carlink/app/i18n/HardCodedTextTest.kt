@@ -46,6 +46,17 @@ class HardCodedTextTest {
         "ui/settings/StereoCarLinkDialog.kt" to setOf("adb shell pm enable com.syu.carlink", "adb shell pm disable-user --user 0 com.syu.carlink"),
         // Notice.detail, for the log; Home words the notice itself (Notices.kt).
         "connection/SessionManager.kt" to setOf("The phone has not answered for \${waited / 1000} s"),
+        // Product names (AI Box, AutoKit, CarPlay, Android Auto) and a percentage format token.
+        "ui/settings/BoxSettingsCard.kt" to setOf(
+            "AI Box", "AutoKit", "PCT%",
+            "CarPlay · ", "Android Auto · ", "AI Box · ", "AI Box · CarPlay · ", "AutoKit · ",
+        ),
+        // Diagnostic summary label, not shown directly to the driver.
+        "settings/AiBoxAndroidAutoSettings.kt" to setOf("CUSTOM \${box.customPercent}%"),
+        // AutoKit box wire configuration payload, not user-facing UI text.
+        "autokit/CarPlayBoxMessages.kt" to setOf(
+            "oemIconVisible = 1\\nname = \$name\\nmodel = Magic-Car-Link-1.00\\noemIconPath = /etc/oem_icon.png\\n",
+        ),
     )
 
     /** Files of names, measured values and commands: nothing in them is a sentence for the driver. */

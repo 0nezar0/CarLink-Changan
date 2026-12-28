@@ -175,7 +175,7 @@ class IphoneUsbHost(
     fun parsePermissionResult(intent: Intent): PermissionResult? {
         if (intent.action != permissionAction) return null
         val device = intent.usbDevice() ?: return null
-        if (!matcher.matches(device.vendorId, device.productId)) return null
+        if (!matcher.matchesDevice(device)) return null // CarLink: match AI Box CarPlay USB configuration
         return if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
             PermissionResult.Granted(device)
         } else {
@@ -187,7 +187,7 @@ class IphoneUsbHost(
     fun parseAttachedDevice(intent: Intent): UsbDevice? {
         if (intent.action != UsbManager.ACTION_USB_DEVICE_ATTACHED) return null
         val device = intent.usbDevice() ?: return null
-        return device.takeIf { matcher.matches(it.vendorId, it.productId) }
+        return device.takeIf { matcher.matchesDevice(it) } // CarLink: match AI Box CarPlay USB configuration
     }
 
     /** Register once for this host instance and close the returned handle to unregister it. */
@@ -215,7 +215,7 @@ class IphoneUsbHost(
     fun parseDetachedDevice(intent: Intent): UsbDevice? {
         if (intent.action != UsbManager.ACTION_USB_DEVICE_DETACHED) return null
         val device = intent.usbDevice() ?: return null
-        return device.takeIf { matcher.matches(it.vendorId, it.productId) }
+        return device.takeIf { matcher.matchesDevice(it) } // CarLink: match AI Box CarPlay USB configuration
     }
 
     /** Register once for this host instance and close the returned handle to unregister it. */
@@ -416,7 +416,7 @@ class IphoneUsbHost(
     }
 
     private fun requireConfiguredDevice(device: UsbDevice) {
-        if (!matcher.matches(device.vendorId, device.productId)) {
+        if (!matcher.matchesDevice(device)) { // CarLink: match AI Box CarPlay USB configuration
             throw IphoneUsbException.DeviceUnavailable("USB device is not a configured iPhone identity")
         }
     }
