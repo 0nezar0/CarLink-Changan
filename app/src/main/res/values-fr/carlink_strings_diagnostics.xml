@@ -23,8 +23,8 @@
     <string name="carlink_diag_not_known">Pas encore connu</string>
     <string name="carlink_diag_checks_all_passed">Tout semble prêt</string>
     <plurals name="carlink_diag_checks_problems">
-        <item quantity="one">%d élément nécessite votre attention</item>
-        <item quantity="other">%d éléments nécessitent votre attention</item>
+        <item quantity="one">%1$d élément nécessite votre attention</item>
+        <item quantity="other">%1$d éléments nécessitent votre attention</item>
     </plurals>
     <string name="carlink_diag_checking">Vérification…</string>
     <string name="carlink_diag_status_pass">Réussi</string>
@@ -66,13 +66,13 @@
     <string name="carlink_diag_bt_perm_missing">Autorisation Bluetooth non accordée</string>
     <string name="carlink_diag_bt_perm_body">CarLink Box en a besoin pour trouver vos téléphones et lancer les connexions sans fil.</string>
     <plurals name="carlink_diag_phones_count">
-        <item quantity="one">%d téléphone associé</item>
-        <item quantity="other">%d téléphones associés</item>
+        <item quantity="one">%1$d téléphone associé</item>
+        <item quantity="other">%1$d téléphones associés</item>
     </plurals>
     <string name="carlink_diag_phones_body">CarLink Box choisit CarPlay ou Android Auto pour chacun.</string>
     <plurals name="carlink_diag_phones_unknown">
-        <item quantity="one">Le type de %d téléphone n’est pas encore connu. Connectez-le une fois pour l’identifier.</item>
-        <item quantity="other">Le type de %d téléphones n’est pas encore connu. Connectez chacun une fois pour les identifier.</item>
+        <item quantity="one">Le type de %1$d téléphone n’est pas encore connu. Connectez-le une fois pour l’identifier.</item>
+        <item quantity="other">Le type de %1$d téléphones n’est pas encore connu. Connectez chacun une fois pour les identifier.</item>
     </plurals>
     <string name="carlink_diag_phones_none">Aucun téléphone associé</string>
     <string name="carlink_diag_phones_none_body">Associez d’abord votre téléphone au Bluetooth de cet appareil.</string>

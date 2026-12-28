@@ -84,8 +84,8 @@
     <string name="carlink_home_network_sheet_now">Bluetooth lance la connexion ; l’image et le son transitent en Wi-Fi. Utilisé actuellement : %1$s.</string>
     <string name="carlink_home_no_phones">Pas encore de téléphone</string>
     <plurals name="carlink_home_phone_count">
-        <item quantity="one">%d téléphone</item>
-        <item quantity="other">%d téléphones</item>
+        <item quantity="one">%1$d téléphone</item>
+        <item quantity="other">%1$d téléphones</item>
     </plurals>
     <string name="carlink_home_phones_title">Téléphones</string>
     <string name="carlink_home_phones_hint">Appuyez sur un téléphone pour le connecter.</string>

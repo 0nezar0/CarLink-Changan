@@ -433,4 +433,8 @@ internal fun carLinkScaleLabelRes(scale: Float): Int = when (carLinkScales.index
     else -> R.string.carlink_settings_size_default
 }
 
-internal fun chargingPlugsLabelRes(plugs: com.carlink.core.ev.EvPlugs): Int = R.string.carlink_settings_charging_plugs
+internal fun chargingPlugsLabelRes(plugs: com.carlink.core.ev.EvPlugs): Int = when (plugs) {
+    com.carlink.core.ev.EvPlugs.CCS2_TYPE2 -> R.string.carlink_settings_plugs_ccs2
+    com.carlink.core.ev.EvPlugs.GB_T -> R.string.carlink_settings_plugs_gbt
+    com.carlink.core.ev.EvPlugs.CCS1_J1772 -> R.string.carlink_settings_plugs_ccs1
+}

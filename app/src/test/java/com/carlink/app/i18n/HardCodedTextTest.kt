@@ -29,6 +29,18 @@ class HardCodedTextTest {
         "detect/PhoneFacts.kt" to setOf("setup choice", "name guess", "Bluetooth services", "phone's own report", "you chose", "android phone", "iOS \$it"),
         // Goes to the session log.
         "ui/HomeActivity.kt" to setOf("new intent"),
+        // Developer exception/log messages, not shown to the driver.
+        "ui/diagnostics/ReportProblem.kt" to setOf("Report summary failed: \$it"),
+        "ui/settings/SettingsBackup.kt" to setOf(
+            "not a CarLink settings backup",
+            "backup version \$version is newer than this CarLink",
+            "unknown car brand \$name",
+            "unknown Advanced setting \$id",
+            "bad value for \$id",
+            "bad value for \${f.key}",
+            "\${f.key} out of range",
+        ),
+        "ui/settings/SettingsScreen.kt" to setOf("file too large"),
         // Commands to type on a computer, the same in every language.
         "ui/settings/StereoCarLinkDialog.kt" to setOf("adb shell pm enable com.syu.carlink", "adb shell pm disable-user --user 0 com.syu.carlink"),
         // Notice.detail, for the log; Home words the notice itself (Notices.kt).

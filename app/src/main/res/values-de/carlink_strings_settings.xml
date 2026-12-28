@@ -290,8 +290,8 @@
     <string name="carlink_wheel_keys">Lenkradtasten</string>
     <string name="carlink_wheel_keys_detail">Bringen Sie CarLink Box die Tasten Ihres Lenkrads für Stimme, Anrufe und Musik in CarPlay und Android Auto bei</string>
     <plurals name="carlink_wheel_keys_value">
-        <item quantity="one">%d festgelegt</item>
-        <item quantity="other">%d festgelegt</item>
+        <item quantity="one">%1$d festgelegt</item>
+        <item quantity="other">%1$d festgelegt</item>
     </plurals>
     <string name="carlink_wheel_keys_sheet_body">Tippen Sie auf Lernen und drücken Sie dann die Taste am Lenkrad. Tasten, die das Stereo für sich behält, erreichen CarLink Box nie und können nicht gelernt werden.</string>
     <string name="carlink_wheel_action_voice">Sprachassistent</string>
@@ -308,8 +308,8 @@
     <string name="carlink_wheel_key_waiting">Drücken Sie eine Taste am Lenkrad…</string>
     <string name="carlink_wheel_key_waiting_for">Für: %1$s</string>
     <plurals name="carlink_wheel_key_seconds">
-        <item quantity="one">Warten %d Sekunde</item>
-        <item quantity="other">Warten %d Sekunden</item>
+        <item quantity="one">Warten %1$d Sekunde</item>
+        <item quantity="other">Warten %1$d Sekunden</item>
     </plurals>
     <string name="carlink_wheel_key_waiting_note">Die Tasten Lautstärke, Zurück und Startseite können nicht verwendet werden.</string>
     <string name="carlink_wheel_key_timed_out">Es ist keine Taste angekommen. Das Stereo behält sie möglicherweise für sich.</string>
@@ -334,8 +334,8 @@
     <string name="carlink_restore_body_dated">Die Einstellungen von CarLink Box werden durch die %1$s in der Sicherung vom %2$s ersetzt. Ihre Telefone und deren Kopplung bleiben unverändert.</string>
     <string name="carlink_restore_passwords_kept">Die Sicherung hat keine WLAN-Passwörter: die hier gespeicherten bleiben erhalten.</string>
     <plurals name="carlink_restore_count">
-        <item quantity="one">%d Einstellung</item>
-        <item quantity="other">%d Einstellungen</item>
+        <item quantity="one">%1$d Einstellung</item>
+        <item quantity="other">%1$d Einstellungen</item>
     </plurals>
     <string name="carlink_restore_confirm">Wiederherstellen</string>
     <string name="carlink_restore_done">Einstellungen wiederhergestellt</string>

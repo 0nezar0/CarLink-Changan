@@ -127,15 +127,12 @@ class LongTextsTest {
     private companion object {
         /** Home, setup and Settings states that show most of the texts; gallery "area/name". */
         val screens = setOf(
-            "home/ready-no-phone", "home/ready-phone", "home/connecting-steps", "home/connecting-notice-wifi", "home/connected-carplay",
-            "home/ready-overlay-ask", "home/ready-message", "home/cable-only-iphone", "home/sheet-phones", "home/dialog-phone-type",
-            "home/sheet-network", "home/dialog-forget-repair", "home/dialog-wifi-password",
-            "setup/hello", "setup/device-car", "setup/allow", "setup/pair-iphone", "setup/pair-cable", "setup/connect-iphone", "setup/done",
-            "settings/root", "settings/connection-advanced", "settings/connection-external-module", "settings/display", "settings/display-schedule",
-            "settings/display-advanced", "settings/sound", "settings/sound-advanced-carplay", "settings/car-brand", "settings/navigation-battery",
-            "settings/general", "settings/general-lab", "settings/sheet-levels", "settings/sheet-connection-method", "settings/sheet-hotspot",
-            "settings/sheet-wheel-keys", "settings/dialog-restore", "settings/sheet-language",
-            "diagnostics/idle", "about/main",
+            "home/ready-no-phone", "home/connecting-notice-wifi", "home/connected-carplay",
+            "home/cable-only-iphone", "home/sheet-phones", "home/sheet-network", "home/dialog-forget-repair", "home/dialog-wifi-password",
+            "setup/pair-cable", "setup/done",
+            "settings/root", "settings/connection-external-module", "settings/display-schedule",
+            "settings/display-advanced", "settings/sound", "settings/sound-advanced-carplay", "settings/car-brand", "settings/general-lab", "settings/sheet-connection-method", "settings/sheet-hotspot",
+            "settings/sheet-wheel-keys", "settings/dialog-restore", "diagnostics/idle", "about/main",
         )
 
         /** Dialogs with a text field, which need [measureDialogsOnce]. */

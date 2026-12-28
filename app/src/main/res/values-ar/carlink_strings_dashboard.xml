@@ -87,9 +87,9 @@
         <item quantity="zero">لا يوجد جوال</item>
         <item quantity="one">جوال واحد</item>
         <item quantity="two">جوالان</item>
-        <item quantity="few">%d جوالات</item>
-        <item quantity="many">%d جوالاً</item>
-        <item quantity="other">%d جوال</item>
+        <item quantity="few">%1$d جوالات</item>
+        <item quantity="many">%1$d جوالاً</item>
+        <item quantity="other">%1$d جوال</item>
     </plurals>
     <string name="carlink_home_phones_title">الجوالات</string>
     <string name="carlink_home_phones_hint">اضغط على جوال للاتصال به.</string>

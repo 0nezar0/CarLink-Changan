@@ -290,8 +290,8 @@
     <string name="carlink_wheel_keys">Pulsanti del volante</string>
     <string name="carlink_wheel_keys_detail">Insegna a CarLink Box i pulsanti del volante per voce, chiamate e musica in CarPlay e Android Auto</string>
     <plurals name="carlink_wheel_keys_value">
-        <item quantity="one">%d impostato</item>
-        <item quantity="other">%d impostati</item>
+        <item quantity="one">%1$d impostato</item>
+        <item quantity="other">%1$d impostati</item>
     </plurals>
     <string name="carlink_wheel_keys_sheet_body">Tocca Impara, poi premi il pulsante sul volante. I pulsanti che lo stereo tiene per sé non arrivano mai a CarLink Box e non possono essere imparati.</string>
     <string name="carlink_wheel_action_voice">Assistente vocale</string>
@@ -308,8 +308,8 @@
     <string name="carlink_wheel_key_waiting">Premi un pulsante sul volante…</string>
     <string name="carlink_wheel_key_waiting_for">Per: %1$s</string>
     <plurals name="carlink_wheel_key_seconds">
-        <item quantity="one">Attesa di %d secondo</item>
-        <item quantity="other">Attesa di %d secondi</item>
+        <item quantity="one">Attesa di %1$d secondo</item>
+        <item quantity="other">Attesa di %1$d secondi</item>
     </plurals>
     <string name="carlink_wheel_key_waiting_note">I pulsanti Volume, Indietro e Home non possono essere usati.</string>
     <string name="carlink_wheel_key_timed_out">Nessun pulsante è arrivato. Lo stereo potrebbe tenerlo per sé.</string>
@@ -334,8 +334,8 @@
     <string name="carlink_restore_body_dated">Le impostazioni di CarLink Box sono sostituite dalle %1$s del backup del %2$s. I telefoni e il relativo accoppiamento restano com’erano.</string>
     <string name="carlink_restore_passwords_kept">Il backup non ha password Wi-Fi: quelle salvate qui vengono mantenute.</string>
     <plurals name="carlink_restore_count">
-        <item quantity="one">%d impostazione</item>
-        <item quantity="other">%d impostazioni</item>
+        <item quantity="one">%1$d impostazione</item>
+        <item quantity="other">%1$d impostazioni</item>
     </plurals>
     <string name="carlink_restore_confirm">Ripristina</string>
     <string name="carlink_restore_done">Impostazioni ripristinate</string>

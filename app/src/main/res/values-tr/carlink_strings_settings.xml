@@ -290,8 +290,8 @@
     <string name="carlink_wheel_keys">Direksiyon düğmeleri</string>
     <string name="carlink_wheel_keys_detail">CarLink Box’e ses, aramalar ve müzik için direksiyon düğmelerinizi CarPlay ve Android Auto’da öğretin</string>
     <plurals name="carlink_wheel_keys_value">
-        <item quantity="one">%d ayarlı</item>
-        <item quantity="other">%d ayarlı</item>
+        <item quantity="one">%1$d ayarlı</item>
+        <item quantity="other">%1$d ayarlı</item>
     </plurals>
     <string name="carlink_wheel_keys_sheet_body">Öğren’e dokunun, sonra direksiyondaki düğmeye basın. Stereonun kendine ayırdığı düğmeler CarLink Box’e hiç ulaşmaz ve öğrenilemez.</string>
     <string name="carlink_wheel_action_voice">Sesli asistan</string>
@@ -308,8 +308,8 @@
     <string name="carlink_wheel_key_waiting">Direksiyonda bir düğmeye basın…</string>
     <string name="carlink_wheel_key_waiting_for">Şunun için: %1$s</string>
     <plurals name="carlink_wheel_key_seconds">
-        <item quantity="one">%d saniye bekleniyor</item>
-        <item quantity="other">%d saniye bekleniyor</item>
+        <item quantity="one">%1$d saniye bekleniyor</item>
+        <item quantity="other">%1$d saniye bekleniyor</item>
     </plurals>
     <string name="carlink_wheel_key_waiting_note">Ses, Geri ve Ana ekran düğmeleri kullanılamaz.</string>
     <string name="carlink_wheel_key_timed_out">Hiçbir düğme gelmedi. Stereo onu kendine ayırıyor olabilir.</string>
@@ -334,8 +334,8 @@
     <string name="carlink_restore_body_dated">CarLink Box ayarları %2$s tarihli yedekteki %1$s ile değiştirilir. Telefonlarınız ve eşleştirmeleri olduğu gibi kalır.</string>
     <string name="carlink_restore_passwords_kept">Yedekte Wi-Fi parolası yok: burada kayıtlı olanlar korunur.</string>
     <plurals name="carlink_restore_count">
-        <item quantity="one">%d ayar</item>
-        <item quantity="other">%d ayar</item>
+        <item quantity="one">%1$d ayar</item>
+        <item quantity="other">%1$d ayar</item>
     </plurals>
     <string name="carlink_restore_confirm">Geri yükle</string>
     <string name="carlink_restore_done">Ayarlar geri yüklendi</string>

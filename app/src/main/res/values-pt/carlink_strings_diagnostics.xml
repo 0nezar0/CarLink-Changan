@@ -23,8 +23,8 @@
     <string name="carlink_diag_not_known">Ainda não se sabe</string>
     <string name="carlink_diag_checks_all_passed">Tudo parece pronto</string>
     <plurals name="carlink_diag_checks_problems">
-        <item quantity="one">%d coisa precisa de atenção</item>
-        <item quantity="other">%d coisas precisam de atenção</item>
+        <item quantity="one">%1$d coisa precisa de atenção</item>
+        <item quantity="other">%1$d coisas precisam de atenção</item>
     </plurals>
     <string name="carlink_diag_checking">A verificar…</string>
     <string name="carlink_diag_status_pass">Aprovado</string>
@@ -66,13 +66,13 @@
     <string name="carlink_diag_bt_perm_missing">Permissão de Bluetooth não concedida</string>
     <string name="carlink_diag_bt_perm_body">O CarLink Box precisa dela para encontrar os seus telemóveis e iniciar ligações sem fios.</string>
     <plurals name="carlink_diag_phones_count">
-        <item quantity="one">%d telemóvel emparelhado</item>
-        <item quantity="other">%d telemóveis emparelhados</item>
+        <item quantity="one">%1$d telemóvel emparelhado</item>
+        <item quantity="other">%1$d telemóveis emparelhados</item>
     </plurals>
     <string name="carlink_diag_phones_body">O CarLink Box escolhe o CarPlay ou o Android Auto para cada um.</string>
     <plurals name="carlink_diag_phones_unknown">
-        <item quantity="one">O tipo de %d telemóvel ainda não é conhecido. Ligue-o uma vez para o identificar.</item>
-        <item quantity="other">O tipo de %d telemóveis ainda não é conhecido. Ligue cada um uma vez para os identificar.</item>
+        <item quantity="one">O tipo de %1$d telemóvel ainda não é conhecido. Ligue-o uma vez para o identificar.</item>
+        <item quantity="other">O tipo de %1$d telemóveis ainda não é conhecido. Ligue cada um uma vez para os identificar.</item>
     </plurals>
     <string name="carlink_diag_phones_none">Não há telemóveis emparelhados</string>
     <string name="carlink_diag_phones_none_body">Emparelhe primeiro o telemóvel com o Bluetooth deste dispositivo.</string>

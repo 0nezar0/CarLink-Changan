@@ -394,4 +394,5 @@
     <string name="carlink_settings_hotspot_unavailable">Could not open settings. Open hotspot settings from the car screen.</string>
     <string name="carlink_settings_resume_assistant">Resume music after Google Assistant</string>
     <string name="carlink_settings_resume_assistant_detail">Android Auto: press play if the music stays paused, even when you asked the Assistant to pause it</string>
+    <string name="carlink_settings_close">Close</string>
 </resources>

@@ -38,6 +38,8 @@ class SettingsBackupTest {
     )
 
     private fun setUp() {
+        AppLanguage.available = listOf("en", "fr")
+        AppLanguage.choose(app, "fr")
         UnifiedSettingsStore(app).save(custom)
         UiPreferences(app).apply { themeMode = ThemeMode.LIGHT; interfaceScale = 1.3f; floatingSwitcher = false }
         CarLinkPreferences(app).apply { autoConnectUsb = false; rootMode = true }

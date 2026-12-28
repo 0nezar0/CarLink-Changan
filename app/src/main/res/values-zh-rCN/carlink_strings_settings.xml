@@ -250,7 +250,6 @@
     <string name="carlink_settings_group_about">关于</string>
     <string name="carlink_settings_version">版本</string>
     <plurals name="carlink_settings_lab_taps">
-        <item quantity="one">再点按一次以显示实验室</item>
         <item quantity="other">再点按 %1$d 次以显示实验室</item>
     </plurals>
     <string name="carlink_settings_lab_toggle">显示实验室设置</string>
@@ -290,8 +289,7 @@
     <string name="carlink_wheel_keys">方向盘按键</string>
     <string name="carlink_wheel_keys_detail">让 CarLink Box 学习方向盘上用于语音、通话和音乐的按键，以便在 CarPlay 和 Android Auto 中使用</string>
     <plurals name="carlink_wheel_keys_value">
-        <item quantity="one">已设置 %d 个</item>
-        <item quantity="other">已设置 %d 个</item>
+        <item quantity="other">已设置 %1$d 个</item>
     </plurals>
     <string name="carlink_wheel_keys_sheet_body">点按“学习”，然后按下方向盘上的按键。主机自行保留的按键不会传到 CarLink Box，也无法学习。</string>
     <string name="carlink_wheel_action_voice">语音助手</string>
@@ -308,8 +306,7 @@
     <string name="carlink_wheel_key_waiting">请按下方向盘上的按键…</string>
     <string name="carlink_wheel_key_waiting_for">用于：%1$s</string>
     <plurals name="carlink_wheel_key_seconds">
-        <item quantity="one">等待 %d 秒</item>
-        <item quantity="other">等待 %d 秒</item>
+        <item quantity="other">等待 %1$d 秒</item>
     </plurals>
     <string name="carlink_wheel_key_waiting_note">无法使用音量、返回和主屏幕按键。</string>
     <string name="carlink_wheel_key_timed_out">未收到按键。主机可能自行保留了该按键。</string>
@@ -334,8 +331,7 @@
     <string name="carlink_restore_body_dated">CarLink Box 的设置将由 %2$s 的备份中的 %1$s 替换。您的手机及其配对保持不变。</string>
     <string name="carlink_restore_passwords_kept">此备份不含 Wi-Fi 密码：将保留此处已保存的密码。</string>
     <plurals name="carlink_restore_count">
-        <item quantity="one">%d 项设置</item>
-        <item quantity="other">%d 项设置</item>
+        <item quantity="other">%1$d 项设置</item>
     </plurals>
     <string name="carlink_restore_confirm">恢复</string>
     <string name="carlink_restore_done">设置已恢复</string>

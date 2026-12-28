@@ -250,7 +250,6 @@
     <string name="carlink_settings_group_about">Perihal</string>
     <string name="carlink_settings_version">Versi</string>
     <plurals name="carlink_settings_lab_taps">
-        <item quantity="one">Ketik sekali lagi untuk menunjukkan Makmal</item>
         <item quantity="other">Ketik %1$d kali lagi untuk menunjukkan Makmal</item>
     </plurals>
     <string name="carlink_settings_lab_toggle">Tunjukkan tetapan Makmal</string>
@@ -290,8 +289,7 @@
     <string name="carlink_wheel_keys">Butang stereng</string>
     <string name="carlink_wheel_keys_detail">Ajar CarLink Box butang stereng anda untuk suara, panggilan dan muzik dalam CarPlay dan Android Auto</string>
     <plurals name="carlink_wheel_keys_value">
-        <item quantity="one">%d ditetapkan</item>
-        <item quantity="other">%d ditetapkan</item>
+        <item quantity="other">%1$d ditetapkan</item>
     </plurals>
     <string name="carlink_wheel_keys_sheet_body">Ketik Belajar, kemudian tekan butang pada stereng. Butang yang stereo simpan untuk dirinya tidak pernah sampai ke CarLink Box dan tidak dapat dipelajari.</string>
     <string name="carlink_wheel_action_voice">Pembantu suara</string>
@@ -308,8 +306,7 @@
     <string name="carlink_wheel_key_waiting">Tekan butang pada stereng…</string>
     <string name="carlink_wheel_key_waiting_for">Untuk: %1$s</string>
     <plurals name="carlink_wheel_key_seconds">
-        <item quantity="one">Menunggu %d saat</item>
-        <item quantity="other">Menunggu %d saat</item>
+        <item quantity="other">Menunggu %1$d saat</item>
     </plurals>
     <string name="carlink_wheel_key_waiting_note">Butang Kelantangan, Kembali dan Laman tidak dapat digunakan.</string>
     <string name="carlink_wheel_key_timed_out">Tiada butang sampai. Stereo mungkin menyimpannya untuk dirinya.</string>
@@ -334,8 +331,7 @@
     <string name="carlink_restore_body_dated">Tetapan CarLink Box diganti dengan %1$s dalam sandaran dari %2$s. Telefon anda dan pasangannya kekal seperti sedia ada.</string>
     <string name="carlink_restore_passwords_kept">Sandaran tiada kata laluan Wi-Fi: yang disimpan di sini dikekalkan.</string>
     <plurals name="carlink_restore_count">
-        <item quantity="one">%d tetapan</item>
-        <item quantity="other">%d tetapan</item>
+        <item quantity="other">%1$d tetapan</item>
     </plurals>
     <string name="carlink_restore_confirm">Pulihkan</string>
     <string name="carlink_restore_done">Tetapan dipulihkan</string>

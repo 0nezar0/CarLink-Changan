@@ -23,8 +23,7 @@
     <string name="carlink_diag_not_known">Belum diketahui</string>
     <string name="carlink_diag_checks_all_passed">Semuanya kelihatan sedia</string>
     <plurals name="carlink_diag_checks_problems">
-        <item quantity="one">%d perkara perlu perhatian</item>
-        <item quantity="other">%d perkara perlu perhatian</item>
+        <item quantity="other">%1$d perkara perlu perhatian</item>
     </plurals>
     <string name="carlink_diag_checking">Menyemak…</string>
     <string name="carlink_diag_status_pass">Lulus</string>
@@ -66,13 +65,11 @@
     <string name="carlink_diag_bt_perm_missing">Kebenaran Bluetooth tidak dibenarkan</string>
     <string name="carlink_diag_bt_perm_body">CarLink Box memerlukannya untuk mencari telefon anda dan memulakan sambungan wayarles.</string>
     <plurals name="carlink_diag_phones_count">
-        <item quantity="one">%d telefon berpasangan</item>
-        <item quantity="other">%d telefon berpasangan</item>
+        <item quantity="other">%1$d telefon berpasangan</item>
     </plurals>
     <string name="carlink_diag_phones_body">CarLink Box memilih CarPlay atau Android Auto untuk setiap satu.</string>
     <plurals name="carlink_diag_phones_unknown">
-        <item quantity="one">Jenis %d telefon belum diketahui. Sambungkannya sekali untuk mengenal pastinya.</item>
-        <item quantity="other">Jenis %d telefon belum diketahui. Sambungkan setiap satu sekali untuk mengenal pastinya.</item>
+        <item quantity="other">Jenis %1$d telefon belum diketahui. Sambungkan setiap satu sekali untuk mengenal pastinya.</item>
     </plurals>
     <string name="carlink_diag_phones_none">Tiada telefon berpasangan</string>
     <string name="carlink_diag_phones_none_body">Pasangkan telefon anda dengan Bluetooth peranti ini dahulu.</string>
@@ -144,11 +141,9 @@
     <string name="carlink_report_field_car_brand">Jenama kereta</string>
     <string name="carlink_report_field_what_happened">Apa yang berlaku</string>
     <plurals name="carlink_report_log_lines">
-        <item quantity="one">Log sambungan: %1$d baris</item>
         <item quantity="other">Log sambungan: %1$d baris</item>
     </plurals>
     <plurals name="carlink_report_log_more">
-        <item quantity="one">%1$d baris lagi hanya ada dalam Kongsi log.</item>
         <item quantity="other">%1$d baris lagi hanya ada dalam Kongsi log.</item>
     </plurals>
     <string name="carlink_report_public">Ini membuka isu awam yang sesiapa boleh baca. Alamat dan kata laluan dibuang.</string>

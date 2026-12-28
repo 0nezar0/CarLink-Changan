@@ -290,8 +290,8 @@
     <string name="carlink_wheel_keys">Kormánygombok</string>
     <string name="carlink_wheel_keys_detail">Tanítsa meg a CarLinknek a kormánya gombjait hanghoz, hívásokhoz és zenéhez a CarPlayben és az Android Autóban</string>
     <plurals name="carlink_wheel_keys_value">
-        <item quantity="one">%d beállítva</item>
-        <item quantity="other">%d beállítva</item>
+        <item quantity="one">%1$d beállítva</item>
+        <item quantity="other">%1$d beállítva</item>
     </plurals>
     <string name="carlink_wheel_keys_sheet_body">Koppintson a Tanulás gombra, majd nyomja meg a kormány gombját. Azokat a gombokat, amelyeket a sztereó magának tart, a CarLink Box soha nem kapja meg, és nem lehet megtanulni.</string>
     <string name="carlink_wheel_action_voice">Hangasszisztens</string>
@@ -308,8 +308,8 @@
     <string name="carlink_wheel_key_waiting">Nyomjon meg egy gombot a kormányon…</string>
     <string name="carlink_wheel_key_waiting_for">Ehhez: %1$s</string>
     <plurals name="carlink_wheel_key_seconds">
-        <item quantity="one">Várakozás %d másodperc</item>
-        <item quantity="other">Várakozás %d másodperc</item>
+        <item quantity="one">Várakozás %1$d másodperc</item>
+        <item quantity="other">Várakozás %1$d másodperc</item>
     </plurals>
     <string name="carlink_wheel_key_waiting_note">A Hangerő, Vissza és Kezdőlap gombok nem használhatók.</string>
     <string name="carlink_wheel_key_timed_out">Nem érkezett gomb. A sztereó magának tarthatja.</string>
@@ -334,8 +334,8 @@
     <string name="carlink_restore_body_dated">A CarLink Box beállításait a %2$s dátumú biztonsági mentésben lévő %1$s váltja fel. A telefonjai és azok párosítása változatlan marad.</string>
     <string name="carlink_restore_passwords_kept">A biztonsági mentésben nincsenek Wi-Fi-jelszavak: az itt mentettek megmaradnak.</string>
     <plurals name="carlink_restore_count">
-        <item quantity="one">%d beállítás</item>
-        <item quantity="other">%d beállítás</item>
+        <item quantity="one">%1$d beállítás</item>
+        <item quantity="other">%1$d beállítás</item>
     </plurals>
     <string name="carlink_restore_confirm">Visszaállítás</string>
     <string name="carlink_restore_done">A beállítások visszaállítva</string>

@@ -26,9 +26,9 @@
         <item quantity="zero">لا شيء يحتاج انتباهاً</item>
         <item quantity="one">أمر واحد يحتاج انتباهاً</item>
         <item quantity="two">أمران يحتاجان انتباهاً</item>
-        <item quantity="few">%d أمور تحتاج انتباهاً</item>
-        <item quantity="many">%d أمراً يحتاج انتباهاً</item>
-        <item quantity="other">%d أمر يحتاج انتباهاً</item>
+        <item quantity="few">%1$d أمور تحتاج انتباهاً</item>
+        <item quantity="many">%1$d أمراً يحتاج انتباهاً</item>
+        <item quantity="other">%1$d أمر يحتاج انتباهاً</item>
     </plurals>
     <string name="carlink_diag_checking">جارٍ الفحص…</string>
     <string name="carlink_diag_status_pass">ناجح</string>
@@ -73,18 +73,18 @@
         <item quantity="zero">لا يوجد جوال مقترن</item>
         <item quantity="one">جوال مقترن واحد</item>
         <item quantity="two">جوالان مقترنان</item>
-        <item quantity="few">%d جوالات مقترنة</item>
-        <item quantity="many">%d جوالاً مقترناً</item>
-        <item quantity="other">%d جوال مقترن</item>
+        <item quantity="few">%1$d جوالات مقترنة</item>
+        <item quantity="many">%1$d جوالاً مقترناً</item>
+        <item quantity="other">%1$d جوال مقترن</item>
     </plurals>
     <string name="carlink_diag_phones_body">يختار CarLink Box CarPlay أو Android Auto لكل جوال.</string>
     <plurals name="carlink_diag_phones_unknown">
         <item quantity="zero">نوع الجوالات معروف.</item>
         <item quantity="one">نوع جوال واحد غير معروف بعد. وصّله مرة واحدة للتعرّف عليه.</item>
         <item quantity="two">نوع جوالين غير معروف بعد. وصّل كلاً منهما مرة واحدة للتعرّف عليه.</item>
-        <item quantity="few">نوع %d جوالات غير معروف بعد. وصّل كلاً منها مرة واحدة للتعرّف عليه.</item>
-        <item quantity="many">نوع %d جوالاً غير معروف بعد. وصّل كلاً منها مرة واحدة للتعرّف عليه.</item>
-        <item quantity="other">نوع %d جوال غير معروف بعد. وصّل كلاً منها مرة واحدة للتعرّف عليه.</item>
+        <item quantity="few">نوع %1$d جوالات غير معروف بعد. وصّل كلاً منها مرة واحدة للتعرّف عليه.</item>
+        <item quantity="many">نوع %1$d جوالاً غير معروف بعد. وصّل كلاً منها مرة واحدة للتعرّف عليه.</item>
+        <item quantity="other">نوع %1$d جوال غير معروف بعد. وصّل كلاً منها مرة واحدة للتعرّف عليه.</item>
     </plurals>
     <string name="carlink_diag_phones_none">لا توجد جوالات مقترنة</string>
     <string name="carlink_diag_phones_none_body">أقرن جوالك أولاً بـ Bluetooth هذه الشاشة.</string>

@@ -23,8 +23,8 @@
     <string name="carlink_diag_not_known">Non ancora noto</string>
     <string name="carlink_diag_checks_all_passed">Tutto sembra a posto</string>
     <plurals name="carlink_diag_checks_problems">
-        <item quantity="one">%d elemento richiede attenzione</item>
-        <item quantity="other">%d elementi richiedono attenzione</item>
+        <item quantity="one">%1$d elemento richiede attenzione</item>
+        <item quantity="other">%1$d elementi richiedono attenzione</item>
     </plurals>
     <string name="carlink_diag_checking">Controllo…</string>
     <string name="carlink_diag_status_pass">Superato</string>
@@ -66,13 +66,13 @@
     <string name="carlink_diag_bt_perm_missing">Autorizzazione Bluetooth non concessa</string>
     <string name="carlink_diag_bt_perm_body">CarLink Box ne ha bisogno per trovare i telefoni e avviare le connessioni wireless.</string>
     <plurals name="carlink_diag_phones_count">
-        <item quantity="one">%d telefono associato</item>
-        <item quantity="other">%d telefoni associati</item>
+        <item quantity="one">%1$d telefono associato</item>
+        <item quantity="other">%1$d telefoni associati</item>
     </plurals>
     <string name="carlink_diag_phones_body">CarLink Box sceglie CarPlay o Android Auto per ciascuno.</string>
     <plurals name="carlink_diag_phones_unknown">
-        <item quantity="one">Il tipo di %d telefono non è ancora noto. Connettilo una volta per identificarlo.</item>
-        <item quantity="other">Il tipo di %d telefoni non è ancora noto. Connetti ciascuno una volta per identificarli.</item>
+        <item quantity="one">Il tipo di %1$d telefono non è ancora noto. Connettilo una volta per identificarlo.</item>
+        <item quantity="other">Il tipo di %1$d telefoni non è ancora noto. Connetti ciascuno una volta per identificarli.</item>
     </plurals>
     <string name="carlink_diag_phones_none">Nessun telefono associato</string>
     <string name="carlink_diag_phones_none_body">Associa prima il telefono al Bluetooth di questo dispositivo.</string>

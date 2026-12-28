@@ -47,6 +47,7 @@ object SettingsBackup {
         Field(UNIFIED, "home_wifi_password", Type.STRING, secret = true),
         Field(UNIFIED, "picture", Type.STRING, names<Picture>()),
         Field(UNIFIED, "interface_size", Type.STRING, names<InterfaceSize>()),
+        Field(UNIFIED, "android_auto_size", Type.STRING, names<InterfaceSize>()),
         Field(UNIFIED, "day_night", Type.STRING, names<DayNight>()),
         Field(UNIFIED, "night_start", Type.INT, range = minutes),
         Field(UNIFIED, "night_end", Type.INT, range = minutes),
@@ -63,7 +64,7 @@ object SettingsBackup {
         // TODO(Phase 3): restore hide_car_status_bar_mode when HideCarStatusBarMode is ported.
         Field(UNIFIED, "hide_car_status_bar_packages", Type.STRING),
         Field(UNIFIED, "hide_app_status_bar", Type.BOOL),
-        Field(UNIFIED, "app_language", Type.STRING),
+        Field(CARLINK, "app_language", Type.STRING),
         Field(UNIFIED, "wheel_keys", Type.STRING),
         Field(UNIFIED, "android_auto_back", Type.BOOL),
         Field(CARLINK, "auto_connect_usb", Type.BOOL),

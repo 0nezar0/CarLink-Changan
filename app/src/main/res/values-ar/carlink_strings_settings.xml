@@ -308,9 +308,9 @@
         <item quantity="zero">لم يُضبط شيء</item>
         <item quantity="one">ضُبط واحد</item>
         <item quantity="two">ضُبط اثنان</item>
-        <item quantity="few">ضُبط %d</item>
-        <item quantity="many">ضُبط %d</item>
-        <item quantity="other">ضُبط %d</item>
+        <item quantity="few">ضُبط %1$d</item>
+        <item quantity="many">ضُبط %1$d</item>
+        <item quantity="other">ضُبط %1$d</item>
     </plurals>
     <string name="carlink_wheel_keys_sheet_body">اضغط «تعليم»، ثم اضغط الزر على المقود. الأزرار التي تحتفظ بها الشاشة لنفسها لا تصل إلى CarLink Box ولا يمكن تعليمها.</string>
     <string name="carlink_wheel_action_voice">المساعد الصوتي</string>
@@ -327,12 +327,12 @@
     <string name="carlink_wheel_key_waiting">اضغط زراً على المقود…</string>
     <string name="carlink_wheel_key_waiting_for">لأجل: %1$s</string>
     <plurals name="carlink_wheel_key_seconds">
-        <item quantity="zero">بانتظار %d ثانية</item>
+        <item quantity="zero">بانتظار %1$d ثانية</item>
         <item quantity="one">بانتظار ثانية واحدة</item>
         <item quantity="two">بانتظار ثانيتين</item>
-        <item quantity="few">بانتظار %d ثوانٍ</item>
-        <item quantity="many">بانتظار %d ثانية</item>
-        <item quantity="other">بانتظار %d ثانية</item>
+        <item quantity="few">بانتظار %1$d ثوانٍ</item>
+        <item quantity="many">بانتظار %1$d ثانية</item>
+        <item quantity="other">بانتظار %1$d ثانية</item>
     </plurals>
     <string name="carlink_wheel_key_waiting_note">لا يمكن استخدام أزرار مستوى الصوت والرجوع والرئيسية.</string>
     <string name="carlink_wheel_key_timed_out">لم يصل أي زر. قد تحتفظ الشاشة بذلك الزر لنفسها.</string>
@@ -360,9 +360,9 @@
         <item quantity="zero">لا إعدادات</item>
         <item quantity="one">إعداد واحد</item>
         <item quantity="two">إعدادان</item>
-        <item quantity="few">%d إعدادات</item>
-        <item quantity="many">%d إعداداً</item>
-        <item quantity="other">%d إعداد</item>
+        <item quantity="few">%1$d إعدادات</item>
+        <item quantity="many">%1$d إعداداً</item>
+        <item quantity="other">%1$d إعداد</item>
     </plurals>
     <string name="carlink_restore_confirm">استعادة</string>
     <string name="carlink_restore_done">استُعيدت الإعدادات</string>

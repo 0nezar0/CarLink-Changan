@@ -23,8 +23,7 @@
     <string name="carlink_diag_not_known">尚不清楚</string>
     <string name="carlink_diag_checks_all_passed">一切看起来已就绪</string>
     <plurals name="carlink_diag_checks_problems">
-        <item quantity="one">有 %d 项需要注意</item>
-        <item quantity="other">有 %d 项需要注意</item>
+        <item quantity="other">有 %1$d 项需要注意</item>
     </plurals>
     <string name="carlink_diag_checking">正在检查…</string>
     <string name="carlink_diag_status_pass">通过</string>
@@ -66,13 +65,11 @@
     <string name="carlink_diag_bt_perm_missing">未授予蓝牙权限</string>
     <string name="carlink_diag_bt_perm_body">CarLink Box 需要它来查找手机并启动无线连接。</string>
     <plurals name="carlink_diag_phones_count">
-        <item quantity="one">%d 部已配对手机</item>
-        <item quantity="other">%d 部已配对手机</item>
+        <item quantity="other">%1$d 部已配对手机</item>
     </plurals>
     <string name="carlink_diag_phones_body">CarLink Box 会为每部手机选择 CarPlay 或 Android Auto。</string>
     <plurals name="carlink_diag_phones_unknown">
-        <item quantity="one">尚不清楚 %d 部手机的类型。请连接一次以便识别。</item>
-        <item quantity="other">尚不清楚 %d 部手机的类型。请将每部各连接一次以便识别。</item>
+        <item quantity="other">尚不清楚 %1$d 部手机的类型。请将每部各连接一次以便识别。</item>
     </plurals>
     <string name="carlink_diag_phones_none">没有已配对的手机</string>
     <string name="carlink_diag_phones_none_body">请先将手机与此设备的蓝牙配对。</string>
@@ -144,11 +141,9 @@
     <string name="carlink_report_field_car_brand">车辆品牌</string>
     <string name="carlink_report_field_what_happened">发生了什么</string>
     <plurals name="carlink_report_log_lines">
-        <item quantity="one">连接日志：%1$d 行</item>
         <item quantity="other">连接日志：%1$d 行</item>
     </plurals>
     <plurals name="carlink_report_log_more">
-        <item quantity="one">另有 %1$d 行仅在“分享日志”中。</item>
         <item quantity="other">另有 %1$d 行仅在“分享日志”中。</item>
     </plurals>
     <string name="carlink_report_public">这会打开一个任何人都可以阅读的公开议题。地址和密码会被移除。</string>

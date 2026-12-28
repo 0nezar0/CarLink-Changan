@@ -290,8 +290,8 @@
     <string name="carlink_wheel_keys">Boutons au volant</string>
     <string name="carlink_wheel_keys_detail">Apprenez à CarLink Box les boutons de votre volant pour la voix, les appels et la musique dans CarPlay et Android Auto</string>
     <plurals name="carlink_wheel_keys_value">
-        <item quantity="one">%d défini</item>
-        <item quantity="other">%d définis</item>
+        <item quantity="one">%1$d défini</item>
+        <item quantity="other">%1$d définis</item>
     </plurals>
     <string name="carlink_wheel_keys_sheet_body">Appuyez sur Apprendre, puis appuyez sur le bouton au volant. Les boutons que l’autoradio réserve pour lui-même n’atteignent jamais CarLink Box et ne peuvent pas être appris.</string>
     <string name="carlink_wheel_action_voice">Assistant vocal</string>
@@ -308,8 +308,8 @@
     <string name="carlink_wheel_key_waiting">Appuyez sur un bouton au volant…</string>
     <string name="carlink_wheel_key_waiting_for">Pour : %1$s</string>
     <plurals name="carlink_wheel_key_seconds">
-        <item quantity="one">Attente de %d seconde</item>
-        <item quantity="other">Attente de %d secondes</item>
+        <item quantity="one">Attente de %1$d seconde</item>
+        <item quantity="other">Attente de %1$d secondes</item>
     </plurals>
     <string name="carlink_wheel_key_waiting_note">Les boutons Volume, Retour et Accueil ne peuvent pas être utilisés.</string>
     <string name="carlink_wheel_key_timed_out">Aucun bouton n’est arrivé. L’autoradio le réserve peut-être pour lui-même.</string>
@@ -334,8 +334,8 @@
     <string name="carlink_restore_body_dated">Les réglages de CarLink Box sont remplacés par les %1$s de la sauvegarde du %2$s. Vos téléphones et leur association restent inchangés.</string>
     <string name="carlink_restore_passwords_kept">La sauvegarde n’a pas de mots de passe Wi-Fi : ceux enregistrés ici sont conservés.</string>
     <plurals name="carlink_restore_count">
-        <item quantity="one">%d réglage</item>
-        <item quantity="other">%d réglages</item>
+        <item quantity="one">%1$d réglage</item>
+        <item quantity="other">%1$d réglages</item>
     </plurals>
     <string name="carlink_restore_confirm">Restaurer</string>
     <string name="carlink_restore_done">Réglages restaurés</string>

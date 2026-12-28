@@ -23,8 +23,8 @@
     <string name="carlink_diag_not_known">Még nem ismert</string>
     <string name="carlink_diag_checks_all_passed">Minden rendben lévőnek tűnik</string>
     <plurals name="carlink_diag_checks_problems">
-        <item quantity="one">%d dolog igényel figyelmet</item>
-        <item quantity="other">%d dolog igényel figyelmet</item>
+        <item quantity="one">%1$d dolog igényel figyelmet</item>
+        <item quantity="other">%1$d dolog igényel figyelmet</item>
     </plurals>
     <string name="carlink_diag_checking">Ellenőrzés…</string>
     <string name="carlink_diag_status_pass">Sikeres</string>
@@ -66,13 +66,13 @@
     <string name="carlink_diag_bt_perm_missing">A Bluetooth-engedély nincs megadva</string>
     <string name="carlink_diag_bt_perm_body">A CarLinknek erre van szüksége a telefonok megtalálásához és a vezeték nélküli kapcsolatok indításához.</string>
     <plurals name="carlink_diag_phones_count">
-        <item quantity="one">%d párosított telefon</item>
-        <item quantity="other">%d párosított telefon</item>
+        <item quantity="one">%1$d párosított telefon</item>
+        <item quantity="other">%1$d párosított telefon</item>
     </plurals>
     <string name="carlink_diag_phones_body">A CarLink Box mindegyikhez CarPlayt vagy Android Autót választ.</string>
     <plurals name="carlink_diag_phones_unknown">
-        <item quantity="one">%d telefon típusa még nem ismert. Csatlakoztassa egyszer az azonosításhoz.</item>
-        <item quantity="other">%d telefon típusa még nem ismert. Az azonosításhoz csatlakoztassa mindegyiket egyszer.</item>
+        <item quantity="one">%1$d telefon típusa még nem ismert. Csatlakoztassa egyszer az azonosításhoz.</item>
+        <item quantity="other">%1$d telefon típusa még nem ismert. Az azonosításhoz csatlakoztassa mindegyiket egyszer.</item>
     </plurals>
     <string name="carlink_diag_phones_none">Nincs párosított telefon</string>
     <string name="carlink_diag_phones_none_body">Először párosítsa a telefonját ennek az eszköznek a Bluetoothjával.</string>

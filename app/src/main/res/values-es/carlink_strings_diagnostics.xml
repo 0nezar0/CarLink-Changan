@@ -23,8 +23,8 @@
     <string name="carlink_diag_not_known">Aún no se sabe</string>
     <string name="carlink_diag_checks_all_passed">Todo parece listo</string>
     <plurals name="carlink_diag_checks_problems">
-        <item quantity="one">%d cosa requiere atención</item>
-        <item quantity="other">%d cosas requieren atención</item>
+        <item quantity="one">%1$d cosa requiere atención</item>
+        <item quantity="other">%1$d cosas requieren atención</item>
     </plurals>
     <string name="carlink_diag_checking">Comprobando…</string>
     <string name="carlink_diag_status_pass">Correcto</string>
@@ -66,13 +66,13 @@
     <string name="carlink_diag_bt_perm_missing">Permiso de Bluetooth no concedido</string>
     <string name="carlink_diag_bt_perm_body">CarLink Box lo necesita para encontrar tus teléfonos e iniciar conexiones inalámbricas.</string>
     <plurals name="carlink_diag_phones_count">
-        <item quantity="one">%d teléfono emparejado</item>
-        <item quantity="other">%d teléfonos emparejados</item>
+        <item quantity="one">%1$d teléfono emparejado</item>
+        <item quantity="other">%1$d teléfonos emparejados</item>
     </plurals>
     <string name="carlink_diag_phones_body">CarLink Box elige CarPlay o Android Auto para cada uno.</string>
     <plurals name="carlink_diag_phones_unknown">
-        <item quantity="one">Aún no se conoce el tipo de %d teléfono. Conéctalo una vez para identificarlo.</item>
-        <item quantity="other">Aún no se conoce el tipo de %d teléfonos. Conecta cada uno una vez para identificarlos.</item>
+        <item quantity="one">Aún no se conoce el tipo de %1$d teléfono. Conéctalo una vez para identificarlo.</item>
+        <item quantity="other">Aún no se conoce el tipo de %1$d teléfonos. Conecta cada uno una vez para identificarlos.</item>
     </plurals>
     <string name="carlink_diag_phones_none">No hay teléfonos emparejados</string>
     <string name="carlink_diag_phones_none_body">Empareja primero tu teléfono con el Bluetooth de este dispositivo.</string>

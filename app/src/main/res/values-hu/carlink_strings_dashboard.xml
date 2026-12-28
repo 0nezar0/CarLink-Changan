@@ -84,8 +84,8 @@
     <string name="carlink_home_network_sheet_now">A Bluetooth indítja a kapcsolatot; a kép és a hang Wi-Fin halad. Most használatban: %1$s.</string>
     <string name="carlink_home_no_phones">Még nincs telefon</string>
     <plurals name="carlink_home_phone_count">
-        <item quantity="one">%d telefon</item>
-        <item quantity="other">%d telefon</item>
+        <item quantity="one">%1$d telefon</item>
+        <item quantity="other">%1$d telefon</item>
     </plurals>
     <string name="carlink_home_phones_title">Telefonok</string>
     <string name="carlink_home_phones_hint">Koppintson egy telefonra a csatlakoztatáshoz.</string>

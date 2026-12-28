@@ -148,7 +148,7 @@ class AppLanguageTest {
     }
 
     @Test fun capitalsFollowTheTextsAndTimesTheChoice() {
-        RuntimeEnvironment.setQualifiers("tr") // no Turkish texts: they are English, so i becomes I
+        RuntimeEnvironment.setQualifiers("ja") // no Turkish texts: they are English, so i becomes I
         assertEquals("en", Languages.ofTexts(app).language)
     }
 }

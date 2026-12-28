@@ -84,8 +84,8 @@
     <string name="carlink_home_network_sheet_now">O Bluetooth inicia a ligação; a imagem e o som circulam por Wi-Fi. A usar agora: %1$s.</string>
     <string name="carlink_home_no_phones">Ainda não há telemóvel</string>
     <plurals name="carlink_home_phone_count">
-        <item quantity="one">%d telemóvel</item>
-        <item quantity="other">%d telemóveis</item>
+        <item quantity="one">%1$d telemóvel</item>
+        <item quantity="other">%1$d telemóveis</item>
     </plurals>
     <string name="carlink_home_phones_title">Telemóveis</string>
     <string name="carlink_home_phones_hint">Toque num telemóvel para o ligar.</string>

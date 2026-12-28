@@ -390,7 +390,10 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
             }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         }
         viewModelScope.launch {
+            var wasIdle = session.state.value is SessionState.Idle
             session.state.collect { state ->
+                if (wasIdle && state !is SessionState.Idle) phonesRepository.refresh()
+                wasIdle = state is SessionState.Idle
                 state.engine?.let { lastSessions[it] = com.carlink.app.diagnostics.LastSession(state, System.currentTimeMillis()) }
                 if (state is SessionState.Active && state.phase == SessionState.Phase.Connected) rememberPhone(state.request)
             }

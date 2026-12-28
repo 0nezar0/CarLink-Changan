@@ -151,6 +151,6 @@ class LinkNoticeMappingTest {
             listOf(SetupItem.OVERLAY, SetupItem.VPN, SetupItem.BATTERY).map { it.need })
         // Microphone and notifications are asked, but never part of what blocks a session.
         assertTrue(com.carlink.core.connection.DevicePreflight.laterPermissions(37)
-            .all { it in runtime && it !in SetupPermissions.runtimePermissions(37) })
+            .all { it in runtime && it !in SetupPermissions.connectionPermissions(37) })
     }
 }

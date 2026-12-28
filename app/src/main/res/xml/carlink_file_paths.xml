@@ -3,6 +3,7 @@
      Downloads/CarLink (UpdateFiles.folder) for the manual install fallback. -->
 <paths>
     <cache-path name="shared" path="shared/" />
+    <cache-path name="updates" path="updates/" />
     <!-- UpdateFiles.folder: public Download/CarLink (Android 9 and older with storage access). -->
     <external-path name="update_public" path="Download/CarLink Box/" />
     <!-- UpdateFiles.folder: CarLink's own Android/data/<package>/files/Download/CarLink. -->

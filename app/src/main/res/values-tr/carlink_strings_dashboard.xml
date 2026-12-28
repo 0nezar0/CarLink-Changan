@@ -84,8 +84,8 @@
     <string name="carlink_home_network_sheet_now">Bluetooth bağlantıyı başlatır; görüntü ve ses Wi-Fi üzerinden gider. Şu an kullanılan: %1$s.</string>
     <string name="carlink_home_no_phones">Henüz telefon yok</string>
     <plurals name="carlink_home_phone_count">
-        <item quantity="one">%d telefon</item>
-        <item quantity="other">%d telefon</item>
+        <item quantity="one">%1$d telefon</item>
+        <item quantity="other">%1$d telefon</item>
     </plurals>
     <string name="carlink_home_phones_title">Telefonlar</string>
     <string name="carlink_home_phones_hint">Bağlamak için bir telefona dokunun.</string>

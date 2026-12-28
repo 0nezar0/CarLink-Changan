@@ -84,8 +84,7 @@
     <string name="carlink_home_network_sheet_now">蓝牙用于启动连接；画面和声音通过 Wi-Fi 传输。当前使用：%1$s。</string>
     <string name="carlink_home_no_phones">还没有手机</string>
     <plurals name="carlink_home_phone_count">
-        <item quantity="one">%d 部手机</item>
-        <item quantity="other">%d 部手机</item>
+        <item quantity="other">%1$d 部手机</item>
     </plurals>
     <string name="carlink_home_phones_title">手机</string>
     <string name="carlink_home_phones_hint">点按一部手机以连接。</string>

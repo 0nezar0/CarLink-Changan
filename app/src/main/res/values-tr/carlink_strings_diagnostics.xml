@@ -23,8 +23,8 @@
     <string name="carlink_diag_not_known">Henüz bilinmiyor</string>
     <string name="carlink_diag_checks_all_passed">Her şey hazır görünüyor</string>
     <plurals name="carlink_diag_checks_problems">
-        <item quantity="one">%d şey dikkat gerektiriyor</item>
-        <item quantity="other">%d şey dikkat gerektiriyor</item>
+        <item quantity="one">%1$d şey dikkat gerektiriyor</item>
+        <item quantity="other">%1$d şey dikkat gerektiriyor</item>
     </plurals>
     <string name="carlink_diag_checking">Kontrol ediliyor…</string>
     <string name="carlink_diag_status_pass">Geçti</string>
@@ -66,13 +66,13 @@
     <string name="carlink_diag_bt_perm_missing">Bluetooth izni verilmedi</string>
     <string name="carlink_diag_bt_perm_body">CarLink Box, telefonlarınızı bulmak ve kablosuz bağlantıları başlatmak için buna ihtiyaç duyar.</string>
     <plurals name="carlink_diag_phones_count">
-        <item quantity="one">%d eşleştirilmiş telefon</item>
-        <item quantity="other">%d eşleştirilmiş telefon</item>
+        <item quantity="one">%1$d eşleştirilmiş telefon</item>
+        <item quantity="other">%1$d eşleştirilmiş telefon</item>
     </plurals>
     <string name="carlink_diag_phones_body">CarLink Box her biri için CarPlay veya Android Auto seçer.</string>
     <plurals name="carlink_diag_phones_unknown">
-        <item quantity="one">%d telefonun türü henüz bilinmiyor. Tanımlamak için bir kez bağlayın.</item>
-        <item quantity="other">%d telefonun türü henüz bilinmiyor. Tanımlamak için her birini bir kez bağlayın.</item>
+        <item quantity="one">%1$d telefonun türü henüz bilinmiyor. Tanımlamak için bir kez bağlayın.</item>
+        <item quantity="other">%1$d telefonun türü henüz bilinmiyor. Tanımlamak için her birini bir kez bağlayın.</item>
     </plurals>
     <string name="carlink_diag_phones_none">Eşleştirilmiş telefon yok</string>
     <string name="carlink_diag_phones_none_body">Önce telefonunuzu bu cihazın Bluetooth’uyla eşleştirin.</string>

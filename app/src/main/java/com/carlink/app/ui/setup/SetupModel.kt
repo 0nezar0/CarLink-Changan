@@ -94,9 +94,12 @@ object SetupPermissions {
     }
 
     /** The runtime permissions the setup asks for in one dialog. */
-    fun runtimePermissions(sdk: Int = Build.VERSION.SDK_INT): List<String> =
-        (DevicePreflight.requiredPermissions() + CarPlayPreflight.requiredPermissions(Transport.WIRELESS, WirelessPath.WIFI_DIRECT, sdk))
+    fun connectionPermissions(sdk: Int = Build.VERSION.SDK_INT): List<String> =
+        (DevicePreflight.requiredPermissions(sdk) + CarPlayPreflight.requiredPermissions(Transport.WIRELESS, WirelessPath.WIFI_DIRECT, sdk))
             .distinct()
+
+    fun runtimePermissions(sdk: Int = Build.VERSION.SDK_INT): List<String> =
+        (connectionPermissions(sdk) + DevicePreflight.laterPermissions(sdk)).distinct()
 
     private const val NEARBY_WIFI = "android.permission.NEARBY_WIFI_DEVICES"
     private const val POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
