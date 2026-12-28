@@ -365,10 +365,10 @@ object AaSessionSettings {
             throw com.carlink.core.engine.EngineSettingsException("Android Auto did not take its settings")
         }
     }
-}
 
     /** DiAuto's Settings.networkAddresses: tried before the gateway when on a connected local subnet. */
     const val HEADUNIT_SERVER_ADDRESSES_KEY = "network-addresses"
 
     /** DiAuto's HeadUnitServerProbePolicy.SETTING_KEY: Native AA also probes for a head unit server. */
     const val HEADUNIT_SERVER_PROBE_KEY = "carlink-headunit-server-probe"
+}
