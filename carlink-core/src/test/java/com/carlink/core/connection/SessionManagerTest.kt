@@ -1615,7 +1615,7 @@ class SessionManagerTest {
         val m = manager()
         m.onUsbPhone(PhoneKind.ANDROID, "Pixel", null); idle()
         m.onUsbDetached()
-        advance(SessionManager.USB_GONE_GRACE_MILLIS + 1)
+        advance(SessionManager.USB_GONE_AA_START_GRACE_MILLIS + 1)
         assertEquals(SessionState.Idle, m.state.value)
         assertEquals(listOf("ANDROID_AUTO stop", "home"), log.takeLast(2))
     }
