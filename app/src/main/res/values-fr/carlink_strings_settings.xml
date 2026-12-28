@@ -351,4 +351,8 @@
     <string name="carlink_settings_hotspot_unavailable">Impossible d\'ouvrir les paramètres. Ouvrez les paramètres du point d\'accès depuis l\'écran de la voiture.</string>
     <string name="carlink_settings_resume_assistant">Reprendre la musique après l’Assistant Google</string>
     <string name="carlink_settings_resume_assistant_detail">Android Auto : appuie sur lecture si la musique reste en pause, même si vous avez demandé à l’Assistant de la mettre en pause</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">Réglages du boîtier AutoKit</string>
+    <string name="carlink_settings_cat_ai_box_summary">Réglages de l\'AI Box</string>
 </resources>

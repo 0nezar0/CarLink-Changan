@@ -30,7 +30,7 @@ internal fun aiBoxCarPlaySizeLabel(mm: Int): Int = when (mm) {
 
 /** Per-box switches and settings; read on the next matching USB-box session. */
 @Composable
-internal fun BoxSettingsCard() {
+internal fun BoxSettingsCard(showAiBox: Boolean = true, showAutoKit: Boolean = true) {
     val context = LocalContext.current
     var aiFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context)) }
     var autoKitFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context, autoKit = true)) }
@@ -91,7 +91,7 @@ internal fun BoxSettingsCard() {
 
     // CarLink: each box has its own switch, on by default in the trial. Off = the box is not
     // recognised at all; its settings show only while it is on.
-    GlassGroup(header = { GroupHeader("AI Box", icon = R.drawable.carlink_ic_usb) }) {
+    if (showAiBox) GlassGroup(header = { GroupHeader("AI Box", icon = R.drawable.carlink_ic_usb) }) {
         SwitchRow(stringResource(R.string.carlink_box_aibox_enable), aiBoxOn,
             { aiBoxOn = it; AiBoxVideoProfile.setEnabled(context, autoKit = false, enabled = it) },
             description = stringResource(R.string.carlink_box_aibox_enable_detail))
@@ -174,7 +174,7 @@ internal fun BoxSettingsCard() {
                 description = stringResource(R.string.carlink_box_guard_detail))
         }
     }
-    GlassGroup(header = { GroupHeader("AutoKit", icon = R.drawable.carlink_ic_usb) }) {
+    if (showAutoKit) GlassGroup(header = { GroupHeader("AutoKit", icon = R.drawable.carlink_ic_usb) }) {
         SwitchRow(stringResource(R.string.carlink_box_autokit_enable), autoKitOn,
             { autoKitOn = it; AiBoxVideoProfile.setEnabled(context, autoKit = true, enabled = it) },
             description = stringResource(R.string.carlink_box_autokit_enable_detail))

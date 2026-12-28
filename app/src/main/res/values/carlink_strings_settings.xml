@@ -395,4 +395,8 @@
     <string name="carlink_settings_resume_assistant">Resume music after Google Assistant</string>
     <string name="carlink_settings_resume_assistant_detail">Android Auto: press play if the music stays paused, even when you asked the Assistant to pause it</string>
     <string name="carlink_settings_close">Close</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">AutoKit box settings</string>
+    <string name="carlink_settings_cat_ai_box_summary">AI Box settings</string>
 </resources>

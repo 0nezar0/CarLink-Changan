@@ -130,7 +130,10 @@ private val standardCategoryOrder = listOf(
  * it, where this build supports boxes ([boxes]), instead of leading CS75 / Added Features.
  */
 internal fun categoryOrder(carBrand: CarBrand?, boxes: Boolean = false): List<SettingsCategory> =
-    standardCategoryOrder + (if (boxes) listOf(SettingsCategory.BOXES) else emptyList()) +
+    // The owner asked for one tab per box, directly under Connection: AutoKit, then AI Box.
+    listOf(SettingsCategory.CONNECTION) +
+        (if (boxes) listOf(SettingsCategory.AUTOKIT, SettingsCategory.AI_BOX) else emptyList()) +
+        standardCategoryOrder.drop(1) +
         if (carBrand?.isChanganCs75Plus == true) SettingsCategory.CHANGAN_CS75 else SettingsCategory.ADDED_FEATURES
 
 /** [categoryOrder] with this build's box support. */
@@ -153,6 +156,8 @@ internal val SettingsCategory.title: Int
         SettingsCategory.CAR -> R.string.carlink_settings_cat_car
         SettingsCategory.GENERAL -> R.string.carlink_settings_cat_general
         SettingsCategory.BOXES -> R.string.carlink_settings_cat_boxes
+        SettingsCategory.AUTOKIT -> R.string.carlink_settings_cat_autokit
+        SettingsCategory.AI_BOX -> R.string.carlink_settings_cat_ai_box
         // CarLink 10182 (owner's request): titled "Extra features" as for other cars; its CS75 content stays.
         SettingsCategory.CHANGAN_CS75 -> R.string.carlink_settings_cat_added_features
         SettingsCategory.ADDED_FEATURES -> R.string.carlink_settings_cat_added_features
@@ -168,6 +173,8 @@ internal val SettingsCategory.summary: Int
         SettingsCategory.CAR -> R.string.carlink_settings_cat_car_summary
         SettingsCategory.GENERAL -> R.string.carlink_settings_cat_general_summary
         SettingsCategory.BOXES -> R.string.carlink_settings_cat_boxes_summary
+        SettingsCategory.AUTOKIT -> R.string.carlink_settings_cat_autokit_summary
+        SettingsCategory.AI_BOX -> R.string.carlink_settings_cat_ai_box_summary
         SettingsCategory.CHANGAN_CS75 -> R.string.carlink_settings_cat_cs75_summary
         SettingsCategory.ADDED_FEATURES -> R.string.carlink_settings_cat_added_features_summary
     }
@@ -181,7 +188,7 @@ internal val SettingsCategory.icon: Int
         SettingsCategory.NAVIGATION -> R.drawable.carlink_ic_navigation
         SettingsCategory.CAR -> R.drawable.carlink_ic_directions_car
         SettingsCategory.GENERAL -> R.drawable.carlink_ic_tune
-        SettingsCategory.BOXES -> R.drawable.carlink_ic_box
+        SettingsCategory.BOXES, SettingsCategory.AUTOKIT, SettingsCategory.AI_BOX -> R.drawable.carlink_ic_box
         SettingsCategory.CHANGAN_CS75 -> R.drawable.carlink_ic_dashboard
         SettingsCategory.ADDED_FEATURES -> R.drawable.carlink_ic_layers
     }
@@ -195,7 +202,7 @@ internal val SettingsCategory.selectedIcon: Int
         SettingsCategory.NAVIGATION -> R.drawable.carlink_ic_navigation_filled
         SettingsCategory.CAR -> R.drawable.carlink_ic_directions_car_filled
         SettingsCategory.GENERAL -> R.drawable.carlink_ic_tune_filled
-        SettingsCategory.BOXES -> R.drawable.carlink_ic_box
+        SettingsCategory.BOXES, SettingsCategory.AUTOKIT, SettingsCategory.AI_BOX -> R.drawable.carlink_ic_box
         SettingsCategory.CHANGAN_CS75 -> R.drawable.carlink_ic_dashboard_filled
         SettingsCategory.ADDED_FEATURES -> R.drawable.carlink_ic_layers
     }

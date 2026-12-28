@@ -347,4 +347,8 @@
     <string name="carlink_settings_hotspot_unavailable">Tidak dapat membuka tetapan. Buka tetapan tempat liputan dari skrin kereta.</string>
     <string name="carlink_settings_resume_assistant">Sambung muzik selepas Google Assistant</string>
     <string name="carlink_settings_resume_assistant_detail">Android Auto: menekan main jika muzik kekal dijeda, walaupun anda meminta Assistant menjedakannya</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">Tetapan kotak AutoKit</string>
+    <string name="carlink_settings_cat_ai_box_summary">Tetapan AI Box</string>
 </resources>

@@ -13,7 +13,7 @@ import com.shilapi.xcertplay.UsbChargingCurrent
 import com.shilapi.xcertplay.airplay.AirPlayDisplaySettings
 
 /** Where an Advanced or Lab setting appears (the same categories as the Essentials). */
-enum class SettingsCategory { CONNECTION, DISPLAY, SOUND, NAVIGATION, CAR, GENERAL, BOXES, CHANGAN_CS75, ADDED_FEATURES }
+enum class SettingsCategory { CONNECTION, DISPLAY, SOUND, NAVIGATION, CAR, GENERAL, BOXES, AUTOKIT, AI_BOX, CHANGAN_CS75, ADDED_FEATURES }
 
 /** Advanced: shown with "Show advanced". Lab: experimental or debug, unlocked from About. */
 enum class Tier { ADVANCED, LAB }

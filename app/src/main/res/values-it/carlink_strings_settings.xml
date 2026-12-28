@@ -351,4 +351,8 @@
     <string name="carlink_settings_hotspot_unavailable">Impossibile aprire le impostazioni. Apri le impostazioni dell\'hotspot dallo schermo dell\'auto.</string>
     <string name="carlink_settings_resume_assistant">Riprendi la musica dopo l’Assistente Google</string>
     <string name="carlink_settings_resume_assistant_detail">Android Auto: preme riproduci se la musica resta in pausa, anche se hai chiesto all’Assistente di metterla in pausa</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">Impostazioni del box AutoKit</string>
+    <string name="carlink_settings_cat_ai_box_summary">Impostazioni dell'AI Box</string>
 </resources>

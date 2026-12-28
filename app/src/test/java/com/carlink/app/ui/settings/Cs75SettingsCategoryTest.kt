@@ -23,16 +23,32 @@ class Cs75SettingsCategoryTest {
         assertEquals(withCs75.dropLast(1), without.dropLast(1))
     }
 
-    // CarLink 10182: box support is its own tab, just before CS75 / Added Features, where boxes are supported.
-    @Test fun boxesHaveTheirOwnTabBeforeTheLast() {
+    // The owner asked for one tab per box, directly under Connection: AutoKit, then AI Box.
+    @Test fun eachBoxHasItsOwnTabUnderConnection() {
         for (brand in listOf(CarBrand.CHANGAN_CS75_PLUS, CarBrand.TOYOTA, null)) {
             val with = categoryOrder(brand, boxes = true)
             val without = categoryOrder(brand)
-            assertEquals(SettingsCategory.BOXES, with[with.lastIndex - 1])
-            assertEquals(without.last(), with.last())
-            assertFalse(SettingsCategory.BOXES in without)
-            assertEquals(without, with - SettingsCategory.BOXES)
+            assertEquals(listOf(SettingsCategory.CONNECTION, SettingsCategory.AUTOKIT, SettingsCategory.AI_BOX), with.take(3))
+            assertFalse(SettingsCategory.BOXES in with)
+            assertEquals(without, with - SettingsCategory.AUTOKIT - SettingsCategory.AI_BOX)
         }
+    }
+
+    // The AI Box tab keeps every AI Box setting, including its call audio and microphone levels.
+    @Test fun aiBoxTabShowsCallAudioAndMicrophone() {
+        val src = File("src/main/java/com/carlink/app/ui/settings/BoxSettingsCard.kt").takeIf { it.isFile }
+            ?: File("app/src/main/java/com/carlink/app/ui/settings/BoxSettingsCard.kt")
+        val text = src.readText()
+        val aiBox = text.substring(text.indexOf("if (showAiBox) GlassGroup"), text.indexOf("if (showAutoKit) GlassGroup"))
+        assertTrue("call audio", "aibox-cp-call" in aiBox)
+        assertTrue("CarPlay microphone", "aibox-cp-mic" in aiBox)
+        assertTrue("Android Auto microphone", "sheet = \"aibox-mic\"" in aiBox)
+        assertTrue("AI Box support switch stays", "carlink_box_aibox_enable" in aiBox)
+        val pages = (File("src/main/java/com/carlink/app/ui/settings/SettingsPages.kt").takeIf { it.isFile }
+            ?: File("app/src/main/java/com/carlink/app/ui/settings/SettingsPages.kt")).readText()
+        assertTrue(SettingsCategory.AI_BOX.title != SettingsCategory.AUTOKIT.title)
+        assertTrue("SettingsCategory.AI_BOX -> BoxSettingsCard(showAutoKit = false)" in pages)
+        assertTrue("SettingsCategory.AUTOKIT -> BoxSettingsCard(showAiBox = false)" in pages)
     }
 
     // CarLink 10182 (owner's request): the CS75 tab carries the same title as other cars' Extra features.

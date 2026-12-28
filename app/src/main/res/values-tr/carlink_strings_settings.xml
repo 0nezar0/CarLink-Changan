@@ -351,4 +351,8 @@
     <string name="carlink_settings_hotspot_unavailable">Ayarlar açılamadı. Erişim noktası ayarlarını araç ekranından açın.</string>
     <string name="carlink_settings_resume_assistant">Google Asistan’dan sonra müziği sürdür</string>
     <string name="carlink_settings_resume_assistant_detail">Android Auto: müzik duraklatılmış kalırsa, Asistan’dan duraklatmasını istemiş olsanız bile oynat’a basar</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">AutoKit kutusu ayarları</string>
+    <string name="carlink_settings_cat_ai_box_summary">AI Box ayarları</string>
 </resources>

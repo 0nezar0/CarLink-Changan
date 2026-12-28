@@ -351,4 +351,8 @@
     <string name="carlink_settings_hotspot_unavailable">No se pudieron abrir los ajustes. Abre los ajustes de la zona Wi-Fi desde la pantalla del coche.</string>
     <string name="carlink_settings_resume_assistant">Reanudar la música después del Asistente de Google</string>
     <string name="carlink_settings_resume_assistant_detail">Android Auto: pulsa reproducir si la música sigue en pausa, incluso si le pediste al Asistente que la pausara</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">Ajustes del adaptador AutoKit</string>
+    <string name="carlink_settings_cat_ai_box_summary">Ajustes del AI Box</string>
 </resources>

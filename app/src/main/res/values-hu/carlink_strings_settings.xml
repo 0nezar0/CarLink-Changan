@@ -351,4 +351,8 @@
     <string name="carlink_settings_hotspot_unavailable">A beállítások nem nyithatók meg. Nyisd meg a hotspot beállításait az autó képernyőjén.</string>
     <string name="carlink_settings_resume_assistant">Zene folytatása a Google Segéd után</string>
     <string name="carlink_settings_resume_assistant_detail">Android Auto: megnyomja a lejátszást, ha a zene szüneteltetve marad, akkor is, ha megkérted a Segédet, hogy szüneteltesse</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">Az AutoKit doboz beállításai</string>
+    <string name="carlink_settings_cat_ai_box_summary">Az AI Box beállításai</string>
 </resources>

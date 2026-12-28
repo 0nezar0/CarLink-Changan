@@ -351,4 +351,8 @@
     <string name="carlink_settings_hotspot_unavailable">Die Einstellungen konnten nicht geöffnet werden. Öffne die Hotspot-Einstellungen am Fahrzeugbildschirm.</string>
     <string name="carlink_settings_resume_assistant">Musik nach Google Assistant fortsetzen</string>
     <string name="carlink_settings_resume_assistant_detail">Android Auto: drückt auf Wiedergabe, wenn die Musik pausiert bleibt, auch wenn du den Assistant gebeten hast, sie zu pausieren</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">Einstellungen der AutoKit-Box</string>
+    <string name="carlink_settings_cat_ai_box_summary">Einstellungen der AI Box</string>
 </resources>
