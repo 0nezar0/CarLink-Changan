@@ -798,6 +798,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         override fun retryNow(): Boolean = manualRetry()
         override fun setInterfaceSizeLive(widthMm: Int): Boolean = applyInterfaceSize(widthMm)
         override fun aiBoxSession(): Boolean = controller?.aiBoxSession == true // CarLink
+        override fun liveMediaSnapshot() = sink?.liveMediaSnapshot() // CarLink
     }
     private val airPlayCommandExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val logLines = ArrayDeque<LogEntry>()

@@ -79,6 +79,11 @@ import com.carlink.app.diagnostics.CheckResult
 import com.carlink.app.diagnostics.CheckStatus
 import com.carlink.app.diagnostics.Checks
 import com.carlink.app.diagnostics.ConnectionLog
+import com.carlink.app.diagnostics.ConnectionStatusCollector
+import com.carlink.app.diagnostics.ConnectionStatusTiles
+import com.carlink.core.diagnostics.AudioStreamKind
+import com.carlink.core.diagnostics.ConnectionStatus
+import com.carlink.core.diagnostics.WifiBand
 import com.carlink.app.ui.premium.wirelessPathName
 import com.carlink.app.diagnostics.DecoderInfo
 import com.carlink.core.diagnostics.EventLog
@@ -127,7 +132,8 @@ internal data class DiagnosticsUi(
     val log: List<LogLine>?,
     /** Each known phone's connection record, most recently used first. */
     val health: List<com.carlink.core.connection.PhoneHealth> = emptyList(),
-    // TODO(Phase 6): restore status: ConnectionStatus? when ConnectionStatusCollector is ported.
+    /** Live picture, sound and link figures; refreshed about once a second while a session is up. */
+    val status: ConnectionStatus? = null,
     val advancedDiagnostics: Boolean = false,
     /** Android Auto shown on this same device (no cable, no wireless link). */
     val selfMode: Boolean = false,
@@ -166,7 +172,23 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
     val attemptStartedAt by vm.attemptStartedAt.collectAsStateWithLifecycle()
     val health by vm.health.collectAsStateWithLifecycle()
     val session by vm.sessionState.collectAsStateWithLifecycle()
-    // TODO(Phase 6): restore ConnectionStatusCollector polling when live status is ported.
+    val collector = remember { ConnectionStatusCollector(context) }
+    val status by produceState<ConnectionStatus?>(
+        initialValue = null,
+        key1 = home.link,
+        key2 = session,
+        key3 = home.connectedSince,
+    ) {
+        value = collector.collect(home.link, session, home.connectedSince)
+        val live = home.link.stage == LinkStage.WAITING ||
+            home.link.stage == LinkStage.CONNECTING ||
+            home.link.stage == LinkStage.CONNECTED
+        if (!live) return@produceState
+        while (true) {
+            delay(1000)
+            value = collector.collect(home.link, session, home.connectedSince)
+        }
+    }
 
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
@@ -244,7 +266,7 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
         else -> false
     }
     DiagnosticsContent(DiagnosticsUi(home.link, home.connectedSince, attemptStartedAt, checks, log, health,
-        false /* TODO(Phase 6): restore unified.advancedDiagnostics.enabled */, selfMode), actions)
+        status, unified.advancedDiagnostics.enabled, selfMode), actions)
 }
 
 /**
@@ -454,6 +476,7 @@ private fun ActiveSession(ui: DiagnosticsUi) {
         }
         if (timerLabel != null && elapsed != null) add(SessionTile(timerLabel, formatElapsed(elapsed)))
         addAll(connectionStatusTiles(ui))
+        addAll(connectionStatusTiles(ui))
     }
     StatGrid(tiles.size, minTileWidth = if (isCar) 200.dp else 130.dp) { i, m ->
         StatTile(tiles[i].label, tiles[i].value, m, maxLines = tiles[i].maxLines, labelLines = tiles[i].labelLines)
@@ -470,9 +493,75 @@ private fun ActiveSession(ui: DiagnosticsUi) {
     }
 }
 
-// TODO(Phase 6): restore connectionStatusTiles when ConnectionStatusCollector and LiveMediaSnapshot are ported.
 @Composable
-private fun connectionStatusTiles(ui: DiagnosticsUi): List<SessionTile> = emptyList()
+private fun connectionStatusTiles(ui: DiagnosticsUi): List<SessionTile> {
+    val missing = stringResource(R.string.carlink_status_unavailable)
+    val status = ui.status
+    val link = ui.link
+    val video = status?.video
+    val audio = status?.audio
+    val wifi = status?.wifi
+    val decoderName = video?.decoderName
+    val decoder = when {
+        decoderName != null && video?.hardwareDecoder == true ->
+            stringResource(R.string.carlink_status_decoder_hardware, decoderName)
+        decoderName != null && video?.hardwareDecoder == false ->
+            stringResource(R.string.carlink_status_decoder_software, decoderName)
+        decoderName != null -> decoderName
+        else -> missing
+    }
+    val streamNames = audio?.streams.orEmpty().toList().sortedBy { it.ordinal }.map { kind ->
+        stringResource(when (kind) {
+            AudioStreamKind.MEDIA -> R.string.carlink_status_audio_media
+            AudioStreamKind.NAVIGATION -> R.string.carlink_status_audio_nav
+            AudioStreamKind.VOICE -> R.string.carlink_status_audio_voice
+            AudioStreamKind.CALL -> R.string.carlink_status_audio_call
+        })
+    }
+    val streams = streamNames.joinToString(stringResource(R.string.carlink_status_list_separator))
+        .ifEmpty { missing }
+    val shown = ConnectionStatusTiles.visibility(link.engine, link.transport, status?.wirelessPath)
+    val paused = stringResource(R.string.carlink_status_picture_background)
+    return buildList {
+        add(SessionTile(stringResource(R.string.carlink_status_resolution),
+            if (video?.width != null && video.height != null) ltr("${video.width}×${video.height}") else missing))
+        add(SessionTile(stringResource(R.string.carlink_status_fps),
+            video?.configuredFps?.let { stringResource(R.string.carlink_status_fps_value, it) } ?: missing))
+        add(SessionTile(stringResource(R.string.carlink_status_incoming_fps),
+            if (ConnectionStatusTiles.ratesStopped(status?.staleReadingAgeMs)) paused
+            else video?.incomingFps?.let { stringResource(R.string.carlink_status_fps_value, it) } ?: missing))
+        add(SessionTile(stringResource(R.string.carlink_status_codec), video?.codec ?: missing))
+        add(SessionTile(stringResource(R.string.carlink_status_decoder), decoder, labelLines = 2))
+        add(SessionTile(stringResource(R.string.carlink_status_dropped),
+            video?.droppedFrames?.toString() ?: missing))
+        add(SessionTile(stringResource(R.string.carlink_status_late),
+            video?.lateFrames?.toString() ?: missing))
+        if (shown.decodeLatency) add(SessionTile(stringResource(R.string.carlink_status_decode_latency),
+            video?.decodeLatencyMs?.let { stringResource(R.string.carlink_status_latency_value, it) } ?: missing))
+        add(SessionTile(stringResource(R.string.carlink_status_bitrate),
+            if (ConnectionStatusTiles.ratesStopped(status?.staleReadingAgeMs)) paused
+            else video?.bitrateKbps?.let { stringResource(R.string.carlink_status_bitrate_value, it) } ?: missing))
+        if (shown.audio) {
+            add(SessionTile(stringResource(R.string.carlink_status_audio), streams, maxLines = 3))
+            add(SessionTile(stringResource(R.string.carlink_status_sample_rate),
+                audio?.sampleRateHz?.let { stringResource(R.string.carlink_status_sample_rate_value, it) } ?: missing))
+            add(SessionTile(stringResource(R.string.carlink_status_audio_buffer),
+                audio?.bufferFillMs?.let { stringResource(R.string.carlink_status_buffer_value, it) } ?: missing))
+        }
+        if (shown.wifi) {
+            add(SessionTile(stringResource(R.string.carlink_status_wifi_band),
+                when (wifi?.band) {
+                    WifiBand.GHZ_2_4 -> stringResource(R.string.carlink_status_band_24)
+                    WifiBand.GHZ_5 -> stringResource(R.string.carlink_status_band_5)
+                    null -> missing
+                }))
+            add(SessionTile(stringResource(R.string.carlink_status_wifi_speed),
+                wifi?.linkSpeedMbps?.let { stringResource(R.string.carlink_status_speed_value, it) } ?: missing))
+            add(SessionTile(stringResource(R.string.carlink_status_wifi_rssi),
+                wifi?.rssiDbm?.let { stringResource(R.string.carlink_status_rssi_value, it) } ?: missing))
+        }
+    }
+}
 
 /** A value on a lighter glass tile: label above, value in tabular figures. */
 @Composable

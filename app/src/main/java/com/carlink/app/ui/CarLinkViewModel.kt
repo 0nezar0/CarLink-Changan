@@ -620,8 +620,14 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
      * Saves a change to the unified settings and writes it into both engines. A blocked start
      * checks again, so a password or connection type the driver just gave takes effect at once.
      */
-    // TODO(Phase 6): restore setAdvancedDiagnostics when AdvancedDiagnostics is ported.
-    fun setAdvancedDiagnostics(enabled: Boolean) {}
+    fun setAdvancedDiagnostics(enabled: Boolean) {
+        viewModelScope.launch {
+            val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                unifiedStore.setAdvancedDiagnostics(enabled)
+            }
+            if (saved != null) _unified.value = _unified.value.copy(advancedDiagnostics = saved)
+        }
+    }
 
     fun updateSettings(change: (UnifiedSettings) -> UnifiedSettings) {
         val changed = change(_unified.value)

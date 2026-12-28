@@ -79,6 +79,7 @@ data class UnifiedSettings(
     val liteMode: LiteMode = LiteMode.OFF,
     /** Optional IPv4 address for Android Auto's head unit server; empty means discover automatically. */
     val headunitServerAddress: String = "",
+    val advancedDiagnostics: AdvancedDiagnostics = AdvancedDiagnostics(),
     /**
      * Android Auto's size, percent of its Automatic density, with [androidAutoSize] [InterfaceSize.CUSTOM] while the Advanced
      * DPI stays Automatic (set from the switcher's Custom size). CarPlay's custom size is DiPlay's own width.
@@ -152,6 +153,9 @@ enum class AudioDelay { LOW, NORMAL, HIGH, VERY_HIGH }
 class UnifiedSettingsStore(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val diagnostics = AdvancedDiagnosticsStore(appContext.filesDir)
+
+    fun setAdvancedDiagnostics(enabled: Boolean): AdvancedDiagnostics? = diagnostics.setEnabled(enabled)
 
     // The single entry older versions kept loads as the first saved network (migration).
     /** False: [UnifiedSettings.rightHandDrive] is what the stereo reported, or the default. */
@@ -202,6 +206,7 @@ class UnifiedSettingsStore(context: Context) {
         hideAppStatusBar = prefs.getBoolean(KEY_HIDE_APP_STATUS_BAR, false),
         liteMode = enumOr(prefs.getString("lite_mode", null), LiteMode.OFF),
         headunitServerAddress = prefs.getString("headunit_server_address", "") ?: "",
+        advancedDiagnostics = diagnostics.load(),
         customSizePercent = prefs.getInt("custom_size_percent", 100),
         androidAutoBack = prefs.getBoolean("android_auto_back", true),
         shareBattery = prefs.getBoolean("share_battery", false),

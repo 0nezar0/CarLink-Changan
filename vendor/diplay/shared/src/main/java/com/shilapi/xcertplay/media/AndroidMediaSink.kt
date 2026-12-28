@@ -515,6 +515,21 @@ class AndroidMediaSink(
     /** Running totals of the main screen's decoder for a live FPS counter; null while it has none. */
     fun liveVideoCounters(): LiveVideoCounters? = videoDecoders[MAIN_SCREEN_TYPE]?.liveCounters()
 
+    // CarLink: picture and sound figures for Settings › Diagnostics › Connection status.
+    fun liveMediaSnapshot(): LiveMediaSnapshot? {
+        val video = videoDecoders[MAIN_SCREEN_TYPE]?.liveSnapshot(mainVideoFrameRate)
+        val audio = audioRenderers.values.map { it.liveSnapshot() }
+        if (video == null && audio.isEmpty()) return null
+        val rate = audio.maxByOrNull { it.bufferFillMs ?: -1 }?.sampleRateHz
+            ?: audio.firstOrNull()?.sampleRateHz
+        val buf = audio.mapNotNull { it.bufferFillMs }.maxOrNull()
+        return (video ?: LiveMediaSnapshot()).copy(
+            audioTypes = audio.map { it.audioType },
+            sampleRateHz = rate,
+            bufferFillMs = buf,
+        )
+    }
+
     fun refreshPicture(type: Int) {
         videoDecoders[type]?.refreshPicture()
     }
@@ -1095,6 +1110,11 @@ private class VideoDecoder(
     private val stats = VideoStats(statsLabel ?: if (streamType == MAIN_SCREEN_TYPE) "" else " stream=$streamType")
     // Running totals for the live FPS counter, read from the UI thread.
     private val liveReceived = AtomicLong()
+    private val liveBytes = AtomicLong() // CarLink
+    private val liveDropped = AtomicLong() // CarLink
+    private val liveLate = AtomicLong() // CarLink
+    @Volatile private var currentCodec: VideoCodec? = null // CarLink
+    @Volatile private var currentDecoderName: String? = null // CarLink
     private val liveRendered = AtomicLong()
     private val liveDecodeNanos = AtomicLong()
     private val liveDecodeSamples = AtomicLong()
@@ -1104,6 +1124,22 @@ private class VideoDecoder(
         rendered = liveRendered.get(),
         decodeNanos = liveDecodeNanos.get(),
         decodeSamples = liveDecodeSamples.get(),
+    )
+
+    // CarLink: snapshot for Connection status.
+    fun liveSnapshot(configuredFps: Int) = LiveMediaSnapshot(
+        width = width,
+        height = height,
+        configuredFps = configuredFps.takeIf { it > 0 },
+        codec = currentCodec?.name,
+        decoderName = currentDecoderName,
+        received = liveReceived.get(),
+        rendered = liveRendered.get(),
+        decodeNanos = liveDecodeNanos.get(),
+        decodeSamples = liveDecodeSamples.get(),
+        dropped = liveDropped.get(),
+        late = liveLate.get(),
+        bytes = liveBytes.get(),
     )
     private val thread = Thread(::run, "carplay-video").apply { isDaemon = true }
     private val outputThread = if (dedicatedOutputThread) {
@@ -1130,6 +1166,7 @@ private class VideoDecoder(
     fun submit(nalus: ByteArray, senderNanos: Long = 0L, arrivalNanos: Long = 0L) {
         stats.onReceived(nalus.size, senderNanos, arrivalNanos)
         liveReceived.incrementAndGet()
+        liveBytes.addAndGet(nalus.size.toLong()) // CarLink
         // Pacing runs on the worker, in queue order: callbacks of a replaced stream may still deliver here.
         queue.offer(VideoJob.Frame(nalus, senderNanos = senderNanos, arrivalNanos = arrivalNanos))
     }
@@ -2984,6 +3021,16 @@ private class AudioRenderer(
             }
         }
         if (pauseDropPending && written < length && raw != null) keepCut(raw, written, length - written) // CarLink: #97
+    }
+
+    // CarLink: snapshot for Connection status.
+    fun liveSnapshot(): AudioLiveSnapshot {
+        val current = track
+        val fill = if (current != null && format.sampleRate > 0) {
+            val pending = bufferProgress.queuedBytes(current.playbackHeadPosition) / frameBytes
+            ((pending * 1000L + format.sampleRate - 1L) / format.sampleRate).toInt().coerceAtLeast(0)
+        } else null
+        return AudioLiveSnapshot(format.audioType, format.sampleRate.takeIf { it > 0 }, fill)
     }
 
     private fun startPlayback(track: AudioTrack) {

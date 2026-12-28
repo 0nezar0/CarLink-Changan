@@ -1,5 +1,7 @@
 package com.shilapi.xcertplay
 
+import com.shilapi.xcertplay.media.LiveMediaSnapshot // CarLink
+
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -311,6 +313,8 @@ object CarPlayHostIntegration {
 
     /** CarLink: the running CarPlay session is the AI Box, not a phone's own cable. Main thread. */
     fun aiBoxSession(): Boolean = HostSessions.aiBoxSession()
+    /** CarLink: live picture and sound figures of the running session, or null when none. */
+    fun liveMediaSnapshot(): LiveMediaSnapshot? = HostSessions.liveMediaSnapshot()
 
     /** CarLink: the AI Box's day/night (AiBoxSettings) changed; an open host applies it at once. Main thread. */
     fun reloadNightMode() { nightModeReload?.invoke() }
@@ -360,6 +364,8 @@ internal object HostSessions {
         fun retryNow(): Boolean
         fun setInterfaceSizeLive(widthMm: Int): Boolean = false // CarLink
         fun aiBoxSession(): Boolean = false // CarLink
+        /** CarLink: Connection status figures from this host's media sink. */
+        fun liveMediaSnapshot(): LiveMediaSnapshot? = null
     }
 
     private const val MAX_ROUNDS = 8
@@ -415,6 +421,8 @@ internal object HostSessions {
     fun setInterfaceSizeLive(widthMm: Int): Boolean = liveHosts().lastOrNull()?.setInterfaceSizeLive(widthMm) == true
 
     fun aiBoxSession(): Boolean = liveHosts().lastOrNull()?.aiBoxSession() == true // CarLink
+
+    fun liveMediaSnapshot(): LiveMediaSnapshot? = liveHosts().lastOrNull()?.liveMediaSnapshot() // CarLink
 
     /** Guards [step] against a stop action that completes without clearing its session. */
     private var rounds = 0
