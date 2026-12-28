@@ -27,6 +27,8 @@ internal object AaProtocol {
     const val EXTRA_USB_DEVICE = "usb_device"
     /** [com.carlink.core.settings.VehicleProfile] name; gates BYD-only engine behaviour. */
     const val EXTRA_VEHICLE_PROFILE = "vehicle_profile"
+    /** The session's token in the shared owner record: wireless starts and wheel keys carry it. */
+    const val EXTRA_OWNER_TOKEN = "owner_token"
 
     const val COMMAND_START_WIRELESS = "start_wireless"
     const val COMMAND_START_USB = "start_usb"
@@ -39,6 +41,9 @@ internal object AaProtocol {
     const val COMMAND_REPORT = "report"
     /** The stereo's voice key: open (or close) the phone's Google Assistant, as a wheel voice button does. */
     const val COMMAND_VOICE = "voice"
+    /** A wheel media key ([EXTRA_KEY_CODE], a standard Android key code) pressed and released once, as the car hands it to CarLink. */
+    const val COMMAND_KEY = "key"
+    const val EXTRA_KEY_CODE = "key_code"
     /** Wake the chosen phone again on an armed, idle engine (DiAuto's manual poke is a single 20 s hold). */
     const val COMMAND_POKE = "poke"
     /**
@@ -84,6 +89,8 @@ internal object AaProtocol {
 
     /** Something the driver should read; the detail is the host's name for it ([com.carlink.core.connection.EngineHints]). */
     const val KIND_HINT = "CARLINK_HINT"
+    /** The phone started ("true") or stopped ("false") playing, or its session ended ("false"), for FceWheelKeys. */
+    const val KIND_PHONE_PLAYING = "CARLINK_PHONE_PLAYING"
 
     /** The stop finished: AapService is gone and the Wi-Fi Direct group was handled. */
     const val ACTION_STOPPED = "com.carlink.app.action.AA2_STOPPED"

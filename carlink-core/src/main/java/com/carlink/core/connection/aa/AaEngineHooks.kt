@@ -73,7 +73,17 @@ object AaEngineHooks {
         // Directions on the call stream after a hands-free call left the mode stuck in a call (CallModeGuard).
         HostIntegration.trackStream = CallModeGuard::trackStream
         val resume = ResumeMusic(app.getSharedPreferences("carlink_resume_music_aa", Context.MODE_PRIVATE), "aa_playing")
-        HostIntegration.onPhonePlaying = resume::onPhonePlaying
+        // The phone repeats its state about every second: only a change goes to the main process.
+        val toldPlaying = java.util.concurrent.atomic.AtomicReference<Boolean?>(null)
+        val tellPlaying = { playing: Boolean ->
+            if (toldPlaying.getAndSet(playing) != playing && com.carlink.core.connection.FceWheelKeys.present()) {
+                sendEvent(app, AaProtocol.KIND_PHONE_PLAYING, playing.toString())
+            }
+        }
+        HostIntegration.onPhonePlaying = { playing ->
+            resume.onPhonePlaying(playing)
+            tellPlaying(playing)
+        }
         HostIntegration.onEngineEvent = { _, kind, detail ->
             if (kind == HostIntegration.EngineEvent.FIRST_VIDEO_FRAME) {
                 resume.scheduleAfterFirstPicture(prefs.getBoolean(AaSessionSettings.RESUME_MUSIC_KEY, false), { pressPlay(app) }, TAG)
@@ -85,7 +95,7 @@ object AaEngineHooks {
         }
         scope.launch {
             App.provide(app).commManager.connectionState.collectLatest {
-                if (it is ConnectionState.Disconnected) resume.onSessionEnded()
+                if (it is ConnectionState.Disconnected) { resume.onSessionEnded(); tellPlaying(false) }
                 // Directions on the call stream after a hands-free call left the mode in a call (CallModeGuard).
                 if (it is ConnectionState.TransportStarted) CallModeGuard.start(app)
                 if (it is ConnectionState.Disconnected) CallModeGuard.stop()

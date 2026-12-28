@@ -18,6 +18,7 @@ import com.carlink.core.settings.WirelessPath
 import com.carlink.core.settings.isValid
 import com.carlink.core.connection.aa.AaSessionSettings
 import com.carlink.core.perf.Perf
+import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 
 /**
@@ -25,14 +26,23 @@ import java.util.concurrent.Executors
  * stops or watches a session goes through [get].
  */
 object Connection {
+    /**
+     * Whether this stereo has the FCE firmware's source service (Changan CS75 Plus 2023): Settings offers
+     * what only works there. A service lookup: call it off the main thread.
+     */
+    fun hasFceSourceService(): Boolean = FceWheelKeys.present()
+
     private const val TAG = "CarLink-Connection"
+    private val fceScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
 
     @Volatile private var instance: SessionManager? = null
 
     fun get(context: Context): SessionManager = instance ?: synchronized(this) {
         instance ?: create(context.applicationContext).also {
             instance = it
-            watchRadios(context.applicationContext, it)
+            val app = context.applicationContext
+            watchRadios(app, it)
+            watchFceWheelKeys(app, it)
         }
     }
 
@@ -41,6 +51,18 @@ object Connection {
      * blocked on it checks again at once. Only returning through Home's own fix button did, so a
      * driver who turned Location on from the panel stayed blocked (Galaxy Tab, 2026-10-27).
      */
+    private fun watchFceWheelKeys(app: Context, sessions: SessionManager) {
+        fceScope.launch {
+            var wasConnected = false
+            sessions.state.collect { current ->
+                val isConnected = current is SessionState.Active && current.phase == SessionState.Phase.Connected
+                if (isConnected && !wasConnected) FceWheelKeys.start(app, current.request.engine)
+                if (wasConnected && !isConnected) FceWheelKeys.stop()
+                wasConnected = isConnected
+            }
+        }
+    }
+
     private fun watchRadios(app: Context, sessions: SessionManager) {
         val receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(context: Context, intent: android.content.Intent) {
