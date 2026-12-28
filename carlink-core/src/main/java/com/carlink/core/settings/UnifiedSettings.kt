@@ -166,7 +166,7 @@ class UnifiedSettingsStore(context: Context) {
         val savedWifis = SameWifiNetworks.merge(SameWifiNetworks.decode(prefs.getString("home_wifis", null)),
             WifiDetails(prefs.getString("home_wifi_ssid", "")!!, prefs.getString("home_wifi_password", "")!!))
         return UnifiedSettings(
-        connectionMethod = enumOr(prefs.getString("connection_method", null), ConnectionMethod.AUTOMATIC),
+        connectionMethod = migrateConnectionMethod(prefs.getString("connection_method", null)),
         carHotspot = WifiDetails(prefs.getString("car_hotspot_ssid", "")!!, prefs.getString("car_hotspot_password", "")!!),
         homeWifi = savedWifis.firstOrNull() ?: WifiDetails(),
         moreWifis = savedWifis.drop(1),
@@ -269,6 +269,16 @@ class UnifiedSettingsStore(context: Context) {
             .putString("ev_model", settings.evModel.name)
             .putString("charging_plugs", settings.chargingPlugs.name)
             .apply()
+    }
+
+    /**
+     * The saved connection method. The separate Head unit server method is gone: its discovery now
+     * runs beside Automatic, the car hotspot, Same Wi-Fi and Wi-Fi Direct, so a saved
+     * HEADUNIT_SERVER reads as [ConnectionMethod.AUTOMATIC].
+     */
+    internal fun migrateConnectionMethod(name: String?): ConnectionMethod {
+        val saved = enumOr(name, ConnectionMethod.AUTOMATIC)
+        return if (saved == ConnectionMethod.HEADUNIT_SERVER) ConnectionMethod.AUTOMATIC else saved
     }
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =

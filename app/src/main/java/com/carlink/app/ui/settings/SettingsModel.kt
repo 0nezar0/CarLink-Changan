@@ -380,7 +380,10 @@ internal fun clockText(minute: Int): String {
 }
 
 internal fun shownConnectionMethods(wifiDirect: Boolean, current: ConnectionMethod?): List<ConnectionMethod> =
-    ConnectionMethod.entries.filter { it != ConnectionMethod.WIFI_DIRECT || wifiDirect || it == current }
+    ConnectionMethod.entries.filter {
+        // The Head unit server is no longer a method of its own: its discovery runs inside the others.
+        it != ConnectionMethod.HEADUNIT_SERVER && (it != ConnectionMethod.WIFI_DIRECT || wifiDirect || it == current)
+    }
 
 @Composable
 internal fun rememberWifiDirectHere(): Boolean {

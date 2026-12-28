@@ -238,4 +238,20 @@ class SettingsStoresTest {
         // The Changan broadcast hide is a separate setting and stays untouched.
         assertEquals(HideCarStatusBarMode.OFF, store.load().hideCarStatusBarMode)
     }
+
+    @Test fun savedHeadUnitServerMethodMigratesToAutomatic() {
+        app.getSharedPreferences("carlink_unified", Context.MODE_PRIVATE).edit()
+            .putString("connection_method", "HEADUNIT_SERVER").commit()
+        val store = UnifiedSettingsStore(app)
+        val prefsName = app.getSharedPreferences("carlink_unified", Context.MODE_PRIVATE)
+        assertEquals(ConnectionMethod.AUTOMATIC, store.load().connectionMethod)
+    }
+
+    @Test fun otherSavedConnectionMethodsAreKept() {
+        val store = UnifiedSettingsStore(app)
+        for (m in listOf(ConnectionMethod.AUTOMATIC, ConnectionMethod.SAME_WIFI, ConnectionMethod.CAR_HOTSPOT, ConnectionMethod.WIFI_DIRECT)) {
+            store.save(UnifiedSettings(connectionMethod = m))
+            assertEquals(m, store.load().connectionMethod)
+        }
+    }
 }
