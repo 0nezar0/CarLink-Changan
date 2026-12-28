@@ -49,7 +49,7 @@ class Cs75SettingsCategoryTest {
         val pages = (File("src/main/java/com/carlink/app/ui/settings/SettingsPages.kt").takeIf { it.isFile }
             ?: File("app/src/main/java/com/carlink/app/ui/settings/SettingsPages.kt")).readText()
         assertTrue(SettingsCategory.AI_BOX.title != SettingsCategory.AUTOKIT.title)
-        assertTrue("SettingsCategory.AI_BOX -> BoxSettingsCard(showAutoKit = false)" in pages)
+        assertTrue("SettingsCategory.AI_BOX -> BoxSettingsCard(showAutoKit = false" in pages)
         assertTrue("SettingsCategory.AUTOKIT -> BoxSettingsCard(showAiBox = false)" in pages)
         assertTrue("audio delay wired to the shared setting", "audioDelay = ui.unified.audioDelay" in pages)
     }

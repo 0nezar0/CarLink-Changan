@@ -301,8 +301,8 @@ object ConnectionLog {
             val lines = merge(androidAuto, carPlay, withoutProbeRepeats(carLink, stereo)).map { it.copy(text = hide.hide(it.text)) }
             // CarLink, restored from 10216: the newest session of each engine, including the box sessions.
             val facts = runCatching { SessionFactsSummary.summarize(lines) }.getOrElse { "" }
-            val head = if (facts.isEmpty()) "$header\n\n$summary" else "$header\n\n$summary\n\n$facts"
-            writeText(format(lines, withProbe(head, "$stereo\n\n$perf")) + "\n" + logcat)
+            val probe = if (facts.isEmpty()) "$stereo\n\n$perf" else "$stereo\n\n$perf\n\n$facts"
+            writeText(format(lines, withProbe("$header\n\n$summary", probe)) + "\n" + logcat)
         }
     }
 
