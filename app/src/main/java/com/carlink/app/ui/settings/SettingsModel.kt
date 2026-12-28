@@ -291,7 +291,14 @@ internal fun interfaceSizeLabel(size: InterfaceSize): String = stringResource(
     },
 )
 
-// TODO(Phase 6): restore liteModeLabel when LiteMode is ported.
+@Composable
+internal fun liteModeLabel(mode: com.carlink.core.settings.LiteMode): String = stringResource(
+    when (mode) {
+        com.carlink.core.settings.LiteMode.OFF -> R.string.carlink_state_off
+        com.carlink.core.settings.LiteMode.AUTO -> R.string.carlink_settings_picture_auto
+        com.carlink.core.settings.LiteMode.ALWAYS -> R.string.carlink_settings_lite_mode_always
+    },
+)
 
 @Composable
 internal fun audioDelayLabel(delay: AudioDelay): String = stringResource(

@@ -187,7 +187,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         return listOf(
             "connection ${u.connectionMethod}",
             "picture ${u.picture}",
-            // TODO(Phase 6): restore lite mode line when LiteModeMemory is ported.
+            "lite mode ${u.liteMode}${if (com.carlink.core.settings.LiteModeMemory(app).engaged) " (engaged)" else ""}",
             "Direct video output ${on(AirPlayPersistence.loadDirectVideoOutput(app))}",
             "root mode ${on(c.rootMode)}",
             "Android Auto on this screen ${on(c.androidAutoOnScreen)}",

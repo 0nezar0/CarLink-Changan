@@ -249,7 +249,19 @@ private fun DisplayEssentials(ui: SettingsUi, actions: SettingsActions, openShee
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_settings_group_projection)) }) {
         ChoiceRow(stringResource(R.string.carlink_settings_picture), pictureLabel(u.picture), { openSheet(SheetKey.of(EssentialSheet.PICTURE)) },
             description = stringResource(R.string.carlink_settings_picture_detail), icon = R.drawable.carlink_ic_aspect_ratio)
-        // TODO(Phase 6): restore Lite mode row when LiteMode / LiteModeMemory is ported.
+        GroupDivider()
+        val liteEngaged = u.liteMode == com.carlink.core.settings.LiteMode.AUTO &&
+            com.carlink.core.settings.LiteModeMemory(androidx.compose.ui.platform.LocalContext.current).engaged
+        val liteNote = when {
+            u.liteMode != com.carlink.core.settings.LiteMode.OFF && u.picture != com.carlink.core.settings.Picture.AUTOMATIC ->
+                stringResource(R.string.carlink_settings_lite_mode_needs_automatic)
+            liteEngaged -> stringResource(R.string.carlink_settings_lite_mode_engaged)
+            else -> null
+        }
+        ChoiceRow(stringResource(R.string.carlink_settings_lite_mode),
+            liteModeLabel(u.liteMode) + (liteNote?.let { " · $it" } ?: ""),
+            { openSheet(SheetKey.of(EssentialSheet.LITE_MODE)) },
+            description = stringResource(R.string.carlink_settings_lite_mode_detail), icon = R.drawable.carlink_ic_tune)
         GroupDivider()
         ChoiceRow(stringResource(R.string.carlink_settings_interface_size), interfaceSizeLabel(u.interfaceSize),
             { openSheet(SheetKey.of(EssentialSheet.INTERFACE_SIZE)) },

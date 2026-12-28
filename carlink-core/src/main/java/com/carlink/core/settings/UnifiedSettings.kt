@@ -75,6 +75,8 @@ data class UnifiedSettings(
      * an explicit stored On or Off is kept. Separate from [hideCarStatusBarMode].
      */
     val hideAppStatusBar: Boolean = false,
+    /** Lite mode for a weak CPU ([LiteMode]), off unless the driver turns it on: fewer frames, never a lower resolution; from the next connection. */
+    val liteMode: LiteMode = LiteMode.OFF,
     /**
      * Android Auto's size, percent of its Automatic density, with [androidAutoSize] [InterfaceSize.CUSTOM] while the Advanced
      * DPI stays Automatic (set from the switcher's Custom size). CarPlay's custom size is DiPlay's own width.
@@ -196,6 +198,7 @@ class UnifiedSettingsStore(context: Context) {
         hideCarStatusBarPackages = hideCarStatusBarPackages(),
         hideCarStatusBar = hideCarStatusBarMode() != HideCarStatusBarMode.OFF,
         hideAppStatusBar = prefs.getBoolean(KEY_HIDE_APP_STATUS_BAR, false),
+        liteMode = enumOr(prefs.getString("lite_mode", null), LiteMode.OFF),
         customSizePercent = prefs.getInt("custom_size_percent", 100),
         androidAutoBack = prefs.getBoolean("android_auto_back", true),
         shareBattery = prefs.getBoolean("share_battery", false),
@@ -250,6 +253,7 @@ class UnifiedSettingsStore(context: Context) {
             .putString(KEY_HIDE_CAR_STATUS_BAR_PACKAGES, settings.hideCarStatusBarPackages.sorted().joinToString(","))
             .putBoolean(KEY_HIDE_CAR_STATUS_BAR, settings.hideCarStatusBarMode != HideCarStatusBarMode.OFF)
             .putBoolean(KEY_HIDE_APP_STATUS_BAR, settings.hideAppStatusBar)
+            .putString("lite_mode", settings.liteMode.name)
             .putInt("custom_size_percent", settings.customSizePercent)
             .putBoolean("android_auto_back", settings.androidAutoBack)
             .putBoolean("share_battery", settings.shareBattery)

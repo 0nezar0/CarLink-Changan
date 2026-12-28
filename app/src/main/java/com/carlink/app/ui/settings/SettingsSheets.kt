@@ -192,7 +192,20 @@ internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsAc
             },
             u.audioDelay, onSelect = { a -> select { it.copy(audioDelay = a) } }, onDismiss = onDismiss,
         )
-        EssentialSheet.LITE_MODE -> onDismiss() // TODO(Phase 6): restore LiteMode sheet
+        EssentialSheet.LITE_MODE -> {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            ChoiceSheet(
+                stringResource(R.string.carlink_settings_lite_mode), stringResource(R.string.carlink_settings_lite_mode_sheet_body), true,
+                com.carlink.core.settings.LiteMode.entries.map { m ->
+                    Preset(m, liteModeLabel(m), stringResource(when (m) {
+                        com.carlink.core.settings.LiteMode.OFF -> R.string.carlink_settings_lite_mode_off_detail
+                        com.carlink.core.settings.LiteMode.AUTO -> R.string.carlink_settings_lite_mode_auto_detail
+                        com.carlink.core.settings.LiteMode.ALWAYS -> R.string.carlink_settings_lite_mode_always_detail
+                    }))
+                },
+                u.liteMode, onSelect = { m -> com.carlink.core.settings.LiteModeMemory(context).reset(); select { it.copy(liteMode = m) } }, onDismiss = onDismiss,
+            )
+        }
         EssentialSheet.MEDIA_LEVEL, EssentialSheet.NAVIGATION_LEVEL, EssentialSheet.CALL_LEVEL, EssentialSheet.MIC_GAIN -> {
             val sheet = SheetKey.essential(key)!!
             val (title, body, current) = when (sheet) {

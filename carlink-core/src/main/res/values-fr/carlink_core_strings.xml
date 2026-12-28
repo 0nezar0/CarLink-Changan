@@ -9,4 +9,5 @@
     <string name="carlink_core_phone_of_maker">Téléphone %1$s</string>
     <!-- After a phone's model in the list: the phone that connected last. -->
     <string name="carlink_core_last_used">dernier utilisé</string>
+    <string name="carlink_core_lite_mode_engaged">L’image avait du mal, le mode Lite s’active donc à la prochaine connexion : 30 images par seconde, même résolution.</string>
 </resources>

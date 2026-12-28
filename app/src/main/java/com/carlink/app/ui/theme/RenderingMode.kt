@@ -32,8 +32,8 @@ object RenderingPolicy {
     }
 
     /** What Automatic resolves to on this device. */
-    fun autoIsLite(context: Context): Boolean = lite(RenderingMode.AUTO, DeviceCapabilities.signals(context), false /* TODO(Phase 6): restore LitePicture.inEffect(context) */)
+    fun autoIsLite(context: Context): Boolean = lite(RenderingMode.AUTO, DeviceCapabilities.signals(context), com.carlink.core.settings.LitePicture.inEffect(context))
 
     fun lite(context: Context, mode: RenderingMode): Boolean =
-        lite(mode, DeviceCapabilities.signals(context), false /* TODO(Phase 6): restore LitePicture.inEffect(context) */)
+        lite(mode, DeviceCapabilities.signals(context), mode == RenderingMode.AUTO && com.carlink.core.settings.LitePicture.inEffect(context))
 }
