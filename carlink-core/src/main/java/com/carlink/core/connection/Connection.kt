@@ -43,6 +43,7 @@ object Connection {
             val app = context.applicationContext
             watchRadios(app, it)
             watchFceWheelKeys(app, it)
+            watchAudio(app, it) // CarLink, restored from 10216
         }
     }
 
@@ -51,6 +52,26 @@ object Connection {
      * blocked on it checks again at once. Only returning through Home's own fix button did, so a
      * driver who turned Location on from the panel stayed blocked (Galaxy Tab, 2026-10-27).
      */
+    /** CarLink, restored from 10216: capture USB presence without eagerly starting the session manager on a cold boot. */
+    fun onUsbInventoryChanged(context: Context) {
+        instance?.onUsbInventoryChanged() ?: DeviceEnvironment.observeUsbPriority(context.applicationContext)
+    }
+
+    /** CarLink, restored from 10216: who plays sound while a projection is connected (AudioWatch). */
+    private fun watchAudio(app: Context, sessions: SessionManager) {
+        fceScope.launch {
+            var wasConnected = false
+            sessions.state.collect { current ->
+                val isConnected = current is SessionState.Active && current.phase == SessionState.Phase.Connected
+                if (isConnected && !wasConnected) {
+                    com.carlink.core.diagnostics.AudioWatch.start(app, current.request.engine.toString())
+                }
+                if (wasConnected && !isConnected) com.carlink.core.diagnostics.AudioWatch.stop()
+                wasConnected = isConnected
+            }
+        }
+    }
+
     private fun watchFceWheelKeys(app: Context, sessions: SessionManager) {
         fceScope.launch {
             var wasConnected = false
