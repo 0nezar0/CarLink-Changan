@@ -369,6 +369,8 @@ class AapService : Service(), UsbReceiver.Listener {
 
     private fun onAaMediaMetadataFromPhone(meta: MediaPlayback.MediaMetaData) {
         if (isDestroying) return
+        // CarLink: a song change without its name, to count songs per press of Next.
+        if (lastAaMediaMetadata?.song != meta.song) AppLog.i("[PHONE_PLAY] song changed")
         lastAaMediaMetadata = meta
         if (!App.provide(this).settings.syncMediaSessionWithAaMetadata) return
         // Avoid showing a previous track's art with new title/artist until decode finishes.
@@ -376,12 +378,18 @@ class AapService : Service(), UsbReceiver.Listener {
         scheduleApplyAaMediaMetadata(meta)
     }
 
+    private var lastLoggedPlayState: MediaPlayback.MediaPlaybackStatus.State? = null // CarLink
+
     private fun onAaPlaybackStatusFromPhone(status: MediaPlayback.MediaPlaybackStatus) {
         if (isDestroying) return
         if (status.hasPlaybackSeconds()) {
             lastAaPlaybackPositionMs = status.playbackSeconds.protoUint32ToLong() * 1000L
         }
         val isPlayingFromStatus = resolveIsPlayingFromStatus(status)
+        if (status.hasState() && status.state != lastLoggedPlayState) { // CarLink: when the phone itself pauses
+            lastLoggedPlayState = status.state
+            AppLog.i("[PHONE_PLAY] state=${status.state} at=${lastAaPlaybackPositionMs / 1000L}s")
+        }
         lastAaPlaybackIsPlaying = isPlayingFromStatus
         mediaSessionIsPlaying = isPlayingFromStatus
         if (status.hasState()) HostIntegration.onPhonePlaying?.invoke(isPlayingFromStatus) // CarLink
