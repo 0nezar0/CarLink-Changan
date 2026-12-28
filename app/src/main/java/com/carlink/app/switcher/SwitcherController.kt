@@ -115,6 +115,9 @@ object SwitcherController {
     /** Where the panel's card opens (the button's spot, or where it would rest) and the screen it opens on. */
     private var anchor by mutableStateOf(Spot(0, 0))
     private var screenGeometry by mutableStateOf<ButtonGeometry?>(null)
+    /** Last FCE hide/show command sent; null until the first one, so we do not show on startup. */
+    private var fceBarHidden: Boolean? = null
+    private val fceRehide = Runnable { rehideFceBar() }
 
     /** The session's "Switch to …?" offer (a second phone plugged in), and its prompt window. */
     private var pending: SessionRequest? = null
@@ -154,6 +157,7 @@ object SwitcherController {
                 // session layer touched (creating it early would change its start-up behaviour).
                 if (state.projections.isNotEmpty() || state.carLinkScreenInFront) observeSession()
                 evaluate()
+                syncFceBar(force = true)
             }
         }
         // The learned "CarLink controls" wheel button: CarPlay's screen hands it over here, Android Auto's from ":aa".
@@ -172,9 +176,62 @@ object SwitcherController {
         })
     }
 
-    /** The driver changed the setting (Settings › General). */
+    /** The driver changed the setting (Settings › General or Changan CS75). */
     fun onSettingChanged() {
-        if (installed) evaluate()
+        FceSystemBar.invalidate()
+        if (installed) {
+            evaluate()
+            syncFceBar(force = true)
+            FceBarAccessibilityService.refresh(app)
+        }
+    }
+
+    /**
+     * Hide a compatible car's FceSystemUI floating status bar while a CarPlay or Android
+     * Auto projection is in front, and show it again when the projection leaves or the setting
+     * / brand no longer applies.
+     */
+    private fun syncFceBar(force: Boolean = false) {
+        val projectionInFront = front.projections.isNotEmpty()
+        val hide = FceSystemBar.shouldHide(app, projectionInFront)
+        if (hide) {
+            if (fceBarHidden != true) {
+                com.carlink.core.diagnostics.EventLog.add("Switcher", "car status bar hidden over the projection; kept hidden by " +
+                    if (FceBarAccessibilityService.isRunning()) "the accessibility service" else "a ${FceSystemBar.REHIDE_INTERVAL_MS} ms timer (accessibility service off)")
+            }
+            if (force || fceBarHidden != true) {
+                FceSystemBar.apply(
+                    app, hide = true, reason = if (force) "front-or-setting" else "projection-front",
+                    log = fceBarHidden != true,
+                )
+            }
+            fceBarHidden = true
+            scheduleFceRehide()
+            return
+        }
+        main.removeCallbacks(fceRehide)
+        if (force && FceSystemBar.vehicleAndEnabled(app)) {
+            FceSystemBar.apply(app, hide = true, reason = "setting-on", log = fceBarHidden != true)
+            fceBarHidden = true
+            return
+        }
+        if (fceBarHidden == true) {
+            FceSystemBar.apply(app, hide = false, reason = "show")
+            fceBarHidden = false
+        }
+    }
+
+    private fun scheduleFceRehide() {
+        main.removeCallbacks(fceRehide)
+        if (FceBarAccessibilityService.isRunning()) return
+        main.postDelayed(fceRehide, FceSystemBar.REHIDE_INTERVAL_MS)
+    }
+
+    private fun rehideFceBar() {
+        if (!FceSystemBar.shouldHide(app, front.projections.isNotEmpty())) return
+        if (FceBarAccessibilityService.isRunning()) return
+        FceSystemBar.apply(app, hide = true, reason = "timer", log = false)
+        scheduleFceRehide()
     }
 
     private fun observeSession() {

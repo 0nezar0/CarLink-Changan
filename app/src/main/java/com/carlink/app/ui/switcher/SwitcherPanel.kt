@@ -48,7 +48,7 @@ import com.carlink.core.core.Transport
 import com.carlink.core.detect.PairedPhone
 import com.carlink.core.settings.InterfaceSize
 
-// TODO(Phase 3): replace with our full SwitcherPanel + Cs75NavigationOverlay when FCE bar-hider and navigation bar are ported.
+// TODO(Phase 5): add BoxSwitcherOverlay when AutoKit Box is ported.
 
 enum class SwitcherPage { MAIN, PHONES, SIZE, CONFIRM_SWITCH, CONFIRM_DISCONNECT }
 
