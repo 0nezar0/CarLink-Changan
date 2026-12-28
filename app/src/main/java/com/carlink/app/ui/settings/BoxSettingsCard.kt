@@ -37,6 +37,18 @@ internal fun BoxSettingsCard(
     openSheet: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
+    // The AI Box's mode: the running session's engine when the AI Box is in a session, otherwise the attached box's USB kind.
+    val aiBoxAndroidMode = remember {
+        val active = com.carlink.core.connection.Connection.get(context).state.value as? com.carlink.core.connection.SessionState.Active
+        if (active != null && active.request.transport == com.carlink.core.connection.Transport.USB) {
+            active.request.engine == com.carlink.core.core.Engine.ANDROID_AUTO
+        } else {
+            val usb = context.getSystemService(android.hardware.usb.UsbManager::class.java)
+            runCatching { usb?.deviceList?.values.orEmpty() }.getOrDefault(emptyList()).any {
+                com.carlink.core.entry.AiBoxUsbTrace.classify(context, it) == com.carlink.core.core.PhoneKind.ANDROID
+            } && com.carlink.core.autokit.BoxLink.state.value.kind == com.carlink.core.autokit.BoxKind.AI_BOX
+        }
+    }
     var aiFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context)) }
     var autoKitFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context, autoKit = true)) }
     var codec by remember { mutableStateOf(AiBoxVideoProfile.codec(context)) }
@@ -116,12 +128,23 @@ internal fun BoxSettingsCard(
             GroupDivider()
             ChoiceRow("CarPlay · " + stringResource(R.string.carlink_box_mic_level), cpMicDb?.let { levelLabel(it) } ?: sameAsDirect,
                 { sheet = "aibox-cp-mic" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
-            // The direct CarPlay audio delay (sync offset) is read by the same CarPlay host for the AI Box.
+            // One audio delay row, for the AI Box's current mode. Both values are the direct ones:
+            // the CarPlay host reads the shared media buffer for the AI Box, and the AI Box's Android Auto
+            // settings leave the shared audio buffer multiplier as direct wrote it.
             if (audioDelay != null) {
                 GroupDivider()
-                ChoiceRow(stringResource(R.string.carlink_settings_audio_delay), audioDelayLabel(audioDelay),
-                    { openSheet(SheetKey.of(EssentialSheet.AUDIO_DELAY)) },
-                    description = stringResource(R.string.carlink_settings_audio_delay_detail))
+                if (aiBoxAndroidMode) {
+                    val buffer = com.carlink.core.settings.AdvancedSettings.all.first { it.id == "aa_audio_buffer" }
+                    val multiplier = remember { context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE).getInt("audio-latency-multiplier", 8) }
+                    val options = (buffer.control as? com.carlink.core.settings.Control.Choice)?.options.orEmpty()
+                    val label = options.firstOrNull { it.value == multiplier.toString() }?.let { advancedOptionLabel(it) } ?: multiplier.toString()
+                    ChoiceRow("Android Auto · " + stringResource(buffer.title), label,
+                        { openSheet(SheetKey.of(buffer)) }, description = stringResource(buffer.description))
+                } else {
+                    ChoiceRow(stringResource(R.string.carlink_settings_audio_delay), audioDelayLabel(audioDelay),
+                        { openSheet(SheetKey.of(EssentialSheet.AUDIO_DELAY)) },
+                        description = stringResource(R.string.carlink_settings_audio_delay_detail))
+                }
             }
             GroupDivider()
             LinkRow(stringResource(R.string.carlink_box_adb), { if (adb != "CHECKING") checkAdb(ask = true) },

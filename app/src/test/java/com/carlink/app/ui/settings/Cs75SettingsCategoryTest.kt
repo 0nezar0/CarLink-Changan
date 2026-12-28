@@ -45,6 +45,7 @@ class Cs75SettingsCategoryTest {
         assertTrue("Android Auto microphone", "sheet = \"aibox-mic\"" in aiBox)
         assertTrue("AI Box support switch stays", "carlink_box_aibox_enable" in aiBox)
         assertTrue("audio delay", "carlink_settings_audio_delay" in aiBox && "EssentialSheet.AUDIO_DELAY" in aiBox)
+        assertTrue("Android Auto audio buffer for the Android mode", "aa_audio_buffer" in aiBox && "if (aiBoxAndroidMode)" in aiBox)
         val pages = (File("src/main/java/com/carlink/app/ui/settings/SettingsPages.kt").takeIf { it.isFile }
             ?: File("app/src/main/java/com/carlink/app/ui/settings/SettingsPages.kt")).readText()
         assertTrue(SettingsCategory.AI_BOX.title != SettingsCategory.AUTOKIT.title)
