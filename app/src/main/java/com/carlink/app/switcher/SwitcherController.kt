@@ -196,8 +196,11 @@ object SwitcherController {
         val hide = FceSystemBar.shouldHide(app, projectionInFront)
         if (hide) {
             if (fceBarHidden != true) {
-                com.carlink.core.diagnostics.EventLog.add("Switcher", "car status bar hidden over the projection; kept hidden by " +
-                    if (FceBarAccessibilityService.isRunning()) "the accessibility service" else "a ${FceSystemBar.REHIDE_INTERVAL_MS} ms timer (accessibility service off)")
+                if (FceBarAccessibilityService.isRunning()) {
+                    com.carlink.core.diagnostics.EventLog.add("Switcher", "car status bar hidden over the projection; kept hidden by the accessibility service")
+                } else {
+                    com.carlink.core.diagnostics.EventLog.add("Switcher", "car status bar hidden over the projection; kept hidden by a ${FceSystemBar.REHIDE_INTERVAL_MS} ms timer (accessibility service off)")
+                }
             }
             if (force || fceBarHidden != true) {
                 FceSystemBar.apply(
