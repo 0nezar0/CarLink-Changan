@@ -385,4 +385,16 @@ object HostIntegration {
 
     // CarLink: the keys the engine reads from [experiments], the same strings as carlink-core's Perf.
     // Experiment keys go here, in key order.
+
+    /**
+     * CarLink: this process's "pid=<pid> proc=<name>" for the service's create and destroy lines, so
+     * a log shows whether two AapService instances lived in two processes. Empty standalone.
+     */
+    @Volatile
+    @JvmStatic
+    var processTag: String = "" // CarLink
+
+    /** CarLink: [message] followed by [processTag] when one is set. */
+    @JvmStatic
+    fun withProcessTag(message: String): String = if (processTag.isEmpty()) message else "$message $processTag" // CarLink
 }
