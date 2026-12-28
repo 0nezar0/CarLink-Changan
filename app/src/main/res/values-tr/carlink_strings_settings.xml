@@ -355,4 +355,16 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">AutoKit kutusu ayarları</string>
     <string name="carlink_settings_cat_ai_box_summary">AI Box ayarları</string>
+    <string name="carlink_cs75_accessibility_guide_later">Daha sonra</string>
+    <string name="carlink_cs75_accessibility_guide_title">CarLink Box için Erişilebilirliği açın</string>
+    <string name="carlink_cs75_accessibility_guide_text">Gezinme çubuğu ve durum çubuğu gizleme açık; CarLink Box için Erişilebilirlik izni gerekir. Erişilebilirlik ayarlarını açın, CarLink Box\'ı seçip açın.</string>
+    <string name="carlink_cs75_first_launch_body">Aracınız Changan CS75 Plus 2023 ise CarLink Box ekranına göre kendini ayarlar. Bunu daha sonra Ayarlar\'dan değiştirebilirsiniz.</string>
+    <string name="carlink_settings_aa_back">Geri tuşu Android Auto\'da geri gider</string>
+    <string name="carlink_settings_aa_back_detail">Kapalı: Geri tuşu Android Auto\'dan çıkış menüsünü açar. Her iki durumda da sol kenardan iki parmakla kaydırarak bu menüyü açabilirsiniz.</string>
+    <string name="carlink_settings_car_brand_changan_note">Changan: CarPlay\'in araca dön düğmesinde Changan logosunu gösterir. CS75 Plus seçeneği bildirim çubuğunu gizler, sesi CarLink Box üzerinden verir, direksiyon tuşlarını etkinleştirir, CarPlay genişliğini ve Android Auto DPI\'ını otomatik ayarlar ve CarPlay\'de HEVC kullanır. Hepsi Ayarlar\'dan değiştirilebilir.</string>
+    <string name="carlink_settings_car_explain_changan">CarPlay ve Android Auto her araçtaki gibi çalışır. Changan ayrıca CarPlay araca dön düğmesinde logosunu gösterir. Bu seçenek bildirim çubuğunu gizler, sesi CarLink Box üzerinden verir, direksiyon tuşlarını destekler, CarPlay genişliğini ve Android Auto DPI\'ını otomatik ayarlar ve HEVC kullanır.</string>
+    <string name="carlink_settings_cat_boxes">Kutu desteği</string>
+    <string name="carlink_settings_cat_boxes_summary">AutoKit ve AI Box: anahtarlar, görüntü, arama sesi ve kutu yazılımı</string>
+    <string name="carlink_settings_same_wifi_wired">Kablolu ağ üzerinden (Ethernet)</string>
+    <string name="carlink_settings_same_wifi_wired_detail">Yalnızca CarPlay. Bu ekran yönlendiriciye kabloyla (USB Ethernet adaptörü) bağlıdır; iPhone yine yukarıdaki Wi-Fi ağına katılır.</string>
 </resources>

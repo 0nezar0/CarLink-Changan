@@ -3,4 +3,9 @@
 <resources>
     <string name="carlink_core_ipad_no_carplay">Os iPad e os iPod não conseguem usar CarPlay. Ligue um iPhone.</string>
     <string name="carlink_core_lite_mode_engaged">A imagem estava com dificuldades, por isso o modo Lite liga-se na ligação seguinte: 30 fotogramas por segundo, a mesma resolução.</string>
+    <string name="carlink_core_last_used">usado por último</string>
+    <string name="carlink_core_phone_android">Telefone Android</string>
+    <string name="carlink_core_phone_of_maker">Telefone %1$s</string>
+    <string name="carlink_core_usb_always_hint">Marque «Sempre» para o CarLink na janela USB para que o iPhone conecte sem perguntar.</string>
+    <string name="carlink_core_wifi_direct_restarted">Esta central reiniciou durante o Wi-Fi Direct. Se continuar acontecendo, use o ponto de acesso do carro.</string>
 </resources>

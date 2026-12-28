@@ -355,4 +355,16 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">Az AutoKit doboz beállításai</string>
     <string name="carlink_settings_cat_ai_box_summary">Az AI Box beállításai</string>
+    <string name="carlink_cs75_accessibility_guide_later">Később</string>
+    <string name="carlink_cs75_accessibility_guide_title">Kisegítő lehetőségek bekapcsolása a CarLink Boxhoz</string>
+    <string name="carlink_cs75_accessibility_guide_text">A navigációs sáv és az állapotsor elrejtése be van kapcsolva, és kisegítő lehetőségek engedélyt igényel a CarLink Boxhoz. Nyissa meg a Kisegítő lehetőségeket, válassza a CarLink Boxot, és kapcsolja be.</string>
+    <string name="carlink_cs75_first_launch_body">Ha autója Changan CS75 Plus 2023, a CarLink Box beállítja magát a képernyőjéhez. Ezt később a Beállításokban módosíthatja.</string>
+    <string name="carlink_settings_aa_back">A Vissza gomb visszalép Android Autóban</string>
+    <string name="carlink_settings_aa_back_detail">Ki: a Vissza megnyitja az Android Autóból való kilépés menüjét. Mindkét esetben a bal szélről két ujjal húzva is megnyitható.</string>
+    <string name="carlink_settings_car_brand_changan_note">Changan: a Changan logót jeleníti meg a CarPlay vissza az autóhoz gombján. A CS75 Plus profil alapértelmezés szerint elrejti az értesítési sávot, a CarLink Boxon adja ki a hangot, engedélyezi a kormánygombokat, automatikusra állítja a CarPlay szélességét és az Android Auto DPI-jét, és HEVC-t használ. Minden módosítható a Beállításokban.</string>
+    <string name="carlink_settings_car_explain_changan">A CarPlay és az Android Auto bármely autóhoz hasonlóan működik. A Changan a logóját is megjeleníti a CarPlay vissza gombján. Ez a profil alapértelmezés szerint elrejti az értesítési sávot, a CarLink Boxon adja ki a hangot, támogatja a kormánygombokat, automatikusra állítja a CarPlay szélességét és az Android Auto DPI-jét, és HEVC-t használ.</string>
+    <string name="carlink_settings_cat_boxes">Box támogatás</string>
+    <string name="carlink_settings_cat_boxes_summary">AutoKit és AI Box: kapcsolók, kép, híváshang és a box szoftvere</string>
+    <string name="carlink_settings_same_wifi_wired">Vezetékes hálózaton (Ethernet)</string>
+    <string name="carlink_settings_same_wifi_wired_detail">Csak CarPlay. Ez a képernyő kábellel (USB-Ethernet adapterrel) csatlakozik a routerhez; az iPhone továbbra is a fenti Wi-Fi-hez csatlakozik.</string>
 </resources>

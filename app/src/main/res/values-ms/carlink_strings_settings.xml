@@ -351,4 +351,16 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">Tetapan kotak AutoKit</string>
     <string name="carlink_settings_cat_ai_box_summary">Tetapan AI Box</string>
+    <string name="carlink_cs75_accessibility_guide_later">Kemudian</string>
+    <string name="carlink_cs75_accessibility_guide_title">Hidupkan Kebolehcapaian untuk CarLink Box</string>
+    <string name="carlink_cs75_accessibility_guide_text">Bar navigasi dan sembunyi bar status kini hidup dan memerlukan kebenaran Kebolehcapaian untuk CarLink Box. Buka tetapan Kebolehcapaian, pilih CarLink Box dan hidupkannya.</string>
+    <string name="carlink_cs75_first_launch_body">Jika kereta anda ialah Changan CS75 Plus 2023, CarLink Box akan menetapkan dirinya untuk skrin tersebut. Anda boleh menukarnya kemudian dalam Tetapan.</string>
+    <string name="carlink_settings_aa_back">Butang Kembali undur dalam Android Auto</string>
+    <string name="carlink_settings_aa_back_detail">Mati: Kembali membuka menu untuk keluar dari Android Auto. Walau apa pun, leret dari tepi kiri dengan dua jari untuk menu itu.</string>
+    <string name="carlink_settings_car_brand_changan_note">Changan: memaparkan logonya pada butang kembali ke kereta dalam CarPlay. Entri CS75 Plus menyembunyikan bar pemberitahuan secara lalai, memainkan bunyi melalui CarLink Box, mengaktifkan butang stereng, menetapkan lebar CarPlay dan DPI Android Auto secara automatik serta menggunakan HEVC. Semuanya boleh diubah dalam Tetapan.</string>
+    <string name="carlink_settings_car_explain_changan">CarPlay dan Android Auto berfungsi seperti dalam mana-mana kereta. Changan juga memaparkan logonya pada butang kembali ke kereta dalam CarPlay. Pilihan ini menyembunyikan bar pemberitahuan secara lalai, memainkan bunyi melalui CarLink Box, menyokong butang stereng, menetapkan lebar CarPlay dan DPI Android Auto secara automatik serta menggunakan HEVC.</string>
+    <string name="carlink_settings_cat_boxes">Sokongan kotak</string>
+    <string name="carlink_settings_cat_boxes_summary">AutoKit dan AI Box: suis, gambar, bunyi panggilan dan perisian kotak</string>
+    <string name="carlink_settings_same_wifi_wired">Melalui rangkaian berwayar (Ethernet)</string>
+    <string name="carlink_settings_same_wifi_wired_detail">CarPlay sahaja. Skrin ini disambungkan ke penghala melalui kabel (penyesuai USB Ethernet); iPhone masih menyertai Wi-Fi di atas.</string>
 </resources>

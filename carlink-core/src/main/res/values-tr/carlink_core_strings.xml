@@ -3,4 +3,9 @@
 <resources>
     <string name="carlink_core_ipad_no_carplay">iPad ve iPod’lar CarPlay çalıştıramaz. Bir iPhone takın.</string>
     <string name="carlink_core_lite_mode_engaged">Görüntü zorlanıyordu, bu yüzden Lite modu sonraki bağlantıdan itibaren açılır: saniyede 30 kare, aynı çözünürlük.</string>
+    <string name="carlink_core_last_used">son kullanılan</string>
+    <string name="carlink_core_phone_android">Android telefon</string>
+    <string name="carlink_core_phone_of_maker">%1$s telefon</string>
+    <string name="carlink_core_usb_always_hint">iPhone\'un sormadan bağlanması için USB penceresinde CarLink için «Her zaman» seçeneğini işaretleyin.</string>
+    <string name="carlink_core_wifi_direct_restarted">Bu ünite Wi-Fi Direct sırasında yeniden başladı. Tekrarlarsa bunun yerine araç erişim noktasını kullanın.</string>
 </resources>

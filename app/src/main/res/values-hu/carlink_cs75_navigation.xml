@@ -7,4 +7,11 @@
     <string name="carlink_cs75_nav_apps">Telepített alkalmazások</string>
     <string name="carlink_cs75_nav_settings">Android-beállítások</string>
     <string name="carlink_cs75_nav_apps_unavailable">Az alkalmazás nem nyitható meg.</string>
+    <string name="carlink_cs75_nav_hide_projection_title">Sáv elrejtése CarPlayben és Android Autóban</string>
+    <string name="carlink_cs75_nav_hide_projection_detail">Alapértelmezés szerint ki: a navigációs sáv megjelenik CarPlay és Android Auto felett. Kapcsolja be az elrejtéshez.</string>
+    <string name="carlink_cs75_nav_side_title">Csúsztatási szél</string>
+    <string name="carlink_cs75_nav_side_detail">Válassza ki, melyik képernyőszél nyithatja meg a navigációs sávot. Alapértelmezés szerint mindkettő aktív.</string>
+    <string name="carlink_cs75_nav_side_left">Bal</string>
+    <string name="carlink_cs75_nav_side_right">Jobb</string>
+    <string name="carlink_cs75_nav_side_both">Mindkettő</string>
 </resources>

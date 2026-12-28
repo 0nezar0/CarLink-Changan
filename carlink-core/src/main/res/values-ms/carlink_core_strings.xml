@@ -3,4 +3,9 @@
 <resources>
     <string name="carlink_core_ipad_no_carplay">iPad dan iPod tidak dapat menjalankan CarPlay. Palamkan iPhone.</string>
     <string name="carlink_core_lite_mode_engaged">Gambar tergendala, jadi mod Lite dihidupkan dari sambungan seterusnya: 30 bingkai sesaat, resolusi yang sama.</string>
+    <string name="carlink_core_last_used">terakhir digunakan</string>
+    <string name="carlink_core_phone_android">Telefon Android</string>
+    <string name="carlink_core_phone_of_maker">Telefon %1$s</string>
+    <string name="carlink_core_usb_always_hint">Tandakan «Sentiasa» untuk CarLink dalam dialog USB supaya iPhone bersambung tanpa bertanya.</string>
+    <string name="carlink_core_wifi_direct_restarted">Unit ini dimulakan semula semasa Wi-Fi Direct. Jika ia berulang, gunakan hotspot kereta.</string>
 </resources>

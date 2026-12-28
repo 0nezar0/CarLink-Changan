@@ -3,4 +3,9 @@
 <resources>
     <string name="carlink_core_ipad_no_carplay">iPad 和 iPod 无法使用 CarPlay。请插入 iPhone。</string>
     <string name="carlink_core_lite_mode_engaged">画面已出现卡顿，因此将从下次连接起打开精简模式：每秒 30 帧，分辨率不变。</string>
+    <string name="carlink_core_last_used">上次使用</string>
+    <string name="carlink_core_phone_android">Android 手机</string>
+    <string name="carlink_core_phone_of_maker">%1$s 手机</string>
+    <string name="carlink_core_usb_always_hint">在 USB 弹窗中为 CarLink 勾选“始终”，这样 iPhone 即可免确认自动连接。</string>
+    <string name="carlink_core_wifi_direct_restarted">此车机在 Wi-Fi Direct 期间重启了。如果反复发生，请改用车辆热点。</string>
 </resources>

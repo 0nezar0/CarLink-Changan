@@ -355,4 +355,16 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">Ajustes del adaptador AutoKit</string>
     <string name="carlink_settings_cat_ai_box_summary">Ajustes del AI Box</string>
+    <string name="carlink_cs75_accessibility_guide_later">Más tarde</string>
+    <string name="carlink_cs75_accessibility_guide_title">Activar Accesibilidad para CarLink Box</string>
+    <string name="carlink_cs75_accessibility_guide_text">La barra de navegación y la ocultación de la barra de estado están activadas y necesitan el permiso de Accesibilidad para CarLink Box. Abre Accesibilidad, elige CarLink Box y actívalo.</string>
+    <string name="carlink_cs75_first_launch_body">Si tu coche es un Changan CS75 Plus 2023, CarLink Box se configura para su pantalla. Puedes cambiarlo más adelante en Ajustes.</string>
+    <string name="carlink_settings_aa_back">El botón Atrás retrocede en Android Auto</string>
+    <string name="carlink_settings_aa_back_detail">Desactivado: Atrás abre el menú para salir de Android Auto. En ambos casos, desliza desde el borde izquierdo con dos dedos para abrirlo.</string>
+    <string name="carlink_settings_car_brand_changan_note">Changan: muestra su logotipo en el botón de volver al coche de CarPlay. La entrada CS75 Plus oculta la barra de notificaciones por defecto, reproduce el sonido mediante CarLink Box, activa los mandos del volante, ajusta automáticamente el ancho de CarPlay y los DPI de Android Auto, y usa HEVC en CarPlay. Todo puede cambiarse en Ajustes.</string>
+    <string name="carlink_settings_car_explain_changan">CarPlay y Android Auto funcionan como en cualquier coche. Changan además muestra su logotipo en el botón de volver al coche de CarPlay. Esta opción oculta la barra de notificaciones por defecto, reproduce el sonido mediante CarLink Box, activa los mandos del volante, ajusta automáticamente el ancho de CarPlay y los DPI de Android Auto, y usa HEVC.</string>
+    <string name="carlink_settings_cat_boxes">Soporte de cajas</string>
+    <string name="carlink_settings_cat_boxes_summary">AutoKit y AI Box: interruptores, imagen, sonido de llamadas y software de la caja</string>
+    <string name="carlink_settings_same_wifi_wired">Por red cableada (Ethernet)</string>
+    <string name="carlink_settings_same_wifi_wired_detail">Solo CarPlay. Esta pantalla está conectada al router por cable (adaptador USB Ethernet); el iPhone sigue conectándose al Wi-Fi anterior.</string>
 </resources>

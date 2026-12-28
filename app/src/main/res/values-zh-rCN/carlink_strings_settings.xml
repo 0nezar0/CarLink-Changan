@@ -351,4 +351,16 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">AutoKit 盒子设置</string>
     <string name="carlink_settings_cat_ai_box_summary">AI Box 设置</string>
+    <string name="carlink_cs75_accessibility_guide_later">稍后</string>
+    <string name="carlink_cs75_accessibility_guide_title">为 CarLink Box 开启无障碍服务</string>
+    <string name="carlink_cs75_accessibility_guide_text">导航栏和状态栏隐藏已开启，需要 CarLink Box 的无障碍权限。请打开无障碍设置，选择 CarLink Box 并开启。</string>
+    <string name="carlink_cs75_first_launch_body">如果您的车辆是 2023 款长安 CS75 Plus，CarLink Box 会自动适配其屏幕。您之后可在设置中更改。</string>
+    <string name="carlink_settings_aa_back">返回键在 Android Auto 中返回上一级</string>
+    <string name="carlink_settings_aa_back_detail">关闭：按返回键打开退出 Android Auto 的菜单。无论开关与否，均可从左边缘双指滑入打开该菜单。</string>
+    <string name="carlink_settings_car_brand_changan_note">长安：在 CarPlay 返回车机按钮上显示长安标志。CS75 Plus 预设默认隐藏状态栏、通过 CarLink Box 播放声音、支持方向盘切歌与播放暂停、自动设置 CarPlay 宽度和 Android Auto DPI，并为 CarPlay 启用 HEVC。这些均可在设置中调整。</string>
+    <string name="carlink_settings_car_explain_changan">CarPlay 和 Android Auto 与普通车型一样使用。长安还会在 CarPlay 返回车机按钮显示长安标志。选择此项将默认隐藏状态栏、通过 CarLink Box 播放音频、启用方向盘按键控制、自动设置 CarPlay 宽度和 Android Auto DPI，并为 CarPlay 开启 HEVC。</string>
+    <string name="carlink_settings_cat_boxes">盒子支持</string>
+    <string name="carlink_settings_cat_boxes_summary">AutoKit 与 AI Box：开关、画面、通话音频及盒子软件信息</string>
+    <string name="carlink_settings_same_wifi_wired">通过有线网络（以太网）</string>
+    <string name="carlink_settings_same_wifi_wired_detail">仅限 CarPlay。此屏幕通过网线（USB 网卡）连接路由器；iPhone 仍连接上方 Wi-Fi。</string>
 </resources>

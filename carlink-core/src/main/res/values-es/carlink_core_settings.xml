@@ -157,4 +157,6 @@
     <string name="carlink_engine_option_voice_communication">Comunicación por voz</string>
     <string name="carlink_engine_option_bluetooth_headset">Auriculares Bluetooth</string>
     <string name="carlink_engine_option_unless_bluetooth_audio_is_on">Salvo con audio Bluetooth</string>
+    <string name="carlink_engine_cp_music_link_keep_off">Mantener desconectada la música Bluetooth</string>
+    <string name="carlink_engine_cp_music_link_keep_off_detail">Funciona con «Desconectar la música Bluetooth». CarLink no la vuelve a conectar tras CarPlay para que la música no pase al Bluetooth de la pantalla. Para volver a usarla, desactiva esto y conéctala en los ajustes de Bluetooth.</string>
 </resources>

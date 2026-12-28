@@ -7,4 +7,11 @@
     <string name="carlink_cs75_nav_apps">Yüklü uygulamalar</string>
     <string name="carlink_cs75_nav_settings">Android ayarları</string>
     <string name="carlink_cs75_nav_apps_unavailable">Uygulama açılamadı.</string>
+    <string name="carlink_cs75_nav_hide_projection_title">CarPlay ve Android Auto\'da çubuğu gizle</string>
+    <string name="carlink_cs75_nav_hide_projection_detail">Varsayılan olarak kapalı: gezinme çubuğu CarPlay ve Android Auto üzerinde görünür. Orada gizlemek için açın.</string>
+    <string name="carlink_cs75_nav_side_title">Kaydırma kenarı</string>
+    <string name="carlink_cs75_nav_side_detail">Gezinme çubuğunu hangi ekran kenarının açacağını seçin. Varsayılan olarak her iki kenar seçilidir.</string>
+    <string name="carlink_cs75_nav_side_left">Sol</string>
+    <string name="carlink_cs75_nav_side_right">Sağ</string>
+    <string name="carlink_cs75_nav_side_both">Her ikisi</string>
 </resources>

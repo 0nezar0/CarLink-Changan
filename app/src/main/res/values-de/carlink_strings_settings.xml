@@ -355,4 +355,16 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">Einstellungen der AutoKit-Box</string>
     <string name="carlink_settings_cat_ai_box_summary">Einstellungen der AI Box</string>
+    <string name="carlink_cs75_accessibility_guide_later">Später</string>
+    <string name="carlink_cs75_accessibility_guide_title">Bedienungshilfen für CarLink Box aktivieren</string>
+    <string name="carlink_cs75_accessibility_guide_text">Die Navigationsleiste und das Ausblenden der Statusleiste sind aktiv und benötigen die Bedienungshilfen-Berechtigung für CarLink Box. Öffnen Sie die Bedienungshilfen, wählen Sie CarLink Box und aktivieren Sie es.</string>
+    <string name="carlink_cs75_first_launch_body">Wenn Ihr Auto ein Changan CS75 Plus 2023 ist, richtet sich CarLink Box für dessen Bildschirm ein. Sie können dies später in den Einstellungen ändern.</string>
+    <string name="carlink_settings_aa_back">Zurück-Taste geht in Android Auto zurück</string>
+    <string name="carlink_settings_aa_back_detail">Aus: Zurück öffnet das Menü zum Verlassen von Android Auto. In jedem Fall öffnet ein Wisch mit zwei Fingern vom linken Rand dieses Menü.</string>
+    <string name="carlink_settings_car_brand_changan_note">Changan: zeigt das Changan-Logo auf dem Zurück-zum-Auto-Symbol in CarPlay. Der CS75-Plus-Eintrag blendet die Benachrichtigungsleiste standardmäßig aus, spielt Ton über CarLink Box ab, aktiviert Lenkradtasten, setzt CarPlay-Breite und Android-Auto-DPI automatisch und nutzt HEVC für CarPlay. Alles lässt sich in den Einstellungen ändern.</string>
+    <string name="carlink_settings_car_explain_changan">CarPlay und Android Auto funktionieren wie in jedem Fahrzeug. Changan zeigt zusätzlich sein Logo auf dem CarPlay-Zurück-Button. Dieser Eintrag blendet die Benachrichtigungsleiste aus, gibt Ton über CarLink Box aus, unterstützt Lenkradtasten, setzt CarPlay-Breite und Android-Auto-DPI automatisch und aktiviert HEVC für CarPlay.</string>
+    <string name="carlink_settings_cat_boxes">Box-Unterstützung</string>
+    <string name="carlink_settings_cat_boxes_summary">AutoKit und AI Box: Schalter, Bild, Anrufton und Box-Software</string>
+    <string name="carlink_settings_same_wifi_wired">Über kabelgebundenes Netzwerk (Ethernet)</string>
+    <string name="carlink_settings_same_wifi_wired_detail">Nur CarPlay. Dieser Bildschirm ist per Kabel (USB-Ethernet-Adapter) am Router; das iPhone verbindet sich weiterhin mit dem obigen WLAN.</string>
 </resources>

@@ -3,4 +3,9 @@
 <resources>
     <string name="carlink_core_ipad_no_carplay">Az iPadek és iPodek nem futtatják a CarPlayt. Csatlakoztasson egy iPhone-t.</string>
     <string name="carlink_core_lite_mode_engaged">A kép akadozott, ezért a Lite mód a következő csatlakozástól bekapcsol: másodpercenként 30 képkocka, ugyanaz a felbontás.</string>
+    <string name="carlink_core_last_used">utoljára használt</string>
+    <string name="carlink_core_phone_android">Android telefon</string>
+    <string name="carlink_core_phone_of_maker">%1$s telefon</string>
+    <string name="carlink_core_usb_always_hint">Jelölje be a „Mindig” lehetőséget a CarLinkhez az USB-ablakban, hogy az iPhone kérdés nélkül csatlakozzon.</string>
+    <string name="carlink_core_wifi_direct_restarted">A fejegység újraindult Wi-Fi Direct közben. Ha ez megismétlődik, használja inkább az autó hotspotját.</string>
 </resources>

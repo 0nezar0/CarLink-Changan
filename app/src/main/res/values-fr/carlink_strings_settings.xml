@@ -355,4 +355,16 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">Réglages du boîtier AutoKit</string>
     <string name="carlink_settings_cat_ai_box_summary">Réglages de l\'AI Box</string>
+    <string name="carlink_cs75_accessibility_guide_later">Plus tard</string>
+    <string name="carlink_cs75_accessibility_guide_title">Activer l\'accessibilité pour CarLink Box</string>
+    <string name="carlink_cs75_accessibility_guide_text">La barre de navigation et le masquage de la barre d\'état sont activés et nécessitent l\'autorisation d\'accessibilité pour CarLink Box. Ouvrez Accessibilité, choisissez CarLink Box et activez-le.</string>
+    <string name="carlink_cs75_first_launch_body">Si votre voiture est une Changan CS75 Plus 2023, CarLink Box se configure pour son écran. Vous pourrez le modifier plus tard dans les Réglages.</string>
+    <string name="carlink_settings_aa_back">Le bouton Retour revient en arrière dans Android Auto</string>
+    <string name="carlink_settings_aa_back_detail">Désactivé : Retour ouvre le menu pour quitter Android Auto. Dans tous les cas, balayez depuis le bord gauche avec deux doigts pour ce menu.</string>
+    <string name="carlink_settings_car_brand_changan_note">Changan : affiche son logo sur le bouton retour voiture de CarPlay. L\'entrée CS75 Plus masque la barre de notifications par défaut, diffuse le son via CarLink Box, active les commandes au volant, règle automatiquement la largeur CarPlay et le DPI Android Auto, et utilise HEVC pour CarPlay. Tout reste modifiable dans les Réglages.</string>
+    <string name="carlink_settings_car_explain_changan">CarPlay et Android Auto fonctionnent comme dans toute voiture. Changan affiche aussi son logo sur le bouton retour voiture de CarPlay. Cette option masque la barre de notifications par défaut, diffuse le son via CarLink Box, active les commandes au volant, règle automatiquement la largeur CarPlay et le DPI Android Auto, et utilise HEVC.</string>
+    <string name="carlink_settings_cat_boxes">Prise en charge des boîtiers</string>
+    <string name="carlink_settings_cat_boxes_summary">AutoKit et AI Box : interrupteurs, image, son d\'appel et logiciel du boîtier</string>
+    <string name="carlink_settings_same_wifi_wired">Via réseau filaire (Ethernet)</string>
+    <string name="carlink_settings_same_wifi_wired_detail">CarPlay uniquement. Cet écran est relié au routeur par câble (adaptateur USB Ethernet) ; l\'iPhone reste sur le Wi-Fi ci-dessus.</string>
 </resources>

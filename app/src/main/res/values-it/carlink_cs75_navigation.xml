@@ -7,4 +7,11 @@
     <string name="carlink_cs75_nav_apps">App installate</string>
     <string name="carlink_cs75_nav_settings">Impostazioni Android</string>
     <string name="carlink_cs75_nav_apps_unavailable">Impossibile aprire l\'app.</string>
+    <string name="carlink_cs75_nav_hide_projection_title">Nascondi barra in CarPlay e Android Auto</string>
+    <string name="carlink_cs75_nav_hide_projection_detail">Spento per impostazione predefinita: la barra di navigazione appare su CarPlay e Android Auto. Attivalo per nasconderla.</string>
+    <string name="carlink_cs75_nav_side_title">Bordo di scorrimento</string>
+    <string name="carlink_cs75_nav_side_detail">Scegli quale bordo dello schermo apre la barra di navigazione. Per impostazione predefinita sono attivi entrambi.</string>
+    <string name="carlink_cs75_nav_side_left">Sinistra</string>
+    <string name="carlink_cs75_nav_side_right">Destra</string>
+    <string name="carlink_cs75_nav_side_both">Entrambi</string>
 </resources>
