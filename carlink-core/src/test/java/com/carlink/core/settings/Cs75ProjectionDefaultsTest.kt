@@ -109,6 +109,45 @@ class Cs75ProjectionDefaultsTest {
 
     // The status-bar hide default is tested with HideCarStatusBarMode (Phase 3).
 
+    @Test fun cs75TurnsCarStatusBarHideOnOnceWhenUnset() {
+        CarBrandStore(ctx).set(CarBrand.CHANGAN_CS75_PLUS)
+        assertEquals(HideCarStatusBarMode.ALL_EXCEPT_LAUNCHER, hideMode)
+        assertTrue(vehicle.getBoolean(Cs75ProjectionDefaults.KEY_HIDE_BAR_DEFAULT_APPLIED, false))
+    }
+
+    @Test fun anExplicitHideChoiceIsKept() {
+        val store = UnifiedSettingsStore(ctx)
+        store.save(store.load().copy(hideCarStatusBarMode = HideCarStatusBarMode.OFF))
+        CarBrandStore(ctx).set(CarBrand.CHANGAN_CS75_PLUS)
+        assertEquals(HideCarStatusBarMode.OFF, hideMode)
+    }
+
+    @Test fun aLaterOffIsNotTurnedBackOn() {
+        CarBrandStore(ctx).set(CarBrand.CHANGAN_CS75_PLUS)
+        val store = UnifiedSettingsStore(ctx)
+        store.save(store.load().copy(hideCarStatusBarMode = HideCarStatusBarMode.OFF))
+        CarBrandStore(ctx).chosen()
+        Cs75ProjectionDefaults.applyIfUnset(ctx)
+        assertEquals(HideCarStatusBarMode.OFF, hideMode)
+    }
+
+    @Test fun anExistingCs75ChoiceWithNoStoredHideModeGetsTheDefaultOnce() {
+        vehicle.edit().putString(CarBrandStore.KEY_BRAND, CarBrand.CHANGAN_CS75_PLUS.name)
+            .putBoolean(CarBrandStore.KEY_CS75_MIGRATED, true)
+            .putBoolean(Cs75ProjectionDefaults.KEY_APPLIED, true).commit()
+        assertEquals(CarBrand.CHANGAN_CS75_PLUS, CarBrandStore(ctx).chosen())
+        assertEquals(HideCarStatusBarMode.ALL_EXCEPT_LAUNCHER, hideMode)
+    }
+
+    @Test fun otherBrandsDoNotGetTheHideDefault() {
+        CarBrandStore(ctx).set(CarBrand.OTHER)
+        CarBrandStore(ctx).set(CarBrand.CHANGAN)
+        assertEquals(HideCarStatusBarMode.OFF, hideMode)
+        assertFalse(vehicle.getBoolean(Cs75ProjectionDefaults.KEY_HIDE_BAR_DEFAULT_APPLIED, false))
+    }
+
+    private val hideMode get() = UnifiedSettingsStore(ctx).load().hideCarStatusBarMode
+
     private val soundBluetooth get() = UnifiedSettingsStore(ctx).load().soundThroughCarBluetooth
 
     @Test fun firstCs75SelectionPlaysSoundThroughCarLink() {

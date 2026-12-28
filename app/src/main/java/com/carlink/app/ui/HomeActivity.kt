@@ -37,8 +37,7 @@ class HomeActivity : ComponentActivity() {
             val display by vm.display.collectAsStateWithLifecycle()
             val unified by vm.unified.collectAsStateWithLifecycle()
             androidx.compose.runtime.SideEffect {
-                // TODO(Phase 3): restore unified.hideAppStatusBar when bar-hider is ported.
-                AppImmersiveStatusBar.apply(window, false)
+                AppImmersiveStatusBar.apply(window, unified.hideAppStatusBar)
             }
             val profile = remember(display.uiProfileMode) { UiProfileDetector.detect(this, display.uiProfileMode) }
             CarLinkTheme(profile, display.themeMode, display.interfaceScale, display.liteRendering) {
@@ -105,8 +104,7 @@ class HomeActivity : ComponentActivity() {
     }
 
     private fun applyImmersiveStatusBar() {
-        // TODO(Phase 3): restore vm.unified.value.hideAppStatusBar when bar-hider is ported.
-        AppImmersiveStatusBar.apply(window, false)
+        AppImmersiveStatusBar.apply(window, vm.unified.value.hideAppStatusBar)
     }
 
     override fun onResume() {

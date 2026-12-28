@@ -51,7 +51,7 @@ object Cs75ProjectionDefaults {
     fun applyIfUnset(context: Context) {
         val app = context.applicationContext
         val flagPrefs = app.getSharedPreferences(CarBrandStore.PREFS, Context.MODE_PRIVATE)
-        // TODO(Phase 3): restore applyHideBarDefaultOnce(app, flagPrefs) when HideCarStatusBarMode is ported.
+        applyHideBarDefaultOnce(app, flagPrefs)
         applySoundCarLinkDefaultOnce(app, flagPrefs)
         repairStoredHevcOff(app)
         if (flagPrefs.getBoolean(KEY_APPLIED, false)) {
@@ -100,6 +100,15 @@ object Cs75ProjectionDefaults {
         if (airplayPrefs(app).contains(KEY_HEVC_ENABLED) && !AirPlayPersistence.loadHevcEnabled(app)) {
             AirPlayPersistence.saveHevcEnabled(app, true)
         }
+    }
+
+    private fun applyHideBarDefaultOnce(app: Context, flagPrefs: SharedPreferences) {
+        if (flagPrefs.getBoolean(KEY_HIDE_BAR_DEFAULT_APPLIED, false)) return
+        val store = UnifiedSettingsStore(app)
+        if (!store.hasHideCarStatusBarMode()) {
+            store.save(store.load().copy(hideCarStatusBarMode = HideCarStatusBarMode.ALL_EXCEPT_LAUNCHER))
+        }
+        flagPrefs.edit().putBoolean(KEY_HIDE_BAR_DEFAULT_APPLIED, true).apply()
     }
 
     private fun applySoundCarLinkDefaultOnce(app: Context, flagPrefs: SharedPreferences) {

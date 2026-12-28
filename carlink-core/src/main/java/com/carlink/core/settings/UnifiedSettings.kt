@@ -57,6 +57,20 @@ data class UnifiedSettings(
     /** Software gain on the microphone sent to the phone ([AudioLevels.MIC_DB]). */
     val micGainDb: Int = 0,
     /**
+     * How the car's floating FceSystemUI status bar is hidden. Off by default; the driver picks
+     * a mode in the Changan section or Extra features, depending on the selected car brand.
+     * [hideCarStatusBar] is true when a hide mode is on (kept for backups of the earlier on/off switch).
+     */
+    val hideCarStatusBarMode: HideCarStatusBarMode = HideCarStatusBarMode.OFF,
+    /** Packages ticked in [HideCarStatusBarMode.SELECTED_APPS]. CarLink itself is always included. */
+    val hideCarStatusBarPackages: Set<String> = emptySet(),
+    val hideCarStatusBar: Boolean = false,
+    /**
+     * Hide the status bar inside CarLink's own UI only (immersive sticky). Off by default;
+     * an explicit stored On or Off is kept. Separate from [hideCarStatusBarMode].
+     */
+    val hideAppStatusBar: Boolean = false,
+    /**
      * Android Auto's size, percent of its Automatic density, with [androidAutoSize] [InterfaceSize.CUSTOM] while the Advanced
      * DPI stays Automatic (set from the switcher's Custom size). CarPlay's custom size is DiPlay's own width.
      */
@@ -172,6 +186,10 @@ class UnifiedSettingsStore(context: Context) {
         duckMusicForDirections = prefs.getBoolean("duck_music_directions", true),
         sameWifiWired = prefs.getBoolean("same_wifi_wired", false),
         micGainDb = prefs.getInt("mic_gain_db", 0),
+        hideCarStatusBarMode = hideCarStatusBarMode(),
+        hideCarStatusBarPackages = hideCarStatusBarPackages(),
+        hideCarStatusBar = hideCarStatusBarMode() != HideCarStatusBarMode.OFF,
+        hideAppStatusBar = prefs.getBoolean(KEY_HIDE_APP_STATUS_BAR, false),
         customSizePercent = prefs.getInt("custom_size_percent", 100),
         androidAutoBack = prefs.getBoolean("android_auto_back", true),
         shareBattery = prefs.getBoolean("share_battery", false),
@@ -221,6 +239,10 @@ class UnifiedSettingsStore(context: Context) {
             .putBoolean("duck_music_directions", settings.duckMusicForDirections)
             .putBoolean("same_wifi_wired", settings.sameWifiWired)
             .putInt("mic_gain_db", settings.micGainDb)
+            .putString(KEY_HIDE_CAR_STATUS_BAR_MODE, settings.hideCarStatusBarMode.name)
+            .putString(KEY_HIDE_CAR_STATUS_BAR_PACKAGES, settings.hideCarStatusBarPackages.sorted().joinToString(","))
+            .putBoolean(KEY_HIDE_CAR_STATUS_BAR, settings.hideCarStatusBarMode != HideCarStatusBarMode.OFF)
+            .putBoolean(KEY_HIDE_APP_STATUS_BAR, settings.hideAppStatusBar)
             .putInt("custom_size_percent", settings.customSizePercent)
             .putBoolean("android_auto_back", settings.androidAutoBack)
             .putBoolean("share_battery", settings.shareBattery)
@@ -242,8 +264,24 @@ class UnifiedSettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_STEREO_RIGHT, right).apply()
     }
 
+    /** True once a hide mode was ever stored (an explicit On or Off), so a default must not replace it. */
+    fun hasHideCarStatusBarMode(): Boolean = prefs.contains(KEY_HIDE_CAR_STATUS_BAR_MODE)
+
+    private fun hideCarStatusBarMode(): HideCarStatusBarMode =
+        enumOr(prefs.getString(KEY_HIDE_CAR_STATUS_BAR_MODE, null), HideCarStatusBarMode.OFF)
+
+    private fun hideCarStatusBarPackages(): Set<String> {
+        val raw = prefs.getString(KEY_HIDE_CAR_STATUS_BAR_PACKAGES, "") ?: ""
+        if (raw.isBlank()) return emptySet()
+        return raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
+
     companion object {
-        private const val PREFS = "carlink_unified"
+        const val PREFS = "carlink_unified"
+        const val KEY_HIDE_CAR_STATUS_BAR = "hide_car_status_bar"
+        const val KEY_HIDE_CAR_STATUS_BAR_MODE = "hide_car_status_bar_mode"
+        const val KEY_HIDE_CAR_STATUS_BAR_PACKAGES = "hide_car_status_bar_packages"
+        const val KEY_HIDE_APP_STATUS_BAR = "hide_app_status_bar"
         private const val KEY_DRIVE_SIDE_CHOSEN = "drive_side_chosen"
         private const val KEY_STEREO_RIGHT = "stereo_right_hand_drive"
 

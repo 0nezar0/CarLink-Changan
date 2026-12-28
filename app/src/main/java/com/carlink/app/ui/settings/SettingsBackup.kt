@@ -61,7 +61,7 @@ object SettingsBackup {
         Field(UNIFIED, "show_advanced", Type.BOOL),
         Field(UNIFIED, "lab_unlocked", Type.BOOL),
         Field(UNIFIED, "hide_car_status_bar", Type.BOOL),
-        // TODO(Phase 3): restore hide_car_status_bar_mode when HideCarStatusBarMode is ported.
+        Field(UNIFIED, "hide_car_status_bar_mode", Type.STRING, names<com.carlink.core.settings.HideCarStatusBarMode>()),
         Field(UNIFIED, "hide_car_status_bar_packages", Type.STRING),
         Field(UNIFIED, "hide_app_status_bar", Type.BOOL),
         Field(CARLINK, "app_language", Type.STRING),
