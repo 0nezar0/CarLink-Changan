@@ -23,6 +23,8 @@ import android.content.SharedPreferences
  */
 enum class CarBrand(val displayName: String, val profile: VehicleProfile = VehicleProfile.GENERIC, val luxury: Boolean = false,
                     val motorcycle: Boolean = false) {
+    CHANGAN_CS75_PLUS("Changan / CS75 Plus 2022-2023 only"),
+    CHANGAN("Changan"),
     MARUTI_SUZUKI("Maruti Suzuki"),
     MAHINDRA("Mahindra"),
     TATA("Tata Motors"),
@@ -63,6 +65,9 @@ enum class CarBrand(val displayName: String, val profile: VehicleProfile = Vehic
     OTHER("Other"),
     ;
 
+    /** The CS75 Plus 2022-2023 entry: the only brand that gets this build's Changan-specific behaviour. */
+    val isChanganCs75Plus: Boolean get() = this == CHANGAN_CS75_PLUS
+
     companion object {
         /** The brand this screen identifies as when the driver never chose: BYD on a BYD DiLink unit, else none. */
         fun detect(context: Context): CarBrand? = detected(VehicleProfile.detect(context))
@@ -90,12 +95,31 @@ class CarBrandStore(private val prefs: SharedPreferences, private val detect: ()
 
     /** The driver's choice, or null when they never chose. */
     fun chosen(): CarBrand? {
-        prefs.getString(KEY_BRAND, null)?.let { name -> runCatching { CarBrand.valueOf(name) }.getOrNull()?.let { return it } }
-        val legacy = prefs.getString(KEY_LEGACY_PROFILE, null)
-            ?.let { runCatching { VehicleProfile.valueOf(it) }.getOrNull() } ?: return null
-        val brand = CarBrand.fromProfile(legacy)
-        prefs.edit().putString(KEY_BRAND, brand.name).remove(KEY_LEGACY_PROFILE).apply()
+        migrateChanganToCs75Once()
+        val brand = prefs.getString(KEY_BRAND, null)?.let { name -> runCatching { CarBrand.valueOf(name) }.getOrNull() }
+            ?: run {
+                val legacy = prefs.getString(KEY_LEGACY_PROFILE, null)
+                    ?.let { runCatching { VehicleProfile.valueOf(it) }.getOrNull() } ?: return null
+                val migrated = CarBrand.fromProfile(legacy)
+                prefs.edit().putString(KEY_BRAND, migrated.name).remove(KEY_LEGACY_PROFILE).apply()
+                migrated
+            }
         return brand
+    }
+
+    /**
+     * Earlier builds stored CS75-specific settings under [CarBrand.CHANGAN]. Once, rewrite that
+     * saved choice to [CarBrand.CHANGAN_CS75_PLUS] so the same behaviour remains after the split.
+     * After the flag is set, a later pick of generic [CarBrand.CHANGAN] is left alone.
+     */
+    private fun migrateChanganToCs75Once() {
+        if (prefs.getBoolean(KEY_CS75_MIGRATED, false)) return
+        val name = prefs.getString(KEY_BRAND, null)
+        val edit = prefs.edit().putBoolean(KEY_CS75_MIGRATED, true)
+        if (name == CarBrand.CHANGAN.name) {
+            edit.putString(KEY_BRAND, CarBrand.CHANGAN_CS75_PLUS.name)
+        }
+        edit.apply()
     }
 
     /** The engines' profile: the chosen brand's, or the detected one when nothing was chosen. */
@@ -113,5 +137,6 @@ class CarBrandStore(private val prefs: SharedPreferences, private val detect: ()
         const val KEY_BRAND = "car_brand"
         /** Before 2026-10 CarLink stored only the [VehicleProfile] name here. */
         const val KEY_LEGACY_PROFILE = "vehicle_profile"
+        const val KEY_CS75_MIGRATED = "car_brand_cs75_migrated"
     }
 }

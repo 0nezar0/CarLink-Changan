@@ -43,7 +43,10 @@ class CarBrandTest {
 
     @Test fun popularBrandsComeFirstThenLuxuryThenOther() {
         val all = CarBrand.entries
-        assertEquals(CarBrand.MARUTI_SUZUKI, all.first())
+        // This build's car first, then the mass-market makes.
+        assertEquals(CarBrand.CHANGAN_CS75_PLUS, all.first())
+        assertEquals(CarBrand.CHANGAN, all[1])
+        assertEquals(CarBrand.MARUTI_SUZUKI, all[2])
         assertEquals(CarBrand.OTHER, all.last())
         val firstLuxury = all.indexOfFirst { it.luxury }
         val firstMotorcycle = all.indexOfFirst { it.motorcycle }
@@ -103,5 +106,26 @@ class CarBrandTest {
         detected = VehicleProfile.BYD_DILINK
         assertFalse(store().set(CarBrand.BYD))
         assertTrue(store().set(CarBrand.KIA))
+    }
+
+    @Test fun migratesASavedGenericChanganOnceToCs75Plus() {
+        prefs.edit().putString(CarBrandStore.KEY_BRAND, CarBrand.CHANGAN.name).commit()
+        assertEquals(CarBrand.CHANGAN_CS75_PLUS, store().chosen())
+        assertEquals(CarBrand.CHANGAN_CS75_PLUS.name, prefs.getString(CarBrandStore.KEY_BRAND, null))
+        assertTrue(prefs.getBoolean(CarBrandStore.KEY_CS75_MIGRATED, false))
+        // A later explicit pick of generic Changan is kept.
+        store().set(CarBrand.CHANGAN)
+        assertEquals(CarBrand.CHANGAN, store().chosen())
+    }
+
+    @Test fun doesNotMigrateUnsetOrOtherBrandsToCs75() {
+        assertNull(store().chosen())
+        assertTrue(prefs.getBoolean(CarBrandStore.KEY_CS75_MIGRATED, false))
+        store().set(CarBrand.CHANGAN)
+        assertEquals(CarBrand.CHANGAN, store().chosen())
+    }
+
+    @Test fun onlyTheCs75PlusEntryIsTheCs75Plus() {
+        assertEquals(listOf(CarBrand.CHANGAN_CS75_PLUS), CarBrand.entries.filter { it.isChanganCs75Plus })
     }
 }

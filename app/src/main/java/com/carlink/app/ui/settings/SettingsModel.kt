@@ -241,6 +241,7 @@ internal fun vehicleLabel(profile: VehicleProfile): String = stringResource(
 internal fun carBrandLabel(brand: CarBrand?): String = when (brand) {
     null -> stringResource(R.string.carlink_settings_car_not_chosen)
     CarBrand.OTHER -> stringResource(R.string.carlink_settings_car_other)
+    CarBrand.CHANGAN_CS75_PLUS -> stringResource(R.string.carlink_settings_car_brand_cs75)
     else -> brand.displayName
 }
 
