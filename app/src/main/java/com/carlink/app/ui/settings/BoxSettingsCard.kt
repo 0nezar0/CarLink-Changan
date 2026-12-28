@@ -30,7 +30,12 @@ internal fun aiBoxCarPlaySizeLabel(mm: Int): Int = when (mm) {
 
 /** Per-box switches and settings; read on the next matching USB-box session. */
 @Composable
-internal fun BoxSettingsCard(showAiBox: Boolean = true, showAutoKit: Boolean = true) {
+internal fun BoxSettingsCard(
+    showAiBox: Boolean = true,
+    showAutoKit: Boolean = true,
+    audioDelay: com.carlink.core.settings.AudioDelay? = null,
+    openSheet: (String) -> Unit = {},
+) {
     val context = LocalContext.current
     var aiFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context)) }
     var autoKitFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context, autoKit = true)) }
@@ -111,6 +116,13 @@ internal fun BoxSettingsCard(showAiBox: Boolean = true, showAutoKit: Boolean = t
             GroupDivider()
             ChoiceRow("CarPlay · " + stringResource(R.string.carlink_box_mic_level), cpMicDb?.let { levelLabel(it) } ?: sameAsDirect,
                 { sheet = "aibox-cp-mic" }, description = stringResource(R.string.carlink_box_aibox_own_detail))
+            // The direct CarPlay audio delay (sync offset) is read by the same CarPlay host for the AI Box.
+            if (audioDelay != null) {
+                GroupDivider()
+                ChoiceRow(stringResource(R.string.carlink_settings_audio_delay), audioDelayLabel(audioDelay),
+                    { openSheet(SheetKey.of(EssentialSheet.AUDIO_DELAY)) },
+                    description = stringResource(R.string.carlink_settings_audio_delay_detail))
+            }
             GroupDivider()
             LinkRow(stringResource(R.string.carlink_box_adb), { if (adb != "CHECKING") checkAdb(ask = true) },
                 stringResource(R.string.carlink_box_adb_detail), value = when (adb) {

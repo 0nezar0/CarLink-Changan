@@ -44,11 +44,13 @@ class Cs75SettingsCategoryTest {
         assertTrue("CarPlay microphone", "aibox-cp-mic" in aiBox)
         assertTrue("Android Auto microphone", "sheet = \"aibox-mic\"" in aiBox)
         assertTrue("AI Box support switch stays", "carlink_box_aibox_enable" in aiBox)
+        assertTrue("audio delay", "carlink_settings_audio_delay" in aiBox && "EssentialSheet.AUDIO_DELAY" in aiBox)
         val pages = (File("src/main/java/com/carlink/app/ui/settings/SettingsPages.kt").takeIf { it.isFile }
             ?: File("app/src/main/java/com/carlink/app/ui/settings/SettingsPages.kt")).readText()
         assertTrue(SettingsCategory.AI_BOX.title != SettingsCategory.AUTOKIT.title)
         assertTrue("SettingsCategory.AI_BOX -> BoxSettingsCard(showAutoKit = false)" in pages)
         assertTrue("SettingsCategory.AUTOKIT -> BoxSettingsCard(showAiBox = false)" in pages)
+        assertTrue("audio delay wired to the shared setting", "audioDelay = ui.unified.audioDelay" in pages)
     }
 
     // CarLink 10182 (owner's request): the CS75 tab carries the same title as other cars' Extra features.

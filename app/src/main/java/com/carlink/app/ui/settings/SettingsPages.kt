@@ -80,7 +80,7 @@ internal fun CategoryPage(
             SettingsCategory.GENERAL -> GeneralEssentials(ui, actions, openSheet, versionTaps, onVersionTap)
             SettingsCategory.BOXES -> BoxSettingsCard()
             SettingsCategory.AUTOKIT -> BoxSettingsCard(showAiBox = false)
-            SettingsCategory.AI_BOX -> BoxSettingsCard(showAutoKit = false)
+            SettingsCategory.AI_BOX -> BoxSettingsCard(showAutoKit = false, audioDelay = ui.unified.audioDelay, openSheet = openSheet)
             SettingsCategory.CHANGAN_CS75 -> ChanganSettingsSection(ui, actions)
             SettingsCategory.ADDED_FEATURES -> AddedFeaturesSection(ui, actions)
         }
