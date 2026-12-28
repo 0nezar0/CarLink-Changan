@@ -243,6 +243,8 @@ class SessionManager(
         fun possibleOwnHotspot(request: SessionRequest): String? = null
         /** Wireless paths to try for [request], in order (see [WirelessPolicy]). */
         fun wirelessPaths(request: SessionRequest): List<WirelessPath>
+        /** CarLink: true when [wirelessPaths] must be tried in the order given, without re-ranking by this phone's record. */
+        fun keepsWirelessOrder(request: SessionRequest): Boolean = false
         /** A CarPlay attempt that never showed a picture is given up in the picture step ([CarPlayHevcMemory]). */
         fun carPlayPictureNeverCame() {}
         /** A CarPlay attempt showed its first picture ([CarPlayHevcMemory]). */
@@ -1331,7 +1333,8 @@ class SessionManager(
         if (request.directOnce) listOf(WirelessPath.WIFI_DIRECT)
         else if (request.transport == Transport.WIRELESS && !request.selfMode) {
             val policy = environment.wirelessPaths(request)
-            profiles.rankPaths(request, policy).also {
+            // CarLink: Automatic keeps the owner's fixed order (Same Wi-Fi, car hotspot, Wi-Fi Direct last).
+            (if (environment.keepsWirelessOrder(request)) policy else profiles.rankPaths(request, policy)).also {
                 if (it != policy) note("wireless paths $policy re-ordered by this phone's record: $it")
             }
         } else listOf(null)

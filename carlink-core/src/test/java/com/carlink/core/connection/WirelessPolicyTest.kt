@@ -20,16 +20,25 @@ class WirelessPolicyTest {
                       last: com.carlink.core.settings.WirelessPath? = null) =
         WirelessPolicy.candidates(WirelessPolicy.Inputs(engine, settings, wifi, headUnit, last))
 
-    @Test fun automaticNeverPicksTheSharedRouter() {
-        // Even with the router saved and joined: Same Wi-Fi is the driver's explicit choice only.
-        Engine.entries.forEach { assertEquals(listOf(WIFI_DIRECT), paths(it, UnifiedSettings(homeWifi = home))) }
+    @Test fun automaticTriesSameWifiThenTheCarHotspotThenWifiDirectLast() {
+        // The owner's order: Same Wi-Fi, the car hotspot, Wi-Fi Direct last.
+        val s = UnifiedSettings(homeWifi = home, carHotspot = hotspot)
+        Engine.entries.forEach { assertEquals(listOf(SAME_WIFI, CAR_HOTSPOT, WIFI_DIRECT), paths(it, s, headUnit = true)) }
+        // A path that worked last time does not move Wi-Fi Direct ahead.
+        assertEquals(listOf(SAME_WIFI, CAR_HOTSPOT, WIFI_DIRECT), paths(Engine.ANDROID_AUTO, s, headUnit = true, last = WIFI_DIRECT))
+    }
+
+    @Test fun automaticLeavesSameWifiOutWhenThisScreenIsNotOnTheSavedNetwork() {
+        // Same Wi-Fi's pre-flight would block the whole start, so Automatic goes on without it.
+        assertEquals(listOf(WIFI_DIRECT), paths(Engine.ANDROID_AUTO, UnifiedSettings()))
+        assertEquals(listOf(WIFI_DIRECT), paths(Engine.ANDROID_AUTO, UnifiedSettings(homeWifi = home), onHome.copy(joinedSsid = "Other")))
     }
 
     @Test fun headUnitHotspotComesFirstForCarPlayOnly() {
         val s = UnifiedSettings(carHotspot = hotspot)
         assertEquals(listOf(CAR_HOTSPOT, WIFI_DIRECT), paths(Engine.CARPLAY, s, headUnit = true))
-        assertEquals(listOf(WIFI_DIRECT, CAR_HOTSPOT), paths(Engine.ANDROID_AUTO, s, headUnit = true))
-        assertEquals(listOf(WIFI_DIRECT, CAR_HOTSPOT), paths(Engine.CARPLAY, s, headUnit = false))
+        assertEquals(listOf(CAR_HOTSPOT, WIFI_DIRECT), paths(Engine.ANDROID_AUTO, s, headUnit = true))
+        assertEquals(listOf(CAR_HOTSPOT, WIFI_DIRECT), paths(Engine.CARPLAY, s, headUnit = false))
     }
 
     @Test fun hotspotNeedsKnownDetailsAndNotOff() {
@@ -52,9 +61,9 @@ class WirelessPolicyTest {
 
     @Test fun whatWorkedLastGoesFirst() {
         val s = UnifiedSettings(carHotspot = hotspot)
-        assertEquals(listOf(CAR_HOTSPOT, WIFI_DIRECT), paths(Engine.ANDROID_AUTO, s, last = CAR_HOTSPOT))
-        // A remembered path Automatic would not use is ignored.
-        assertEquals(listOf(WIFI_DIRECT), paths(Engine.ANDROID_AUTO, UnifiedSettings(), last = SAME_WIFI))
+        assertEquals(listOf(CAR_HOTSPOT, WIFI_DIRECT), paths(Engine.ANDROID_AUTO, s, last = WIFI_DIRECT))
+        // A remembered head unit server is not a path Automatic uses.
+        assertEquals(listOf(WIFI_DIRECT), paths(Engine.ANDROID_AUTO, UnifiedSettings(), last = com.carlink.core.settings.WirelessPath.HEADUNIT_SERVER))
     }
 
     @Test fun explicitMethodsAreHonoured() {

@@ -47,17 +47,28 @@ object WirelessPolicy {
     }
 
     private fun automatic(inputs: Inputs): List<WirelessPath> {
+        // CarLink: the owner's Automatic order is Same Wi-Fi, then the car hotspot, then Wi-Fi Direct last.
+        // USB comes before all of them: a plugged-in phone holds automatic wireless starts (SessionManager.usbHolds).
         val hotspot = hotspotUsable(inputs.settings, inputs.wifi)
-        val order = buildList {
-            if (hotspot && inputs.headUnit && inputs.engine == Engine.CARPLAY) add(WirelessPath.CAR_HOTSPOT)
+        return buildList {
+            if (sameWifiJoined(inputs.settings, inputs.wifi)) add(WirelessPath.SAME_WIFI)
+            if (hotspot) add(WirelessPath.CAR_HOTSPOT)
             if (inputs.wifiDirect) add(WirelessPath.WIFI_DIRECT)
             // No Wi-Fi Direct and no hotspot details: the car hotspot is the way left, so its
             // pre-flight asks for it instead of Wi-Fi Direct failing again (#11).
-            if ((hotspot || !inputs.wifiDirect) && WirelessPath.CAR_HOTSPOT !in this) add(WirelessPath.CAR_HOTSPOT)
+            if (isEmpty() || (!inputs.wifiDirect && WirelessPath.CAR_HOTSPOT !in this)) add(WirelessPath.CAR_HOTSPOT)
         }
-        // What worked last time for this phone goes first, as long as Automatic would use it.
-        val last = inputs.lastWorking
-        return if (last != null && last in order) listOf(last) + (order - last) else order
+    }
+
+    /**
+     * CarLink: Same Wi-Fi can start only when this screen is on a saved network with its details.
+     * Otherwise its pre-flight blocks the whole start, so Automatic leaves it out and goes on.
+     */
+    private fun sameWifiJoined(settings: UnifiedSettings, wifi: WifiEnvironment): Boolean {
+        val joined = wifi.joinedSsid ?: return false
+        val saved = com.carlink.core.settings.SameWifiNetworks.pick(settings, joined)
+        return saved.isValid() && saved.ssid == joined &&
+            (saved.password.isNotEmpty() || wifi.joinedOpen == true || saved.security == com.carlink.core.settings.WifiDetails.OPEN)
     }
 
     /**

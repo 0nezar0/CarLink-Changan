@@ -117,6 +117,10 @@ class DeviceEnvironment(
         return wifi.joinedSsid?.takeIf { PhoneHotspot.sign(request.engine, request.phoneName, wifi) != PhoneHotspot.Sign.NONE }
     }
 
+    // CarLink: Automatic follows the owner's fixed order; a remembered path does not move Wi-Fi Direct ahead.
+    override fun keepsWirelessOrder(request: SessionRequest): Boolean =
+        unified.load().connectionMethod.let { it == com.carlink.core.settings.ConnectionMethod.AUTOMATIC || it == com.carlink.core.settings.ConnectionMethod.HEADUNIT_SERVER }
+
     override fun wirelessPaths(request: SessionRequest): List<WirelessPath> {
         val settings = unified.load()
         return WirelessPolicy.candidates(WirelessPolicy.Inputs(
