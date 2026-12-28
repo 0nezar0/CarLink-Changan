@@ -147,6 +147,7 @@ object AaSessionSettings {
             put(PERF_TOKEN_KEY, perf?.let { "session=${it.number} ${it.token()}" } ?: "session=0 exp=none")
             put(MIC_GAIN_KEY, settings.micGainDb)
             put(RESUME_MUSIC_KEY, settings.resumeMusic)
+            put(RESUME_AFTER_ASSISTANT_KEY, settings.resumeAfterAssistant)
             // The engine's Bluetooth route for mode 3 (design/EXTERNAL_BLUETOOTH.md). A wireless
             // session runs only where CarLink's pre-flight allowed it, so without a module route it
             // is NORMAL: DiAuto's own markers must not refuse a stereo CarLink judged usable
@@ -297,6 +298,8 @@ object AaSessionSettings {
     const val IGNORED_KEYS = "carlink-ignored-keys"
     const val NAVIGATION_BOOST_KEY = "carlink-navigation-boost-db"
     const val RESUME_MUSIC_KEY = "carlink-resume-music"
+    /** Play after the voice assistant ([com.carlink.core.settings.UnifiedSettings.resumeAfterAssistant]). */
+    const val RESUME_AFTER_ASSISTANT_KEY = "carlink-resume-after-assistant"
 
     /** The experiments on for this session (string set) and the session's PERF token, read in ":aa" ([AaEngineHooks.refreshExperiments]). */
     const val PERF_ON_KEY = "carlink-perf-on"

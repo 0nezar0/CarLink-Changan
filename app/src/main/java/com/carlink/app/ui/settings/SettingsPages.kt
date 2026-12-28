@@ -285,7 +285,14 @@ private fun SoundEssentials(ui: SettingsUi, actions: SettingsActions, openSheet:
         SwitchRow(stringResource(R.string.carlink_settings_resume_music), u.resumeMusic,
             { on -> actions.update { it.copy(resumeMusic = on) } },
             description = stringResource(R.string.carlink_settings_resume_music_detail), icon = R.drawable.carlink_ic_play_arrow)
-        // TODO(Phase 4): restore resumeAfterAssistant toggle when FCE audio/assistant resume is ported.
+        GroupDivider()
+        // Only stereos with the FCE firmware do it, and only with the sound through CarLink.
+        if (ui.fceStereo && !u.soundThroughCarBluetooth) {
+            SwitchRow(stringResource(R.string.carlink_settings_resume_assistant), u.resumeAfterAssistant,
+                { on -> actions.update { it.copy(resumeAfterAssistant = on) } },
+                description = stringResource(R.string.carlink_settings_resume_assistant_detail), icon = R.drawable.carlink_ic_play_arrow)
+            GroupDivider()
+        }
         SwitchRow(stringResource(R.string.carlink_settings_duck_directions), u.duckMusicForDirections,
             { on -> actions.update { it.copy(duckMusicForDirections = on) } },
             description = stringResource(R.string.carlink_settings_duck_directions_detail), icon = R.drawable.carlink_ic_navigation)
