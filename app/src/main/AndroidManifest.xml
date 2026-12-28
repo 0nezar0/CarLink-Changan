@@ -21,6 +21,9 @@
          APK with PackageInstaller. Both are also declared by the engines; listed here for CarLink. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- CS75 hide-bar app picker: list every launchable user and system package on Android 11+.
+         The MAIN/LAUNCHER <queries> below is the narrower declaration; this covers getInstalledPackages. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
     <!-- "Report a problem on GitHub" asks whether any browser opens web links (Android 11+ package visibility). -->
     <queries>
@@ -28,6 +31,19 @@
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
+        </intent>
+        <!-- Changan hide mode 2: list launchable apps for the picker (Android 11+ package visibility). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.CAR_LAUNCHER" />
         </intent>
     </queries>
 
@@ -46,6 +62,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.CarLink"
         tools:replace="android:name,android:label,android:icon,android:roundIcon,android:theme,android:allowBackup,android:fullBackupContent,android:dataExtractionRules,android:localeConfig">
+
+        <activity android:name=".switcher.InstalledAppsActivity" android:exported="false"
+            android:excludeFromRecents="true" android:taskAffinity="" />
 
         <activity
             android:name=".ui.HomeActivity"
