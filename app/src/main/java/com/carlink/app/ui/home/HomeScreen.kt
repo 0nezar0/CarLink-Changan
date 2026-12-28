@@ -48,7 +48,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.roundToInt
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -496,6 +499,7 @@ private fun HomeStageScreen(ui: HomeUi, actions: HomeActions, onPhones: () -> Un
                     statusGap = if (car) dimens.gutter * 1.5f else dimens.gutter,
                     columnGap = dimens.gutter * 2,
                     dialMin = if (car) 300.dp else 176.dp,
+                    dialFloor = if (car) 120.dp else 96.dp,
                     dialMax = if (car) 560.dp else 520.dp,
                     copy = { dense, steps -> HeroText(mode, ui, actions, dense, steps, centered = !landscape) },
                     panel = {
@@ -610,10 +614,14 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
                         HomeMode.FAILED -> Icon(painterResource(R.drawable.carlink_ic_error_filled), null, Modifier.size(glyph),
                             tint = scheme.error)
                     }
-                    val stepShown = state == HomeMode.CONNECTING || state == HomeMode.NOT_ANSWERING
+                    // `side` here is the core disc, about 0.42 of the dial. Hide the labels only when
+                    // that core is too small to hold them (a dial under roughly 150dp), not on a
+                    // normal phone dial whose core is around 100dp.
+                    val labelsFit = side >= 64.dp
+                    val stepShown = (state == HomeMode.CONNECTING || state == HomeMode.NOT_ANSWERING) && labelsFit
                     // A small dial (phone portrait) has no room for both; the headline already names the engine.
                     val showEngine = !engine.isNullOrEmpty() && (boxShown || state != HomeMode.READY_EMPTY && state != HomeMode.PERMISSION &&
-                        state != HomeMode.BLUETOOTH_OFF) && !(small && stepShown)
+                        state != HomeMode.BLUETOOTH_OFF) && !(small && stepShown) && labelsFit
                     if (showEngine) {
                         Text(engine!!, style = caption, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2)
                     }
@@ -1047,6 +1055,7 @@ private fun HomeStage(
     statusGap: Dp,
     columnGap: Dp,
     dialMin: Dp,
+    dialFloor: Dp,
     dialMax: Dp,
     copy: @Composable (dense: Boolean, steps: Boolean) -> Unit,
     panel: @Composable () -> Unit,
@@ -1062,6 +1071,7 @@ private fun HomeStage(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         ) { slots, constraints ->
             val width = constraints.maxWidth
+            val rtl = layoutDirection == LayoutDirection.Rtl
             val gap = statusGap.roundToPx()
             val colGap = columnGap.roundToPx()
             // Landscape: the copy keeps a little over half the width, the dial is centred in the rest.
@@ -1080,7 +1090,10 @@ private fun HomeStage(
             val dialGap = (columnGap * 0.75f).roundToPx()
             val side = if (landscape) minOf(width - copyWidth - colGap, stage, dialMax.roundToPx()) * 92 / 100
             else minOf(stage - copyP.height - dialGap, (width * 0.72f).toInt(), (viewport * 0.46f).toInt(), dialMax.roundToPx())
-            val dialP = if (side >= dialMin.roundToPx()) slots[6].first().measure(Constraints.fixed(side, side)) else null
+            val fit = fitHomeDial(landscape, side, dialMin.roundToPx(), dialFloor.roundToPx(), dialMax.roundToPx(),
+                stage, copyP.height, dialGap)
+            val dialP = if (fit.dialSide > 0) slots[6].first().measure(Constraints.fixed(fit.dialSide, fit.dialSide)) else null
+            val copyScale = fit.copyScale
             if (dialP == null) {
                 // No dial to show the attempt's progress: the copy names the steps, when that still fits.
                 val regularSteps = if (copyP === regular) slots[2].first().measure(loose) else null
@@ -1090,21 +1103,48 @@ private fun HomeStage(
                 }
             }
 
-            val stageHeight = maxOf(stage, copyP.height)
+            val copyHeight = (copyP.height * copyScale).roundToInt()
+            val stageHeight = maxOf(stage, copyHeight)
             val total = stageHeight + (status?.let { gap + it.height } ?: 0)
             val height = maxOf(total, viewport)
             layout(width, height) {
                 if (landscape) {
-                    copyP.place(0, (stageHeight - copyP.height) / 2)
+                    copyP.placeMaybeScaled(this, 0, (stageHeight - copyHeight) / 2, copyScale, rtl)
                     dialP?.place(copyWidth + colGap + (width - copyWidth - colGap - dialP.width) / 2, (stageHeight - dialP.height) / 2)
                 } else {
-                    val group = copyP.height + (dialP?.let { it.height + dialGap } ?: 0)
+                    val group = copyHeight + (dialP?.let { it.height + dialGap } ?: 0)
                     var y = maxOf(0, (stageHeight - group) / 2)
                     dialP?.let { it.place((width - it.width) / 2, y); y += it.height + dialGap }
-                    copyP.place((width - copyP.width) / 2, y)
+                    copyP.placeMaybeScaled(this, (width - copyP.width) / 2, y, copyScale, rtl, centered = true)
                 }
                 // Docked: the status bar always sits on the bottom edge.
                 status?.place(0, height - status.height)
+            }
+        }
+    }
+}
+
+/**
+ * Places [this] copy at ([x], [y]), shrunk by [scale] about its top edge when the stage had to make
+ * room. Landscape copy keeps its start edge (right in RTL); stacked copy stays centred.
+ */
+private fun Placeable.placeMaybeScaled(
+    scope: Placeable.PlacementScope,
+    x: Int,
+    y: Int,
+    scale: Float,
+    rtl: Boolean,
+    centered: Boolean = false,
+) {
+    with(scope) {
+        if (scale >= 0.999f) {
+            place(x, y)
+        } else {
+            val originX = if (centered) 0.5f else if (rtl) 1f else 0f
+            placeWithLayer(x, y) {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(originX, 0f)
             }
         }
     }
