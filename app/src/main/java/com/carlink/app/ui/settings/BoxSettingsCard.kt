@@ -40,7 +40,7 @@ internal fun BoxSettingsCard(
     // The AI Box's mode: the running session's engine when the AI Box is in a session, otherwise the attached box's USB kind.
     val aiBoxAndroidMode = remember {
         val active = com.carlink.core.connection.Connection.get(context).state.value as? com.carlink.core.connection.SessionState.Active
-        if (active != null && active.request.transport == com.carlink.core.connection.Transport.USB) {
+        if (active != null && active.request.transport == com.carlink.core.core.Transport.USB) {
             active.request.engine == com.carlink.core.core.Engine.ANDROID_AUTO
         } else {
             val usb = context.getSystemService(android.hardware.usb.UsbManager::class.java)
