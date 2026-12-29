@@ -172,6 +172,8 @@ android {
         applicationId = "com.carlink.app.legacy"
         minSdk = 19
         targetSdk = 37
+        multiDexEnabled = true
+        multiDexKeepProguard = file("multidex-config.pro")
         testInstrumentationRunner = "com.shilapi.xcertplay.T3LegacyInstrumentation"
         versionCode = providers.gradleProperty("CARLINK_LEGACY_VERSION_CODE").map(String::toInt).getOrElse(19001)
         versionName = providers.gradleProperty("CARLINK_LEGACY_VERSION_NAME").getOrElse("1.0.0-legacy")
@@ -199,13 +201,10 @@ android {
 
     buildTypes {
         debug {
-            multiDexEnabled = true
-            multiDexKeepProguard = file("multidex-config.pro")
             applicationIdSuffix = ".hudtest"
             versionNameSuffix = "-hud-test"
         }
         release {
-            multiDexEnabled = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles("release-dex.pro")
