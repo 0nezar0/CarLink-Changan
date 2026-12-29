@@ -54,3 +54,4 @@ release-signing.properties
 # Root-level release checksum sidecars (permanent records belong in checksums/)
 /*.apk.sha256
 
+__pycache__/
