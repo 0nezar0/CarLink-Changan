@@ -45,11 +45,23 @@ def check_min_sdk(apk: Path) -> list[str]:
     if not aapt2:
         print("WARN: aapt2 not found on PATH/ANDROID_HOME; skipping minSdk check")
         return []
-    out = subprocess.check_output([aapt2, "dump", "badging", str(apk)], text=True, errors="replace")
-    m = re.search(r"sdkVersion:'(\d+)'", out)
-    if not m:
-        return ["Could not find sdkVersion in aapt2 badging output"]
-    min_sdk = int(m.group(1))
+    min_sdk: int | None = None
+    badging = subprocess.check_output([aapt2, "dump", "badging", str(apk)], text=True, errors="replace")
+    m = re.search(r"(?:minS|s)dkVersion:'(\d+)'", badging)
+    if m:
+        min_sdk = int(m.group(1))
+    else:
+        tree = subprocess.check_output(
+            [aapt2, "dump", "xmltree", str(apk), "--file", "AndroidManifest.xml"],
+            text=True,
+            errors="replace",
+        )
+        m2 = re.search(r"minSdkVersion[^=]*=(?:\([^)]*\))?(0x[0-9a-fA-F]+|\d+)", tree)
+        if m2:
+            raw = m2.group(1)
+            min_sdk = int(raw, 16) if raw.startswith("0x") else int(raw)
+    if min_sdk is None:
+        return ["Could not find minSdkVersion in aapt2 badging or AndroidManifest.xml"]
     print(f"minSdk={min_sdk}")
     if min_sdk > 19:
         return [f"minSdk is {min_sdk}, must be <= 19 for Android 4.4.2"]

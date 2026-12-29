@@ -448,9 +448,3 @@ class CarLinkHomeLayout(
             for (i in 0 until 8) {
                 val a = Math.toRadians(i * 45.0)
                 val dx = kotlin.math.cos(a).toFloat()
-                val dy = kotlin.math.sin(a).toFloat()
-                canvas.drawLine(cx + dx * r * 1.05f, cy + dy * r * 1.05f, cx + dx * r * 1.38f, cy + dy * r * 1.38f, paint)
-            }
-        }
-    }
-}
