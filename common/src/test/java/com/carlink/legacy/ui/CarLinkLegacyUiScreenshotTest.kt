@@ -32,7 +32,7 @@ class CarLinkLegacyUiScreenshotTest {
         Triple("800x480", 800, 480),
     )
 
-    private fun rtlContext(widthPx: Int, heightPx: Int): Context {
+    private fun rtlContext(widthPx: Int, heightPx: Int, density: Float = 1.0f): Context {
         val base = RuntimeEnvironment.getApplication()
         val cfg = Configuration(base.resources.configuration)
         val locale = Locale("ar")
@@ -42,8 +42,8 @@ class CarLinkLegacyUiScreenshotTest {
         val ctx = base.createConfigurationContext(cfg)
         ctx.resources.displayMetrics.widthPixels = widthPx
         ctx.resources.displayMetrics.heightPixels = heightPx
-        ctx.resources.displayMetrics.density = 1.0f
-        ctx.resources.displayMetrics.densityDpi = 160
+        ctx.resources.displayMetrics.density = density
+        ctx.resources.displayMetrics.densityDpi = (160 * density).toInt()
         return ctx
     }
 
@@ -75,7 +75,7 @@ class CarLinkLegacyUiScreenshotTest {
             override fun onOpenSettings() {}
             override fun onSelectPhoneOrMode() {}
             override fun onOpenNetwork() {}
-            override fun onOpenBoxes() {}
+            override fun onOpenBluetooth() {}
         }
         for ((tag, w, h) in sizes) {
             val ctx = rtlContext(w, h)
@@ -94,16 +94,17 @@ class CarLinkLegacyUiScreenshotTest {
     }
 
     @Test
-    fun settingsScreenRendersAllSevenTabsInOrderAtAllCarResolutions() {
+    fun settingsScreenRendersModernCategoryOrderAtAllCarResolutions() {
         assertEquals(
             listOf(
                 CarLinkSettingsLayout.Tab.CONNECTION,
+                CarLinkSettingsLayout.Tab.AUTOKIT,
+                CarLinkSettingsLayout.Tab.AI_BOX,
                 CarLinkSettingsLayout.Tab.DISPLAY,
                 CarLinkSettingsLayout.Tab.SOUND,
                 CarLinkSettingsLayout.Tab.NAVIGATION,
                 CarLinkSettingsLayout.Tab.CAR,
                 CarLinkSettingsLayout.Tab.GENERAL,
-                CarLinkSettingsLayout.Tab.BOXES,
             ),
             CarLinkSettingsLayout.Tab.values().toList(),
         )
@@ -121,8 +122,10 @@ class CarLinkLegacyUiScreenshotTest {
             val settings = CarLinkSettingsLayout(ctx, CarLinkPalette.Dark, noop)
             settings.selectTab(CarLinkSettingsLayout.Tab.CONNECTION)
             renderToPng(settings, w, h, "settings-connection-ar-$tag.png")
-            settings.selectTab(CarLinkSettingsLayout.Tab.BOXES)
-            renderToPng(settings, w, h, "settings-boxes-ar-$tag.png")
+            settings.selectTab(CarLinkSettingsLayout.Tab.AUTOKIT)
+            renderToPng(settings, w, h, "settings-autokit-ar-$tag.png")
+            settings.selectTab(CarLinkSettingsLayout.Tab.AI_BOX)
+            renderToPng(settings, w, h, "settings-aibox-ar-$tag.png")
         }
     }
 
@@ -135,5 +138,38 @@ class CarLinkLegacyUiScreenshotTest {
         assertEquals("0.4.25", com.shilapi.xcertplay.host.BuildConfig.BASE_ENGINE_VERSION)
         assertEquals("2.5.4", com.shilapi.xcertplay.host.BuildConfig.CARLINK_PORT_VERSION)
         assertEquals(10217, com.shilapi.xcertplay.host.BuildConfig.CARLINK_PORT_CODE)
+    }
+
+    @Test
+    fun phonePortraitRendersModernNarrowStructure() {
+        val homeNoop = object : CarLinkHomeLayout.Callbacks {
+            override fun onPrimaryConnect() {}
+            override fun onUsbConnect() {}
+            override fun onOpenSettings() {}
+            override fun onSelectPhoneOrMode() {}
+            override fun onOpenNetwork() {}
+            override fun onOpenBluetooth() {}
+        }
+        val settingsNoop = object : CarLinkSettingsLayout.Callbacks {
+            override fun onBack() {}
+            override fun onOpenEngineSettings(section: String) {}
+            override fun onOpenAutoKit() {}
+            override fun onLaunchAiBox() {}
+            override fun onExportDiagnostics() {}
+            override fun onCycleAndroidMode(enabled: Boolean) {}
+            override fun isAndroidModeEnabled(): Boolean = true
+        }
+        val w = 1080
+        val h = 2340
+        val home = CarLinkHomeLayout(rtlContext(w, h, 3f), CarLinkPalette.Dark, homeNoop)
+        home.render(CarLinkHomeLayout.State(engineLabel = "CarPlay", networkLabel = "Wi-Fi Direct"))
+        renderToPng(home, w, h, "home-ar-portrait-1080x2340.png")
+
+        val settings = CarLinkSettingsLayout(rtlContext(w, h, 3f), CarLinkPalette.Dark, settingsNoop)
+        renderToPng(settings, w, h, "settings-grid-ar-portrait-1080x2340.png")
+        settings.openTab(CarLinkSettingsLayout.Tab.CONNECTION)
+        renderToPng(settings, w, h, "settings-connection-ar-portrait-1080x2340.png")
+        assertTrue(settings.handleBack())
+        assertTrue(!settings.handleBack())
     }
 }

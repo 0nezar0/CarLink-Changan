@@ -37,12 +37,13 @@ class CarLinkHomeLayout(
         fun onOpenSettings()
         fun onSelectPhoneOrMode()
         fun onOpenNetwork()
-        fun onOpenBoxes()
+        fun onOpenBluetooth()
     }
 
     data class State(
         val phoneName: String? = null,
         val engineLabel: String = "CarPlay",
+        val bluetoothOn: Boolean? = null,
         val networkLabel: String = "Wi-Fi Direct",
         val connected: Boolean = false,
         val connecting: Boolean = false,
@@ -58,7 +59,8 @@ class CarLinkHomeLayout(
     private val primaryButton: TextView
     private val phoneCellValue: TextView
     private val networkCellValue: TextView
-    private val boxCellValue: TextView
+    private val bluetoothCellValue: TextView
+    private lateinit var bluetoothCell: LinearLayout
     private val boxDot: View
 
     init {
@@ -253,9 +255,10 @@ class CarLinkHomeLayout(
             orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             if (wide) {
-                addView(dialHolder, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.44f))
-                addView(View(context), LinearLayout.LayoutParams(context.dpPx(16), 1))
+                // Modern landscape: the text sits at the start edge and the dial at the end edge.
                 addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.56f))
+                addView(View(context), LinearLayout.LayoutParams(context.dpPx(16), 1))
+                addView(dialHolder, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.44f))
             } else {
                 addView(dialHolder, LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -281,18 +284,22 @@ class CarLinkHomeLayout(
             setPadding(padH, padV, padH, padV)
         }
 
-        val (phoneCell, phoneVal) = buildDockCell(
-            title = context.getString(R.string.carlink_home_chip_phone),
-            value = "CarPlay",
+        // Dock order follows the modern home: Bluetooth | Network | Phone.
+        val (btCell, btVal) = buildDockCell(
+            title = context.getString(R.string.carlink_home_chip_bluetooth),
+            value = context.getString(R.string.carlink_home_bt_chip_off),
             compact = compactHeight,
-            onClick = { callbacks.onSelectPhoneOrMode() },
+            icon = R.drawable.carlink_ic_bluetooth,
+            onClick = { callbacks.onOpenBluetooth() },
         )
-        phoneCellValue = phoneVal
+        bluetoothCellValue = btVal
+        bluetoothCell = btCell
 
         val (networkCell, netVal) = buildDockCell(
             title = context.getString(R.string.carlink_home_chip_network),
             value = "Wi-Fi Direct",
             compact = compactHeight,
+            icon = R.drawable.carlink_ic_p2p,
             onClick = { callbacks.onOpenNetwork() },
         )
         networkCellValue = netVal
@@ -304,20 +311,21 @@ class CarLinkHomeLayout(
             }
             visibility = View.GONE
         }
-        val (boxCell, boxVal) = buildDockCell(
-            title = context.getString(R.string.carlink_box_chip),
-            value = "AutoKit · AI Box",
+        val (phoneCell, phoneVal) = buildDockCell(
+            title = context.getString(R.string.carlink_home_chip_phone),
+            value = context.getString(R.string.carlink_home_no_phones),
             compact = compactHeight,
+            icon = R.drawable.carlink_ic_smartphone,
             dot = boxDot,
-            onClick = { callbacks.onOpenBoxes() },
+            onClick = { callbacks.onSelectPhoneOrMode() },
         )
-        boxCellValue = boxVal
+        phoneCellValue = phoneVal
 
-        dock.addView(phoneCell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        dock.addView(btCell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         dock.addView(dockDivider(compactHeight))
         dock.addView(networkCell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         dock.addView(dockDivider(compactHeight))
-        dock.addView(boxCell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        dock.addView(phoneCell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
         rootCol.addView(dock, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -359,15 +367,14 @@ class CarLinkHomeLayout(
         } else {
             context.getString(R.string.carlink_home_connect)
         }
-        phoneCellValue.text = state.phoneName ?: state.engineLabel
         networkCellValue.text = state.networkLabel
-        if (state.boxAttachedName != null) {
-            boxCellValue.text = state.boxAttachedName
-            boxDot.visibility = View.VISIBLE
-        } else {
-            boxCellValue.text = "AutoKit · AI Box"
-            boxDot.visibility = View.GONE
-        }
+        boxDot.visibility = if (state.boxAttachedName != null || state.connected) View.VISIBLE else View.GONE
+        phoneCellValue.text = state.phoneName ?: state.boxAttachedName ?: context.getString(R.string.carlink_home_no_phones)
+        bluetoothCellValue.text = context.getString(when (state.bluetoothOn) {
+            true -> R.string.carlink_home_bt_chip_on
+            false -> R.string.carlink_home_bt_chip_off
+            null -> R.string.carlink_home_bt_chip_unsupported
+        })
         dialView.reading = LinkDialView.Reading(
             color = accentColor,
             progress = if (state.connected) 1f else state.dialProgress,
