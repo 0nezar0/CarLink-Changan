@@ -35,3 +35,4 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `DiPlaySessionService.kt`, `NavigationWidget.kt`, `AapForeground.kt`, `DummyVpnService.kt` | Engine names in notifications | "CarLink Box". |
 | Both `DiagnosticExportStore.kt`, `DiPlayDiagnostics.kt`, `DiagnosticsFragment.kt`, `BluetoothDiagnosticActivity.kt` | Reports in `Downloads/DiPlay` and `Downloads/DiAuto` | `Downloads/CarLink Box`. |
 | `res/values*/themes.xml`, `autoreceiver` `diauto.xml` colours | Blue DiPlay palette | CarLink Box graphite with the green accent of this edition. |
+| `openheadunit/utils/AutomaticDensity.kt` (new), `HeadUnitScreenConfig.getDensityDpi` (Automatic branch), `ServiceDiscoveryResponse.kt` (one log line) | The device's own density | Lowered to keep at least 748x450 dp, and sized like a car screen on a phone, so Android Auto shows the map and the media card together (open-headunit #1108). A typed DPI is announced as is. |

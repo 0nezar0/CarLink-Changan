@@ -453,7 +453,8 @@ object HeadUnitScreenConfig {
         return if (this::currentSettings.isInitialized && currentSettings.dpiPixelDensity != 0) {
             currentSettings.dpiPixelDensity
         } else {
-            densityDpi
+            // CarLink: keep room for Android Auto's full layout, map and media together.
+            AutomaticDensity.of(densityDpi, getNegotiatedWidth() - getWidthMargin(), getNegotiatedHeight() - getHeightMargin())
         }
     }
 

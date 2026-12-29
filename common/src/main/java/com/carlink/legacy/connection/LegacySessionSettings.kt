@@ -127,7 +127,7 @@ object LegacySessionSettings {
         s.autoStartSelfMode = false
         s.autoConnectLastSession = false
         s.killOnDisconnect = false
-        s.vehicleDisplayName = "CarLink"
+        s.vehicleDisplayName = "CarLink Box"
 
         val picture = LegacySettingsPrefs.picture(c)
         s.resolutionId = when (picture) {

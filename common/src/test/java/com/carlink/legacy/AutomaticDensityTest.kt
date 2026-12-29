@@ -1,0 +1,29 @@
+package com.carlink.legacy
+
+import com.andrerinas.openheadunit.utils.AutomaticDensity
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AutomaticDensityTest {
+    private fun dp(px: Int, dpi: Int) = px * 160 / dpi
+
+    @Test fun `every landscape screen keeps room for the map and the media card`() {
+        for ((w, h) in listOf(800 to 480, 1280 to 720, 1280 to 750, 1920 to 1080, 1920 to 864, 2560 to 1440)) {
+            for (dpi in listOf(120, 160, 213, 240, 320, 420, 480, 640)) {
+                val out = AutomaticDensity.of(dpi, w, h)
+                assertTrue("$w x $h at $dpi gives $out", dp(w, out) >= 748 && dp(h, out) >= 450)
+                assertTrue(out <= dpi)
+            }
+        }
+    }
+
+    @Test fun `a head unit that already fits keeps its density`() {
+        assertEquals(160, AutomaticDensity.of(160, 1280, 720))
+        assertEquals(240, AutomaticDensity.of(240, 1920, 1080))
+    }
+
+    @Test fun `a phone held upright is not laid out as a tiny screen`() {
+        assertTrue(dp(1080, AutomaticDensity.of(450, 1080, 1920)) >= 640)
+    }
+}

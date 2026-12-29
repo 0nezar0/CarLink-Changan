@@ -1,0 +1,30 @@
+// CarLink
+package com.andrerinas.openheadunit.utils
+
+import kotlin.math.roundToInt
+
+/**
+ * The density announced to Android Auto when none was chosen, the main CarLink app's rule. Below about
+ * 748x450 dp Android Auto draws a reduced layout: one app at a time, without the media card beside the
+ * map (open-headunit #1101/#1108). A phone's or a sharp screen's own density left it far less than that.
+ */
+object AutomaticDensity {
+    private const val MIN_WIDTH_DP = 748
+    private const val MIN_HEIGHT_DP = 450
+
+    /** Head units are 120 to 240 dpi; anything sharper is a phone, a tablet or a phone-class panel. */
+    private const val SHARP_DPI = 280
+
+    /** A sharp screen is laid out like a car screen 250 mm wide, at the main app's Medium size (135 %). */
+    private const val SHARP_WIDTH_MM = 250f
+    private const val SHARP_SIZE = 1.35f
+
+    /** [widthPx] x [heightPx] is the picture less its margins. */
+    fun of(deviceDpi: Int, widthPx: Int, heightPx: Int): Int {
+        if (widthPx <= 0 || heightPx <= 0) return deviceDpi
+        val base = if (deviceDpi < SHARP_DPI) deviceDpi
+            else minOf(deviceDpi, (maxOf(widthPx, heightPx) * 25.4f / SHARP_WIDTH_MM * SHARP_SIZE).roundToInt())
+        if (heightPx > widthPx) return base
+        return minOf(base, widthPx * 160 / MIN_WIDTH_DP, heightPx * 160 / MIN_HEIGHT_DP)
+    }
+}
