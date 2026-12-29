@@ -76,7 +76,7 @@ internal object CarLinkAndroidAutoWaiting : AapProjectionActivity.Companion.Wait
             override fun onStartSelf() = Unit
             override fun onOpenSettings() = open("settings")
             override fun onSelectPhoneOrMode() = open("phones")
-            override fun onOpenNetwork() = open("connection")
+            override fun onOpenNetwork() = connectionTypeSheet(activity, com.carlink.legacy.connection.LegacySessionSettings.startedPath(activity)).show()
             override fun onOpenBluetooth() {
                 runCatching { activity.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
             }

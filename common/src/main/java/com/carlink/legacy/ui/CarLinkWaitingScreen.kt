@@ -135,7 +135,7 @@ internal class CarLinkWaitingScreen(private val activity: Activity, private val 
         override fun onStartSelf() = Unit
         override fun onOpenSettings() = source.open("settings")
         override fun onSelectPhoneOrMode() = source.open("phones")
-        override fun onOpenNetwork() = source.open("connection")
+        override fun onOpenNetwork() = connectionTypeSheet(activity, LegacySessionSettings.startedPath(activity)).show()
         override fun onOpenBluetooth() {
             runCatching { activity.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
         }

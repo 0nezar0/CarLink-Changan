@@ -45,6 +45,28 @@ class CarLinkWaitingScreenTest {
         assertEquals("disconnect", shadowOf(activity).nextStartedActivity.getStringExtra("page"))
     }
 
+    @Test fun theWaitingScreensConnectionTypeOpensThePicker() {
+        val activity = Robolectric.buildActivity(CarPlayHostActivity::class.java).get()
+        val root = CarPlayHostActivity::class.java.getDeclaredMethod("buildContentView").apply { isAccessible = true }.invoke(activity) as ViewGroup
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val id = com.shilapi.xcertplay.host.R.string.carlink_home_chip_network
+        var tile: android.view.View = shown(root).single { it.text.toString() == activity.getString(id) }
+        while (!tile.isClickable) tile = tile.parent as android.view.View
+        assertTrue(tile.performClick())
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        assertTrue(dialog != null && dialog.isShowing)
+        val content = shown(dialog.window!!.decorView)
+        assertTrue(content.any { it.text.toString() == activity.getString(com.shilapi.xcertplay.host.R.string.carlink_home_network_sheet_title) })
+        var option: android.view.View = content.single {
+            it.text.toString() == activity.getString(com.shilapi.xcertplay.host.R.string.carlink_settings_method_hotspot)
+        }
+        while (!option.isClickable) option = option.parent as android.view.View
+        assertTrue(option.performClick())
+        assertEquals(com.carlink.legacy.ui.LegacySettingsPrefs.METHOD_CAR_HOTSPOT,
+            com.carlink.legacy.ui.LegacySettingsPrefs.connectionMethod(activity))
+        assertEquals(null, shadowOf(activity).nextStartedActivity)
+    }
+
     @Test fun theDialFollowsThePhoneNotTheCarsOwnPreparation() {
         fun step(status: CarPlayStatus, wireless: Boolean = true) = CarLinkWaitingScreen.stepOf(status, wireless)
         assertEquals(listOf(0, 0, 0, 2, 3), listOf(CarPlayStatus.StartingHotspot, CarPlayStatus.AttachingNetwork,
