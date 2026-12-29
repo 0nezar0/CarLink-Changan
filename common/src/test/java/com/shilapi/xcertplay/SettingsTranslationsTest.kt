@@ -8,29 +8,49 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class SettingsTranslationsTest {
     private val res = File("src/main/res")
-    // Include unnumbered arguments, widths and precision. A literal "% steps" also
-    // needs checking because Formatter reads its first three characters as "% s".
     private val placeholder = Regex("%(?:\\d+\\$)? ?\\d*(?:\\.\\d+)?[sdf]")
+    private val carLinkLocales = listOf(
+        "values-ar", "values-de", "values-es", "values-fr", "values-hu",
+        "values-it", "values-ms", "values-pt", "values-tr", "values-zh-rCN",
+    )
 
     @Test fun everyStringIsTranslatedWithTheSamePlaceholders() {
-        val base = strings(File(res, "values"))
-        val locales = res.listFiles { file -> file.name.matches(Regex("values-[a-z]{2}(-r[A-Z]{2})?")) }!!
-        for (locale in locales) {
-            val translated = strings(locale)
-            assertEquals(locale.name, emptySet<String>(), base.keys - translated.keys)
-            for ((name, text) in base) {
+        // 1. Base DiPlay strings.xml across every locale that ships strings.xml
+        val baseEngine = stringsIn(File(res, "values"), { it.name == "strings.xml" })
+        val engineLocales = res.listFiles { file ->
+            file.name.matches(Regex("values-[a-z]{2}(-r[A-Z]{2})?")) && File(file, "strings.xml").isFile
+        }!!
+        for (locale in engineLocales) {
+            val translated = stringsIn(locale, { it.name == "strings.xml" })
+            assertEquals(locale.name, emptySet<String>(), baseEngine.keys - translated.keys)
+            for ((name, text) in baseEngine) {
                 val translation = translated.getValue(name)
                 assertTrue("${locale.name}/$name", translation.isNotBlank())
                 assertEquals("${locale.name}/$name", placeholders(text), placeholders(translation))
             }
         }
+
+        // 2. CarLink carlink_*.xml across all 11 CarLink locales
+        val baseCarLink = stringsIn(File(res, "values"), { it.name.startsWith("carlink_") })
+        for (locName in carLinkLocales) {
+            val dir = File(res, locName)
+            assertTrue("Missing CarLink locale dir $locName", dir.isDirectory)
+            val translated = stringsIn(dir, { it.name.startsWith("carlink_") })
+            assertEquals(locName, emptySet<String>(), baseCarLink.keys - translated.keys)
+            for ((name, text) in baseCarLink) {
+                val translation = translated.getValue(name)
+                assertTrue("$locName/$name", translation.isNotBlank())
+                assertEquals("$locName/$name", placeholders(text), placeholders(translation))
+            }
+        }
     }
 
-    // DiPlay #1400: every language's no-Wi-Fi-service guidance names the exact hotspot interface field label.
     @Test fun theHotspotInterfaceHelpNamesTheFieldByItsLabel() {
-        val folders = res.listFiles { file -> file.name.matches(Regex("values(-[a-z]{2}(-r[A-Z]{2})?)?")) }!!
+        val folders = res.listFiles { file ->
+            file.name.matches(Regex("values(-[a-z]{2}(-r[A-Z]{2})?)?")) && File(file, "strings.xml").isFile
+        }!!
         for (folder in folders) {
-            val text = strings(folder)
+            val text = stringsIn(folder, { it.name == "strings.xml" })
             val fieldLabel = text.getValue("settings_hotspot_interface")
             val neededHelp = text.getValue("settings_hotspot_interface_needed_help")
             val notFoundHelp = text.getValue("connection_help_hotspot_interface_not_found")
@@ -50,9 +70,8 @@ class SettingsTranslationsTest {
 
     private fun placeholders(text: String) = placeholder.findAll(text.replace("%%", "")).map { it.value }.sorted().toList()
 
-    // A macOS copy can leave binary AppleDouble files beside the XML resources.
-    private fun strings(folder: File): Map<String, String> = folder.listFiles { file ->
-        file.isFile && file.extension == "xml" && !file.name.startsWith("._")
+    private fun stringsIn(folder: File, predicate: (File) -> Boolean): Map<String, String> = folder.listFiles { file ->
+        file.isFile && file.extension == "xml" && !file.name.startsWith("._") && predicate(file)
     }!!
         .flatMap { file ->
             val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")
