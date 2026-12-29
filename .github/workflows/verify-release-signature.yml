@@ -1,0 +1,79 @@
+﻿name: Verify DiPlay Release Signature
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing GitHub release tag to verify"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-release-signature:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure Android APK signer
+        shell: bash
+        run: |
+          set -euo pipefail
+          # ubuntu-latest already ships the Android SDK. The setup-android@v3
+          # action still requests the removed "tools" SDK package and fails
+          # before the release certificate can be verified.
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+            if [[ ! -x "$SDKMANAGER" ]]; then
+              SDKMANAGER="$(find "$ANDROID_HOME" -name sdkmanager -type f | head -1)"
+            fi
+            "$SDKMANAGER" "build-tools;35.0.0"
+          fi
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+      - name: Download release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Release events can fire before APK upload finishes; wait briefly for the asset.
+          count=0
+          for attempt in $(seq 1 24); do
+            rm -rf release-apk
+            mkdir -p release-apk
+            gh release download "$TAG" --repo "$REPOSITORY" --pattern "DiPlay-v*.apk" --dir release-apk || true
+            count=$(find release-apk -maxdepth 1 -type f -name '*.apk' | wc -l)
+            if [ "$count" -eq 1 ]; then
+              break
+            fi
+            if [ "$count" -gt 1 ]; then
+              echo "::error::Expected exactly one release APK, got $count"
+              exit 1
+            fi
+            echo "Waiting for release APK asset on $TAG (attempt $attempt/24)..."
+            sleep 5
+          done
+          if [ "$count" -ne 1 ]; then
+            echo "::error::Expected exactly one release APK, got $count"
+            exit 1
+          fi
+      - name: Verify signature against v0.2.21 identity
+        env:
+          EXPECTED_SHA256: bca015c0cb43469fee55539b4054ff862671e7b41e6612eee0cb8566d327b7ae
+        run: |
+          set -euo pipefail
+          apk=$(find release-apk -maxdepth 1 -type f -name '*.apk' -print -quit)
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" verify --min-sdk-version 19 --print-certs "$apk" > certs.txt
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' certs.txt | head -1 | tr -d '\r' | tr '[:upper:]' '[:lower:]')
+          if [[ "$actual" != "$EXPECTED_SHA256" ]]; then
+            echo "::error::Release APK signing certificate differs from v0.2.21. Do not publish as an in-place upgrade."
+            exit 1
+          fi
+          echo "Release certificate matches v0.2.21."
+
+

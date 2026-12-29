@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 DiPlay Contributors
+  Licensed under the GNU General Public License v3.0 (GPL-3.0).
+  References GGBondLab/OpenHC (https://github.com/GGBondLab/OpenHC).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- RFCOMM requires this permission in addition to the host's pre-Android 12 Bluetooth permissions. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- OpenHC wired TUN VpnService. -->
+    <application>
+        <service
+            android:name="io.github.gcbond.openhc.platform.net.WiredVpnService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON"
+                android:value="false" />
+        </service>
+    </application>
+</manifest>

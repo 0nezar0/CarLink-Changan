@@ -1,0 +1,211 @@
+# Build DiPlay
+
+Use this procedure to build the DiPlay app for an Android head unit.
+Run the commands from the repository root, where `gradlew` and `settings.gradle.kts` are located.
+
+## Select the application
+
+This repository contains several Android applications.
+Select `mobile` to build the main DiPlay app.
+
+| Gradle module | Purpose | Debug APK |
+| --- | --- | --- |
+| `:mobile` | Main DiPlay app for Android head units | `mobile/build/outputs/apk/debug/mobile-debug.apk` |
+| `:maphost` | Sample application that displays a map from DiPlay | `samples/maphost/build/outputs/apk/debug/maphost-debug.apk` |
+| `:home` | Optional DiPlay Home launcher | `samples/home/build/outputs/apk/debug/home-debug.apk` |
+
+The `:common`, `:shared` and `:autoreceiver` modules are libraries.
+`:autoreceiver` is the merged DiAuto Android Auto receiver; it ships inside `:mobile`, not as an app.
+The applications use these libraries.
+
+`:automotive` still sits in the tree but is not part of the build — `settings.gradle.kts` keeps its
+`include` commented out.
+
+If the installed app is **DiPlay map host**, you selected `:maphost` or its APK.
+Build `:mobile` and select `mobile-debug.apk` to install the main app.
+A command such as `./gradlew assembleDebug` can build more than one application.
+Use the module name in each build command to select the required application.
+
+## Prepare the build environment
+
+Install these tools:
+
+- JDK 25.
+- Android SDK Platform 37 (`platforms;android-37.0`).
+- Android SDK Build-Tools 36.0.0.
+- Android SDK Platform-Tools.
+- Android NDK 25.2.9519653 (r25c), required for Android 4.4 / API 19 native compatibility.
+
+Use the Gradle wrapper included in this repository.
+The first build needs an internet connection to download dependencies.
+
+1. Open the repository root in Android Studio.
+2. Install the Android SDK packages with **Tools → SDK Manager**.
+3. Set **Gradle JDK** to JDK 25 in the Android Studio Gradle settings.
+4. Wait for Gradle sync to finish.
+
+For a terminal build, set `JAVA_HOME` to your JDK 25 directory.
+Set `ANDROID_HOME` to your Android SDK directory.
+You can also specify the SDK directory in the root `local.properties` file:
+
+```properties
+sdk.dir=/absolute/path/to/Android/sdk
+```
+
+Keep `local.properties` outside Git.
+Check the Java version before the build:
+
+```sh
+java -version
+```
+
+The output must identify Java 25.
+On Windows, use `gradlew.bat` in place of `./gradlew` in the commands below. The shared native build explicitly passes `HOST_OS=windows` to NDK r25c, so Git for Windows `uname` output cannot break host detection.
+
+## Build the main app
+
+For a source build without runtime authentication assets:
+
+```sh
+./gradlew :mobile:assembleDebug
+```
+
+Check that this file exists:
+
+```text
+mobile/build/outputs/apk/debug/mobile-debug.apk
+```
+
+The debug application ID is `com.shihab.diplay.hudtest`. Ordinary debug builds exclude local runtime identities and the optional ICCOA SDK. Use the standalone task below, or explicitly set `-Pdiplay.standaloneDebug=true` for an IDE or instrumentation build that needs these files.
+The release application ID is `com.shihab.diplay`.
+
+The source APK contains no accessory identity unless you supply runtime authentication assets.
+Standalone CarPlay needs these assets to connect to an iPhone.
+Use the car-test procedure below for that purpose.
+Tests generate synthetic identities at runtime.
+Keep test private keys outside Git.
+
+### Use Android Studio
+
+1. Open **Run → Edit Configurations**.
+2. Select an **Android App** configuration, or create one.
+3. Set **Module** to `mobile`.
+4. Select this configuration in the toolbar.
+5. Select the Android device.
+6. Click **Run** to install the main debug app.
+
+To build an APK without installation, run `:mobile:assembleDebug` in the Android Studio terminal.
+Select the APK from the `mobile` output directory.
+
+## Check the source build
+
+Run the unit tests, lint checks, and main debug build:
+
+```sh
+./gradlew :shared:testDebugUnitTest :common:testDebugUnitTest :mobile:lintDebug :mobile:assembleDebug
+```
+
+Check that Gradle reports `BUILD SUCCESSFUL`.
+For the complete CI procedure, see [the Android workflow](../.github/workflows/android.yml).
+That workflow also checks and builds the `home` and `maphost` applications.
+
+## Build a standalone car-test APK
+
+Prepare an external directory with these runtime authentication files:
+
+```text
+runtime-assets/
+└── offline-mfi/
+    ├── identity.pk8
+    └── certificate.p7b
+```
+
+Use only the intended runtime files in this directory.
+Keep the directory and its private key outside Git.
+The build rejects unexpected credential containers in APK assets.
+
+1. Set `DIPLAY_AUTH_ASSETS_DIR` to the absolute directory path.
+2. Run the standalone debug task.
+
+```sh
+DIPLAY_AUTH_ASSETS_DIR=/absolute/path/to/runtime-assets ./gradlew :mobile:assembleStandaloneDebug
+```
+
+The task stops if either required file is absent, empty or invalid. It loads the
+key and certificate, checks P-256 key matching, and verifies repeated challenge
+signatures and rejection of changed challenges before packaging. This checks local
+identity consistency, not iPhone trust or a successful CarPlay session.
+Its APK output is `mobile/build/outputs/apk/debug/mobile-debug.apk`.
+Check both files in the APK against your selected local inputs:
+
+- `assets/offline-mfi/identity.pk8`.
+- `assets/offline-mfi/certificate.p7b`.
+
+Use this APK for a standalone connection test.
+Update the existing test app with the same signing key to keep its settings.
+Different signing keys cannot update the same installed application.
+
+## Build a release APK
+
+Prepare the runtime assets as described in the car-test procedure.
+Set these environment variables locally:
+
+| Variable | Value |
+| --- | --- |
+| `DIPLAY_AUTH_ASSETS_DIR` | Absolute path to the runtime assets directory |
+| `ANDROID_KEYSTORE_PATH` | Path to your Android signing keystore |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Signing key alias |
+| `ANDROID_KEY_PASSWORD` | Signing key password |
+
+Keep the keystore and passwords outside Git.
+Run the release checks and build:
+
+```sh
+./gradlew :shared:testDebugUnitTest :common:testDebugUnitTest :mobile:lintRelease :mobile:assembleStandaloneRelease
+```
+
+The output is `mobile/build/outputs/apk/release/mobile-release.apk`.
+The APK contains the runtime identity you supplied.
+Recipients can extract that identity from the APK.
+The APK excludes the Android signing key.
+See [the project notices](THIRD_PARTY_NOTICES.md) for the experimental identity used in public releases.
+
+### Test the signed release on legacy Android
+
+Build instrumentation for the production application instead of the debug app:
+
+```sh
+./gradlew :mobile:assembleStandaloneRelease :mobile:assembleReleaseAndroidTest -PlegacyInstrumentationBuildType=release
+adb install -r mobile/build/outputs/apk/release/mobile-release.apk
+adb install -r mobile/build/outputs/apk/androidTest/release/mobile-release-androidTest.apk
+adb shell am instrument -w -r com.shihab.diplay.test/com.shilapi.xcertplay.T3LegacyInstrumentation
+```
+
+With multiple connected devices, add `-s SERIAL` to each adb command. Check both
+`failures: 0` and `INSTRUMENTATION_CODE: -1`; adb's exit code alone is insufficient.
+The default test build type remains debug when the property is omitted.
+API 19 cold-start classes are explicitly retained in `mobile/multidex-config.pro`.
+Run fresh and same-key upgrade installations as well as instrumentation; a
+successful debug launch does not establish that the release main DEX is correct.
+These emulator checks do not establish a physical CarPlay session.
+
+Before pushing a tag, put the named APK in the repository root and its SHA-256 record in `checksums/`. Run `node scripts/verify_release_apk.js` with the same JDK and Android SDK. The Node launcher, Python entry point and GitHub version workflow use one verification policy. They check all build inputs, the embedded Git commit, manifest package and version, SHA-256 and release certificate. Only documentation, the website and checksum records may differ between source revisions.
+
+After both release pages and assets are accessible, run `node scripts/publish_to_telegram.js` and check both message IDs. If only one delivery failed, inspect the channel and set `TELEGRAM_ONLY=announcement` or `TELEGRAM_ONLY=apk` for that retry only. Missing configuration, an absent APK or an unconfirmed delivery results in a nonzero exit.
+
+The public source archive matches the release tag.
+It excludes local runtime identities, Android signing keys, local configuration, and build output. See SECURITY.md for the public DiAuto protocol fixture.
+The retired `build-beta.py` helper is no longer part of the build procedure.
+
+## Correct build problems
+
+| Symptom | Action |
+| --- | --- |
+| Installed app is DiPlay map host | Select `mobile` in Android Studio. Build and install the APK from the `mobile` output directory. |
+| Gradle cannot find the Android SDK | Set `ANDROID_HOME` or the `sdk.dir` value in `local.properties`. |
+| A required SDK or NDK package is absent | Install the listed package with SDK Manager. |
+| Java or Gradle JDK version is incorrect | Set the terminal JDK and Android Studio Gradle JDK to Java 25. |
+| Source APK cannot start standalone CarPlay | Supply runtime authentication assets. Use `:mobile:assembleStandaloneDebug`. |
+| Standalone task reports missing authentication files | Check the external directory path and both required files. |
+| Android rejects an app update | Use the same application ID and signing key as the installed app. |

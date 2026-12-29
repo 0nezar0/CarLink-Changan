@@ -1,0 +1,74 @@
+name: Verify Release APK Version
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to verify"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-apk-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Ensure Android build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt" ]]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+            if [[ ! -x "$SDKMANAGER" ]]; then
+              SDKMANAGER="$(find "$ANDROID_HOME" -name sdkmanager -type f | head -1)"
+            fi
+            "$SDKMANAGER" "build-tools;35.0.0"
+          fi
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
+      - name: Download release APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Release events can fire before APK and checksum uploads finish; wait briefly.
+          apk_count=0
+          sha_count=0
+          for attempt in $(seq 1 24); do
+            rm -rf release-apk
+            mkdir -p release-apk
+            gh release download "$TAG" --repo "$REPOSITORY" --pattern "DiPlay-v*.apk" --dir release-apk || true
+            gh release download "$TAG" --repo "$REPOSITORY" --pattern "DiPlay-v*.apk.sha256" --dir release-apk || true
+            apk_count=$(find release-apk -maxdepth 1 -type f -name '*.apk' | wc -l)
+            sha_count=$(find release-apk -maxdepth 1 -type f -name '*.sha256' | wc -l)
+            if [ "$apk_count" -eq 1 ] && [ "$sha_count" -eq 1 ]; then
+              break
+            fi
+            if [ "$apk_count" -gt 1 ] || [ "$sha_count" -gt 1 ]; then
+              echo "::error::Expected 1 APK and 1 sha256 asset, got apk=$apk_count sha256=$sha_count"
+              exit 1
+            fi
+            echo "Waiting for release assets on $TAG (attempt $attempt/24, apk=$apk_count sha256=$sha_count)..."
+            sleep 5
+          done
+          test "$apk_count" -eq 1
+          test "$sha_count" -eq 1
+      - name: Verify APK version and commit revision match release
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=$(find release-apk -maxdepth 1 -name '*.apk' -print -quit)
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git fetch origin tag "$TAG" --no-tags --force
+          python3 scripts/verify_release_apk.py "$TAG" "$apk"
