@@ -209,11 +209,26 @@ android {
             isShrinkResources = true
             proguardFiles("release-dex.pro")
             signingConfig = signingConfigs.getByName("release")
+            // As the main CarLink app: head units and phones are ARM. The debug build keeps Intel for emulators.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
+    }
+    androidResources {
+        // The languages CarLink's own screens have, and the others its language list offers;
+        // the engines and libraries carry some 80 more.
+        localeFilters += listOf("en", "ar", "de", "es", "fr", "hu", "it", "ms", "pt", "ru", "tr", "uk", "zh-rCN", "zh-rTW")
+        // Only the engines' own screens load these, and CarLink never opens them.
+        ignoreAssetsPatterns += listOf("navigation_test.pcm", "settings-backup.html", "settings-code.html", "map_picker.html", "<dir>leaflet")
     }
     packaging {
         jniLibs {
             useLegacyPackaging = false
+        }
+        resources {
+            // Bouncy Castle's Picnic (post-quantum signature) tables, 1.2 MB: only Picnic's own classes read them.
+            excludes += "org/bouncycastle/pqc/crypto/picnic/*.properties"
+            excludes += "org/bouncycastle/x509/CertPathReviewerMessages_de.properties"
+            excludes += "DebugProbesKt.bin"
         }
     }
     compileOptions {

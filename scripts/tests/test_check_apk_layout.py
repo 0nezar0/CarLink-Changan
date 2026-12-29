@@ -50,9 +50,9 @@ class ApkLayoutTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.apk = Path(temp.name) / "mobile-debug.apk"
 
-    def build(self, *, extra=None, omit=None):
+    def build(self, *, extra=None, omit=None, abis=tuple(MACHINES)):
         with zipfile.ZipFile(self.apk, "w") as archive:
-            for abi in MACHINES:
+            for abi in abis:
                 if abi != omit:
                     archive.writestr(f"lib/{abi}/libtest.so", elf(abi), zipfile.ZIP_DEFLATED)
             for name, content in (extra or {}).items():
@@ -117,6 +117,9 @@ class ApkLayoutTest(unittest.TestCase):
         self.assertEqual(1, result.returncode)
         for name in private:
             self.assertIn(name, result.stderr)
+        self.assertIn("release carries other ABIs: x86, x86_64", self.command("--release").stderr)
+        arm = ("arm64-v8a", "armeabi-v7a")
+        self.build(extra={name: b"fixture" for name in private}, abis=arm)
         result = self.command("--release")
         self.assertEqual(0, result.returncode, result.stderr)
         self.build(extra={"lib/arm64-v8a/libbad.so": elf("arm64-v8a", (16384, 4096))})

@@ -9,6 +9,7 @@ import zipfile
 
 
 REQUIRED_ABIS = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
+RELEASE_ABIS = {"arm64-v8a", "armeabi-v7a"}  # CarLink: ARM only, as the main app
 MIN_ALIGNMENT = 16 * 1024
 PT_LOAD = 1
 PT_GNU_RELRO = 0x6474E552
@@ -109,7 +110,9 @@ def check_apk(path, *, release=False):
                 libraries += 1
             except ValueError as error:
                 problems.append(f"{name}: {error}")
-    missing = REQUIRED_ABIS - found
+    missing = (RELEASE_ABIS if release else REQUIRED_ABIS) - found
+    if release and found - RELEASE_ABIS:
+        problems.append("release carries other ABIs: " + ", ".join(sorted(found - RELEASE_ABIS)))
     if missing:
         problems.append("missing native libraries for " + ", ".join(sorted(missing)))
     if problems:
