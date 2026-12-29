@@ -412,7 +412,7 @@ class CarLinkLegacyActivity : Activity() {
     private fun refreshHomeState() {
         val home = homeLayout ?: return
         if (worker.isShutdown) return
-        homeState?.let(home::render) ?: return showHomeState(readHomeState())
+        home.render(homeState ?: initialHomeState())
         if (readingHome) { readHomeAgain = true; return }
         readingHome = true
         worker.execute {
@@ -424,6 +424,38 @@ class CarLinkLegacyActivity : Activity() {
                 if (readHomeAgain) { readHomeAgain = false; refreshHomeState() }
             }
         }
+    }
+
+    /** Fast prefs-only state for Home's first frame; USB, network and package queries run on [worker]. */
+    private fun initialHomeState(): CarLinkHomeLayout.State {
+        val androidAuto = when {
+            CarPlayBackgroundSession.hasSession() -> false
+            connector.androidAutoRunning() || connector.androidAutoWaiting() -> true
+            else -> LegacySettingsPrefs.selectedEngine(this) == LegacySettingsPrefs.ENGINE_ANDROID_AUTO
+        }
+        val running = sessionRunning()
+        val wireless = if (androidAuto) LegacySettingsPrefs.lastAndroidAutoWireless(this) else AirPlayPersistence.loadWirelessEnabled(this)
+        val path = LegacySessionSettings.path(this)
+        return CarLinkHomeLayout.State(
+            phoneName = if (androidAuto) LegacySettingsPrefs.androidPhoneName(this)
+                else if (DiPlayPreferences.phoneAddress(this) == null) null else DiPlayPreferences.phoneName(this),
+            engineLabel = if (androidAuto) "Android Auto" else "CarPlay",
+            networkLabel = if (running && !wireless) getString(R.string.carlink_home_path_usb) else networkLabel(path),
+            networkIcon = if (running && !wireless) R.drawable.carlink_ic_usb else when (path) {
+                LegacyWirelessPath.WIFI_DIRECT -> R.drawable.carlink_ic_p2p
+                LegacyWirelessPath.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
+                LegacyWirelessPath.SAME_WIFI -> R.drawable.carlink_ic_wifi
+            },
+            connected = false,
+            connecting = running,
+            waitingForPhone = connector.androidAutoWaiting(),
+            offersSelf = false,
+            boxAttachedName = null,
+            engineChosen = androidAuto,
+            phoneOnCable = false,
+            bluetoothOn = null,
+            still = LegacySettingsPrefs.liteRendering(this),
+        )
     }
 
     private fun showHomeState(state: CarLinkHomeLayout.State) {
