@@ -29,13 +29,18 @@ import java.util.Locale
 class CarLinkScreenFitTest {
     /** Width and height in dp, less the system bars, and the font scale. */
     private val screens = listOf(
+        // Phones (portrait & landscape, normal & large font)
         Triple(320, 500, 1f), Triple(360, 640, 1f), Triple(412, 820, 1f), Triple(360, 700, 1.3f),
-        Triple(740, 312, 1f), Triple(800, 336, 1f), Triple(860, 360, 1.3f),
-        Triple(600, 960, 1f), Triple(640, 360, 1f), Triple(800, 480, 1f), Triple(1024, 600, 1f), Triple(1280, 720, 1f),
+        Triple(640, 360, 1f), Triple(820, 412, 1f),
+        // Head units (800x480, 1024x600, 1280x480, 1280x720, 1920x720 at mdpi/hdpi)
+        Triple(533, 320, 1f), Triple(740, 312, 1f), Triple(800, 336, 1f), Triple(853, 320, 1f), Triple(860, 360, 1.3f),
+        Triple(800, 480, 1f), Triple(1024, 600, 1f), Triple(1280, 480, 1f), Triple(1280, 720, 1f),
+        // Tablets (portrait & landscape)
+        Triple(600, 960, 1f), Triple(768, 1024, 1f), Triple(1024, 768, 1f),
     )
     private val density = 1.5f
 
-    private fun context(language: String, w: Int, h: Int, font: Float): Context {
+    private fun context(language: String, w: Int, h: Int, font: Float, d: Float = density): Context {
         val base = RuntimeEnvironment.getApplication()
         base.applicationInfo.flags = base.applicationInfo.flags or android.content.pm.ApplicationInfo.FLAG_SUPPORTS_RTL // as in mobile's manifest
         val locale = Locale(language)
@@ -44,15 +49,15 @@ class CarLinkScreenFitTest {
             setLayoutDirection(locale)
             screenWidthDp = w
             screenHeightDp = h
-            densityDpi = (160 * density).toInt()
+            densityDpi = (160 * d).toInt()
             fontScale = font
         }
         return base.createConfigurationContext(cfg).apply {
             resources.displayMetrics.let {
-                it.density = density
-                it.scaledDensity = density * font
-                it.widthPixels = (w * density).toInt()
-                it.heightPixels = (h * density).toInt()
+                it.density = d
+                it.scaledDensity = d * font
+                it.widthPixels = (w * d).toInt()
+                it.heightPixels = (h * d).toInt()
             }
         }
     }
@@ -224,5 +229,42 @@ class CarLinkScreenFitTest {
         assertEquals("\u202A30 FPS\u202C", ltrValue("30 FPS"))
         assertEquals("تلقائي", ltrValue("تلقائي"))
         assertEquals("›", ltrValue("›")) // left alone, so it still points the right way
+    }
+
+    @Test
+    fun nothingIsCutOffInSheetsAndLowDpiHeadUnits() {
+        val found = ArrayList<String>()
+        val sheetScreens = listOf(
+            Triple(360, 640, 1f), Triple(360, 700, 1.3f),
+            Triple(800, 480, 1f), Triple(1024, 600, 1f), Triple(1280, 480, 1f),
+        )
+        for (language in listOf("ar", "en")) for ((w, h, font) in sheetScreens) {
+            val c = context(language, w, h, font, d = 1.0f)
+            val sheet = CarLinkSheet(c, c.getString(com.shilapi.xcertplay.host.R.string.carlink_repair_title),
+                c.getString(com.shilapi.xcertplay.host.R.string.carlink_repair_body))
+                .choice("iPhone", icon = com.shilapi.xcertplay.host.R.drawable.carlink_ic_phone_iphone, selected = true) {}
+                .choice("Pixel", icon = com.shilapi.xcertplay.host.R.drawable.carlink_ic_android, selected = false) {}
+                .button(c.getString(com.shilapi.xcertplay.host.R.string.carlink_settings_bluetooth)) { true }
+                .button(c.getString(com.shilapi.xcertplay.host.R.string.carlink_home_cancel))
+            val panel = sheet.buildPanel()
+            val sheetW = minOf(w, 760)
+            found += problems(panel, sheetW, h, "sheet-$language-${w}x$h-$font-mdpi")
+        }
+        // Low-dpi (mdpi 1.0f) head unit check for Home, Settings Extra features, and About
+        for (language in listOf("ar", "en")) for ((w, h) in listOf(800 to 480, 1024 to 600, 1280 to 480)) {
+            val c = context(language, w, h, 1f, d = 1.0f)
+            val home = CarLinkHomeLayout(c, CarLinkPalette.Dark, noop())
+            home.render(CarLinkHomeLayout.State(phoneName = "iPhone", engineLabel = "CarPlay",
+                networkLabel = c.getString(com.shilapi.xcertplay.host.R.string.carlink_home_net_direct), bluetoothOn = true))
+            found += problems(home, w, h, "home-mdpi-$language-${w}x$h")
+
+            val settings = CarLinkSettingsLayout(c, CarLinkPalette.Dark, noop())
+            settings.openTab(CarLinkSettingsLayout.Tab.EXTRA_FEATURES)
+            found += problems(settings, w, h, "settings-extra-mdpi-$language-${w}x$h")
+
+            val about = CarLinkAboutLayout(c, CarLinkPalette.Dark) {}
+            found += problems(about, w, h, "about-mdpi-$language-${w}x$h")
+        }
+        assertEquals(found.joinToString("\n"), 0, found.size)
     }
 }
