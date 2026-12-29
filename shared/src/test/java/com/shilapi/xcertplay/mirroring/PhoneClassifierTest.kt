@@ -35,6 +35,10 @@ class PhoneClassifierTest {
         )
     }
 
+    @Test fun aPhoneSharingItsFilesIsAnAndroidPhone() {
+        assertEquals(PhoneKind.ANDROID, PhoneClassifier.classify(device(0x339b, 0x1234, UsbInterfaceIdentity(0x06, 0x01, 0x01))))
+    }
+
     @Test fun anotherVendorSpecificInterfaceIsNotAdb() {
         assertEquals(
             PhoneKind.OTHER,

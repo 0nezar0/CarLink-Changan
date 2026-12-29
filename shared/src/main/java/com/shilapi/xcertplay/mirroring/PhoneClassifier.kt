@@ -92,6 +92,7 @@ object PhoneClassifier {
         device.vendorId == APPLE_VENDOR_ID -> PhoneKind.IPHONE
         device.vendorId in ANDROID_VENDOR_IDS -> PhoneKind.ANDROID
         device.hasAdbInterface() -> PhoneKind.ANDROID
+        device.hasFileTransferInterface() -> PhoneKind.ANDROID // CarLink: makers missing from the list
         device.hasBluetoothRadio() -> PhoneKind.USB_BLUETOOTH_DONGLE
         device.vendorId == CH341_VENDOR_ID && device.productId == CH341_PRODUCT_ID -> PhoneKind.USB_SERIAL_BRIDGE
         else -> PhoneKind.OTHER
@@ -99,6 +100,11 @@ object PhoneClassifier {
 
     private fun UsbDeviceIdentity.hasAdbInterface(): Boolean = interfaces.any {
         it.interfaceClass == VENDOR_SPECIFIC_CLASS && it.subclass == ADB_SUBCLASS && it.protocol == ADB_PROTOCOL
+    }
+
+    /** MTP and PTP: what an Android phone shows while it shares its files or photos. */
+    private fun UsbDeviceIdentity.hasFileTransferInterface(): Boolean = interfaces.any {
+        it.interfaceClass == 0x06 && it.subclass == 0x01 && it.protocol == 0x01
     }
 
     private fun UsbDeviceIdentity.hasBluetoothRadio(): Boolean = interfaces.any {

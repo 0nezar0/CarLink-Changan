@@ -45,3 +45,4 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `AapProjectionActivity.waiting`, `overlayState` (setter), `OverlayState` (public) | - | The wait for Android Auto's picture, and for a lost link to come back, looks like CarLink's Home; the receiver's loading overlay still decides when it shows. |
 | `CarPlayHostActivity.buildContentView`, `CarPlayHostConnectionPanel` (`carLink` hook) | - | The wait for CarPlay looks like CarLink's Home; the engine's panel is covered, its Retry and Wi-Fi reset are pressed from CarLink's buttons. |
 | `CarPlayHostActivity.reconnectAfterLoss` | - | Tells CarLink why a CarPlay attempt failed, for the phones' records in Diagnostics. |
+| `PhoneClassifier.classify` (`hasFileTransferInterface`, new) | - | An Android phone of a maker missing from the list is recognised by its MTP or PTP interface, as in modern CarLink. |
