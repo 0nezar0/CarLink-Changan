@@ -93,7 +93,7 @@ class CarLinkScreenFitTest {
             if (child.visibility == View.VISIBLE && child.width > 0 && child.isClickableOrText()) {
                 val label = (child as? TextView)?.text ?: child.javaClass.simpleName
                 if (child.left < 0 || child.right > view.width) out += "$name: '$label' leaves its row sideways"
-                if (view !is ScrollView && (child.top < 0 || child.bottom > view.height)) out += "$name: '$label' leaves its box in height"
+                if (view !is ScrollView && view !is android.widget.AbsListView && (child.top < 0 || child.bottom > view.height)) out += "$name: '$label' leaves its box in height"
             }
             walk(child, name, out)
         }
@@ -139,12 +139,26 @@ class CarLinkScreenFitTest {
     }
 
     @Test
+    fun nothingIsCutOffInDiagnostics() {
+        val found = ArrayList<String>()
+        for (language in listOf("ar", "en")) for ((w, h, font) in screens) for (connected in listOf(false, true)) {
+            val c = context(language, w, h, font)
+            val view = CarLinkDiagnosticsLayout(c, CarLinkPalette.Dark, noop())
+            view.setChecks(DiagnosticsSamples.checks(c, bad = !connected))
+            if (connected) view.setSession(DiagnosticsSamples.session(c))
+            view.setLog(DiagnosticsSamples.log())
+            found += problems(view, w, h, "diagnostics-${if (connected) "connected" else "idle"}-$language-${w}x$h-$font")
+        }
+        assertEquals(found.joinToString("\n"), 0, found.size)
+    }
+
+    @Test
     fun screensStayClearOfTheSystemBars() {
         val c = context("ar", 412, 820, 1f)
         val bars = WindowInsetsCompat.Builder()
             .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.of(0, 40, 0, 70)).build()
         for (view in listOf(CarLinkHomeLayout(c, CarLinkPalette.Dark, noop()), CarLinkSettingsLayout(c, CarLinkPalette.Dark, noop()),
-            CarLinkAboutLayout(c, CarLinkPalette.Dark) {})) {
+            CarLinkAboutLayout(c, CarLinkPalette.Dark) {}, CarLinkDiagnosticsLayout(c, CarLinkPalette.Dark, noop()))) {
             repeat(2) { ViewCompat.dispatchApplyWindowInsets(view, bars) } // twice: the room is not added up
             assertEquals(40, view.paddingTop)
             assertEquals(70, view.paddingBottom)

@@ -83,6 +83,16 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             .apply { bottomMargin = context.dpPx(8) })
     }
 
+    fun picture(bitmap: android.graphics.Bitmap, description: String) = apply {
+        column.addView(android.widget.ImageView(context).apply {
+            setImageBitmap(bitmap)
+            contentDescription = description
+        }, LinearLayout.LayoutParams(bitmap.width, bitmap.height).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = context.dpPx(10)
+        })
+    }
+
     fun field(hint: String, value: String): EditText = EditText(context).apply {
         this.hint = hint
         setSingleLine()

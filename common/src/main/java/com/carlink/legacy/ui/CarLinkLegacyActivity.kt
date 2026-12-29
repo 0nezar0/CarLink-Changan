@@ -23,16 +23,15 @@ import com.carlink.legacy.aibox.LegacyAiBoxMode
 import com.carlink.legacy.aibox.LegacyAiBoxSettings
 import com.carlink.legacy.autokit.AutoKitBoxAudio
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
-import com.carlink.legacy.autokit.LegacyBoxLog
 import com.carlink.legacy.connection.CarLinkConnector
 import com.carlink.legacy.connection.LegacySessionSettings
 import com.carlink.legacy.connection.LegacyWirelessPath
+import com.carlink.legacy.diagnostics.LinkClock
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.AppLocale
 import com.shilapi.xcertplay.CarPlayBackgroundSession
 import com.shilapi.xcertplay.DiPlayBootstrap
 import com.shilapi.xcertplay.DiPlayPreferences
-import com.shilapi.xcertplay.DiagnosticExportStore
 import com.shilapi.xcertplay.UsbBtPairingUiRouter
 import com.shilapi.xcertplay.WheelKeyService
 import com.shilapi.xcertplay.WheelZoomSettings
@@ -42,9 +41,6 @@ import com.shilapi.xcertplay.host.BuildConfig
 import com.shilapi.xcertplay.host.R
 import com.shilapi.xcertplay.mirroring.PhoneKind
 import com.shilapi.xcertplay.resolveAppNightForContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Main entry point for CarLink Box (Android 4.4.2 / API 19+).
@@ -57,6 +53,9 @@ class CarLinkLegacyActivity : Activity() {
     private var screen: String = "home"
     private var homeLayout: CarLinkHomeLayout? = null
     private var settingsLayout: CarLinkSettingsLayout? = null
+    private var diagnostics: CarLinkDiagnostics? = null
+    /** The settings page About or Diagnostics was opened from. */
+    private var openTab: CarLinkSettingsLayout.Tab? = null
     private lateinit var connector: CarLinkConnector
     private val main = Handler(Looper.getMainLooper())
     private var initialLaunch = false
@@ -69,6 +68,7 @@ class CarLinkLegacyActivity : Activity() {
     private val tick = object : Runnable {
         override fun run() {
             refreshHomeState()
+            diagnostics?.tick()
             main.postDelayed(this, 1_000L)
         }
     }
@@ -150,6 +150,7 @@ class CarLinkLegacyActivity : Activity() {
 
     override fun onDestroy() {
         alive = false
+        diagnostics?.close()
         wheelKeys.cancel()
         runCatching { unregisterReceiver(usbReceiver) }
         super.onDestroy()
@@ -189,6 +190,8 @@ class CarLinkLegacyActivity : Activity() {
         }
         UsbBtPairingUiRouter.register(this)
         if (renderedNight != resolveAppNightForContext(this)) renderScreen()
+        diagnostics?.refreshChecks()
+        LinkClock.watchAndroidAuto(this)
         main.removeCallbacks(tick)
         main.post(tick)
         if (initialLaunch) {
@@ -206,6 +209,7 @@ class CarLinkLegacyActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         settingsLayout?.refresh()
+        diagnostics?.refreshChecks()
     }
 
     @Deprecated("Deprecated in Java")
@@ -215,7 +219,7 @@ class CarLinkLegacyActivity : Activity() {
 
     /** One step back inside CarLink; false on Home, where Back leaves the app. */
     private fun goBack(): Boolean {
-        if (screen == "about") {
+        if (screen == "about" || screen == "diagnostics") {
             screen = "settings"
             renderScreen()
         } else if (screen == "settings") {
@@ -249,7 +253,11 @@ class CarLinkLegacyActivity : Activity() {
         val pal = palette()
         renderedNight = pal.dark
         if (Build.VERSION.SDK_INT < 21) tintHoloScrollGlow(pal.primary)
-        val keepTab = settingsLayout?.takeIf { it.categoryOpen }?.selectedTab
+        if (screen != "settings" && settingsLayout != null) openTab = settingsLayout?.takeIf { it.categoryOpen }?.selectedTab
+        diagnostics?.close()
+        diagnostics = null
+        val keepTab = settingsLayout?.takeIf { it.categoryOpen }?.selectedTab ?: openTab.takeIf { screen == "settings" }
+        openTab = if (screen == "home" || screen == "settings") null else openTab
         if (screen == "about") {
             homeLayout = null
             settingsLayout = null
@@ -257,6 +265,24 @@ class CarLinkLegacyActivity : Activity() {
                 screen = "settings"
                 renderScreen()
             })
+        } else if (screen == "diagnostics") {
+            homeLayout = null
+            settingsLayout = null
+            val shown = CarLinkDiagnostics(this, connector, ::reportHeader, object : CarLinkDiagnostics.Callbacks {
+                override fun onBack() { goBack() }
+                override fun onConnectionSettings() {
+                    screen = "settings"
+                    renderScreen()
+                    settingsLayout?.openTab(CarLinkSettingsLayout.Tab.CONNECTION)
+                }
+                override fun onPermissions(names: Array<String>) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) requestPermissions(names, 4403)
+                }
+            })
+            diagnostics = shown
+            setContentView(shown.view)
+            shown.refreshChecks()
+            shown.tick()
         } else if (screen == "settings") {
             val view = CarLinkSettingsLayout(this, pal, object : CarLinkSettingsLayout.Callbacks {
                 override fun onBack() {
@@ -274,7 +300,10 @@ class CarLinkLegacyActivity : Activity() {
                 override fun onEnableWheelKeys() = enableWheelKeys()
                 override fun onOpenAutoKit() = launchAutoKit()
                 override fun onLaunchAiBox() = connector.connectAiBox()
-                override fun onExportDiagnostics() = exportDiagnostics()
+                override fun onOpenDiagnostics() {
+                    screen = "diagnostics"
+                    renderScreen()
+                }
                 override fun onPickIphone() = connector.pickIphone()
                 override fun onEditNetwork(sameWifi: Boolean) = connector.editNetwork(sameWifi)
                 override fun onChooseLanguage() = showLanguagePicker()
@@ -445,37 +474,20 @@ class CarLinkLegacyActivity : Activity() {
         sheet.show()
     }
 
-    private fun exportDiagnostics() {
-        val ts = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val fileName = "carlink-legacy-diag-$ts.txt"
-        val report = buildString {
-            appendLine("=== CarLink Box — Diagnostics ===")
-            appendLine("SDK: ${Build.VERSION.SDK_INT} (${Build.VERSION.RELEASE})")
-            appendLine("Model: ${Build.MANUFACTURER} ${Build.MODEL}")
-            val c = this@CarLinkLegacyActivity
-            appendLine("App: ${BuildConfig.CARLINK_LEGACY_VERSION_NAME} (${BuildConfig.CARLINK_LEGACY_VERSION_CODE})")
-            appendLine("Wireless: method=${LegacySettingsPrefs.connectionMethod(c)} next=${LegacySessionSettings.path(c)} engine=${AirPlayPersistence.loadWirelessHotspotMode(c)} hotspotDetails=${LegacySessionSettings.hotspotValid(c)} wifiDetails=${LegacySessionSettings.wifiValid(c)}")
-            appendLine("Phone: engine=${LegacySettingsPrefs.selectedEngine(c)} iPhoneSaved=${DiPlayPreferences.phoneAddress(c) != null} carPlay=${CarPlayBackgroundSession.hasSession()} androidAuto=${connector.androidAutoRunning()} waiting=${connector.androidAutoWaiting()}")
-            appendLine("Picture: ${LegacySettingsPrefs.picture(c)} size=${LegacySettingsPrefs.interfaceSize(c)} dayNight=${LegacySettingsPrefs.dayNight(c)} delay=${LegacySettingsPrefs.audioDelay(c)}")
-            appendLine("AutoKit enabled: ${LegacyAutoKitActivity.isEnabled(this@CarLinkLegacyActivity)}")
-            appendLine("AutoKit call/mic dB: ${AutoKitBoxAudio.callLevelDb(this@CarLinkLegacyActivity)} / ${AutoKitBoxAudio.micGainDb(this@CarLinkLegacyActivity)}")
-            appendLine("AI Box enabled: ${LegacyAiBoxMode.isEnabled(this@CarLinkLegacyActivity)}")
-            appendLine("AI Box fps/codec/guard: ${LegacyAiBoxSettings.fps(this@CarLinkLegacyActivity)} / ${LegacyAiBoxSettings.codec(this@CarLinkLegacyActivity)} / ${LegacyAiBoxSettings.videoGuard(this@CarLinkLegacyActivity)}")
-            appendLine()
-            appendLine("=== Box Event Log ===")
-            val entries = LegacyBoxLog.snapshot()
-            if (entries.isEmpty()) appendLine("(no box events recorded)")
-            else entries.forEach { appendLine(it) }
-        }
-        val saved = runCatching {
-            DiagnosticExportStore.saveWithoutPicker(this, fileName, report)
-        }.getOrNull()
-        val msg = if (saved != null) {
-            getString(R.string.carlink_diagnostics_exported, (saved.savedPath ?: saved.uri.toString()))
-        } else {
-            fileName
-        }
-        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+    /** The settings and devices a shared log begins with; no names, addresses or passwords. */
+    private fun reportHeader(): String = buildString {
+        appendLine("=== CarLink Box — Diagnostics ===")
+        appendLine("SDK: ${Build.VERSION.SDK_INT} (${Build.VERSION.RELEASE})")
+        appendLine("Model: ${Build.MANUFACTURER} ${Build.MODEL}")
+        val c = this@CarLinkLegacyActivity
+        appendLine("App: ${BuildConfig.CARLINK_LEGACY_VERSION_NAME} (${BuildConfig.CARLINK_LEGACY_VERSION_CODE})")
+        appendLine("Wireless: method=${LegacySettingsPrefs.connectionMethod(c)} next=${LegacySessionSettings.path(c)} engine=${AirPlayPersistence.loadWirelessHotspotMode(c)} hotspotDetails=${LegacySessionSettings.hotspotValid(c)} wifiDetails=${LegacySessionSettings.wifiValid(c)}")
+        appendLine("Phone: engine=${LegacySettingsPrefs.selectedEngine(c)} iPhoneSaved=${DiPlayPreferences.phoneAddress(c) != null} carPlay=${CarPlayBackgroundSession.hasSession()} androidAuto=${connector.androidAutoRunning()} waiting=${connector.androidAutoWaiting()}")
+        appendLine("Picture: ${LegacySettingsPrefs.picture(c)} size=${LegacySettingsPrefs.interfaceSize(c)} dayNight=${LegacySettingsPrefs.dayNight(c)} delay=${LegacySettingsPrefs.audioDelay(c)}")
+        appendLine("AutoKit enabled: ${LegacyAutoKitActivity.isEnabled(this@CarLinkLegacyActivity)}")
+        appendLine("AutoKit call/mic dB: ${AutoKitBoxAudio.callLevelDb(this@CarLinkLegacyActivity)} / ${AutoKitBoxAudio.micGainDb(this@CarLinkLegacyActivity)}")
+        appendLine("AI Box enabled: ${LegacyAiBoxMode.isEnabled(this@CarLinkLegacyActivity)}")
+        appendLine("AI Box fps/codec/guard: ${LegacyAiBoxSettings.fps(this@CarLinkLegacyActivity)} / ${LegacyAiBoxSettings.codec(this@CarLinkLegacyActivity)} / ${LegacyAiBoxSettings.videoGuard(this@CarLinkLegacyActivity)}")
     }
 
     companion object {

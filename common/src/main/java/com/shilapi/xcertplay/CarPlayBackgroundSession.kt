@@ -20,6 +20,10 @@ internal data class CarPlaySessionDisplay(
 /** Process-local hand-off for keeping the CarPlay session alive while no Activity is visible. */
 internal object CarPlayBackgroundSession {
     @Volatile var active = false
+        set(value) {
+            if (value != field) com.carlink.legacy.diagnostics.LinkClock.carPlay(value) // CarLink: "Connected for" in Diagnostics
+            field = value
+        }
     private var stopAction: (((() -> Unit)) -> Unit)? = null
     private var serviceToken = Any()
     private var stopping = false

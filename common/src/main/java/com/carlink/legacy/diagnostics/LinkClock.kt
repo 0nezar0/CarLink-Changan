@@ -1,0 +1,58 @@
+package com.carlink.legacy.diagnostics
+
+import android.content.Context
+import android.os.SystemClock
+import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.connection.CommManager
+import com.shilapi.xcertplay.DiagnosticRedactor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+/** How far a connection has come, as modern CarLink's Diagnostics names it. */
+enum class LinkStage { IDLE, WAITING, CONNECTING, CONNECTED, FAILED }
+
+/** When the running session and the present attempt began (elapsedRealtime); null when nobody saw it. */
+object LinkClock {
+    @Volatile private var carPlaySince: Long? = null
+    @Volatile private var androidAutoSince: Long? = null
+    @Volatile private var watching = false
+    private var attemptSince: Long? = null
+
+    /** Why the last Android Auto attempt ended, until the next one begins. */
+    @Volatile var androidAutoError: String? = null
+        private set
+
+    fun connectedSince(androidAuto: Boolean): Long? = if (androidAuto) androidAutoSince else carPlaySince
+
+    /** Told by the CarPlay engine when its session begins and ends. */
+    @JvmStatic fun carPlay(active: Boolean) {
+        carPlaySince = if (active) SystemClock.elapsedRealtime() else null
+    }
+
+    /** Follows the Android Auto receiver from now on; a session already running then has no known start. */
+    fun watchAndroidAuto(context: Context) {
+        if (watching || !App.androidModeEnabled) return
+        val states = runCatching { App.provide(context).commManager.connectionState }.getOrNull() ?: return
+        watching = true
+        CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
+            var first = true
+            states.collect { state ->
+                val started = state is CommManager.ConnectionState.TransportStarted
+                if (!started) androidAutoSince = null
+                else if (!first && androidAutoSince == null) androidAutoSince = SystemClock.elapsedRealtime()
+                if (state is CommManager.ConnectionState.Error) androidAutoError = DiagnosticRedactor.redact(state.message)
+                else if (state !is CommManager.ConnectionState.Disconnected) androidAutoError = null
+                first = false
+            }
+        }
+    }
+
+    /** When the attempt now under way was first seen; an idle, connected or failed link has none. */
+    fun attempt(stage: LinkStage): Long? {
+        attemptSince = if (stage == LinkStage.WAITING || stage == LinkStage.CONNECTING)
+            attemptSince ?: SystemClock.elapsedRealtime() else null
+        return attemptSince
+    }
+}

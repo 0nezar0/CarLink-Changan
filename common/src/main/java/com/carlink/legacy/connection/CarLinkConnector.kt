@@ -24,6 +24,7 @@ import com.carlink.legacy.aibox.LegacyAiBoxMode
 import com.carlink.legacy.autokit.LegacyBoxLog
 import com.carlink.legacy.ui.CarLinkSheet
 import com.carlink.legacy.ui.LegacySettingsPrefs
+import com.carlink.legacy.diagnostics.LinkClock
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.CarPlayBackgroundSession
 import com.shilapi.xcertplay.CarPlayHostActivity
@@ -155,6 +156,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         }
         DiPlayPreferences.saveAndroidModeEnabled(activity, true)
         App.ensureReceiver(activity)
+        LinkClock.watchAndroidAuto(activity)
         LegacySettingsPrefs.setSelectedEngine(activity, LegacySettingsPrefs.ENGINE_ANDROID_AUTO)
         LegacySettingsPrefs.setLastAndroidAutoWireless(activity, wireless)
         LegacySessionSettings.applyAndroidAuto(activity, wireless, path, aiBox)
@@ -184,6 +186,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
     fun startSelf() {
         DiPlayPreferences.saveAndroidModeEnabled(activity, true)
         App.ensureReceiver(activity)
+        LinkClock.watchAndroidAuto(activity)
         LegacySessionSettings.applyAndroidAuto(activity, wireless = false, path = LegacyWirelessPath.WIFI_DIRECT, aiBox = false)
         stopCarPlay {
             waitingForAndroidPhone = false

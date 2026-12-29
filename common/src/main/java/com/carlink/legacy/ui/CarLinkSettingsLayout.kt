@@ -70,7 +70,7 @@ class CarLinkSettingsLayout(
         fun onEnableWheelKeys()
         fun onOpenAutoKit()
         fun onLaunchAiBox()
-        fun onExportDiagnostics()
+        fun onOpenDiagnostics()
         fun onPickIphone()
         fun onEditNetwork(sameWifi: Boolean)
         fun onChooseLanguage()
@@ -514,7 +514,7 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_settings_connection_status),
             subtitle = context.getString(R.string.carlink_settings_connection_status_detail),
             value = "›",
-            onClick = { callbacks.onExportDiagnostics() },
+            onClick = { callbacks.onOpenDiagnostics() },
         ))
         addCard(statusCard)
 
@@ -955,7 +955,7 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_settings_diagnostics),
             subtitle = context.getString(R.string.carlink_settings_diagnostics_detail),
             value = "›",
-            onClick = { callbacks.onExportDiagnostics() },
+            onClick = { callbacks.onOpenDiagnostics() },
         ))
         addCard(helpCard)
 
