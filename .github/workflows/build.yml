@@ -105,7 +105,7 @@ jobs:
           if [ "${{ inputs.mode }}" = "release" ]; then
             export ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH"
             export ANDROID_KEYSTORE_PASSWORD="${KS_PASSWORD:-android}"
-            export ANDROID_KEY_ALIAS="${KS_ALIAS:-carlink}"
+            export ANDROID_KEY_ALIAS="${KS_ALIAS:-androiddebugkey}"
             export ANDROID_KEY_PASSWORD="${KS_KEY_PASSWORD:-android}"
             ./gradlew :mobile:assembleRelease --no-daemon
             APK="mobile/build/outputs/apk/release/mobile-release.apk"
