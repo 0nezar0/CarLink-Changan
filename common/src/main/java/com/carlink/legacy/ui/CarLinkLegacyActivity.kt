@@ -45,7 +45,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Main entry point for CarLink for older screens (Android 4.4.2 / API 19+).
+ * Main entry point for CarLink Box (Android 4.4.2 / API 19+).
  * Presents CarLink's modern Home (LinkDial + bottom glass dock) and 7-tab Settings
  * (Connection, Display, Sound, Navigation, Car, General, Box Support) using Android Views,
  * and launches CarPlay, Android Auto, AutoKit USB boxes, and AI Box sessions.
@@ -208,11 +208,21 @@ class CarLinkLegacyActivity : Activity() {
         }
     }
 
-    private fun palette(): CarLinkPalette = CarLinkPalette.of(resolveAppNightForContext(this))
+    private fun palette(): CarLinkPalette = CarLinkPalette.of(this)
+
+    /** Android 4.4 draws its own blue glow at the end of a scroll; it is shared by the whole app, so tinting it once is enough. */
+    private fun tintHoloScrollGlow(color: Int) {
+        for (name in listOf("overscroll_glow", "overscroll_edge")) {
+            val id = resources.getIdentifier(name, "drawable", "android")
+            @Suppress("DEPRECATION")
+            if (id != 0) runCatching { resources.getDrawable(id).setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_ATOP) }
+        }
+    }
 
     private fun renderScreen() {
         val pal = palette()
         renderedNight = pal.dark
+        if (Build.VERSION.SDK_INT < 21) tintHoloScrollGlow(pal.primary)
         val keepTab = settingsLayout?.takeIf { it.categoryOpen }?.selectedTab
         if (screen == "about") {
             homeLayout = null
@@ -390,7 +400,7 @@ class CarLinkLegacyActivity : Activity() {
         val ts = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val fileName = "carlink-legacy-diag-$ts.txt"
         val report = buildString {
-            appendLine("=== CarLink for older screens — Diagnostics ===")
+            appendLine("=== CarLink Box — Diagnostics ===")
             appendLine("SDK: ${Build.VERSION.SDK_INT} (${Build.VERSION.RELEASE})")
             appendLine("Model: ${Build.MANUFACTURER} ${Build.MODEL}")
             val c = this@CarLinkLegacyActivity

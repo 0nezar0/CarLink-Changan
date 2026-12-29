@@ -108,7 +108,7 @@ class BluetoothDiagnosticActivity : ComponentActivity() {
     private fun requestProbe() {
         if (busy) return
         if (CarPlayBackgroundSession.hasSession()) {
-            record("请先在 DiPlay 主页面断开当前会话，避免两个连接互相干扰。")
+            record("请先在 CarLink Box 主页面断开当前会话，避免两个连接互相干扰。")
             return
         }
         if (CarPlayBluetoothManager.get(this).usbDongle?.isSupported() == true) {
@@ -316,7 +316,7 @@ class BluetoothDiagnosticActivity : ComponentActivity() {
                 if (Build.VERSION.SDK_INT >= 29) {
                     val name = "DiPlay-Bluetooth-${java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())}.txt"
                     DiagnosticExportStore.saveToDownloads(contentResolver, name, text)
-                    record("完整报告已保存到 Downloads/DiPlay/$name")
+                    record("完整报告已保存到 Downloads/CarLink Box/$name")
                 } else record("请返回设置使用保存诊断报告选择文件位置。")
             }.onFailure { record("报告保存失败：${it.javaClass.simpleName}: ${it.message}") }
         }

@@ -27,4 +27,7 @@
     <string name="carlink_legacy_about_source_link">Project: %1$s</string>
     <string name="carlink_legacy_carplay_size_detail">Size of icons and text in CarPlay. Android Auto sizes itself to this screen.</string>
     <string name="carlink_aibox_no_box">No AI Box or Android phone found on USB. Check the cable and the port.</string>
+    <string name="carlink_legacy_about_developer_heading">Developer</string>
+    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
+    <string name="carlink_legacy_about_repository">Repository: %1$s</string>
 </resources>

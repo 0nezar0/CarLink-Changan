@@ -123,6 +123,19 @@ class CarLinkAboutLayout(
         // Cards column: Built on DiPlay-Legacy-Android 0.4.25 + CarLink CS75 Plus 2023 v2.5.4 (10217)
         val cardsCol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
+        val developerCard = glassCard().apply {
+            addView(sectionHeading(context.getString(R.string.carlink_legacy_about_developer_heading)))
+            addView(bodyText(context.getString(R.string.carlink_legacy_about_developer_name)).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            })
+            addView(linkText(R.string.carlink_legacy_about_repository, BuildConfig.CARLINK_REPOSITORY_URL))
+        }
+        cardsCol.addView(developerCard, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = context.dpPx(12)
+        })
+
         val baseCard = glassCard().apply {
             addView(sectionHeading(context.getString(R.string.carlink_legacy_about_base_heading)))
             addView(bodyText(context.getString(
@@ -134,18 +147,7 @@ class CarLinkAboutLayout(
                 R.string.carlink_legacy_about_base_license,
                 BuildConfig.BASE_ENGINE_LICENSE,
             )))
-            addView(TextView(context).apply {
-                text = context.getString(R.string.carlink_legacy_about_source_link, BuildConfig.BASE_ENGINE_URL)
-                setTextColor(palette.primary)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                setPadding(0, context.dpPx(6), 0, 0)
-                isClickable = true
-                setOnClickListener {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.BASE_ENGINE_URL)))
-                    }
-                }
-            })
+            addView(linkText(R.string.carlink_legacy_about_source_link, BuildConfig.BASE_ENGINE_URL))
         }
         cardsCol.addView(baseCard, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -205,6 +207,16 @@ class CarLinkAboutLayout(
         this.text = text
         setTextColor(palette.textPrimary)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+    }
+
+    private fun linkText(label: Int, url: String): TextView = TextView(context).apply {
+        text = context.getString(label, "\u2066$url\u2069")
+        setTextColor(palette.primary)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        setPadding(0, context.dpPx(6), 0, 0)
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
     }
 
     private fun metaText(text: String): TextView = TextView(context).apply {

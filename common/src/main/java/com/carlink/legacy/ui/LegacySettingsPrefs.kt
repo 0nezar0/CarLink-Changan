@@ -196,6 +196,8 @@ object LegacySettingsPrefs {
     fun androidAutoBack(c: Context): Boolean = p(c).getBoolean("aa_back", true)
     fun setAndroidAutoBack(c: Context, v: Boolean) { p(c).edit().putBoolean("aa_back", v).apply() }
 
-    fun liteRendering(c: Context): Boolean = p(c).getBoolean("lite_rendering", false)
+    /** On by default before Android 5: those head units are the slowest, with the weakest panels. */
+    fun liteRendering(c: Context): Boolean =
+        p(c).getBoolean("lite_rendering", android.os.Build.VERSION.SDK_INT < 21)
     fun setLiteRendering(c: Context, v: Boolean) { p(c).edit().putBoolean("lite_rendering", v).apply() }
 }

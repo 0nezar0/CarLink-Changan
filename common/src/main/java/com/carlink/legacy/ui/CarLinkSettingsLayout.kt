@@ -1020,7 +1020,7 @@ class CarLinkSettingsLayout(
             setPadding(pad, pad, pad, pad)
             background = GradientDrawable().apply {
                 cornerRadius = context.dpF(10f)
-                setColor(palette.glassFill)
+                setColor(palette.glassInner)
                 setStroke(context.dpPx(1), palette.hairline)
             }
         }, LinearLayout.LayoutParams(tile, tile).apply { marginEnd = context.dpPx(12) })

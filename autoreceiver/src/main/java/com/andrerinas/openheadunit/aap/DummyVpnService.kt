@@ -24,7 +24,7 @@ class DummyVpnService : VpnService() {
             val builder = Builder()
                 .addAddress("10.0.0.2", 24)
                 .addRoute("0.0.0.0", 0) // Route all traffic to VPN to become the "active network"
-                .setSession("Open Headunit Offline Mode")
+                .setSession("CarLink Box")
             
             vpnInterface = builder.establish()
             AppLog.i("Dummy VPN started for offline Self Mode")

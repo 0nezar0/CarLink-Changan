@@ -19,7 +19,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.shilapi.xcertplay.host.R
-import com.shilapi.xcertplay.resolveAppNightForContext
 
 /**
  * Modern CarLink's bottom sheet (`GlassSheet`) for Android Views: a title, an optional explanation,
@@ -27,7 +26,7 @@ import com.shilapi.xcertplay.resolveAppNightForContext
  * Android 4.4 does not show its own dialog frame.
  */
 class CarLinkSheet(private val context: Context, title: String, body: String? = null) {
-    private val palette = if (resolveAppNightForContext(context)) CarLinkPalette.Dark else CarLinkPalette.Light
+    private val palette = CarLinkPalette.of(context)
     private val dialog = Dialog(context, android.R.style.Theme_Translucent_NoTitleBar)
     private val column = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -58,7 +57,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = glassCardDrawable(context, palette, radiusDp = 16f,
-                fill = if (selected == true) palette.primaryContainer else palette.glassFill)
+                fill = if (selected == true) palette.primaryContainer else palette.glassInner)
             val h = context.dpPx(16)
             val v = context.dpPx(12)
             setPadding(h, v, h, v)
@@ -93,7 +92,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         // Names, passwords and addresses are Latin text in every language.
         textDirection = View.TEXT_DIRECTION_ANY_RTL
-        background = glassCardDrawable(context, palette, radiusDp = 14f)
+        background = glassCardDrawable(context, palette, radiusDp = 14f, fill = palette.glassInner)
         val pad = context.dpPx(14)
         setPadding(pad, pad, pad, pad)
         column.addView(this, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -124,7 +123,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             setTextColor(if (main) palette.onPrimary else palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            background = if (main) ionPillDrawable(context, palette) else glassCardDrawable(context, palette, radiusDp = 999f)
+            background = if (main) ionPillDrawable(context, palette) else glassCardDrawable(context, palette, radiusDp = 999f, fill = palette.glassInner)
             val h = context.dpPx(22)
             val v = context.dpPx(12)
             setPadding(h, v, h, v)

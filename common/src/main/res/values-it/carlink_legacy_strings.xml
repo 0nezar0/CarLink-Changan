@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CarLink per schermi meno recenti</string>
+    <string name="app_name">CarLink Box</string>
     <string name="carlink_legacy_tagline">CarPlay, Android Auto e box USB per Android 4.4+</string>
     <string name="carlink_box_section_title">Box USB</string>
     <string name="carlink_autokit_button">Box AutoKit</string>
@@ -28,4 +28,7 @@
     <string name="carlink_legacy_about_source_link">Progetto: %1$s</string>
     <string name="carlink_legacy_carplay_size_detail">Dimensione di icone e testo in CarPlay. Android Auto si adatta da solo a questo schermo.</string>
     <string name="carlink_aibox_no_box">Nessuna AI Box o telefono Android trovato via USB. Controlla il cavo e la porta.</string>
+    <string name="carlink_legacy_about_developer_heading">Sviluppatore</string>
+    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
+    <string name="carlink_legacy_about_repository">Repository: %1$s</string>
 </resources>

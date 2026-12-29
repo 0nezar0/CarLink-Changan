@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Eski ekranlar için CarLink</string>
+    <string name="app_name">CarLink Box</string>
     <string name="carlink_legacy_tagline">Android 4.4+ için CarPlay, Android Auto ve USB kutuları</string>
     <string name="carlink_box_section_title">USB Kutuları</string>
     <string name="carlink_autokit_button">AutoKit Kutusu</string>
@@ -28,4 +28,7 @@
     <string name="carlink_legacy_about_source_link">Proje: %1$s</string>
     <string name="carlink_legacy_carplay_size_detail">CarPlay’deki simge ve yazı boyutu. Android Auto bu ekrana kendiliğinden uyar.</string>
     <string name="carlink_aibox_no_box">USB’de AI Box veya Android telefon bulunamadı. Kabloyu ve bağlantı noktasını kontrol edin.</string>
+    <string name="carlink_legacy_about_developer_heading">Geliştirici</string>
+    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
+    <string name="carlink_legacy_about_repository">Depo: %1$s</string>
 </resources>

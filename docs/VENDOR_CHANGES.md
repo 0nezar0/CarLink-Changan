@@ -24,3 +24,14 @@ location, microphone, and the Android Auto receiver's settings) before each star
 
 Not offered, because this engine has nothing behind them: "Resume music", the AI Box picture guard,
 and a +6 dB playback level (stream volume stops at 150 %).
+
+## App name, colours and icon
+
+| File | Upstream | CarLink |
+|---|---|---|
+| `common`, `autoreceiver`: `res/values*/` texts | "DiPlay", "DiAuto", "Open Headunit" | "CarLink Box" in every text a driver can read. Credits, licence texts and the engine's own updater keep the original project names. |
+| `CarPlayHostAirPlaySetup.kt` (iAP2 `name`, `label`, AirPlay `deviceName`) | "DiPlay" | "CarLink Box": the name the iPhone shows. Device ID, host name and serial number are unchanged, so a pairing stays the same accessory. |
+| `openheadunit/utils/Settings.kt` (`vehicleDisplayName` default) | "DiAuto" | "CarLink Box": the name Android Auto shows. |
+| `DiPlaySessionService.kt`, `NavigationWidget.kt`, `AapForeground.kt`, `DummyVpnService.kt` | Engine names in notifications | "CarLink Box". |
+| Both `DiagnosticExportStore.kt`, `DiPlayDiagnostics.kt`, `DiagnosticsFragment.kt`, `BluetoothDiagnosticActivity.kt` | Reports in `Downloads/DiPlay` and `Downloads/DiAuto` | `Downloads/CarLink Box`. |
+| `res/values*/themes.xml`, `autoreceiver` `diauto.xml` colours | Blue DiPlay palette | CarLink Box graphite with the green accent of this edition. |

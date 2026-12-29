@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CarLink régebbi kijelzőkhöz</string>
+    <string name="app_name">CarLink Box</string>
     <string name="carlink_legacy_tagline">CarPlay, Android Auto és USB-dobozok Android 4.4+ rendszerhez</string>
     <string name="carlink_box_section_title">USB-dobozok</string>
     <string name="carlink_autokit_button">AutoKit doboz</string>
@@ -28,4 +28,7 @@
     <string name="carlink_legacy_about_source_link">Projekt: %1$s</string>
     <string name="carlink_legacy_carplay_size_detail">Az ikonok és a szöveg mérete a CarPlayben. Az Android Auto magától igazodik ehhez a képernyőhöz.</string>
     <string name="carlink_aibox_no_box">Nem található AI Box vagy Android-telefon USB-n. Ellenőrizd a kábelt és a portot.</string>
+    <string name="carlink_legacy_about_developer_heading">Fejlesztő</string>
+    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
+    <string name="carlink_legacy_about_repository">Tároló: %1$s</string>
 </resources>

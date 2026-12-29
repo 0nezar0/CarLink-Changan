@@ -201,7 +201,7 @@ android {
             multiDexEnabled = true
             multiDexKeepProguard = file("multidex-config.pro")
             applicationIdSuffix = ".hudtest"
-            versionNameSuffix = "-hud-test"
+            versionNameSuffix = "-test"
         }
         release {
             multiDexEnabled = false

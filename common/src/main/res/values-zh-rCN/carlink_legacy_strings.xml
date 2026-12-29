@@ -27,4 +27,7 @@
     <string name="carlink_legacy_about_source_link">项目：%1$s</string>
     <string name="carlink_legacy_carplay_size_detail">CarPlay 中图标和文字的大小。Android Auto 会自动适应此屏幕。</string>
     <string name="carlink_aibox_no_box">未在 USB 上找到 AI Box 或 Android 手机。请检查数据线和接口。</string>
+    <string name="carlink_legacy_about_developer_heading">开发者</string>
+    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
+    <string name="carlink_legacy_about_repository">仓库：%1$s</string>
 </resources>

@@ -504,7 +504,7 @@ class CarLinkHomeLayout(
             setPadding(p, p, p, p)
             background = GradientDrawable().apply {
                 cornerRadius = context.dpF(12f)
-                setColor(palette.glassFill)
+                setColor(palette.glassInner)
             }
         }, LinearLayout.LayoutParams(tile, tile).apply { marginEnd = context.dpPx(if (compact) 8 else 12) })
         val texts = LinearLayout(context).apply {

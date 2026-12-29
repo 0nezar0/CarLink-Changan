@@ -23,6 +23,7 @@ android {
         buildConfigField("String", "BASE_ENGINE_VERSION", "\"0.4.25\"")
         buildConfigField("String", "BASE_ENGINE_URL", "\"https://github.com/chery-coder/DiPlay-Legacy-Android\"")
         buildConfigField("String", "BASE_ENGINE_LICENSE", "\"GPL-3.0 / AGPL-3.0\"")
+        buildConfigField("String", "CARLINK_REPOSITORY_URL", "\"https://github.com/0nezar0/CarLink-Changan\"")
         buildConfigField("String", "CARLINK_PORT_SOURCE", "\"CarLink CS75 Plus 2023\"")
         buildConfigField("String", "CARLINK_PORT_VERSION", "\"2.5.4\"")
         buildConfigField("int", "CARLINK_PORT_CODE", "10217")

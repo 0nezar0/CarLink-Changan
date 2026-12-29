@@ -27,4 +27,7 @@
     <string name="carlink_legacy_about_source_link">المشروع: %1$s</string>
     <string name="carlink_legacy_carplay_size_detail">حجم الأيقونات والنصوص في CarPlay. أما Android Auto فيضبط حجمه تلقائياً حسب الشاشة.</string>
     <string name="carlink_aibox_no_box">لم يُعثر على قطعة AI Box أو جوال أندرويد على USB. تأكد من الكيبل والمنفذ.</string>
+    <string name="carlink_legacy_about_developer_heading">المطوّر</string>
+    <string name="carlink_legacy_about_developer_name">نزار الحازمي</string>
+    <string name="carlink_legacy_about_repository">المستودع: %1$s</string>
 </resources>

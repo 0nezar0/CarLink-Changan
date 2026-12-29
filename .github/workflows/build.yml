@@ -1,4 +1,4 @@
-name: Build CarLink for older screens
+name: Build CarLink Box legacy
 
 on:
   workflow_dispatch:

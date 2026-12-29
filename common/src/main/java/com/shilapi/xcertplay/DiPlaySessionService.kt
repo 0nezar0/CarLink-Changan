@@ -145,12 +145,12 @@ class DiPlaySessionService : Service() {
         @Volatile private var onAndroidSessionStop: (() -> Unit)? = null
 
         fun notificationTitle(mode: String): String = when (mode) {
-            MODE_ANDROID_AUTO -> "DiPlay · Android Auto"
-            MODE_CARLIFE -> "DiPlay · CarLife"
-            MODE_SAMSUNG_CARLINK -> "DiPlay · 三星车联"
-            MODE_CARLINK -> "DiPlay · ICCOA CarLink"
-            MODE_HICAR -> "DiPlay · Huawei HiCar"
-            else -> "DiPlay"
+            MODE_ANDROID_AUTO -> "CarLink Box · Android Auto"
+            MODE_CARLIFE -> "CarLink Box · CarLife"
+            MODE_SAMSUNG_CARLINK -> "CarLink Box · 三星车联"
+            MODE_CARLINK -> "CarLink Box · ICCOA CarLink"
+            MODE_HICAR -> "CarLink Box · Huawei HiCar"
+            else -> "CarLink Box"
         }
 
         fun notificationText(mode: String): String = when (mode) {

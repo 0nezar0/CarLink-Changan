@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CarLink untuk skrin lama</string>
+    <string name="app_name">CarLink Box</string>
     <string name="carlink_legacy_tagline">CarPlay, Android Auto &amp; kotak USB untuk Android 4.4+</string>
     <string name="carlink_box_section_title">Kotak USB</string>
     <string name="carlink_autokit_button">Kotak AutoKit</string>
@@ -28,4 +28,7 @@
     <string name="carlink_legacy_about_source_link">Projek: %1$s</string>
     <string name="carlink_legacy_carplay_size_detail">Saiz ikon dan teks dalam CarPlay. Android Auto menyesuaikan saiznya sendiri dengan skrin ini.</string>
     <string name="carlink_aibox_no_box">Tiada AI Box atau telefon Android ditemui pada USB. Periksa kabel dan port.</string>
+    <string name="carlink_legacy_about_developer_heading">Pembangun</string>
+    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
+    <string name="carlink_legacy_about_repository">Repositori: %1$s</string>
 </resources>
