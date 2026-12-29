@@ -1,0 +1,140 @@
+name: Build CarLink for older screens
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Build type: debug or release"
+        required: true
+        default: release
+        type: choice
+        options:
+          - release
+          - debug
+      upload_test_apk:
+        description: "Upload built APK as workflow artifact"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Cache Gradle and Maven dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: gradle-legacy-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            gradle-legacy-${{ runner.os }}-
+
+      - name: Set up Android SDK and NDK r25c
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$ANDROID_HOME" -name sdkmanager -type f | head -1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "ndk;25.2.9519653"
+
+      - name: CarPlay MFi files from secrets
+        if: inputs.mode == 'release'
+        env:
+          MFI_PK8_B64: ${{ secrets.CARLINK_MFI_IDENTITY_PK8_B64 }}
+          MFI_P7B_B64: ${{ secrets.CARLINK_MFI_CERTIFICATE_P7B_B64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$MFI_PK8_B64" ] || [ -z "$MFI_P7B_B64" ]; then
+            echo "::error::CARLINK_MFI_IDENTITY_PK8_B64 and CARLINK_MFI_CERTIFICATE_P7B_B64 are required."
+            exit 1
+          fi
+          mkdir -p mfi/offline-mfi
+          printf '%s' "$MFI_PK8_B64" | base64 -d > mfi/offline-mfi/identity.pk8
+          printf '%s' "$MFI_P7B_B64" | base64 -d > mfi/offline-mfi/certificate.p7b
+          for f in identity.pk8 certificate.p7b; do
+            test -s "mfi/offline-mfi/$f" || { echo "::error::$f decoded empty"; exit 1; }
+          done
+          echo "DIPLAY_AUTH_ASSETS_DIR=$GITHUB_WORKSPACE/mfi" >> "$GITHUB_ENV"
+          echo "CarPlay MFi files are in place."
+
+      - name: Signing key from secrets
+        if: inputs.mode == 'release'
+        env:
+          KEYSTORE_B64: ${{ secrets.CARLINK_KEYSTORE_B64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::A release build requires CARLINK_KEYSTORE_B64."
+            exit 1
+          fi
+          keystore="$RUNNER_TEMP/carlink-release.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$keystore"
+          test -s "$keystore"
+          echo "KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
+
+      - name: Assemble APK
+        env:
+          KS_PASSWORD: ${{ secrets.CARLINK_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.CARLINK_KEY_ALIAS }}
+          KS_KEY_PASSWORD: ${{ secrets.CARLINK_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          if [ "${{ inputs.mode }}" = "release" ]; then
+            export ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH"
+            export ANDROID_KEYSTORE_PASSWORD="${KS_PASSWORD:-android}"
+            export ANDROID_KEY_ALIAS="${KS_ALIAS:-carlink}"
+            export ANDROID_KEY_PASSWORD="${KS_KEY_PASSWORD:-android}"
+            ./gradlew :mobile:assembleRelease --no-daemon
+            APK="mobile/build/outputs/apk/release/mobile-release.apk"
+          else
+            ./gradlew :mobile:assembleDebug --no-daemon
+            APK="mobile/build/outputs/apk/debug/mobile-debug.apk"
+          fi
+          test -f "$APK"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+
+      - name: Verify Android 4.4.2 (API 19) APK invariants and MFi assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.mode }}" = "release" ]; then
+            python3 scripts/check_legacy_apk.py --release "$APK_PATH"
+            names="$(unzip -Z1 "$APK_PATH")"
+            for f in identity.pk8 certificate.p7b; do
+              grep -qx "assets/offline-mfi/$f" <<< "$names" || { echo "::error::assets/offline-mfi/$f missing"; exit 1; }
+              unzip -p "$APK_PATH" "assets/offline-mfi/$f" | cmp -s - "mfi/offline-mfi/$f" || { echo "::error::assets/offline-mfi/$f mismatch"; exit 1; }
+            done
+            echo "MFi assets verified inside release APK."
+          else
+            python3 scripts/check_legacy_apk.py "$APK_PATH"
+          fi
+
+      - name: Upload APK artifact
+        if: inputs.upload_test_apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: carlink-legacy-apk-${{ inputs.mode }}
+          path: ${{ env.APK_PATH }}

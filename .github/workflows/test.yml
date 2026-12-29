@@ -1,0 +1,64 @@
+name: CarLink Legacy Unit Tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Cache Gradle and Maven dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: gradle-legacy-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            gradle-legacy-${{ runner.os }}-
+
+      - name: Set up Android SDK and NDK r25c
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$ANDROID_HOME" -name sdkmanager -type f | head -1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "ndk;25.2.9519653"
+
+      - name: Run unit tests and assemble debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :shared:testDebugUnitTest :common:testDebugUnitTest :mobile:assembleDebug --no-daemon
+
+      - name: Verify Android 4.4.2 (API 19) APK invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/check_legacy_apk.py mobile/build/outputs/apk/debug/mobile-debug.apk
+
+      - name: Upload UI screenshot previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: carlink-legacy-ui-screenshots
+          path: common/build/outputs/carlink-legacy-screenshots/*.png
+          if-no-files-found: ignore

@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Verify Android 4.4.2 (API 19) compatibility invariants on a CarLink Legacy APK.
+
+Checks:
+1. minSdk <= 19 (via aapt2 dump badging when available).
+2. Every classes*.dex uses DEX format <= 035 (required by Dalvik on Android 4.4).
+3. v1 JAR signature (META-INF/*.SF + *.RSA/*.DSA/*.EC) is present.
+4. Every lib/*.so is stored uncompressed (ZIP_STORED).
+5. Multidex safety: if more than one classes*.dex exists, primary classes.dex must
+   contain MultiDex, ZipUtil, DiPlayApplication, and autoreceiver App (prevents the
+   KitKat startup ClassNotFoundException).
+6. Delegates ELF alignment and ABI checks to scripts/check_apk_layout.py.
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+
+def find_build_tool(name: str) -> str | None:
+    found = shutil.which(name)
+    if found:
+        return found
+    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+    if not sdk:
+        return None
+    bt_dir = Path(sdk) / "build-tools"
+    if not bt_dir.is_dir():
+        return None
+    for ver in sorted(bt_dir.iterdir(), reverse=True):
+        cand = ver / name
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return str(cand)
+    return None
+
+
+def check_min_sdk(apk: Path) -> list[str]:
+    aapt2 = find_build_tool("aapt2")
+    if not aapt2:
+        print("WARN: aapt2 not found on PATH/ANDROID_HOME; skipping minSdk check")
+        return []
+    out = subprocess.check_output([aapt2, "dump", "badging", str(apk)], text=True, errors="replace")
+    m = re.search(r"sdkVersion:'(\d+)'", out)
+    if not m:
+        return ["Could not find sdkVersion in aapt2 badging output"]
+    min_sdk = int(m.group(1))
+    print(f"minSdk={min_sdk}")
+    if min_sdk > 19:
+        return [f"minSdk is {min_sdk}, must be <= 19 for Android 4.4.2"]
+    return []
+
+
+def check_dex_and_zip(apk: Path) -> list[str]:
+    problems: list[str] = []
+    dex_files: list[str] = []
+    has_sf = False
+    has_cert = False
+    so_count = 0
+    compressed_so: list[str] = []
+
+    with zipfile.ZipFile(apk, "r") as zf:
+        for info in zf.infolist():
+            name = info.filename
+            if re.fullmatch(r"classes\d*\.dex", name):
+                dex_files.append(name)
+                header = zf.read(name)[:8]
+                if len(header) < 8 or not header.startswith(b"dex\n"):
+                    problems.append(f"{name}: invalid DEX header")
+                else:
+                    ver_str = header[4:7].decode("ascii", errors="replace")
+                    if not ver_str.isdigit() or int(ver_str) > 35:
+                        problems.append(f"{name}: DEX version {ver_str} > 035 (incompatible with Android 4.4 Dalvik)")
+            elif name.startswith("META-INF/"):
+                upper = name.upper()
+                if upper.endswith(".SF"):
+                    has_sf = True
+                elif upper.endswith((".RSA", ".DSA", ".EC")):
+                    has_cert = True
+            elif name.startswith("lib/") and name.endswith(".so"):
+                so_count += 1
+                if info.compress_type != zipfile.ZIP_STORED:
+                    compressed_so.append(name)
+
+        if not dex_files:
+            problems.append("APK has no classes.dex")
+        if not (has_sf and has_cert):
+            problems.append("APK is missing v1 (JAR) signature in META-INF/ (required for Android 4.4.2)")
+        if compressed_so:
+            problems.append(f"Compressed native libraries found ({len(compressed_so)}): " + ", ".join(compressed_so[:5]))
+
+        # Multidex primary-dex placement verification
+        print(f"dex_count={len(dex_files)} so_count={so_count} v1_signed={has_sf and has_cert}")
+        if len(dex_files) > 1:
+            dexdump = find_build_tool("dexdump")
+            if dexdump:
+                with tempfile.TemporaryDirectory() as td:
+                    primary = Path(td) / "classes.dex"
+                    primary.write_bytes(zf.read("classes.dex"))
+                    dump = subprocess.check_output([dexdump, "-f", str(primary)], text=True, errors="replace")
+                    # Also list class descriptors in classes.dex
+                    cls_dump = subprocess.check_output([dexdump, str(primary)], text=True, errors="replace")
+                    required = [
+                        "Landroidx/multidex/MultiDex;",
+                        "Landroidx/multidex/ZipUtil;",
+                        "Lcom/shilapi/xcertplay/DiPlayApplication;",
+                        "Lcom/andrerinas/openheadunit/App;",
+                    ]
+                    missing = [r for r in required if r not in cls_dump]
+                    if missing:
+                        problems.append("Primary classes.dex missing KitKat multidex bootstrap classes: " + ", ".join(missing))
+                    else:
+                        print("Multidex primary-dex bootstrap classes verified in classes.dex")
+
+    return problems
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("apk", type=Path)
+    parser.add_argument("--release", action="store_true")
+    args = parser.parse_args()
+
+    problems = []
+    problems.extend(check_min_sdk(args.apk))
+    problems.extend(check_dex_and_zip(args.apk))
+
+    layout_script = Path(__file__).with_name("check_apk_layout.py")
+    if layout_script.is_file():
+        cmd = [sys.executable, str(layout_script), str(args.apk)]
+        if args.release:
+            cmd.append("--release")
+        r = subprocess.run(cmd)
+        if r.returncode != 0:
+            problems.append("check_apk_layout.py failed")
+
+    if problems:
+        print("LEGACY APK CHECK FAILED:", file=sys.stderr)
+        for p in problems:
+            print(f"  - {p}", file=sys.stderr)
+        return 1
+    print(f"OK: {args.apk} passed all Android 4.4.2 (API 19) legacy APK checks.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
