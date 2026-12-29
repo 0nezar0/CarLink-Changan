@@ -396,12 +396,21 @@ class CarLinkSettingsLayout(
                         ellipsize = TextUtils.TruncateAt.END
                     })
                 }
-                line.addView(card, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                val cardHeight = if (pair.size == 1) {
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                } else {
+                    LinearLayout.LayoutParams.MATCH_PARENT
+                }
+                line.addView(card, LinearLayout.LayoutParams(0, cardHeight, 1f).apply {
                     // The outer edges line up with the title and the cards of a category.
                     if (column == 0) marginEnd = context.dpPx(6) else marginStart = context.dpPx(6)
                 })
             }
-            if (pair.size == 1) line.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            if (pair.size == 1) {
+                line.addView(View(context), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                    marginStart = context.dpPx(6)
+                })
+            }
             railContainer.addView(line, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = context.dpPx(12)
