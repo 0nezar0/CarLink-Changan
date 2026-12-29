@@ -64,6 +64,12 @@ class CarLinkLegacyActivity : Activity() {
     private var askingPermissions = false
     /** The phone whose Bluetooth opened this screen, until it is started. */
     private var linkedPhone: LinkedPhone? = null
+    /** For what is read every second. */
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "carlink-home") }
+    private var homeState: CarLinkHomeLayout.State? = null
+    private var readingHome = false
+    private var readHomeAgain = false
+    private var lookingAtCable = false
     private var renderedNight: Boolean? = null
     private var languageAtCreate = AppLocale.SYSTEM
 
@@ -74,8 +80,20 @@ class CarLinkLegacyActivity : Activity() {
         override fun run() {
             refreshHomeState()
             diagnostics?.tick()
-            if (!askingPermissions) connector.checkCable()
+            lookAtCable()
             main.postDelayed(this, 1_000L)
+        }
+    }
+
+    private fun lookAtCable() {
+        if (askingPermissions || lookingAtCable || worker.isShutdown) return
+        lookingAtCable = true
+        worker.execute {
+            val phones = CarLinkConnector.phonesOnCable(this)
+            main.post {
+                lookingAtCable = false
+                if (!worker.isShutdown && !isFinishing && !askingPermissions && phones != null) connector.onCable(phones)
+            }
         }
     }
 
@@ -163,6 +181,7 @@ class CarLinkLegacyActivity : Activity() {
 
     override fun onDestroy() {
         alive = false
+        worker.shutdown()
         diagnostics?.close()
         wheelKeys.cancel()
         runCatching { unregisterReceiver(usbReceiver) }
@@ -211,7 +230,7 @@ class CarLinkLegacyActivity : Activity() {
         main.post(::connectPhoneThatIsThere)
     }
 
-    /** Opening Home alone starts nothing; a phone on the cable is found by [CarLinkConnector.checkCable]. */
+    /** Opening Home alone starts nothing; a phone on the cable is found by [CarLinkConnector.onCable]. */
     private fun connectPhoneThatIsThere() {
         if (isFinishing || askingPermissions) return
         val phone = linkedPhone
@@ -385,8 +404,35 @@ class CarLinkLegacyActivity : Activity() {
         null
     }
 
+    /**
+     * Reads the state away from the main thread and shows it on Home: the USB list, the network interfaces and
+     * the installed apps are slow to ask on an old stereo, and this runs every second. Home's very first
+     * picture waits for it, so nothing wrong flashes up.
+     */
     private fun refreshHomeState() {
         val home = homeLayout ?: return
+        if (worker.isShutdown) return
+        homeState?.let(home::render) ?: return showHomeState(readHomeState())
+        if (readingHome) { readHomeAgain = true; return }
+        readingHome = true
+        worker.execute {
+            val state = runCatching { readHomeState() }
+            main.post {
+                readingHome = false
+                if (worker.isShutdown || isFinishing) return@post
+                state.onSuccess(::showHomeState)
+                if (readHomeAgain) { readHomeAgain = false; refreshHomeState() }
+            }
+        }
+    }
+
+    private fun showHomeState(state: CarLinkHomeLayout.State) {
+        homeState = state
+        homeLayout?.render(state)
+    }
+
+    private fun readHomeState(): CarLinkHomeLayout.State {
+        val path = LegacySessionSettings.path(this)
         val autoKitAttached = LegacyAutoKitActivity.findAttachedBox(this) != null
         val aiBoxAttached = LegacyAiBoxMode.findCandidate(this) != null
         val androidAuto = when {
@@ -398,12 +444,12 @@ class CarLinkLegacyActivity : Activity() {
         val connected = if (androidAuto) connector.androidAutoConnected() else carPlayPicture
         val running = sessionRunning()
         val wireless = if (androidAuto) LegacySettingsPrefs.lastAndroidAutoWireless(this) else AirPlayPersistence.loadWirelessEnabled(this)
-        home.render(CarLinkHomeLayout.State(
+        return CarLinkHomeLayout.State(
             phoneName = if (androidAuto) LegacySettingsPrefs.androidPhoneName(this)
                 else if (DiPlayPreferences.phoneAddress(this) == null) null else DiPlayPreferences.phoneName(this),
             engineLabel = if (androidAuto) "Android Auto" else "CarPlay",
-            networkLabel = if (running && !wireless) getString(R.string.carlink_home_path_usb) else networkLabel(),
-            networkIcon = if (running && !wireless) R.drawable.carlink_ic_usb else when (LegacySessionSettings.path(this)) {
+            networkLabel = if (running && !wireless) getString(R.string.carlink_home_path_usb) else networkLabel(path),
+            networkIcon = if (running && !wireless) R.drawable.carlink_ic_usb else when (path) {
                 LegacyWirelessPath.WIFI_DIRECT -> R.drawable.carlink_ic_p2p
                 LegacyWirelessPath.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
                 LegacyWirelessPath.SAME_WIFI -> R.drawable.carlink_ic_wifi
@@ -418,10 +464,10 @@ class CarLinkLegacyActivity : Activity() {
                 CarLinkConnector.attachedAndroidPhone(this) != null,
             bluetoothOn = bluetoothState(),
             still = LegacySettingsPrefs.liteRendering(this),
-        ))
+        )
     }
 
-    private fun networkLabel(): String = getString(when (LegacySessionSettings.path(this)) {
+    private fun networkLabel(path: LegacyWirelessPath): String = getString(when (path) {
         LegacyWirelessPath.WIFI_DIRECT -> R.string.carlink_home_net_direct
         LegacyWirelessPath.CAR_HOTSPOT -> R.string.carlink_home_net_hotspot
         LegacyWirelessPath.SAME_WIFI -> R.string.carlink_settings_method_same_wifi

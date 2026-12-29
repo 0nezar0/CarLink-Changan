@@ -79,7 +79,7 @@ object LinkClock {
     }
 
     /** When the attempt now under way was first seen; an idle, connected or failed link has none. */
-    fun attempt(stage: LinkStage): Long? {
+    @Synchronized fun attempt(stage: LinkStage): Long? {
         attemptSince = if (stage == LinkStage.WAITING || stage == LinkStage.CONNECTING)
             attemptSince ?: SystemClock.elapsedRealtime() else null
         return attemptSince

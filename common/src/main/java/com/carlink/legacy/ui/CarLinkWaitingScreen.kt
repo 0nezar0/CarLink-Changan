@@ -20,7 +20,7 @@ import com.shilapi.xcertplay.orchestration.CarPlayStatus
 /** Text and icon of the way the phone is linked. */
 internal fun networkCell(context: Context, wireless: Boolean): Pair<Int, Int> = if (!wireless) {
     R.string.carlink_home_path_usb to R.drawable.carlink_ic_usb
-} else when (LegacySessionSettings.path(context)) {
+} else when (LegacySessionSettings.startedPath(context)) {
     LegacyWirelessPath.WIFI_DIRECT -> R.string.carlink_home_net_direct to R.drawable.carlink_ic_p2p
     LegacyWirelessPath.CAR_HOTSPOT -> R.string.carlink_home_net_hotspot to R.drawable.carlink_ic_wifi_tethering
     LegacyWirelessPath.SAME_WIFI -> R.string.carlink_settings_method_same_wifi to R.drawable.carlink_ic_wifi

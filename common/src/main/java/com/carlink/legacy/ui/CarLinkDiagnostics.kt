@@ -104,10 +104,19 @@ internal class CarLinkDiagnostics(
     /** Again on every return, for example from the system page a Fix opened. */
     fun refreshChecks() = background({ LegacyChecks.evaluate(activity) }) { checks = it; view.setChecks(it) }
 
-    /** Once a second. */
+    private var readingSession = false
+
+    /** Once a second; what it shows is read away from the main thread. */
     fun tick() {
-        view.setSession(session())
-        view.setPhones(PhoneHistory.records(activity))
+        if (!readingSession) {
+            readingSession = true
+            background({ runCatching { session() to PhoneHistory.records(activity) }.getOrNull() }) { read ->
+                readingSession = false
+                if (read == null) return@background
+                view.setSession(read.first)
+                view.setPhones(read.second)
+            }
+        }
         val now = SystemClock.elapsedRealtime()
         if (now - lastRead < LOG_MILLIS && lastRead != 0L) return
         lastRead = now

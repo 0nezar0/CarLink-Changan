@@ -292,7 +292,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
     fun onUsbAttached(device: UsbDevice) {
         val now = SystemClock.elapsedRealtime()
         val seen = cable ?: HashMap<String, Long>().also { cable = it }
-        // [checkCable] and the system's broadcast can both report one phone.
+        // [onCable] and the system's broadcast can both report one phone.
         if (now - (seen.put(device.deviceName, now) ?: Long.MIN_VALUE / 2) < SAME_ATTACH_MILLIS) return
         if (CarPlayBackgroundSession.hasSession() || androidAutoRunning()) return
         if (UsbDeviceCompat.isInAccessoryMode(device) && usbStartedAt != 0L && now - usbStartedAt < ACCESSORY_WAIT_MILLIS) {
@@ -307,13 +307,9 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
 
     /**
      * The phone on the cable, looked for every second while CarLink's own screens show: many stereos send
-     * no attach broadcast, or list a phone only seconds after they start.
+     * no attach broadcast, or list a phone only seconds after they start. [phones] come from [phonesOnCable].
      */
-    fun checkCable() {
-        val phones = runCatching {
-            (activity.getSystemService(Context.USB_SERVICE) as UsbManager).deviceList.values
-                .filter { PhoneClassifier.classify(MirrorUsbAttach.identity(it)).isPhone }
-        }.getOrNull() ?: return
+    fun onCable(phones: List<UsbDevice>) {
         val first = cable == null
         val seen = cable ?: HashMap<String, Long>().also { cable = it }
         seen.keys.retainAll(phones.map { it.deviceName }.toSet())
@@ -552,6 +548,12 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         private const val SAME_ATTACH_MILLIS = 5_000L
         private const val HOME_REST_MILLIS = 60_000L
         private const val DISCONNECT_QUIET_MILLIS = 10_000L
+
+        /** Every phone on USB, or null when the list cannot be read. Not for the main thread. */
+        fun phonesOnCable(context: Context): List<UsbDevice>? = runCatching {
+            (context.getSystemService(Context.USB_SERVICE) as UsbManager).deviceList.values
+                .filter { PhoneClassifier.classify(MirrorUsbAttach.identity(it)).isPhone }
+        }.getOrNull()
 
         /** The phone on USB, if one is plugged in; accessory mode belongs to the running receiver. */
         fun attachedPhone(context: Context, kind: PhoneKind): UsbDevice? = runCatching {

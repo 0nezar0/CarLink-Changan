@@ -140,4 +140,24 @@ class CarLinkConnectorTest {
         assertEquals(AapService.ACTION_START_SELF_MODE, service())
         assertFalse(connector.androidAutoWaiting())
     }
+
+    @Test fun `a phone found on the cable starts once`() {
+        val phone = usb(0x04e8, 0x6860)
+        val found = CarLinkConnector.phonesOnCable(app)!!
+        assertEquals(listOf(phone), found)
+        connector.onCable(found)
+        assertEquals(UsbAttachedActivity::class.java.name, opened().component?.className)
+        connector.onCable(found)
+        assertNull(opened())
+    }
+
+    @Test fun `a phone left on the cable does not start after Disconnect, one plugged in again does`() {
+        val found = listOf(usb(0x04e8, 0x6860))
+        LegacySettingsPrefs.setAutoConnectPaused(app, true)
+        connector.onCable(found)
+        assertNull(opened())
+        connector.onCable(emptyList())
+        connector.onCable(found)
+        assertNotNull(opened())
+    }
 }

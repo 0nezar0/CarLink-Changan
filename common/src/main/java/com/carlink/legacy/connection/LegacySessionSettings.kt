@@ -59,6 +59,10 @@ object LegacySessionSettings {
         wifiDirect = c.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT),
     ))
 
+    /** The way of the session now starting or running, for screens that draw it again and again. */
+    fun startedPath(c: Context): LegacyWirelessPath = startedPath ?: path(c).also { startedPath = it }
+    @Volatile private var startedPath: LegacyWirelessPath? = null
+
     fun hotspotValid(c: Context): Boolean = ManualHotspotValidation.error(
         AirPlayPersistence.loadManualHotspotSsid(c), AirPlayPersistence.loadManualHotspotPassphrase(c)) == null
 
@@ -90,6 +94,7 @@ object LegacySessionSettings {
 
     /** Before every CarPlay start, and at app start for a session the car itself brings up. */
     fun applyCarPlay(c: Context, wireless: Boolean, path: LegacyWirelessPath?) {
+        startedPath = path
         // A root hotspot chosen on the engine's old page stays with Automatic; any other method replaces it.
         val rootHotspot = LegacySettingsPrefs.connectionMethod(c) == LegacySettingsPrefs.METHOD_AUTOMATIC &&
             AirPlayPersistence.loadWirelessHotspotMode(c) == WirelessHotspotMode.HOSTAPD
@@ -119,6 +124,7 @@ object LegacySessionSettings {
      * rate and codec.
      */
     fun applyAndroidAuto(c: Context, wireless: Boolean, path: LegacyWirelessPath, aiBox: Boolean) {
+        startedPath = path
         val s = Settings(c.applicationContext)
         s.wifiConnectionMode = 3 // native wireless Android Auto, no companion app
         // CarLink owns every entry point; the receiver never starts by itself.
