@@ -1,0 +1,143 @@
+package com.carlink.legacy.connection
+
+import android.app.Activity
+import android.content.Context
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbInterface
+import android.hardware.usb.UsbManager
+import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.aap.AapService
+import com.andrerinas.openheadunit.app.UsbAttachedActivity
+import com.andrerinas.openheadunit.utils.Settings
+import com.carlink.legacy.aibox.LegacyAiBoxMode
+import com.carlink.legacy.aibox.LegacyAiBoxSettings
+import com.carlink.legacy.ui.LegacySettingsPrefs
+import com.shilapi.xcertplay.mirroring.PhoneKind
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.Mockito.`when`
+import org.mockito.Mockito.mock
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** What reaches the Android Auto receiver when CarLink starts and stops it. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], application = App::class)
+class CarLinkConnectorTest {
+    private val app get() = RuntimeEnvironment.getApplication()
+    private lateinit var activity: Activity
+    private lateinit var connector: CarLinkConnector
+
+    @Before fun open() {
+        App.androidModeEnabled = false
+        activity = Robolectric.buildActivity(Activity::class.java).get()
+        connector = CarLinkConnector(activity) {}
+        LegacySettingsPrefs.setConnectionMethod(app, LegacySettingsPrefs.METHOD_WIFI_DIRECT)
+    }
+
+    // The wait is kept for the whole process.
+    @After fun close() {
+        connector.disconnect()
+        App.androidModeEnabled = false
+    }
+
+    private fun usb(vendor: Int, product: Int): UsbDevice {
+        val files = mock(UsbInterface::class.java)
+        `when`(files.interfaceClass).thenReturn(6)
+        `when`(files.interfaceSubclass).thenReturn(1)
+        `when`(files.interfaceProtocol).thenReturn(1)
+        val device = mock(UsbDevice::class.java)
+        `when`(device.vendorId).thenReturn(vendor)
+        `when`(device.productId).thenReturn(product)
+        `when`(device.deviceName).thenReturn("/dev/bus/usb/001/$product")
+        `when`(device.interfaceCount).thenReturn(1)
+        `when`(device.getInterface(0)).thenReturn(files)
+        shadowOf(app.getSystemService(Context.USB_SERVICE) as UsbManager).addOrUpdateUsbDevice(device, true)
+        return device
+    }
+
+    private fun service() = shadowOf(app).nextStartedService?.action
+    private fun opened() = shadowOf(activity).nextStartedActivity
+
+    @Test fun `wireless Android Auto turns the receiver on and waits`() {
+        connector.connectAndroidAuto(wireless = true)
+        assertTrue(App.androidModeEnabled)
+        assertNotNull(App.provide(app))
+        assertEquals(AapService.ACTION_START_WIRELESS, service())
+        assertTrue(connector.androidAutoWaiting())
+        assertTrue(CarLinkConnector.busy(app, PhoneKind.ANDROID))
+        assertFalse(CarLinkConnector.busy(app, PhoneKind.IPHONE))
+        assertEquals(LegacySettingsPrefs.ENGINE_ANDROID_AUTO, LegacySettingsPrefs.selectedEngine(app))
+    }
+
+    @Test fun `ending it on the phone ends the wait and the next start wakes the receiver`() {
+        connector.connectAndroidAuto(wireless = true)
+        service()
+        CarLinkConnector.onEndedOnPhone(app)
+        assertFalse(connector.androidAutoWaiting())
+        assertFalse(CarLinkConnector.busy(app, PhoneKind.ANDROID))
+        assertTrue(LegacySettingsPrefs.autoConnectPaused(app))
+
+        connector.connectAndroidAuto(wireless = true)
+        assertEquals(AapService.ACTION_BT_AUTO_START, service())
+        assertTrue(connector.androidAutoWaiting())
+        assertFalse(LegacySettingsPrefs.autoConnectPaused(app))
+    }
+
+    @Test fun `CarLink's own stop is not taken for the phone's`() {
+        connector.connectAndroidAuto(wireless = true)
+        service()
+        connector.disconnect()
+        assertEquals(AapService.ACTION_STOP_SERVICE, service())
+        LegacySettingsPrefs.setAutoConnectPaused(app, false)
+        CarLinkConnector.onEndedOnPhone(app)
+        assertFalse(LegacySettingsPrefs.autoConnectPaused(app))
+        connector.connectAndroidAuto(wireless = true)
+        assertEquals(AapService.ACTION_START_WIRELESS, service())
+    }
+
+    @Test fun `a phone on the cable goes to the receiver's USB start and is allowed there`() {
+        val phone = usb(0x04e8, 0x6860)
+        connector.connectAndroidAuto(wireless = false, device = phone)
+        val started = opened()
+        assertEquals(UsbAttachedActivity::class.java.name, started.component?.className)
+        assertNotNull(started.extras?.get(UsbManager.EXTRA_DEVICE))
+        assertEquals(1, Settings(app).allowedDevices.size)
+        assertNull(service())
+        assertFalse(connector.androidAutoWaiting())
+    }
+
+    @Test fun `without a phone on the cable nothing starts`() {
+        connector.connectAndroidAuto(wireless = false, mayAsk = false)
+        assertNull(opened())
+        assertNull(service())
+    }
+
+    @Test fun `an AI Box starts over the cable with its own frame rate`() {
+        usb(LegacyAiBoxMode.GOOGLE_VENDOR_ID, LegacyAiBoxMode.BOX_PRODUCT_ID)
+        LegacyAiBoxMode.setEnabled(app, false)
+        connector.connectAiBox()
+        assertNull(opened())
+        LegacyAiBoxMode.setEnabled(app, true)
+        connector.connectAiBox()
+        assertEquals(UsbAttachedActivity::class.java.name, opened().component?.className)
+        assertEquals(LegacyAiBoxSettings.fps(app), Settings(app).fpsLimit)
+    }
+
+    @Test fun `Android Auto on this screen starts without a phone`() {
+        connector.startSelf()
+        assertTrue(App.androidModeEnabled)
+        assertEquals(AapService.ACTION_START_SELF_MODE, service())
+        assertFalse(connector.androidAutoWaiting())
+    }
+}

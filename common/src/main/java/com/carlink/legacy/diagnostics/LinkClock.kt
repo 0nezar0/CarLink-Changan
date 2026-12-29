@@ -5,6 +5,7 @@ import android.os.SystemClock
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.connection.CommManager
+import com.carlink.legacy.connection.CarLinkConnector
 import com.shilapi.xcertplay.DiagnosticRedactor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,7 @@ object LinkClock {
         if (watching || !App.androidModeEnabled) return
         val states = runCatching { App.provide(context).commManager.connectionState }.getOrNull() ?: return
         watching = true
+        val app = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
             var first = true
             states.collect { state ->
@@ -53,6 +55,9 @@ object LinkClock {
                 if (state is CommManager.ConnectionState.Error) androidAutoError = DiagnosticRedactor.redact(state.message)
                 else if (state !is CommManager.ConnectionState.Disconnected) androidAutoError = null
                 if (!first && !AapService.selfMode) recordAndroidAuto(state)
+                if (!first && state is CommManager.ConnectionState.Disconnected && state.isUserExit) {
+                    CarLinkConnector.onEndedOnPhone(app)
+                }
                 first = false
             }
         }

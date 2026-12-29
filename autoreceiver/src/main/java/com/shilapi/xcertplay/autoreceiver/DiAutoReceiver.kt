@@ -87,6 +87,21 @@ object DiAutoReceiver : AutoReceiver {
         return true
     }
 
+    // CarLink: wireless again after the driver ended Android Auto on the phone. The service then still runs with
+    // its Bluetooth listeners closed, and ACTION_START_WIRELESS finds its mode "already initialized".
+    fun startAgain(context: Context): Boolean {
+        ensureNotificationChannels(context)
+        if (runCatching { App.provide(context) }.isFailure) return false
+        if (state(context).let { it == AutoReceiver.State.STARTING || it == AutoReceiver.State.PROJECTING }) return false
+        observe(context)
+        return runCatching {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, AapService::class.java).setAction(AapService.ACTION_BT_AUTO_START),
+            )
+        }.onFailure { Log.w(TAG, "Could not start wireless again", it) }.isSuccess
+    }
+
     // CarLink: Android Auto on this device itself, the receiver's own Self Mode, with the same checks as start().
     fun startSelf(context: Context): Boolean {
         ensureNotificationChannels(context)

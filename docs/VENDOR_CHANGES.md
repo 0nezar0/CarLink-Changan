@@ -46,3 +46,4 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `CarPlayHostActivity.buildContentView`, `CarPlayHostConnectionPanel` (`carLink` hook) | - | The wait for CarPlay looks like CarLink's Home; the engine's panel is covered, its Retry and Wi-Fi reset are pressed from CarLink's buttons. |
 | `CarPlayHostActivity.reconnectAfterLoss` | - | Tells CarLink why a CarPlay attempt failed, for the phones' records in Diagnostics. |
 | `PhoneClassifier.classify` (`hasFileTransferInterface`, new) | - | An Android phone of a maker missing from the list is recognised by its MTP or PTP interface, as in modern CarLink. |
+| `DiAutoReceiver.startAgain` (new) | - | Wireless Android Auto can start again after it was ended on the phone, without restarting the receiver's service. |

@@ -193,7 +193,8 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
                 path = if (wireless) path.name else PhoneHistory.USB, byDriver = mayAsk)
             AdvancedDiagnostics.logStart(activity)
             AapService.selfMode = false // a failed start on this screen leaves it set
-            val started = DiAutoReceiver.start(activity, target)
+            val started = if (wireless && phoneEnded) DiAutoReceiver.startAgain(activity) else DiAutoReceiver.start(activity, target)
+            if (wireless) phoneEnded = false
             waitingForAndroidPhone = started && wireless
             LegacyBoxLog.add("Connect", "android auto receiver started=$started")
             if (started && wireless) {
@@ -381,8 +382,9 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
     }
 
     private fun stopAndroidAuto() {
-        if (androidAutoRunning() || waitingForAndroidPhone) DiAutoReceiver.stop(activity)
+        if (androidAutoRunning() || waitingForAndroidPhone || phoneEnded) DiAutoReceiver.stop(activity)
         waitingForAndroidPhone = false
+        phoneEnded = false
     }
 
     /** Android Auto is on the phone's link and drawing: the receiver's last connection step. */
@@ -494,6 +496,20 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
     companion object {
         /** For the whole process: the receiver keeps waiting while this screen is closed and opened again. */
         @Volatile private var waitingForAndroidPhone = false
+
+        /** The driver ended wireless Android Auto on the phone: the receiver still runs but no longer listens. */
+        @Volatile private var phoneEnded = false
+
+        /**
+         * Android Auto was ended on the phone. A link that merely broke does not come here: the receiver then
+         * listens again by itself, and Home goes on waiting. CarLink's own stop has already cleared the wait.
+         */
+        fun onEndedOnPhone(context: Context) {
+            if (!waitingForAndroidPhone) return
+            waitingForAndroidPhone = false
+            phoneEnded = true
+            LegacySettingsPrefs.setAutoConnectPaused(context, true)
+        }
 
         /** The last automatic wireless start. */
         private var startedAt = Long.MIN_VALUE / 2
