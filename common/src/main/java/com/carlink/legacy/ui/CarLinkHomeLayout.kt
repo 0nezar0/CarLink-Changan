@@ -83,6 +83,9 @@ class CarLinkHomeLayout(
     )
 
     val dialView: LinkDialView
+    /** The main button offers pairing, because no phone or engine has been chosen yet. */
+    internal var offersPairing = false
+        private set
     private val eyebrowDot: View
     private val eyebrowText: TextView
     private val headlineView: TextView
@@ -447,6 +450,7 @@ class CarLinkHomeLayout(
             else -> context.getString(R.string.carlink_home_ready_body)
         }
         val running = state.connected || state.connecting
+        offersPairing = !running && attempt == null && state.phoneName == null && !state.engineChosen
         // Nothing to return to yet: only Cancel, as in modern CarLink.
         primaryButton.visibility = if (state.waitingForPhone || attempt != null && attempt.action == null) View.GONE else View.VISIBLE
         primaryButton.text = if (attempt != null) attempt.action else if (running) context.getString(R.string.carlink_home_return, state.engineLabel)

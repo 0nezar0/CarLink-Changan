@@ -374,7 +374,9 @@ class CarLinkLegacyActivity : Activity() {
         } else {
             val view = CarLinkHomeLayout(this, pal, object : CarLinkHomeLayout.Callbacks {
                 override fun onPrimaryConnect() {
-                    if (sessionRunning()) connector.openRunningSession() else connect(wireless = true)
+                    if (sessionRunning()) connector.openRunningSession()
+                    else if (homeLayout?.offersPairing == true) connector.pickIphone()
+                    else connect(wireless = true)
                 }
                 override fun onUsbConnect() {
                     if (sessionRunning() || connector.androidAutoWaiting()) connector.disconnect() else connect(wireless = false)

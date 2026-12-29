@@ -247,4 +247,13 @@ class CarLinkHomeControlsTest {
         }
         assertNull(shadowOf(activity).nextStartedActivity)
     }
+
+    @Test fun pairButtonOpensPhonePairingInsteadOfStartingAConnection() {
+        open()
+        tap(screen(), R.string.carlink_home_pair_action)
+        var tries = 0
+        while (ShadowDialog.getLatestDialog()?.isShowing != true && tries++ < 30) settle()
+        assertSheet(R.string.choose_your_iphone)
+        assertNull(shadowOf(app).nextStartedService)
+    }
 }
