@@ -26,7 +26,7 @@
     <string name="carlink_legacy_about_port_heading">Arayüz ve USB kutu desteği</string>
     <string name="carlink_legacy_about_port_body">%1$s v%2$s (%3$d) arayüzünü ve USB kutu desteğini (AutoKit ve AI Box) taşır.</string>
     <string name="carlink_legacy_about_source_link">Proje: %1$s</string>
-    <string name="carlink_legacy_carplay_size_detail">CarPlay’deki simge ve yazı boyutu. Android Auto bu ekrana kendiliğinden uyar.</string>
+    <string name="carlink_legacy_carplay_size_detail">CarPlay’deki simge ve yazı boyutu.</string>
     <string name="carlink_aibox_no_box">USB’de AI Box veya Android telefon bulunamadı. Kabloyu ve bağlantı noktasını kontrol edin.</string>
     <string name="carlink_legacy_about_developer_heading">Geliştirici</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>

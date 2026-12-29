@@ -1,6 +1,7 @@
 package com.carlink.legacy
 
 import com.andrerinas.openheadunit.utils.AutomaticDensity
+import com.carlink.legacy.ui.LegacySettingsPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,6 +22,20 @@ class AutomaticDensityTest {
     @Test fun `a head unit that already fits keeps its density`() {
         assertEquals(160, AutomaticDensity.of(160, 1280, 720))
         assertEquals(240, AutomaticDensity.of(240, 1920, 1080))
+    }
+
+    @Test fun `every interface size keeps the split layout and only different sizes are offered`() {
+        for ((w, h) in listOf(800 to 480, 1280 to 720, 1920 to 1080, 2560 to 1440)) for (dpi in listOf(120, 160, 240, 420)) {
+            var last = 0
+            for (size in LegacySettingsPrefs.SIZES) {
+                val out = AutomaticDensity.of(dpi, w, h, LegacySettingsPrefs.androidAutoSizeFactor(size))
+                assertTrue(out >= last && dp(w, out) >= 748 && dp(h, out) >= 450)
+                last = out
+            }
+        }
+        assertEquals(LegacySettingsPrefs.SIZES, LegacySettingsPrefs.differentSizes { AutomaticDensity.of(120, 1920, 1080, it) })
+        assertEquals(listOf(LegacySettingsPrefs.SIZE_SMALL, LegacySettingsPrefs.SIZE_MEDIUM, LegacySettingsPrefs.SIZE_LARGE),
+            LegacySettingsPrefs.differentSizes { AutomaticDensity.of(160, 800, 480, it) })
     }
 
     @Test fun `a phone held upright is not laid out as a tiny screen`() {

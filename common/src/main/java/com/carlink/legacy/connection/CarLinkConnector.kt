@@ -194,6 +194,30 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         }
     }
 
+    /** The running Android Auto session again, with the saved settings: on this screen, by cable or wireless. */
+    fun reconnectAndroidAuto() {
+        val self = AapService.selfMode
+        val wireless = !self && LegacySettingsPrefs.lastAndroidAutoWireless(activity)
+        val main = Handler(Looper.getMainLooper())
+        disconnectedAt = SystemClock.elapsedRealtime()
+        val deadline = disconnectedAt + RECONNECT_WAIT_MILLIS
+        stopAndroidAuto()
+        LegacyBoxLog.add("Connect", "android auto reconnect self=$self wireless=$wireless")
+        fun startWhenGone() {
+            val waited = SystemClock.elapsedRealtime() - disconnectedAt
+            // The receiver needs a moment to let its links go, and a phone on the cable to come back from accessory mode.
+            val ready = waited >= RECONNECT_REST_MILLIS && !androidAutoRunning() &&
+                (self || wireless || attachedAndroidPhone(activity) != null)
+            when {
+                activity.isFinishing -> Unit
+                ready && self -> startSelf()
+                ready || SystemClock.elapsedRealtime() >= deadline -> connectAndroidAuto(wireless)
+                else -> main.postDelayed({ startWhenGone() }, 250)
+            }
+        }
+        startWhenGone()
+    }
+
     fun connectAiBox() {
         if (!LegacyAiBoxMode.isEnabled(activity)) {
             Toast.makeText(activity, R.string.carlink_box_aibox_enable_detail, Toast.LENGTH_LONG).show()
@@ -415,6 +439,8 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
 
         private const val TAG = "CarLinkConnector"
         private const val ACCESSORY_WAIT_MILLIS = 30_000L
+        private const val RECONNECT_REST_MILLIS = 1_500L
+        private const val RECONNECT_WAIT_MILLIS = 12_000L
         private const val DISCONNECT_QUIET_MILLIS = 10_000L
 
         /** The phone on USB, if one is plugged in; accessory mode belongs to the running receiver. */

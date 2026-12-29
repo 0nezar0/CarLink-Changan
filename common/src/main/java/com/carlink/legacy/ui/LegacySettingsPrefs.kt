@@ -144,6 +144,18 @@ object LegacySettingsPrefs {
     fun setInterfaceSize(c: Context, v: String) =
         AirPlayPersistence.saveWidthPhysicalMm(c, WIDTH_MM[v] ?: WIDTH_MM.getValue(SIZE_MEDIUM))
 
+    /** Android Auto's own size, against Medium, by modern CarLink's steps (100, 135, 165 and 200 %). */
+    private val ANDROID_AUTO_FACTOR = linkedMapOf(SIZE_SMALL to 100 / 135f, SIZE_MEDIUM to 1f, SIZE_LARGE to 165 / 135f, SIZE_EXTRA_LARGE to 200 / 135f)
+    val SIZES: List<String> = ANDROID_AUTO_FACTOR.keys.toList()
+
+    fun androidAutoSize(c: Context): String = p(c).getString("aa_size", null)?.takeIf { it in ANDROID_AUTO_FACTOR } ?: SIZE_MEDIUM
+    fun setAndroidAutoSize(c: Context, v: String) { p(c).edit().putString("aa_size", v).apply() }
+    fun androidAutoSizeFactor(size: String): Float = ANDROID_AUTO_FACTOR.getValue(size)
+
+    /** The sizes that draw differently on a screen where each size gets [density]; the cap can make the larger ones equal. */
+    fun differentSizes(density: (Float) -> Int): List<String> =
+        SIZES.filterIndexed { i, size -> i == 0 || density(androidAutoSizeFactor(size)) != density(androidAutoSizeFactor(SIZES[i - 1])) }
+
     fun dayNight(c: Context): String = when (AirPlayPersistence.loadCarPlayNightMode(c)) {
         CarPlayNightMode.DAY -> DAY_NIGHT_DAY
         CarPlayNightMode.NIGHT -> DAY_NIGHT_NIGHT

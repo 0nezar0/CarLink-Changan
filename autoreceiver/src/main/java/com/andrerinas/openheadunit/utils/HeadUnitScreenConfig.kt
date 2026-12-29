@@ -449,6 +449,10 @@ object HeadUnitScreenConfig {
         return divideOrOne((screenWidthPx.toFloat() / screenHeightPx.toFloat()), getAspectRatio())
     }
 
+    /** CarLink: what [getDensityDpi] would announce at another interface size. */
+    fun automaticDensityDpi(factor: Float): Int =
+        AutomaticDensity.of(densityDpi, getNegotiatedWidth() - getWidthMargin(), getNegotiatedHeight() - getHeightMargin(), factor)
+
     fun getDensityDpi(): Int {
         return if (this::currentSettings.isInitialized && currentSettings.dpiPixelDensity != 0) {
             currentSettings.dpiPixelDensity

@@ -10,4 +10,6 @@
     <string name="carlink_switcher_dimmer_off">Ki</string>
     <string name="carlink_switcher_dimmer_level">%1$d. szint</string>
     <string name="carlink_switcher_stereo_home">Sztereó</string>
+    <string name="carlink_switcher_size_pending">Mentve. Ehhez a mérethez újra kell csatlakozni; addig a kép nem változik.</string>
+    <string name="carlink_switcher_size_reconnect">Újracsatlakozás az új mérettel</string>
 </resources>

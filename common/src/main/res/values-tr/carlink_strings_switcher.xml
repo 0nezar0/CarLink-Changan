@@ -10,4 +10,6 @@
     <string name="carlink_switcher_dimmer_off">Kapalı</string>
     <string name="carlink_switcher_dimmer_level">Düzey %1$d</string>
     <string name="carlink_switcher_stereo_home">Stereo</string>
+    <string name="carlink_switcher_size_pending">Kaydedildi. Bu boyut yeni bir bağlantı ister; o zamana kadar görüntü değişmez.</string>
+    <string name="carlink_switcher_size_reconnect">Yeni boyutla yeniden bağlan</string>
 </resources>

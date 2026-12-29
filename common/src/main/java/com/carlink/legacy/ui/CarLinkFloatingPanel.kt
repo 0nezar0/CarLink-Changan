@@ -21,6 +21,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.andrerinas.openheadunit.aap.AapProjectionActivity
 import com.andrerinas.openheadunit.aap.AapService
+import com.andrerinas.openheadunit.utils.HeadUnitScreenConfig
 import com.andrerinas.openheadunit.utils.Settings
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.shilapi.xcertplay.CarPlayHostActivity
@@ -79,6 +80,8 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
     private val shade = View(activity).apply { setBackgroundColor(Color.BLACK) }
     private val bubble = ImageView(activity)
     private var panel: View? = null
+    /** A size was picked that the running session does not show yet. */
+    private var sizePending = false
     private val bubbleSize = activity.dpPx(52)
     private val slop = ViewConfiguration.get(activity).scaledTouchSlop
 
@@ -178,10 +181,13 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             setPadding(p, p, p, p)
             addView(header())
             addView(tiles())
-            if (activity !is LegacyAutoKitActivity) addView(row(R.string.carlink_switcher_switch_title, R.drawable.carlink_ic_sync) { home("phones") }, wide(10))
-            addView(row(R.string.carlink_switcher_home, R.drawable.carlink_ic_home) { home("home") }, wide(10))
-            addView(row(R.string.carlink_settings_title, R.drawable.carlink_ic_settings) { home("settings") }, wide(10))
-            addView(row(R.string.carlink_home_disconnect, R.drawable.carlink_ic_link_off, palette.error) { disconnect() }, wide(10))
+            sizes()?.let { addView(it, wide(12)) }
+            // Two in a line: on a 480 dp high car screen every button is there without scrolling.
+            val home = row(R.string.carlink_switcher_home, R.drawable.carlink_ic_home) { home("home") }
+            if (activity is LegacyAutoKitActivity) addView(home, wide(10))
+            else addView(pair(row(R.string.carlink_switcher_switch_title, R.drawable.carlink_ic_sync) { home("phones") }, home), wide(10))
+            addView(pair(row(R.string.carlink_settings_title, R.drawable.carlink_ic_settings) { home("settings") },
+                row(R.string.carlink_home_disconnect, R.drawable.carlink_ic_link_off, palette.error) { disconnect() }), wide(10))
             layoutDirection = resources.configuration.layoutDirection
         }
         card.followLanguageDirection()
@@ -196,13 +202,18 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             val m = c.dpPx(12)
             setPadding(m, m, m, m)
             val room = this@FloatingLayer.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-            addView(scroll, LayoutParams(min(c.dpPx(380), room - 2 * m), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+            addView(scroll, LayoutParams(min(c.dpPx(420), room - 2 * m), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         }
         addView(panel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
     private fun wide(top: Int) = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
         LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dpPx(top) }
+
+    private fun pair(first: View, second: View) = LinearLayout(activity).apply {
+        addView(first, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        addView(second, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = activity.dpPx(10) })
+    }
 
     private fun label(text: String, size: Float, color: Int, bold: Boolean = true) = TextView(activity).apply {
         this.text = text
@@ -249,6 +260,61 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
         for ((i, cell) in cells.withIndex()) addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
             if (i > 0) marginStart = activity.dpPx(10)
         })
+    }
+
+    /** The box keeps its own size, in its settings. */
+    private fun sizes(): View? {
+        val carPlay = activity !is AapProjectionActivity
+        if (activity is LegacyAutoKitActivity) return null
+        val all = LegacySettingsPrefs.SIZES
+        val shown = if (carPlay) all else runCatching {
+            LegacySettingsPrefs.differentSizes(HeadUnitScreenConfig::automaticDensityDpi)
+        }.getOrDefault(all)
+        val saved = if (carPlay) LegacySettingsPrefs.interfaceSize(activity) else LegacySettingsPrefs.androidAutoSize(activity)
+        // A size the screen has no room for draws as the largest one that is shown.
+        val current = shown.lastOrNull { all.indexOf(it) <= all.indexOf(saved) }
+        return LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(label(activity.getString(R.string.carlink_settings_interface_size), 13f, palette.textSecondary))
+            val line = LinearLayout(activity)
+            shown.forEachIndexed { i, size ->
+                val chosen = size == current
+                line.addView(label(activity.getString(sizeName(size)), 13f, if (chosen) palette.onPrimary else palette.textPrimary).apply {
+                    gravity = Gravity.CENTER
+                    maxLines = 2
+                    minHeight = activity.dpPx(48)
+                    background = if (chosen) ionPillDrawable(activity, palette)
+                        else glassCardDrawable(activity, palette, radiusDp = 999f, fill = palette.surfaceHigh)
+                    isClickable = true
+                    isFocusable = true
+                    isSelected = chosen
+                    setOnClickListener {
+                        if (chosen) return@setOnClickListener
+                        if (carPlay) LegacySettingsPrefs.setInterfaceSize(activity, size) else LegacySettingsPrefs.setAndroidAutoSize(activity, size)
+                        sizePending = true
+                        open()
+                    }
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = activity.dpPx(6) })
+            }
+            addView(line, wide(8))
+            if (sizePending) {
+                addView(label(activity.getString(R.string.carlink_switcher_size_pending), 12f, palette.textSecondary, bold = false), wide(8))
+                addView(row(R.string.carlink_switcher_size_reconnect, R.drawable.carlink_ic_sync, palette.primary) { reconnect() }, wide(8))
+            }
+        }
+    }
+
+    private fun sizeName(size: String) = when (size) {
+        LegacySettingsPrefs.SIZE_SMALL -> R.string.carlink_settings_size_small
+        LegacySettingsPrefs.SIZE_LARGE -> R.string.carlink_settings_size_large
+        LegacySettingsPrefs.SIZE_EXTRA_LARGE -> R.string.carlink_settings_size_extra_large
+        else -> R.string.carlink_settings_size_medium
+    }
+
+    private fun reconnect() {
+        sizePending = false
+        close()
+        if (activity is CarPlayHostActivity) activity.reconnectWithSavedSize() else home("reconnect")
     }
 
     private fun tile(title: Int, icon: Int, value: String, onClick: () -> Unit) = LinearLayout(activity).apply {

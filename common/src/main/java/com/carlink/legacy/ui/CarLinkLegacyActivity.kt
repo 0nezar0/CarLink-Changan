@@ -130,6 +130,7 @@ class CarLinkLegacyActivity : Activity() {
     private fun panelRequest(intent: Intent) {
         when (intent.getStringExtra("page")) {
             "phones" -> showPhonePicker()
+            "reconnect" -> { openedFromSession = false; connector.reconnectAndroidAuto() }
             "wireless-recovery" -> connector.askWifiDirectReset()
             "disconnect" -> { openedFromSession = false; connector.disconnect() }
         }

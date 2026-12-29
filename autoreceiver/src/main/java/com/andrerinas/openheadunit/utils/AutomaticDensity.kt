@@ -19,11 +19,15 @@ object AutomaticDensity {
     private const val SHARP_WIDTH_MM = 250f
     private const val SHARP_SIZE = 1.35f
 
+    /** The driver's interface size, 1 being Medium. The minimum above still caps it, so no size loses the split layout. */
+    @Volatile var sizeFactor = 1f
+
     /** [widthPx] x [heightPx] is the picture less its margins. */
-    fun of(deviceDpi: Int, widthPx: Int, heightPx: Int): Int {
+    fun of(deviceDpi: Int, widthPx: Int, heightPx: Int, factor: Float = sizeFactor): Int {
         if (widthPx <= 0 || heightPx <= 0) return deviceDpi
-        val base = if (deviceDpi < SHARP_DPI) deviceDpi
+        val medium = if (deviceDpi < SHARP_DPI) deviceDpi
             else minOf(deviceDpi, (maxOf(widthPx, heightPx) * 25.4f / SHARP_WIDTH_MM * SHARP_SIZE).roundToInt())
+        val base = (medium * factor).roundToInt()
         if (heightPx > widthPx) return base
         return minOf(base, widthPx * 160 / MIN_WIDTH_DP, heightPx * 160 / MIN_HEIGHT_DP)
     }

@@ -8,6 +8,7 @@ import android.os.Build
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.decoder.MicRecorder
+import com.andrerinas.openheadunit.utils.AutomaticDensity
 import com.andrerinas.openheadunit.utils.Settings
 import com.carlink.legacy.aibox.LegacyAiBoxSettings
 import com.carlink.legacy.ui.LegacySettingsPrefs
@@ -128,6 +129,7 @@ object LegacySessionSettings {
         s.autoConnectLastSession = false
         s.killOnDisconnect = false
         s.vehicleDisplayName = "CarLink Box"
+        AutomaticDensity.sizeFactor = LegacySettingsPrefs.androidAutoSizeFactor(LegacySettingsPrefs.androidAutoSize(c))
 
         val picture = LegacySettingsPrefs.picture(c)
         s.resolutionId = when (picture) {

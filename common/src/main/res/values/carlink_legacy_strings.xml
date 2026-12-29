@@ -25,7 +25,7 @@
     <string name="carlink_legacy_about_port_heading">UI &amp; USB Box Support</string>
     <string name="carlink_legacy_about_port_body">Carries the interface and USB box support (AutoKit and AI Box) from %1$s v%2$s (%3$d).</string>
     <string name="carlink_legacy_about_source_link">Project: %1$s</string>
-    <string name="carlink_legacy_carplay_size_detail">Size of icons and text in CarPlay. Android Auto sizes itself to this screen.</string>
+    <string name="carlink_legacy_carplay_size_detail">Size of icons and text in CarPlay.</string>
     <string name="carlink_aibox_no_box">No AI Box or Android phone found on USB. Check the cable and the port.</string>
     <string name="carlink_legacy_about_developer_heading">Developer</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>

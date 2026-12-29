@@ -1037,6 +1037,12 @@ class CarPlayHostActivity : ComponentActivity() {
         homeScreenVisible = null
     }
 
+    /** CarLink: the floating panel's new interface size, which the iPhone takes only at connect. */
+    internal fun reconnectWithSavedSize() {
+        widthPhysicalMm = AirPlayPersistence.loadWidthPhysicalMm(this)
+        restartCarPlay(getString(R.string.connecting_to_your_iphone))
+    }
+
     /** CarLink: the floating panel changed day and night during the session. */
     internal fun applySavedNightMode() {
         carPlayNightMode = AirPlayPersistence.loadCarPlayNightMode(this)

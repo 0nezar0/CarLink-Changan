@@ -151,7 +151,8 @@ class CarLinkSettingsLayout(
             R.string.wheel_joystick_auto_off to R.drawable.carlink_ic_schedule,
             R.string.wheel_zoom_behaviour to R.drawable.carlink_ic_schedule,
             R.string.wheel_keys_enable_adb to R.drawable.carlink_ic_settings,
-        ).associate { (name, icon) -> context.getString(name) to icon }
+        ).associate { (name, icon) -> context.getString(name) to icon } +
+            (context.getString(R.string.carlink_settings_interface_size) + " · Android Auto" to R.drawable.carlink_ic_text_fields)
     }
     private val railViews = HashMap<Tab, Pair<LinearLayout, View>>()
     private var wideLayout = true
@@ -649,6 +650,19 @@ class CarLinkSettingsLayout(
             ),
             current = LegacySettingsPrefs.interfaceSize(context),
             onPick = { LegacySettingsPrefs.setInterfaceSize(context, it) },
+        ))
+        card.addView(hairline())
+        card.addView(choiceRow(
+            title = context.getString(R.string.carlink_settings_interface_size) + " · Android Auto",
+            subtitle = "",
+            choices = listOf(
+                choice(LegacySettingsPrefs.SIZE_SMALL, R.string.carlink_settings_size_small, R.string.carlink_settings_size_small_detail),
+                choice(LegacySettingsPrefs.SIZE_MEDIUM, R.string.carlink_settings_size_medium, R.string.carlink_settings_size_medium_detail),
+                choice(LegacySettingsPrefs.SIZE_LARGE, R.string.carlink_settings_size_large, R.string.carlink_settings_size_large_detail),
+                choice(LegacySettingsPrefs.SIZE_EXTRA_LARGE, R.string.carlink_settings_size_extra_large, R.string.carlink_settings_size_extra_large_detail),
+            ),
+            current = LegacySettingsPrefs.androidAutoSize(context),
+            onPick = { LegacySettingsPrefs.setAndroidAutoSize(context, it) },
         ))
         card.addView(hairline())
         val dayNight = LegacySettingsPrefs.dayNight(context)

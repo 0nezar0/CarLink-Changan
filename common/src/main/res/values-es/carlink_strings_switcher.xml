@@ -10,4 +10,6 @@
     <string name="carlink_switcher_dimmer_off">Desactivado</string>
     <string name="carlink_switcher_dimmer_level">Nivel %1$d</string>
     <string name="carlink_switcher_stereo_home">Estéreo</string>
+    <string name="carlink_switcher_size_pending">Guardado. Este tamaño necesita una conexión nueva; hasta entonces la imagen no cambia.</string>
+    <string name="carlink_switcher_size_reconnect">Reconectar con el nuevo tamaño</string>
 </resources>

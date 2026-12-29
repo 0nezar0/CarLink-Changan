@@ -10,4 +10,6 @@
     <string name="carlink_switcher_dimmer_off">关</string>
     <string name="carlink_switcher_dimmer_level">级别 %1$d</string>
     <string name="carlink_switcher_stereo_home">车机</string>
+    <string name="carlink_switcher_size_pending">已保存。此大小需要重新连接后生效，在此之前画面不变。</string>
+    <string name="carlink_switcher_size_reconnect">以新大小重新连接</string>
 </resources>

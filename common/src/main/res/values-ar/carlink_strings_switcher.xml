@@ -10,4 +10,6 @@
     <string name="carlink_switcher_dimmer_off">إيقاف</string>
     <string name="carlink_switcher_dimmer_level">المستوى %1$d</string>
     <string name="carlink_switcher_stereo_home">الشاشة</string>
+    <string name="carlink_switcher_size_pending">حُفظ الحجم الجديد وسيظهر عند الاتصال مجددًا.</string>
+    <string name="carlink_switcher_size_reconnect">إعادة الاتصال بالحجم الجديد</string>
 </resources>

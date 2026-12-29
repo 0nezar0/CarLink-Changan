@@ -40,3 +40,4 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `common/AndroidManifest.xml`, `aa_touch_injector.xml`, `CarPlayHostActivity.showDiPlayHome`, `onResume` | - | The engine's and the receiver's own Home, settings and first-run screens are no longer reachable: `DiPlayActivity` is not exported, the receiver's `MainActivity` is an alias of CarLink's screen. |
 | `CarPlayHostActivity.hostGestures`, `AapProjectionActivity.showExitDialog` / `exitMenu` (new) | - | The menu gesture and Back open CarLink's panel instead of the engines' menus. |
 | `raw/ic_car_home.png` (was a car maker's logo), `ic_stat_aa`, `ic_diplay_notification`, `ic_launcher_round` | - | CarLink Box's icon in the notifications and as the round icon. |
+| `AutomaticDensity.sizeFactor`, `HeadUnitScreenConfig.automaticDensityDpi`, `CarPlayHostActivity.reconnectWithSavedSize` (new) | - | The interface size chosen in CarLink's Settings or floating panel. |

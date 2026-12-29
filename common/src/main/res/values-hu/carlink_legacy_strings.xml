@@ -26,7 +26,7 @@
     <string name="carlink_legacy_about_port_heading">Felület és USB-doboz támogatás</string>
     <string name="carlink_legacy_about_port_body">A %1$s v%2$s (%3$d) felületét és USB-doboz támogatását (AutoKit és AI Box) tartalmazza.</string>
     <string name="carlink_legacy_about_source_link">Projekt: %1$s</string>
-    <string name="carlink_legacy_carplay_size_detail">Az ikonok és a szöveg mérete a CarPlayben. Az Android Auto magától igazodik ehhez a képernyőhöz.</string>
+    <string name="carlink_legacy_carplay_size_detail">Az ikonok és a szöveg mérete a CarPlayben.</string>
     <string name="carlink_aibox_no_box">Nem található AI Box vagy Android-telefon USB-n. Ellenőrizd a kábelt és a portot.</string>
     <string name="carlink_legacy_about_developer_heading">Fejlesztő</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>

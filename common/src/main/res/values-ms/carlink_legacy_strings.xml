@@ -26,7 +26,7 @@
     <string name="carlink_legacy_about_port_heading">Antara muka &amp; sokongan kotak USB</string>
     <string name="carlink_legacy_about_port_body">Membawa antara muka dan sokongan kotak USB (AutoKit dan AI Box) daripada %1$s v%2$s (%3$d).</string>
     <string name="carlink_legacy_about_source_link">Projek: %1$s</string>
-    <string name="carlink_legacy_carplay_size_detail">Saiz ikon dan teks dalam CarPlay. Android Auto menyesuaikan saiznya sendiri dengan skrin ini.</string>
+    <string name="carlink_legacy_carplay_size_detail">Saiz ikon dan teks dalam CarPlay.</string>
     <string name="carlink_aibox_no_box">Tiada AI Box atau telefon Android ditemui pada USB. Periksa kabel dan port.</string>
     <string name="carlink_legacy_about_developer_heading">Pembangun</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>

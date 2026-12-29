@@ -86,6 +86,20 @@ class CarLinkFloatingPanelTest {
     private fun save(shot: Bitmap, name: String) = File("build/outputs/carlink-legacy-fit").apply { mkdirs() }
         .resolve("$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
 
+    @Test fun aNewSizeIsSavedAndWaitsForTheDriversReconnect() {
+        LegacySettingsPrefs.setInterfaceSize(activity, LegacySettingsPrefs.SIZE_MEDIUM)
+        CarLinkFloatingPanel.toggle(activity)
+        assertNull(row(R.string.carlink_switcher_size_reconnect))
+        row(R.string.carlink_settings_size_large)!!.performClick()
+        assertEquals(LegacySettingsPrefs.SIZE_LARGE, LegacySettingsPrefs.interfaceSize(activity))
+        assertNotNull(row(R.string.carlink_switcher_size_reconnect))
+        layout()
+        val disconnect = row(R.string.carlink_home_disconnect)!!
+        val at = IntArray(2).also(disconnect::getLocationInWindow)
+        assertTrue("disconnect ends at ${at[1] + disconnect.height}", at[1] + disconnect.height <= 480)
+        save(Bitmap.createBitmap(800, 480, Bitmap.Config.ARGB_8888).also { window.draw(Canvas(it)) }, "floating-size-ar")
+    }
+
     @Test fun theButtonStaysWhereItWasLeft() {
         val b = bubble()
         val x = b.x + 5
