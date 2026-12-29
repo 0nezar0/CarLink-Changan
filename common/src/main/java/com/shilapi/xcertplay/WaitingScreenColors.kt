@@ -14,7 +14,7 @@ import android.graphics.Color
 internal data class WaitingScreenColors(val background: Int, val text: Int, val secondary: Int) {
     companion object {
         fun of(night: Boolean): WaitingScreenColors = if (night) {
-            WaitingScreenColors(Color.rgb(12, 17, 27), Color.rgb(241, 245, 252), Color.rgb(168, 182, 202))
+            WaitingScreenColors(Color.rgb(12, 16, 22), Color.rgb(238, 242, 246), Color.rgb(169, 179, 192))
         } else {
             WaitingScreenColors(Color.rgb(233, 238, 246), Color.rgb(28, 28, 30), Color.rgb(90, 100, 116))
         }
