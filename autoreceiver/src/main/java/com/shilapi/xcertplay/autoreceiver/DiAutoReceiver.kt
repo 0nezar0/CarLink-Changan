@@ -87,6 +87,20 @@ object DiAutoReceiver : AutoReceiver {
         return true
     }
 
+    // CarLink: Android Auto on this device itself, the receiver's own Self Mode, with the same checks as start().
+    fun startSelf(context: Context): Boolean {
+        ensureNotificationChannels(context)
+        if (runCatching { App.provide(context) }.isFailure) return false
+        if (state(context).let { it == AutoReceiver.State.STARTING || it == AutoReceiver.State.PROJECTING }) return false
+        observe(context)
+        return runCatching {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, AapService::class.java).setAction(AapService.ACTION_START_SELF_MODE),
+            )
+        }.onFailure { Log.w(TAG, "Could not start Self Mode", it) }.isSuccess
+    }
+
     override fun stop(context: Context) {
         // Stopping also goes through a foreground service, so it needs the channels as well.
         ensureNotificationChannels(context)

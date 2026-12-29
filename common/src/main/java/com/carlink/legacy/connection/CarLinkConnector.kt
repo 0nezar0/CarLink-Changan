@@ -8,18 +8,16 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.SystemClock
 import android.util.Log
-import android.view.Gravity
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AapProjectionActivity
+import com.andrerinas.openheadunit.aap.AapService
+import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.UsbDeviceCompat
 import com.andrerinas.openheadunit.utils.Settings
 import com.carlink.legacy.aibox.LegacyAiBoxMode
 import com.carlink.legacy.autokit.LegacyBoxLog
+import com.carlink.legacy.ui.CarLinkSheet
 import com.carlink.legacy.ui.LegacySettingsPrefs
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.CarPlayBackgroundSession
@@ -27,7 +25,6 @@ import com.shilapi.xcertplay.CarPlayHostActivity
 import com.shilapi.xcertplay.DiPlayBootstrap
 import com.shilapi.xcertplay.DiPlayPreferences
 import com.shilapi.xcertplay.MirrorUsbAttach
-import com.shilapi.xcertplay.autoreceiver.AutoReceiver
 import com.shilapi.xcertplay.autoreceiver.DiAutoReceiver
 import com.shilapi.xcertplay.compat.BluetoothCompat
 import com.shilapi.xcertplay.fetchSystemBluetoothDevices
@@ -36,7 +33,6 @@ import com.shilapi.xcertplay.hotspotError
 import com.shilapi.xcertplay.mirroring.PhoneClassifier
 import com.shilapi.xcertplay.mirroring.PhoneKind
 import com.shilapi.xcertplay.saveHotspotCredentials
-import com.shilapi.xcertplay.settings.SettingsTheme
 import java.util.Locale
 
 /**
@@ -68,7 +64,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         }
         LegacySettingsPrefs.setSelectedEngine(activity, LegacySettingsPrefs.ENGINE_CARPLAY)
         LegacySessionSettings.applyCarPlay(activity, wireless, path)
-        if (androidAutoRunning()) DiAutoReceiver.stop(activity)
+        stopAndroidAuto()
         stopCarPlay { openCarPlay() }
     }
 
@@ -126,7 +122,9 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         LegacyBoxLog.add("Connect", "android auto start wireless=$wireless path=$path usb=${target != null} aiBox=$aiBox")
         if (target != null) usbStartedAt = SystemClock.elapsedRealtime()
         stopCarPlay {
+            AapService.selfMode = false // a failed start on this screen leaves it set
             val started = DiAutoReceiver.start(activity, target)
+            waitingForAndroidPhone = started && wireless
             LegacyBoxLog.add("Connect", "android auto receiver started=$started")
             if (started && wireless) {
                 Toast.makeText(activity, activity.getString(R.string.carlink_home_connecting_connect_bluetooth,
@@ -134,6 +132,20 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
             } else if (!started && mayAsk) {
                 Toast.makeText(activity, R.string.carlink_home_error_engine_title, Toast.LENGTH_LONG).show()
             }
+            onChanged()
+        }
+    }
+
+    /** Android Auto on this screen itself. It has no phone, so the remembered phone and its way stay as they are. */
+    fun startSelf() {
+        DiPlayPreferences.saveAndroidModeEnabled(activity, true)
+        App.ensureReceiver(activity)
+        LegacySessionSettings.applyAndroidAuto(activity, wireless = false, path = LegacyWirelessPath.WIFI_DIRECT, aiBox = false)
+        stopCarPlay {
+            waitingForAndroidPhone = false
+            val started = DiAutoReceiver.startSelf(activity)
+            LegacyBoxLog.add("Connect", "android auto on this screen started=$started")
+            if (!started) Toast.makeText(activity, R.string.carlink_home_error_engine_title, Toast.LENGTH_LONG).show()
             onChanged()
         }
     }
@@ -152,16 +164,16 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
     }
 
     private fun askAiBox(device: UsbDevice, fingerprint: String?) {
-        theme().alertDialogBuilder(activity)
-            .setTitle(R.string.carlink_aibox_prompt_title)
-            .setMessage(R.string.carlink_aibox_prompt_body)
-            .setPositiveButton(R.string.carlink_aibox_yes) { _, _ ->
+        CarLinkSheet(activity, activity.getString(R.string.carlink_aibox_prompt_title), activity.getString(R.string.carlink_aibox_prompt_body))
+            .button(activity.getString(R.string.carlink_aibox_yes)) {
                 fingerprint?.let { LegacyAiBoxMode.rememberBox(activity, it) }
                 startAndroidAuto(false, device, aiBox = true, mayAsk = true)
+                true
             }
-            .setNegativeButton(R.string.carlink_aibox_no) { _, _ ->
+            .button(activity.getString(R.string.carlink_aibox_no)) {
                 fingerprint?.let { LegacyAiBoxMode.rememberPhone(activity, it) }
                 startAndroidAuto(false, device, aiBox = false, mayAsk = true)
+                true
             }
             .show()
     }
@@ -196,7 +208,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
 
     /** At app start, with nobody asking: the phone on the cable, else the last wireless phone. */
     fun connectAutomatically() {
-        if (CarPlayBackgroundSession.hasSession() || androidAutoRunning()) return
+        if (CarPlayBackgroundSession.hasSession() || androidAutoRunning() || androidAutoWaiting()) return
         val plugged = attachedPhone(activity, PhoneKind.IPHONE) ?: attachedAndroidPhone(activity)
         if (plugged != null && LegacySettingsPrefs.autoConnectUsb(activity)) {
             connectUsb(plugged, mayAsk = false)
@@ -212,7 +224,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
 
     fun disconnect() {
         disconnectedAt = SystemClock.elapsedRealtime()
-        if (androidAutoRunning()) DiAutoReceiver.stop(activity)
+        stopAndroidAuto()
         CarPlayBackgroundSession.stop { activity.runOnUiThread(onChanged) }
     }
 
@@ -221,12 +233,25 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         else if (androidAutoRunning()) activity.startActivity(AapProjectionActivity.intent(activity))
     }
 
-    fun androidAutoState(): AutoReceiver.State =
-        if (App.androidModeEnabled) DiAutoReceiver.state(activity) else AutoReceiver.State.IDLE
-
-    fun androidAutoRunning(): Boolean = androidAutoState().let {
-        it == AutoReceiver.State.STARTING || it == AutoReceiver.State.PROJECTING
+    private fun stopAndroidAuto() {
+        if (androidAutoRunning() || waitingForAndroidPhone) DiAutoReceiver.stop(activity)
+        waitingForAndroidPhone = false
     }
+
+    private fun androidAutoConnection(): CommManager.ConnectionState? =
+        if (App.androidModeEnabled) runCatching { App.provide(activity).commManager.connectionState.value }.getOrNull() else null
+
+    /** Android Auto is on the phone's link and drawing: the receiver's last connection step. */
+    fun androidAutoConnected(): Boolean = androidAutoConnection() is CommManager.ConnectionState.TransportStarted
+
+    /** A phone is on the link or connecting. A receiver that only waits for one is [androidAutoWaiting]. */
+    fun androidAutoRunning(): Boolean = when (androidAutoConnection()) {
+        null, is CommManager.ConnectionState.Disconnected, is CommManager.ConnectionState.Error -> false
+        else -> true
+    }
+
+    /** Wireless Android Auto is ready and the phone has not answered yet: its Bluetooth starts it. */
+    fun androidAutoWaiting(): Boolean = waitingForAndroidPhone && !androidAutoRunning()
 
     /** The Wi-Fi way this start uses once its details are known, or null after asking for them. */
     private fun readyPath(mayAsk: Boolean, retry: () -> Unit): LegacyWirelessPath? {
@@ -245,45 +270,32 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
 
     /** Name and password of the car's hotspot, or of the router both devices join. */
     fun editNetwork(sameWifi: Boolean, then: () -> Unit = {}) {
-        val theme = theme()
-        val dialogContext = theme.dialogContext(activity)
-        val name = EditText(dialogContext).apply {
-            setSingleLine()
-            hint = activity.getString(R.string.carlink_settings_wifi_name)
-            setText(if (sameWifi) AirPlayPersistence.loadExistingWifiSsid(activity)
+        val sheet = CarLinkSheet(activity,
+            activity.getString(if (sameWifi) R.string.carlink_settings_same_wifi else R.string.carlink_settings_hotspot),
+            activity.getString(if (sameWifi) R.string.carlink_settings_same_wifi_sheet_body else R.string.carlink_home_error_hotspot_details_body))
+        val name = sheet.field(activity.getString(R.string.carlink_settings_wifi_name),
+            if (sameWifi) AirPlayPersistence.loadExistingWifiSsid(activity)
                 .ifEmpty { LegacySessionSettings.joinedWifi(activity)?.ssid.orEmpty() }
-                else AirPlayPersistence.loadManualHotspotSsid(activity))
-        }
+            else AirPlayPersistence.loadManualHotspotSsid(activity))
         // Shown as typed: nobody else is in the car, and a hidden typo is what breaks the connection.
-        val password = EditText(dialogContext).apply {
-            setSingleLine()
-            hint = activity.getString(R.string.carlink_settings_wifi_password)
-            setText(if (sameWifi) AirPlayPersistence.loadExistingWifiPassphrase(activity)
-                else AirPlayPersistence.loadManualHotspotPassphrase(activity))
-        }
-        val error = TextView(dialogContext).apply { gravity = Gravity.START }
-        val form = form(dialogContext, name, password, error)
-        val dialog = theme.alertDialogBuilder(activity)
-            .setTitle(if (sameWifi) R.string.carlink_settings_same_wifi else R.string.carlink_settings_hotspot)
-            .setMessage(if (sameWifi) R.string.carlink_settings_same_wifi_sheet_body else R.string.carlink_home_error_hotspot_details_body)
-            .setView(form)
-            .setPositiveButton(R.string.carlink_settings_wifi_save, null)
-            .setNegativeButton(R.string.carlink_home_cancel, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val ssid = name.text.toString()
-                val secret = password.text.toString()
-                val problem = activity.hotspotError(ssid, secret)
-                if (problem != null) { error.text = problem; return@setOnClickListener }
+        val password = sheet.field(activity.getString(R.string.carlink_settings_wifi_password),
+            if (sameWifi) AirPlayPersistence.loadExistingWifiPassphrase(activity)
+            else AirPlayPersistence.loadManualHotspotPassphrase(activity))
+        sheet.button(activity.getString(R.string.carlink_settings_wifi_save)) {
+            val ssid = name.text.toString()
+            val secret = password.text.toString()
+            val problem = activity.hotspotError(ssid, secret)
+            if (problem != null) {
+                sheet.showError(problem)
+                false
+            } else {
                 if (sameWifi) AirPlayPersistence.saveExistingWifiCredentials(activity, ssid, secret)
                 else activity.saveHotspotCredentials(ssid, secret)
-                dialog.dismiss()
                 onChanged()
                 then()
+                true
             }
-        }
-        dialog.show()
+        }.button(activity.getString(R.string.carlink_home_cancel)).show()
     }
 
     /** The iPhone wireless CarPlay calls over Bluetooth: saved ones first, then this screen's paired devices. */
@@ -296,74 +308,67 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
                 val known = DiPlayPreferences.knownPhones(activity)
                 val knownAddresses = known.map { it.address.uppercase(Locale.US) }.toSet()
                 val fresh = found.filterNot { it.address.uppercase(Locale.US) in knownAddresses }
-                val labels = known.map { it.displayName() } + fresh.map { it.name }
-                val builder = theme().alertDialogBuilder(activity)
-                    .setTitle(R.string.choose_your_iphone)
-                    .setNeutralButton(R.string.carlink_home_bluetooth_settings) { _, _ ->
-                        runCatching { activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }
-                    }
-                    .setPositiveButton(R.string.manual_input_mac) { _, _ -> enterAddress(then) }
-                    .setNegativeButton(R.string.carlink_home_cancel, null)
-                if (labels.isEmpty()) {
-                    builder.setMessage(R.string.carlink_home_error_iphone_body)
-                } else {
-                    builder.setItems(labels.toTypedArray()) { _, index ->
-                        if (index < known.size) DiPlayPreferences.selectPrimaryPhone(activity, known[index].address)
-                        else fresh[index - known.size].let { DiPlayPreferences.savePhone(activity, it.address, it.name) }
-                        onChanged()
-                        then()
-                    }
+                val current = DiPlayPreferences.phoneAddress(activity)
+                val sheet = CarLinkSheet(activity, activity.getString(R.string.choose_your_iphone),
+                    if (known.isEmpty() && fresh.isEmpty()) activity.getString(R.string.carlink_home_error_iphone_body) else null)
+                for (phone in known) sheet.choice(phone.displayName(), icon = R.drawable.carlink_ic_phone_iphone,
+                    selected = phone.address.equals(current, ignoreCase = true)) {
+                    DiPlayPreferences.selectPrimaryPhone(activity, phone.address)
+                    onChanged()
+                    then()
                 }
-                builder.show()
+                for (device in fresh) sheet.choice(device.name, icon = R.drawable.carlink_ic_bluetooth) {
+                    DiPlayPreferences.savePhone(activity, device.address, device.name)
+                    onChanged()
+                    then()
+                }
+                sheet.choice(activity.getString(R.string.carlink_home_bluetooth_settings), icon = R.drawable.carlink_ic_bluetooth_searching) {
+                    runCatching { activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                }
+                sheet.choice(activity.getString(R.string.manual_input_mac), icon = R.drawable.carlink_ic_text_fields) { enterAddress(then) }
+                sheet.show()
             }
         }, "carlink-phones").start()
     }
 
     private fun enterAddress(then: () -> Unit) {
-        val theme = theme()
-        val dialogContext = theme.dialogContext(activity)
-        val input = EditText(dialogContext).apply { setSingleLine(); hint = "00:11:22:33:44:55" }
-        val error = TextView(dialogContext)
-        val dialog = theme.alertDialogBuilder(activity)
-            .setTitle(R.string.manual_input_mac)
-            .setView(form(dialogContext, input, error))
-            .setPositiveButton(R.string.carlink_settings_wifi_save, null)
-            .setNegativeButton(R.string.carlink_home_cancel, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val address = input.text.toString().trim().uppercase(Locale.US)
-                if (!BluetoothAdapter.checkBluetoothAddress(address)) {
-                    error.setText(R.string.manual_bluetooth_input_invalid_mac)
-                    return@setOnClickListener
-                }
+        val sheet = CarLinkSheet(activity, activity.getString(R.string.manual_input_mac))
+        val input = sheet.field("00:11:22:33:44:55", "")
+        sheet.button(activity.getString(R.string.carlink_settings_wifi_save)) {
+            val address = input.text.toString().trim().uppercase(Locale.US)
+            if (!BluetoothAdapter.checkBluetoothAddress(address)) {
+                sheet.showError(activity.getString(R.string.manual_bluetooth_input_invalid_mac))
+                false
+            } else {
                 DiPlayPreferences.savePhone(activity, address, "iPhone")
-                dialog.dismiss()
                 onChanged()
                 then()
+                true
             }
-        }
-        dialog.show()
+        }.button(activity.getString(R.string.carlink_home_cancel)).show()
     }
 
-    private fun form(context: Context, vararg views: android.view.View) = ScrollView(context).apply {
-        addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (20 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, pad / 2)
-            views.forEach { addView(it) }
-        })
-    }
-
-    private fun message(title: Int, body: Int) {
-        if (activity.isFinishing) return
-        theme().alertDialogBuilder(activity).setTitle(title).setMessage(body)
-            .setPositiveButton(R.string.carlink_home_cable_ok, null).show()
-    }
-
-    private fun theme() = SettingsTheme.resolveForApp(activity)
+    private fun message(title: Int, body: Int) = CarLinkSheet.message(activity, title, body)
 
     companion object {
+        /** For the whole process: the receiver keeps waiting while this screen is closed and opened again. */
+        @Volatile private var waitingForAndroidPhone = false
+
+        private const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
+
+        /** Google's Android Auto is installed on this screen. */
+        fun androidAutoInstalled(context: Context): Boolean =
+            runCatching { context.packageManager.getPackageInfo(ANDROID_AUTO_PACKAGE, 0) }.isSuccess
+
+        /** Its car mode is not switched off here, as Google does on screens it does not support as phones. */
+        fun androidAutoCanRunCar(context: Context): Boolean = runCatching {
+            context.packageManager.queryIntentActivities(
+                Intent("com.google.android.gms.carsetup.START_DUPLEX").setPackage(ANDROID_AUTO_PACKAGE), 0).isNotEmpty()
+        }.getOrDefault(false)
+
+        fun offersAndroidAutoOnScreen(context: Context): Boolean =
+            LegacySettingsPrefs.androidAutoOnScreen(context) && androidAutoInstalled(context) && androidAutoCanRunCar(context)
+
         private const val TAG = "CarLinkConnector"
         private const val ACCESSORY_WAIT_MILLIS = 30_000L
         private const val DISCONNECT_QUIET_MILLIS = 10_000L

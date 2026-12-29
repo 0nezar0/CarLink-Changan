@@ -26,4 +26,6 @@
     <string name="carlink_legacy_about_port_heading">Interface e suporte a caixas USB</string>
     <string name="carlink_legacy_about_port_body">Traz a interface e o suporte a caixas USB (AutoKit e AI Box) do %1$s v%2$s (%3$d).</string>
     <string name="carlink_legacy_about_source_link">Projeto: %1$s</string>
+    <string name="carlink_legacy_carplay_size_detail">Tamanho dos ícones e do texto no CarPlay. O Android Auto ajusta-se sozinho a este ecrã.</string>
+    <string name="carlink_aibox_no_box">Nenhuma AI Box ou telefone Android encontrado por USB. Verifique o cabo e a porta.</string>
 </resources>

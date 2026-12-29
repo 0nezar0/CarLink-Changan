@@ -35,13 +35,11 @@ import com.shilapi.xcertplay.DiPlayPreferences
 import com.shilapi.xcertplay.DiagnosticExportStore
 import com.shilapi.xcertplay.UsbBtPairingUiRouter
 import com.shilapi.xcertplay.WheelKeyService
-import com.shilapi.xcertplay.autoreceiver.AutoReceiver
 import com.shilapi.xcertplay.bluetooth.CarPlayBluetoothManager
 import com.shilapi.xcertplay.host.BuildConfig
 import com.shilapi.xcertplay.host.R
 import com.shilapi.xcertplay.mirroring.PhoneKind
 import com.shilapi.xcertplay.resolveAppNightForContext
-import com.shilapi.xcertplay.settings.SettingsTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -244,7 +242,7 @@ class CarLinkLegacyActivity : Activity() {
                 override fun onExportDiagnostics() = exportDiagnostics()
                 override fun onPickIphone() = connector.pickIphone()
                 override fun onEditNetwork(sameWifi: Boolean) = connector.editNetwork(sameWifi)
-                override fun onChooseLanguage() = AppLocale.showPicker(this@CarLinkLegacyActivity)
+                override fun onChooseLanguage() = showLanguagePicker()
                 override fun onAppearanceChanged() = renderScreen()
                 override fun onLocationWanted() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !LegacySessionSettings.locationGranted(this@CarLinkLegacyActivity)) {
@@ -262,8 +260,9 @@ class CarLinkLegacyActivity : Activity() {
                     if (sessionRunning()) connector.openRunningSession() else connect(wireless = true)
                 }
                 override fun onUsbConnect() {
-                    if (sessionRunning()) connector.disconnect() else connect(wireless = false)
+                    if (sessionRunning() || connector.androidAutoWaiting()) connector.disconnect() else connect(wireless = false)
                 }
+                override fun onStartSelf() = connector.startSelf()
                 override fun onOpenSettings() {
                     screen = "settings"
                     renderScreen()
@@ -299,14 +298,13 @@ class CarLinkLegacyActivity : Activity() {
         val home = homeLayout ?: return
         val autoKitAttached = LegacyAutoKitActivity.findAttachedBox(this) != null
         val aiBoxAttached = LegacyAiBoxMode.findCandidate(this) != null
-        val aaState = connector.androidAutoState()
         val androidAuto = when {
             CarPlayBackgroundSession.hasSession() -> false
-            connector.androidAutoRunning() -> true
+            connector.androidAutoRunning() || connector.androidAutoWaiting() -> true
             else -> LegacySettingsPrefs.selectedEngine(this) == LegacySettingsPrefs.ENGINE_ANDROID_AUTO
         }
         val carPlayPicture = CarPlayBackgroundSession.active && CarPlayBackgroundSession.snapshot() != null
-        val connected = if (androidAuto) aaState == AutoReceiver.State.PROJECTING else carPlayPicture
+        val connected = if (androidAuto) connector.androidAutoConnected() else carPlayPicture
         val running = sessionRunning()
         val wireless = if (androidAuto) LegacySettingsPrefs.lastAndroidAutoWireless(this) else AirPlayPersistence.loadWirelessEnabled(this)
         home.render(CarLinkHomeLayout.State(
@@ -320,6 +318,8 @@ class CarLinkLegacyActivity : Activity() {
             },
             connected = connected,
             connecting = running && !connected,
+            waitingForPhone = connector.androidAutoWaiting(),
+            offersSelf = !running && !connector.androidAutoWaiting() && CarLinkConnector.offersAndroidAutoOnScreen(this),
             boxAttachedName = if (autoKitAttached) "AutoKit" else if (aiBoxAttached) "AI Box" else null,
             engineChosen = androidAuto,
             phoneOnCable = CarLinkConnector.attachedPhone(this, PhoneKind.IPHONE) != null ||
@@ -357,27 +357,33 @@ class CarLinkLegacyActivity : Activity() {
     }
 
     private fun showPhonePicker() {
-        val options = arrayOf(
-            getString(R.string.carlink_home_kind_iphone) + " · CarPlay",
-            getString(R.string.carlink_home_kind_android) + " · Android Auto",
-            "AutoKit",
-            "AI Box",
-        )
-        SettingsTheme.resolveForApp(this).alertDialogBuilder(this)
-            .setTitle(R.string.carlink_home_kind_title)
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> {
-                        LegacySettingsPrefs.setSelectedEngine(this, LegacySettingsPrefs.ENGINE_CARPLAY)
-                        connector.pickIphone()
-                    }
-                    1 -> LegacySettingsPrefs.setSelectedEngine(this, LegacySettingsPrefs.ENGINE_ANDROID_AUTO)
-                    2 -> launchAutoKit()
-                    3 -> connector.connectAiBox()
-                }
+        val androidAuto = LegacySettingsPrefs.selectedEngine(this) == LegacySettingsPrefs.ENGINE_ANDROID_AUTO
+        CarLinkSheet(this, getString(R.string.carlink_home_phones_title))
+            .choice(getString(R.string.carlink_home_kind_iphone), "CarPlay", R.drawable.carlink_ic_phone_iphone, !androidAuto) {
+                LegacySettingsPrefs.setSelectedEngine(this, LegacySettingsPrefs.ENGINE_CARPLAY)
+                refreshHomeState()
+                connector.pickIphone()
+            }
+            .choice(getString(R.string.carlink_home_kind_android), "Android Auto", R.drawable.carlink_ic_android, androidAuto) {
+                LegacySettingsPrefs.setSelectedEngine(this, LegacySettingsPrefs.ENGINE_ANDROID_AUTO)
                 refreshHomeState()
             }
+            .choice("AutoKit", icon = R.drawable.carlink_ic_box) { launchAutoKit() }
+            .choice("AI Box", icon = R.drawable.carlink_ic_box) { connector.connectAiBox() }
             .show()
+    }
+
+    private fun showLanguagePicker() {
+        val current = AppLocale.preference(this)
+        val sheet = CarLinkSheet(this, getString(R.string.carlink_settings_language))
+        for (language in AppLocale.ALL) sheet.choice(AppLocale.displayName(this, language), selected = language == current) {
+            if (language != current) {
+                AppLocale.save(this, language)
+                // Android 13 and later restart the screen themselves.
+                if (Build.VERSION.SDK_INT < 33) recreate()
+            }
+        }
+        sheet.show()
     }
 
     private fun exportDiagnostics() {
@@ -390,7 +396,7 @@ class CarLinkLegacyActivity : Activity() {
             val c = this@CarLinkLegacyActivity
             appendLine("App: ${BuildConfig.CARLINK_LEGACY_VERSION_NAME} (${BuildConfig.CARLINK_LEGACY_VERSION_CODE})")
             appendLine("Wireless: method=${LegacySettingsPrefs.connectionMethod(c)} next=${LegacySessionSettings.path(c)} engine=${AirPlayPersistence.loadWirelessHotspotMode(c)} hotspotDetails=${LegacySessionSettings.hotspotValid(c)} wifiDetails=${LegacySessionSettings.wifiValid(c)}")
-            appendLine("Phone: engine=${LegacySettingsPrefs.selectedEngine(c)} iPhoneSaved=${DiPlayPreferences.phoneAddress(c) != null} carPlay=${CarPlayBackgroundSession.hasSession()} androidAuto=${connector.androidAutoState()}")
+            appendLine("Phone: engine=${LegacySettingsPrefs.selectedEngine(c)} iPhoneSaved=${DiPlayPreferences.phoneAddress(c) != null} carPlay=${CarPlayBackgroundSession.hasSession()} androidAuto=${connector.androidAutoRunning()} waiting=${connector.androidAutoWaiting()}")
             appendLine("Picture: ${LegacySettingsPrefs.picture(c)} size=${LegacySettingsPrefs.interfaceSize(c)} dayNight=${LegacySettingsPrefs.dayNight(c)} delay=${LegacySettingsPrefs.audioDelay(c)}")
             appendLine("AutoKit enabled: ${LegacyAutoKitActivity.isEnabled(this@CarLinkLegacyActivity)}")
             appendLine("AutoKit call/mic dB: ${AutoKitBoxAudio.callLevelDb(this@CarLinkLegacyActivity)} / ${AutoKitBoxAudio.micGainDb(this@CarLinkLegacyActivity)}")

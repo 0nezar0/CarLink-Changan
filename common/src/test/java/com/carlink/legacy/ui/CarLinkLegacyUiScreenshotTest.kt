@@ -72,6 +72,7 @@ class CarLinkLegacyUiScreenshotTest {
         val noop = object : CarLinkHomeLayout.Callbacks {
             override fun onPrimaryConnect() {}
             override fun onUsbConnect() {}
+            override fun onStartSelf() {}
             override fun onOpenSettings() {}
             override fun onSelectPhoneOrMode() {}
             override fun onOpenNetwork() {}
@@ -148,6 +149,7 @@ class CarLinkLegacyUiScreenshotTest {
         val homeNoop = object : CarLinkHomeLayout.Callbacks {
             override fun onPrimaryConnect() {}
             override fun onUsbConnect() {}
+            override fun onStartSelf() {}
             override fun onOpenSettings() {}
             override fun onSelectPhoneOrMode() {}
             override fun onOpenNetwork() {}

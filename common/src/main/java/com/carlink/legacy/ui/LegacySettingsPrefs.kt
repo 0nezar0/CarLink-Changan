@@ -114,6 +114,10 @@ object LegacySettingsPrefs {
     fun autoConnectUsb(c: Context): Boolean = p(c).getBoolean("auto_usb", true)
     fun setAutoConnectUsb(c: Context, v: Boolean) { p(c).edit().putBoolean("auto_usb", v).apply() }
 
+    /** Android Auto on this screen, without a phone (experimental); off until the driver asks, as in modern CarLink. */
+    fun androidAutoOnScreen(c: Context): Boolean = p(c).getBoolean("aa_on_screen", false)
+    fun setAndroidAutoOnScreen(c: Context, v: Boolean) { p(c).edit().putBoolean("aa_on_screen", v).apply() }
+
     fun startOnBoot(c: Context): Boolean = AirPlayPersistence.loadAutoStartOnBoot(c)
     fun setStartOnBoot(c: Context, v: Boolean) = AirPlayPersistence.saveAutoStartOnBoot(c, v)
 

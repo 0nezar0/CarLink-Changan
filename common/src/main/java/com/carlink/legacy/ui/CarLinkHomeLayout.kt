@@ -36,6 +36,7 @@ class CarLinkHomeLayout(
     interface Callbacks {
         fun onPrimaryConnect()
         fun onUsbConnect()
+        fun onStartSelf()
         fun onOpenSettings()
         fun onSelectPhoneOrMode()
         fun onOpenNetwork()
@@ -51,6 +52,10 @@ class CarLinkHomeLayout(
         val connected: Boolean = false,
         val connecting: Boolean = false,
         val boxAttachedName: String? = null,
+        /** Wireless Android Auto is ready; the phone starts it when its Bluetooth connects. */
+        val waitingForPhone: Boolean = false,
+        /** "Run Android Auto on this screen": switched on in Settings and possible on this device. */
+        val offersSelf: Boolean = false,
         val dialProgress: Float = 0f,
         /** The driver picked an engine that has no saved phone, so its name replaces the general hint. */
         val engineChosen: Boolean = false,
@@ -66,6 +71,7 @@ class CarLinkHomeLayout(
     private val subtitleView: TextView
     private val primaryButton: TextView
     private val secondaryButton: TextView
+    private val selfButton: TextView
     private val phoneCellValue: TextView
     private val networkCellValue: TextView
     private val bluetoothCellValue: TextView
@@ -238,6 +244,22 @@ class CarLinkHomeLayout(
             setOnClickListener { callbacks.onUsbConnect() }
         }
 
+        selfButton = TextView(context).apply {
+            text = context.getString(R.string.carlink_home_aa_on_screen)
+            setTextColor(palette.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 13f else 14f)
+            gravity = Gravity.CENTER
+            background = glassCardDrawable(context, palette, radiusDp = 999f)
+            val hPad = context.dpPx(if (compactHeight) 18 else 24)
+            val vPad = context.dpPx(if (compactHeight) 8 else 12)
+            setPadding(hPad, vPad, hPad, vPad)
+            isClickable = true
+            isFocusable = true
+            visibility = View.GONE
+            setOnClickListener { callbacks.onStartSelf() }
+        }
+        setButtonIcon(selfButton, palette.textPrimary, R.drawable.carlink_ic_android)
+
         val ctaRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -259,6 +281,10 @@ class CarLinkHomeLayout(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(ctaRow, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(selfButton, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = context.dpPx(if (compactHeight) 8 else 12)
+            })
         }
 
         val dialHolder = FrameLayout(context).apply {
@@ -366,17 +392,19 @@ class CarLinkHomeLayout(
         (eyebrowDot.background as? GradientDrawable)?.setColor(accentColor)
         eyebrowText.text = when {
             state.connected -> context.getString(R.string.carlink_home_eyebrow_connected)
-            state.connecting -> context.getString(R.string.carlink_home_eyebrow_connecting)
+            state.connecting || state.waitingForPhone -> context.getString(R.string.carlink_home_eyebrow_connecting)
             else -> context.getString(R.string.carlink_home_eyebrow_ready)
         }
         headlineView.text = when {
             state.connected -> context.getString(R.string.carlink_home_connected_title, state.engineLabel)
-            state.connecting -> context.getString(R.string.carlink_home_connecting_title, state.engineLabel)
+            state.connecting || state.waitingForPhone -> context.getString(R.string.carlink_home_connecting_title, state.engineLabel)
             state.phoneName != null -> context.getString(R.string.carlink_home_ready_phone_title, state.phoneName)
             else -> context.getString(R.string.carlink_home_ready_title)
         }
         subtitleView.text = when {
             state.connected -> listOfNotNull(state.phoneName, state.networkLabel).joinToString(" · ")
+            state.waitingForPhone -> context.getString(R.string.carlink_home_connecting_connect_bluetooth,
+                context.getString(R.string.carlink_home_error_pairing_lost_phone))
             state.connecting -> context.getString(R.string.carlink_home_connecting_body,
                 state.phoneName ?: context.getString(R.string.carlink_home_error_pairing_lost_phone))
             state.phoneName != null -> context.getString(R.string.carlink_home_ready_phone_body, state.engineLabel, state.networkLabel)
@@ -384,6 +412,8 @@ class CarLinkHomeLayout(
             else -> context.getString(R.string.carlink_home_ready_body)
         }
         val running = state.connected || state.connecting
+        // Nothing to return to yet: only Cancel, as in modern CarLink.
+        primaryButton.visibility = if (state.waitingForPhone) View.GONE else View.VISIBLE
         primaryButton.text = if (running) context.getString(R.string.carlink_home_return, state.engineLabel)
             else context.getString(if (state.phoneName == null && !state.engineChosen) R.string.carlink_home_pair_action
                 else R.string.carlink_home_connect)
@@ -393,15 +423,16 @@ class CarLinkHomeLayout(
             else -> R.drawable.carlink_ic_link
         })
         // Modern CarLink has one button here; a cable normally starts by itself.
-        secondaryButton.visibility = if (running || state.phoneOnCable) View.VISIBLE else View.GONE
+        selfButton.visibility = if (state.offersSelf) View.VISIBLE else View.GONE
+        secondaryButton.visibility = if (running || state.waitingForPhone || state.phoneOnCable) View.VISIBLE else View.GONE
         setButtonIcon(secondaryButton, palette.textPrimary, when {
             state.connected -> R.drawable.carlink_ic_link_off
-            state.connecting -> R.drawable.carlink_ic_close
+            state.connecting || state.waitingForPhone -> R.drawable.carlink_ic_close
             else -> R.drawable.carlink_ic_usb
         })
         secondaryButton.text = context.getString(when {
             state.connected -> R.string.carlink_home_disconnect
-            state.connecting -> R.string.carlink_home_cancel
+            state.connecting || state.waitingForPhone -> R.string.carlink_home_cancel
             else -> R.string.connect_with_usb
         })
         networkCellValue.text = state.networkLabel
@@ -419,6 +450,7 @@ class CarLinkHomeLayout(
             false -> R.string.carlink_home_bt_chip_off
             null -> R.string.carlink_home_bt_chip_unsupported
         })
+        followLanguageDirection()
         dialView.reading = LinkDialView.Reading(
             color = accentColor,
             progress = if (state.connected) 1f else state.dialProgress,

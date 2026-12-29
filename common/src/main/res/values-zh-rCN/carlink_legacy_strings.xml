@@ -25,4 +25,6 @@
     <string name="carlink_legacy_about_port_heading">界面与 USB 盒子支持</string>
     <string name="carlink_legacy_about_port_body">搭载来自 %1$s v%2$s (%3$d) 的界面与 USB 盒子支持（AutoKit 与 AI Box）。</string>
     <string name="carlink_legacy_about_source_link">项目：%1$s</string>
+    <string name="carlink_legacy_carplay_size_detail">CarPlay 中图标和文字的大小。Android Auto 会自动适应此屏幕。</string>
+    <string name="carlink_aibox_no_box">未在 USB 上找到 AI Box 或 Android 手机。请检查数据线和接口。</string>
 </resources>

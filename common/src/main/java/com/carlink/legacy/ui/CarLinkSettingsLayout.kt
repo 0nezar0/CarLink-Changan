@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.carlink.legacy.connection.CarLinkConnector
 import com.carlink.legacy.aibox.LegacyAiBoxMode
 import com.carlink.legacy.aibox.LegacyAiBoxSettings
 import com.carlink.legacy.autokit.AutoKitAndroidAutoDpi
@@ -32,7 +33,6 @@ import com.shilapi.xcertplay.AppThemeMode
 import com.shilapi.xcertplay.DiPlayPreferences
 import com.shilapi.xcertplay.host.BuildConfig
 import com.shilapi.xcertplay.host.R
-import com.shilapi.xcertplay.settings.SettingsTheme
 import java.util.Locale
 
 /**
@@ -90,6 +90,7 @@ class CarLinkSettingsLayout(
             R.string.carlink_settings_connection_status to R.drawable.carlink_ic_monitor_heart,
             R.string.carlink_settings_auto_bluetooth to R.drawable.carlink_ic_bluetooth,
             R.string.carlink_settings_auto_usb to R.drawable.carlink_ic_usb,
+            R.string.carlink_settings_aa_on_screen to R.drawable.carlink_ic_android,
             R.string.carlink_settings_start_boot to R.drawable.carlink_ic_power_settings_new,
             R.string.carlink_settings_method to R.drawable.carlink_ic_sync,
             R.string.carlink_settings_hotspot to R.drawable.carlink_ic_wifi_tethering,
@@ -407,16 +408,12 @@ class CarLinkSettingsLayout(
     /** A row that opens the list of its choices, as modern CarLink's sheets do. */
     private fun <T> choiceRow(title: String, subtitle: String, choices: List<Choice<T>>, current: T, onPick: (T) -> Unit) =
         actionRow(title, subtitle, choices.firstOrNull { it.value == current }?.name ?: current.toString()) {
-            SettingsTheme.resolveForApp(context).alertDialogBuilder(context)
-                .setTitle(title)
-                .setSingleChoiceItems(choices.map { if (it.detail == null) it.name else it.name + "\n" + it.detail }.toTypedArray(),
-                    choices.indexOfFirst { it.value == current }) { dialog, index ->
-                    dialog.dismiss()
-                    onPick(choices[index].value)
-                    renderContent()
-                }
-                .setNegativeButton(R.string.carlink_home_cancel, null)
-                .show()
+            val sheet = CarLinkSheet(context, title, subtitle)
+            for (item in choices) sheet.choice(item.name, item.detail, selected = item.value == current) {
+                onPick(item.value)
+                renderContent()
+            }
+            sheet.show()
         }
 
     private fun <T> choice(value: T, name: Int, detail: Int? = null) =
@@ -476,6 +473,7 @@ class CarLinkSettingsLayout(
             ))
             addCard(advCard)
         }
+        followLanguageDirection()
     }
 
     private fun buildConnectionCards() {
@@ -510,6 +508,18 @@ class CarLinkSettingsLayout(
             checked = LegacySettingsPrefs.startOnBoot(context),
             onToggle = { LegacySettingsPrefs.setStartOnBoot(context, it); renderContent() },
         ))
+        // Advanced, and only where Android Auto itself is installed, as in modern CarLink.
+        if (showAdvanced && CarLinkConnector.androidAutoInstalled(context)) {
+            val canRun = CarLinkConnector.androidAutoCanRunCar(context)
+            startCard.addView(hairline())
+            startCard.addView(toggleRow(
+                title = context.getString(R.string.carlink_settings_aa_on_screen),
+                subtitle = context.getString(if (canRun) R.string.carlink_settings_aa_on_screen_detail
+                    else R.string.carlink_settings_aa_on_screen_unsupported),
+                checked = canRun && LegacySettingsPrefs.androidAutoOnScreen(context),
+                onToggle = { if (canRun) LegacySettingsPrefs.setAndroidAutoOnScreen(context, it); renderContent() },
+            ))
+        }
         addCard(startCard)
 
         val wirelessCard = glassCard()
