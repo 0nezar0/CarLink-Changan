@@ -212,6 +212,27 @@ class CarLinkScreenFitTest {
     }
 
     @Test
+    fun nothingIsCutOffInConnectionTypeSheet() {
+        val found = ArrayList<String>()
+        val app = RuntimeEnvironment.getApplication()
+        for (supported in listOf(true, false)) {
+            org.robolectric.Shadows.shadowOf(app.packageManager)
+                .setSystemFeature(android.content.pm.PackageManager.FEATURE_WIFI_DIRECT, supported)
+            for (language in listOf("ar", "en")) for ((w, h, font) in screens) {
+                val c = context(language, w, h, font)
+                val panel = connectionTypeSheet(c, com.carlink.legacy.connection.LegacyWirelessPath.SAME_WIFI).buildPanel()
+                found += problems(panel, minOf(w, 760), h, "connection-type-$supported-$language-" + w + "x" + h + "-" + font)
+            }
+            for (language in listOf("ar", "en")) for ((w, h) in listOf(800 to 480, 1024 to 600, 1280 to 480)) {
+                val c = context(language, w, h, 1f, d = 1.0f)
+                val panel = connectionTypeSheet(c, com.carlink.legacy.connection.LegacyWirelessPath.SAME_WIFI).buildPanel()
+                found += problems(panel, minOf(w, 760), h, "connection-type-$supported-$language-" + w + "x" + h + "-mdpi")
+            }
+        }
+        assertEquals(found.joinToString("\n"), 0, found.size)
+    }
+
+    @Test
     fun screensStayClearOfTheSystemBars() {
         val c = context("ar", 412, 820, 1f)
         val bars = WindowInsetsCompat.Builder()

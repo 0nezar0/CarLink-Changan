@@ -83,6 +83,18 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             .apply { bottomMargin = context.dpPx(8) })
     }
 
+    /** A choice this screen cannot use; [reason] says why. */
+    fun disabledChoice(name: String, reason: String, icon: Int?, selected: Boolean) = apply {
+        choice(name, reason, icon, selected) {}
+        column.getChildAt(column.childCount - 1).apply {
+            setOnClickListener(null)
+            isEnabled = false
+            isClickable = false
+            isFocusable = false
+            alpha = 0.5f
+        }
+    }
+
     fun picture(bitmap: android.graphics.Bitmap, description: String) = apply {
         column.addView(android.widget.ImageView(context).apply {
             setImageBitmap(bitmap)

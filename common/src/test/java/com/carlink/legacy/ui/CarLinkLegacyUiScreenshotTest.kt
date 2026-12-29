@@ -148,6 +148,39 @@ class CarLinkLegacyUiScreenshotTest {
     }
 
     @Test
+    fun connectionTypeSheetRendersOnHeadUnitAndPhonePortrait() {
+        val noop = object : CarLinkHomeLayout.Callbacks {
+            override fun onPrimaryConnect() {}
+            override fun onUsbConnect() {}
+            override fun onStartSelf() {}
+            override fun onOpenSettings() {}
+            override fun onSelectPhoneOrMode() {}
+            override fun onOpenNetwork() {}
+            override fun onOpenBluetooth() {}
+        }
+        val cases = listOf(Triple("1024x600", 1024 to 600, 1f), Triple("portrait-1080x2340", 1080 to 2340, 3f))
+        for ((tag, size, density) in cases) {
+            val (w, h) = size
+            LegacySettingsPrefs.seedEngine(RuntimeEnvironment.getApplication())
+            val ctx = rtlContext(w, h, density)
+            ctx.applicationInfo.flags = ctx.applicationInfo.flags or android.content.pm.ApplicationInfo.FLAG_SUPPORTS_RTL
+            val home = CarLinkHomeLayout(ctx, CarLinkPalette.Dark, noop)
+            home.render(CarLinkHomeLayout.State(phoneName = "iPhone", engineLabel = "CarPlay", bluetoothOn = true,
+                networkLabel = ctx.getString(com.shilapi.xcertplay.host.R.string.carlink_home_net_direct)))
+            val panel = connectionTypeSheet(ctx, com.carlink.legacy.connection.LegacyWirelessPath.WIFI_DIRECT).buildPanel()
+            val sheetW = minOf(w, (760 * density).toInt())
+            val holder = android.widget.FrameLayout(ctx).apply {
+                addView(home, android.widget.FrameLayout.LayoutParams(-1, -1))
+                addView(View(ctx).apply { setBackgroundColor(0x8C000000.toInt()) }, android.widget.FrameLayout.LayoutParams(-1, -1))
+                addView(panel, android.widget.FrameLayout.LayoutParams(sheetW, -2,
+                    android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL))
+            }
+            renderToPng(holder, w, h, "connection-type-ar-$tag.png")
+            assertTrue(panel.height in 1..h)
+        }
+    }
+
+    @Test
     fun phonePortraitRendersModernNarrowStructure() {
         val homeNoop = object : CarLinkHomeLayout.Callbacks {
             override fun onPrimaryConnect() {}

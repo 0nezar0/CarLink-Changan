@@ -68,6 +68,8 @@ class CarLinkLegacyActivity : Activity() {
     /** For what is read every second. */
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "carlink-home") }
     private var homeState: CarLinkHomeLayout.State? = null
+    private var homePath = LegacyWirelessPath.WIFI_DIRECT
+    private var homeChanges = 0
     private var readingHome = false
     private var readHomeAgain = false
     private var lookingAtCable = false
@@ -384,9 +386,7 @@ class CarLinkLegacyActivity : Activity() {
                 }
                 override fun onSelectPhoneOrMode() = showPhonePicker()
                 override fun onOpenNetwork() {
-                    screen = "settings"
-                    renderScreen()
-                    settingsLayout?.openTab(CarLinkSettingsLayout.Tab.CONNECTION)
+                    connectionTypeSheet(this@CarLinkLegacyActivity, homePath, ::connectionTypeChanged).show()
                 }
                 override fun onOpenBluetooth() {
                     try {
@@ -430,12 +430,18 @@ class CarLinkLegacyActivity : Activity() {
         home.render(homeState ?: initialHomeState())
         if (readingHome) { readHomeAgain = true; return }
         readingHome = true
+        val changes = homeChanges
         worker.execute {
             val state = runCatching { readHomeState() }
+            val path = readPath
             main.post {
                 readingHome = false
                 if (worker.isShutdown || isFinishing) return@post
-                state.onSuccess(::showHomeState)
+                // A read that began before the driver changed the connection type must not put the old one back.
+                if (changes == homeChanges) state.onSuccess {
+                    homePath = path
+                    showHomeState(it)
+                }
                 if (readHomeAgain) { readHomeAgain = false; refreshHomeState() }
             }
         }
@@ -451,6 +457,7 @@ class CarLinkLegacyActivity : Activity() {
         val running = sessionRunning()
         val wireless = if (androidAuto) LegacySettingsPrefs.lastAndroidAutoWireless(this) else AirPlayPersistence.loadWirelessEnabled(this)
         val path = LegacySessionSettings.path(this)
+        homePath = path
         return CarLinkHomeLayout.State(
             phoneName = if (androidAuto) LegacySettingsPrefs.androidPhoneName(this)
                 else if (DiPlayPreferences.phoneAddress(this) == null) null else DiPlayPreferences.phoneName(this),
@@ -478,8 +485,11 @@ class CarLinkLegacyActivity : Activity() {
         homeLayout?.render(state)
     }
 
+    private var readPath = LegacyWirelessPath.WIFI_DIRECT
+
     private fun readHomeState(): CarLinkHomeLayout.State {
         val path = LegacySessionSettings.path(this)
+        readPath = path
         val autoKitAttached = LegacyAutoKitActivity.findAttachedBox(this) != null
         val aiBoxAttached = LegacyAiBoxMode.findCandidate(this) != null
         val androidAuto = when {
@@ -519,6 +529,37 @@ class CarLinkLegacyActivity : Activity() {
         LegacyWirelessPath.CAR_HOTSPOT -> R.string.carlink_home_net_hotspot
         LegacyWirelessPath.SAME_WIFI -> R.string.carlink_settings_method_same_wifi
     })
+
+    private fun connectionTypeChanged(method: String) {
+        homeChanges++
+        val path = when (method) {
+            LegacySettingsPrefs.METHOD_SAME_WIFI -> LegacyWirelessPath.SAME_WIFI
+            LegacySettingsPrefs.METHOD_CAR_HOTSPOT -> LegacyWirelessPath.CAR_HOTSPOT
+            LegacySettingsPrefs.METHOD_WIFI_DIRECT -> LegacyWirelessPath.WIFI_DIRECT
+            else -> null
+        }
+        if (path != null) {
+            homePath = path
+            homeState?.let {
+                // A running cable session keeps showing the cable; the choice applies to the next connection.
+                if (it.networkIcon != R.drawable.carlink_ic_usb) showHomeState(it.copy(
+                    networkLabel = networkLabel(path),
+                    networkIcon = when (path) {
+                        LegacyWirelessPath.WIFI_DIRECT -> R.drawable.carlink_ic_p2p
+                        LegacyWirelessPath.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
+                        LegacyWirelessPath.SAME_WIFI -> R.drawable.carlink_ic_wifi
+                    },
+                ))
+            }
+        } else {
+            // Automatic is worked out on the worker; show the driver's choice until that read returns.
+            homeState?.let {
+                if (it.networkIcon != R.drawable.carlink_ic_usb)
+                    showHomeState(it.copy(networkLabel = getString(R.string.carlink_settings_method_auto)))
+            }
+        }
+        refreshHomeState()
+    }
 
     private fun connect(wireless: Boolean) {
         // A cable shows which phone it is; the choice on Home only decides the wireless start.
