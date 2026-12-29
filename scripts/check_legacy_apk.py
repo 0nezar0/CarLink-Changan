@@ -68,7 +68,7 @@ def check_min_sdk(apk: Path) -> list[str]:
     return []
 
 
-def check_dex_and_zip(apk: Path) -> list[str]:
+def check_dex_and_zip(apk: Path, require_single_dex: bool = False) -> list[str]:
     problems: list[str] = []
     dex_files: list[str] = []
     has_sf = False
@@ -106,8 +106,10 @@ def check_dex_and_zip(apk: Path) -> list[str]:
         if compressed_so:
             problems.append(f"Compressed native libraries found ({len(compressed_so)}): " + ", ".join(compressed_so[:5]))
 
-        # Multidex primary-dex placement verification
+        # Single-dex check for release builds (prevents KitKat 4.4.2 multidex startup crash)
         print(f"dex_count={len(dex_files)} so_count={so_count} v1_signed={has_sf and has_cert}")
+        if require_single_dex and len(dex_files) != 1:
+            problems.append(f"Release APK has {len(dex_files)} DEX files ({', '.join(sorted(dex_files))}); must be 1 (single classes.dex) for safe Android 4.4.2 startup")
         if len(dex_files) > 1:
             dexdump = find_build_tool("dexdump")
             if dexdump:
@@ -140,7 +142,7 @@ def main() -> int:
 
     problems = []
     problems.extend(check_min_sdk(args.apk))
-    problems.extend(check_dex_and_zip(args.apk))
+    problems.extend(check_dex_and_zip(args.apk, require_single_dex=args.release))
 
     layout_script = Path(__file__).with_name("check_apk_layout.py")
     if layout_script.is_file():
