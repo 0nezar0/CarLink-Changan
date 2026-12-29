@@ -43,8 +43,7 @@ def find_build_tool(name: str) -> str | None:
 def check_min_sdk(apk: Path) -> list[str]:
     aapt2 = find_build_tool("aapt2")
     if not aapt2:
-        print("WARN: aapt2 not found on PATH/ANDROID_HOME; skipping minSdk check")
-        return []
+        return ["aapt2 not found on PATH/ANDROID_HOME; cannot verify minSdkVersion"]
     min_sdk: int | None = None
     badging = subprocess.check_output([aapt2, "dump", "badging", str(apk)], text=True, errors="replace")
     m = re.search(r"(?:minS|s)dkVersion:'(\d+)'", badging)
@@ -116,7 +115,9 @@ def check_dex_and_zip(apk: Path, require_single_dex: bool = False) -> list[str]:
             problems.append(f"Release APK has {len(dex_files)} DEX files ({', '.join(sorted(dex_files))}); must be 1 (single classes.dex) for safe Android 4.4.2 startup")
         if len(dex_files) > 1:
             dexdump = find_build_tool("dexdump")
-            if dexdump:
+            if not dexdump:
+                problems.append("dexdump not found on PATH/ANDROID_HOME; cannot verify multidex primary-dex bootstrap classes")
+            else:
                 with tempfile.TemporaryDirectory() as td:
                     primary = Path(td) / "classes.dex"
                     primary.write_bytes(zf.read("classes.dex"))

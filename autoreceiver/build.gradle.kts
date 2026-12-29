@@ -42,7 +42,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-        isCoreLibraryDesugaringEnabled = true
     }
 
     testOptions {
@@ -51,7 +50,6 @@ android {
 }
 
 dependencies {
-    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation("com.google.protobuf:protobuf-java:3.25.1")
 
     implementation("androidx.core:core-ktx:1.12.0")

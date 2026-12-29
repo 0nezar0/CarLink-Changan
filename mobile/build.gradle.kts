@@ -1,4 +1,3 @@
-import com.android.build.gradle.internal.tasks.L8DexDesugarLibTask
 import java.io.File
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -172,8 +171,6 @@ android {
         applicationId = "com.carlink.app.legacy"
         minSdk = 19
         targetSdk = 37
-        multiDexEnabled = true
-        multiDexKeepProguard = file("multidex-config.pro")
         testInstrumentationRunner = "com.shilapi.xcertplay.T3LegacyInstrumentation"
         versionCode = providers.gradleProperty("CARLINK_LEGACY_VERSION_CODE").map(String::toInt).getOrElse(19001)
         versionName = providers.gradleProperty("CARLINK_LEGACY_VERSION_NAME").getOrElse("1.0.0-legacy")
@@ -201,10 +198,13 @@ android {
 
     buildTypes {
         debug {
+            multiDexEnabled = true
+            multiDexKeepProguard = file("multidex-config.pro")
             applicationIdSuffix = ".hudtest"
             versionNameSuffix = "-hud-test"
         }
         release {
+            multiDexEnabled = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles("release-dex.pro")
@@ -219,7 +219,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-        isCoreLibraryDesugaringEnabled = true
     }
 }
 
@@ -230,16 +229,8 @@ val authenticationProbeRuntime by configurations.creating {
 
 // AGP 9.3 shrinks test L8 separately, shadowing target-app methods on native multidex Android.
 // Keep a complete compatibility library in the test APK only; production remains unchanged.
-afterEvaluate {
-    tasks.withType<L8DexDesugarLibTask>().configureEach {
-        if (name.endsWith("AndroidTest")) {
-            keepRulesConfigurations.add("-keep class j$.** { *; }")
-        }
-    }
-}
 
 dependencies {
-    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(project(":common"))
     implementation(project(":shared"))
     // The merged Android Auto receiver. DiPlayApplication extends its App class, so this has to

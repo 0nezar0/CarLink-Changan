@@ -51,7 +51,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-        isCoreLibraryDesugaringEnabled = true
     }
 
     testOptions {
@@ -60,7 +59,6 @@ android {
 }
 
 dependencies {
-    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.androidx.core.ktx)
     // Pure-Java QR matrix encoder (minSdk 17 safe, already used by :autoreceiver).
     implementation("com.google.zxing:core:3.5.3")

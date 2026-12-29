@@ -109,11 +109,6 @@ jobs:
             export ANDROID_KEY_PASSWORD="${KS_KEY_PASSWORD:-android}"
             ./gradlew :mobile:assembleRelease --no-daemon
             APK="mobile/build/outputs/apk/release/mobile-release.apk"
-            python3 scripts/merge_single_dex.py "$APK" \
-              --keystore "$ANDROID_KEYSTORE_PATH" \
-              --ks-pass "$ANDROID_KEYSTORE_PASSWORD" \
-              --ks-key-alias "$ANDROID_KEY_ALIAS" \
-              --key-pass "$ANDROID_KEY_PASSWORD"
           else
             ./gradlew :mobile:assembleDebug --no-daemon
             APK="mobile/build/outputs/apk/debug/mobile-debug.apk"

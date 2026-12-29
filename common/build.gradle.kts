@@ -31,7 +31,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-        isCoreLibraryDesugaringEnabled = true
     }
 
     testOptions {
@@ -42,7 +41,6 @@ android {
 }
 
 dependencies {
-    coreLibraryDesugaring(libs.desugar.jdk.libs)
     api(project(":shared"))
     // The merged Android Auto receiver. :common decides *whether* to start it (phone type +
     // Android-mode switch) and :mobile owns the process it runs in.
