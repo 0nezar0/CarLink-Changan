@@ -228,7 +228,7 @@ class CarLinkLegacyActivity : Activity() {
             DiagnosticExportStore.saveWithoutPicker(this, fileName, report)
         }.getOrNull()
         val msg = if (saved != null) {
-            getString(R.string.carlink_diagnostics_exported, saved.primaryPath)
+            getString(R.string.carlink_diagnostics_exported, (saved.savedPath ?: saved.uri.toString()))
         } else {
             fileName
         }

@@ -430,7 +430,7 @@ class LegacyCarPlayBoxManager(
             Action.MicOff -> if (micOn) { micOn = false; mic.stop() }
             Action.RequestHostUi -> onHostUiRequested()
             is Action.End -> stop(action.reason)
-            is Action.Log -> LegacyBoxLog.add("AutoKit", action.message)
+            is Action.Log -> LegacyBoxLog.add("AutoKit", action.line)
         }
     }
 

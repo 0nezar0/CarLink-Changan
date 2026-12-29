@@ -53,7 +53,7 @@ class LegacyAutoKitActivity : Activity() {
 
         fun savedNightMode(context: Context): Int =
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getInt(KEY_AUTOKIT_NIGHT, AutoKitNightMode.AUTOMATIC)
+                .getInt(KEY_AUTOKIT_NIGHT, AutoKitNightMode.AUTO)
 
         fun setSavedNightMode(context: Context, mode: Int) {
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -316,14 +316,14 @@ class LegacyAutoKitActivity : Activity() {
         val mgr = manager ?: return false
         if (!mgr.isLive) return false
         val action = when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> CarPlayBoxMessages.TOUCH_DOWN
-            MotionEvent.ACTION_MOVE -> CarPlayBoxMessages.TOUCH_MOVE
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> CarPlayBoxMessages.TOUCH_UP
+            MotionEvent.ACTION_DOWN -> CarPlayBoxTouchScaler.ACTION_DOWN
+            MotionEvent.ACTION_MOVE -> CarPlayBoxTouchScaler.ACTION_MOVE
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> CarPlayBoxTouchScaler.ACTION_UP
             else -> return false
         }
         val vw = view.width.coerceAtLeast(1)
         val vh = view.height.coerceAtLeast(1)
-        val touch = CarPlayBoxTouchScaler.scale(event.x, event.y, vw, vh) ?: return false
+        val touch = CarPlayBoxTouchScaler.scale(event.x, event.y, vw, vh)
         mgr.sendTouch(action, touch)
         return true
     }

@@ -398,3 +398,53 @@ class CarLinkHomeLayout(
             text = title
             setTextColor(palette.textTertiary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 11f else 12f)
+            isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        titleRow.addView(titleTv)
+        if (dot != null) {
+            val dp6 = context.dpPx(6)
+            titleRow.addView(View(context), LinearLayout.LayoutParams(context.dpPx(6), 1))
+            titleRow.addView(dot, LinearLayout.LayoutParams(dp6, dp6))
+        }
+        val valTv = TextView(context).apply {
+            text = value
+            setTextColor(palette.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 13f else 15f)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, context.dpPx(2), 0, 0)
+        }
+        cell.addView(titleRow)
+        cell.addView(valTv)
+        return cell to valTv
+    }
+
+    private fun dockDivider(compact: Boolean): View = View(context).apply {
+        setBackgroundColor(palette.hairline)
+        layoutParams = LinearLayout.LayoutParams(maxOf(1, context.dpPx(1)), context.dpPx(if (compact) 28 else 36))
+    }
+
+    private class GearIconView(context: Context, color: Int) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+        }
+        override fun onDraw(canvas: Canvas) {
+            val cx = width / 2f
+            val cy = height / 2f
+            val r = min(width, height) * 0.32f
+            paint.strokeWidth = context.dpF(1.8f)
+            canvas.drawCircle(cx, cy, r * 0.52f, paint)
+            canvas.drawCircle(cx, cy, r, paint)
+            for (i in 0 until 8) {
+                val a = Math.toRadians(i * 45.0)
+                val dx = kotlin.math.cos(a).toFloat()
+                val dy = kotlin.math.sin(a).toFloat()
+                canvas.drawLine(cx + dx * r * 1.05f, cy + dy * r * 1.05f, cx + dx * r * 1.38f, cy + dy * r * 1.38f, paint)
+            }
+        }
+    }
+}

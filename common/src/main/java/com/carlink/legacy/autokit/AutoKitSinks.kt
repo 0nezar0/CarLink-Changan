@@ -257,3 +257,5 @@ class AutoKitMic(private val context: Context) : BoxMic {
         val a = record ?: return
         record = null
         runCatching { a.stop() }; runCatching { a.release() }
+    }
+}

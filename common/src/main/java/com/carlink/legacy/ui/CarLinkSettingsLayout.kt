@@ -445,9 +445,9 @@ class CarLinkSettingsLayout(
             value = nightLabel,
             onClick = {
                 val next = when (nightMode) {
-                    AutoKitNightMode.AUTOMATIC -> AutoKitNightMode.DAY
+                    AutoKitNightMode.AUTO -> AutoKitNightMode.DAY
                     AutoKitNightMode.DAY -> AutoKitNightMode.NIGHT
-                    else -> AutoKitNightMode.AUTOMATIC
+                    else -> AutoKitNightMode.AUTO
                 }
                 LegacyAutoKitActivity.setSavedNightMode(context, next)
                 renderContent()

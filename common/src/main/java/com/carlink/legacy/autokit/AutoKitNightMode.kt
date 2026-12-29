@@ -14,6 +14,7 @@ object AutoKitNightMode {
     const val NIGHT = 2
     const val CMD_NIGHT_ON = 16
     const val CMD_NIGHT_OFF = 17
+    var onModeChanged: ((Int) -> Unit)? = null
 
     private const val PREFS = "carlink_boxes"
     private const val KEY = "autokit_night_mode"
@@ -27,6 +28,6 @@ object AutoKitNightMode {
     fun mode(context: Context): Int = prefs(context).getInt(KEY, AUTO).takeIf { it in AUTO..NIGHT } ?: AUTO
     fun setMode(context: Context, mode: Int) {
         prefs(context).edit().putInt(KEY, mode.takeIf { it in AUTO..NIGHT } ?: AUTO).apply()
-        BoxLink.nightMode?.invoke(mode(context))
+        onModeChanged?.invoke(mode(context))
     }
 }
