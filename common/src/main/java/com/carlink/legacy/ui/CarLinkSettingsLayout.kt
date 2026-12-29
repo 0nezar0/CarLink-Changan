@@ -313,7 +313,7 @@ class CarLinkSettingsLayout(
                     setTextColor(palette.textPrimary)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 13f else 15f)
                     typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                    maxLines = 2
+                    maxLines = 3
                     ellipsize = TextUtils.TruncateAt.END
                     gravity = Gravity.START or Gravity.CENTER_VERTICAL
                     setPadding(context.dpPx(10), 0, context.dpPx(10), 0)
@@ -392,7 +392,7 @@ class CarLinkSettingsLayout(
                         text = context.getString(tab.summaryRes)
                         setTextColor(palette.textSecondary)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                        maxLines = 4
+                        maxLines = 8
                         ellipsize = TextUtils.TruncateAt.END
                     })
                 }
@@ -1592,7 +1592,7 @@ class CarLinkSettingsLayout(
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 // A long network name must not push the setting's own name away.
                 maxWidth = valueMaxWidthPx
-                maxLines = 3
+                maxLines = 4
                 ellipsize = TextUtils.TruncateAt.END
                 typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 setPadding(context.dpPx(12), 0, context.dpPx(4), 0)
