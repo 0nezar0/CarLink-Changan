@@ -210,20 +210,28 @@ class CarLinkLegacyActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (!goBack()) super.onBackPressed()
+    }
+
+    /** One step back inside CarLink; false on Home, where Back leaves the app. */
+    private fun goBack(): Boolean {
         if (screen == "about") {
             screen = "settings"
             renderScreen()
         } else if (screen == "settings") {
-            if (settingsLayout?.handleBack() == true) return
+            if (settingsLayout?.handleBack() == true) return true
             screen = "home"
             renderScreen()
         } else if (openedFromSession && sessionRunning()) {
             openedFromSession = false
             connector.openRunningSession()
         } else {
-            super.onBackPressed()
+            return false
         }
+        return true
     }
+
+    internal val back by lazy { CarLinkBack(this) { @Suppress("DEPRECATION") onBackPressed() } }
 
     private fun palette(): CarLinkPalette = CarLinkPalette.of(this)
 
@@ -237,6 +245,7 @@ class CarLinkLegacyActivity : Activity() {
     }
 
     private fun renderScreen() {
+        back.handle(screen != "home" || openedFromSession)
         val pal = palette()
         renderedNight = pal.dark
         if (Build.VERSION.SDK_INT < 21) tintHoloScrollGlow(pal.primary)
