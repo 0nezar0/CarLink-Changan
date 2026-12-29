@@ -65,12 +65,14 @@ class UsbWatcher private constructor(context: Context) {
             when (intent.action) {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
                     Connection.onUsbInventoryChanged(app) // CarLink, restored from 10216
+                    AiBoxIphoneMode.seen(app, device, left = false)
                     // A rescan must not route this phone before the system's own dispatch (the chooser, ce3d99283).
                     if (PhoneClassifier.classifyUsb(UsbRouterActivity.describe(device)) != PhoneKind.UNKNOWN) handler.removeCallbacks(rescan)
                     routeAfterSystemDispatch(device)
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     AiBoxUsbTrace.record(app, device, "detach", AiBoxUsbTrace.classify(app, device))
+                    AiBoxIphoneMode.seen(app, device, left = true)
                     handled -= device.deviceName
                     Connection.onUsbInventoryChanged(app) // CarLink, restored from 10216
                     if (aiBox(device)) com.carlink.core.autokit.BoxLink.detached(com.carlink.core.autokit.BoxKind.AI_BOX)

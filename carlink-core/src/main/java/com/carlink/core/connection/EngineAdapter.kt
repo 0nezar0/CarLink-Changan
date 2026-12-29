@@ -225,6 +225,10 @@ enum class FailureReason(val pathRelated: Boolean) {
     PHONE_DID_NOT_ANSWER(false),
     /** USB permission denied, interface claim failed, accessory switch failed. */
     USB(false),
+    /** CarPlay over USB: the iPhone refused the request to switch to CarPlay (a locked one does). */
+    CARPLAY_MODE_REFUSED(false),
+    /** The same refusal by an AI Box in iPhone mode ([com.carlink.core.entry.AiBoxIphoneMode]): no retry changes it. */
+    AI_BOX_IPHONE_MODE(false),
     /** A permission, consent or system switch is missing (engine-side detection). */
     BLOCKED(false),
     /** CarPlay authentication (MFi) failed. */

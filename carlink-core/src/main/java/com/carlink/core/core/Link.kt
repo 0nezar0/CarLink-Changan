@@ -95,6 +95,10 @@ enum class LinkProblem {
     /** This unit's own Bluetooth cannot reach phones, and no external module was detected; a cable works. */
     BLUETOOTH_UNUSABLE,
     USB,
+    /** Wired: the iPhone refused the switch to CarPlay, as a locked one does. */
+    CARPLAY_MODE_REFUSED,
+    /** Wired: the AI Box is in its iPhone mode, which does not take CarPlay here; its Android Auto mode works. */
+    AI_BOX_IPHONE_MODE,
     ENGINE,
     /**
      * This stereo's Bluetooth is a separate module apps cannot use, so wireless CarPlay and

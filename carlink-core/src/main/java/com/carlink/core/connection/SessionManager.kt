@@ -256,6 +256,10 @@ class SessionManager(
         fun carPlayPictureNeverCame() {}
         /** A CarPlay attempt showed its first picture ([CarPlayHevcMemory]). */
         fun carPlayPictureCame() {}
+        /** Wired CarPlay showed its first picture: the device on the cable does take CarPlay mode. */
+        fun wiredCarPlayWorked() {}
+        /** The device that refused CarPlay mode is, or probably is, an AI Box in iPhone mode ([com.carlink.core.entry.AiBoxIphoneMode]). */
+        fun aiBoxIphoneMode(): Boolean = false
         /**
          * Remembers that [path] connected for [phoneAddress]. [once]: the driver took it for this attempt only, so it
          * is no reason to try it first next time.
@@ -522,6 +526,8 @@ class SessionManager(
         var engineMovedAt = now
         /** CarPlay video decoder failures before the first frame ([AdapterEvent.PictureDecoderFailed], #126). */
         var decoderFailures = 0
+        /** The engine's last retry was a refused switch to CarPlay mode over USB. */
+        var modeRefused = false
         /** For its line in the log when it ends ([TryRecord]): its session, start, furthest step, first picture and known ending. */
         var session = 0
         var beganAt = beganAt
@@ -1563,6 +1569,7 @@ class SessionManager(
                     enterStage(a, ProgressStage.WAITING_FOR_PHONE, now)
                 }
                 if (endedAsWrongType(a, event.reason)) return
+                a.modeRefused = event.reason == FailureReason.CARPLAY_MODE_REFUSED
                 val detail = event.detail ?: event.reason.retryText(plan.engine)
                 note("${plan.engine} retrying at ${a.stage} (attempt ${event.attempt}, ${event.reason}: $detail)")
                 val lost = current.phase == SessionState.Phase.Connected
@@ -1580,6 +1587,7 @@ class SessionManager(
                     a.connectedOnce = true
                     a.pictureMillis = elapsed() - a.beganAt
                     if (plan.engine == Engine.CARPLAY) environment.carPlayPictureCame()
+                    if (plan.engine == Engine.CARPLAY && plan.transport == Transport.USB) environment.wiredCarPlayWorked()
                     profiles.recordStage(request, plan.path, a.stage, now - a.stageSince)
                     profiles.recordSuccess(request, plan.path, took)
                 }
@@ -1697,6 +1705,7 @@ class SessionManager(
     private fun onProgress(a: Attempt, current: SessionState.Active, event: AdapterEvent.Progress) {
         val now = clock()
         val stage = ConnectionProfiles.normalize(event.stage)
+        if (stage == ProgressStage.STARTING_PROJECTION) a.modeRefused = false // it switched after all
         a.step = event.step
         a.stepCount = event.stepCount
         var notice = current.notice
@@ -2041,6 +2050,12 @@ class SessionManager(
         if (route == BluetoothRoute.MODULE) "the stereo's module" else "this screen's own Bluetooth"
 
     private fun failSession(a: Attempt, failure: FailureReason, failureDetail: String?, likely: PhoneKind? = null) {
+        // The playbook only knows that the handshake stalled over USB; the engine said why.
+        if (failure == FailureReason.CARPLAY_MODE_REFUSED || (failure == FailureReason.USB && a.modeRefused)) {
+            a.modeRefused = false
+            val named = if (environment.aiBoxIphoneMode()) FailureReason.AI_BOX_IPHONE_MODE else FailureReason.CARPLAY_MODE_REFUSED
+            if (named != failure) return failSession(a, named, named.retryText(a.plan.engine), likely)
+        }
         // It may have just arrived here, too late for the check to see it twice.
         unansweredTry()?.let { tried ->
             if (tried.route == BluetoothRoute.MODULE && failure in NOT_REACHED_FAILURES && newLinkHere(tried, a.request))
@@ -2363,6 +2378,8 @@ fun FailureReason.retryText(engine: Engine): String {
         FailureReason.EXTERNAL_MODULE -> "the stereo's Bluetooth module could not be reached"
         FailureReason.PHONE_DID_NOT_ANSWER -> "the $phone did not answer"
         FailureReason.USB -> "the USB link restarted"
+        FailureReason.CARPLAY_MODE_REFUSED -> "the iPhone refused CarPlay mode"
+        FailureReason.AI_BOX_IPHONE_MODE -> "the AI Box is in iPhone mode and refused CarPlay mode"
         FailureReason.BLOCKED -> "a permission or switch is missing"
         FailureReason.AUTHENTICATION -> "authentication failed"
         FailureReason.MFI_CHIP -> "this device's MFi chip does not answer"

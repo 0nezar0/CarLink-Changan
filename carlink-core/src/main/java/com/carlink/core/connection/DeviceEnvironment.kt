@@ -137,6 +137,11 @@ class DeviceEnvironment(
         CarPlayHevcMemory(app).onNoPicture()
     }
 
+    override fun wiredCarPlayWorked() = com.carlink.core.entry.AiBoxIphoneMode.carPlayWorked(app)
+
+    override fun aiBoxIphoneMode(): Boolean =
+        com.carlink.core.entry.AiBoxIphoneMode.evidence(app) != com.carlink.core.entry.AiBoxIphoneMode.Evidence.NONE
+
     override fun carPlayPictureCame() {
         CarPlayHevcMemory(app).onPicture()
     }

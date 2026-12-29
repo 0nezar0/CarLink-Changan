@@ -419,3 +419,16 @@ settings, resets, USBMUX, Lockdown and CarKit queries. A real iPhone before its 
 the box, so the driver's confirmation is what tells them apart. Tests: `AiBoxIphoneProbeTest`. Not tried in the car.
 
 10220 is 10219 with the card's Arabic text (`values-ar/carlink_strings_diagnostics.xml`), asked for by the owner. No code changed.
+
+## 10221: advice for a refused CarPlay mode, and two log fixes
+
+The car log of 10220 shows the box in iPhone mode (05ac:12a8) refusing the CarPlay mode request (`0x52`) at once, every
+time, while GET_CONFIGURATION answers. Home told the driver to unplug and replug, which changes nothing.
+
+| File & symbol | Change | Why |
+|---|---|---|
+| `carlink-core/.../entry/AiBoxIphoneMode.kt` (new), `connection/CarPlaySessionEvents.kt`, `SessionManager.failSession` | A refused mode request has its own reason. A known box is given up at the third refusal in a row; anything else keeps its tries, as a locked iPhone refuses too. Home then names the box in iPhone mode, or asks to unlock the iPhone. | Retrying cannot help the box. |
+| `carlink-core/.../entry/AiBoxIphoneProbe.kt` (`hex`) | The raw descriptors are written in groups of 8 bytes. | The privacy filter took them for an identifier and hid them all. |
+| DiAuto `connection/UsbAccessoryConnection.kt` (`disconnect`, `// CarLink`) | The closing line names the device and its place on USB, not `UsbDevice.toString()`. `LogMasking` also hides `mSerialNumber=`, for older files. | That text holds the serial number. |
+
+Not tried in the car.

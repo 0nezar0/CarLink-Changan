@@ -149,6 +149,30 @@ class CarPlayEventMappingTest {
         assertEquals(emptyList<AdapterEvent>(), tracker.onStatus(CarPlayStatus.RunningControl))
     }
 
+    // --- Wired: CarPlay mode refused (car log of 10220) ------------------------------------------
+
+    private fun refusal() = HostState.Retrying(1, null, 2_000L,
+        CarPlayStatus.Failed("CarPlay configuration request transferred -1 of 1 bytes"), "r")
+    private fun otherUsbLoss() = HostState.Retrying(1, null, 2_000L, CarPlayStatus.Failed("USB read failed"), "r")
+
+    @Test fun aKnownBoxIsGivenUpAtTheThirdRefusalInARow() {
+        val tracker = CarPlaySessionTracker(Transport.USB, aiBoxIphoneMode = { true })
+        tracker.started()
+        repeat(2) { assertEquals(FailureReason.CARPLAY_MODE_REFUSED, (tracker.onHostState(refusal()).single() as AdapterEvent.Retrying).reason) }
+        tracker.onStatus(CarPlayStatus.SelectingConfiguration)
+        tracker.onHostState(otherUsbLoss())
+        repeat(2) { assertTrue("counted in a row", tracker.onHostState(refusal()).single() is AdapterEvent.Retrying) }
+        assertEquals(FailureReason.AI_BOX_IPHONE_MODE, (tracker.onHostState(refusal()).single() as AdapterEvent.Failed).reason)
+        assertTrue(tracker.finished)
+    }
+
+    @Test fun anIphoneThatRefusesKeepsItsTriesAsItMayBeUnlocked() {
+        val tracker = CarPlaySessionTracker(Transport.USB)
+        tracker.started()
+        repeat(4) { assertTrue(tracker.onHostState(refusal()).single() is AdapterEvent.Retrying) }
+        assertFalse(tracker.finished)
+    }
+
     // --- F1: FIRST_TCP_TIMEOUT -----------------------------------------------------------------
 
     private val firstTcp = CarPlayStatus.Failed("No AirPlay TCP after CarPlay StartSession",

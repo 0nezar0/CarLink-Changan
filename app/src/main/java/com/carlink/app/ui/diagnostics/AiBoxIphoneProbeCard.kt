@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Diagnostics › AI Box in iPhone mode ([AiBoxIphoneProbe]), shown while Advanced diagnostics is on. Every
- * run is asked for and confirmed; nothing is stored, and leaving the screen stops it.
+ * run is asked for and confirmed; only the driver's word that this is the box is kept, and leaving the screen stops it.
  */
 @Composable
 internal fun AiBoxIphoneProbeCard(sessionRunning: Boolean) {

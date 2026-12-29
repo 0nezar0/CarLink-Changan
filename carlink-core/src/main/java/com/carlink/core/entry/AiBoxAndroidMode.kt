@@ -151,6 +151,10 @@ object AiBoxAndroidMode {
         }
     }
 
+    /** The driver has said of some device that it is an AI Box. */
+    internal fun boxRemembered(context: Context): Boolean =
+        prefs(context).getStringSet(KEY_REMEMBERED_BOX_HASHES, emptySet()).orEmpty().isNotEmpty()
+
     /** Number of remembered USB device hashes (both box and phone). */
     fun rememberedCount(context: Context): Int {
         val p = prefs(context)
@@ -165,6 +169,7 @@ object AiBoxAndroidMode {
             .remove(KEY_REMEMBERED_BOX_HASHES)
             .remove(KEY_REMEMBERED_PHONE_HASHES)
             .commit()
+        AiBoxIphoneMode.forget(context)
         _pendingPrompt.value = null
         EventLog.add("AIBox-USB", "box identity: forgotten")
     }

@@ -91,7 +91,7 @@ object LogMasking {
     private val nmeaBytes = Regex("(?i)\\b24 [0-9a-f]{2} [0-9a-f]{2} (?:47 47 41|52 4d 43)\\b.*")
     private val coordinate = Regex("(?i)(\\b(?:lat|lon|lng)|(?:latitude|longitude)[a-z0-9]*)(\"?\\s*[=:]\\s*)[-+]?(?:[0-9]+[.,][0-9]+|[0-9]{6,})")
 
-    private val serial = Regex("(?i)\\b(serial(?:[ _-]?(?:no|number))?|ro\\.serialno)(\\s*[=:]\\s*)(?!(?:true|false)(?:[\\s,;)]|$))[^\\s,;)]+")
+    private val serial = Regex("(?i)\\b(m?serial(?:[ _-]?(?:no|number))?|ro\\.serialno)(\\s*[=:]\\s*)(?!(?:true|false)(?:[\\s,;)]|$))[^\\s,;)]+")
 
     // ---- Names, by the messages that carry them ------------------------------------------
 

@@ -167,6 +167,8 @@ fun FailureReason.toLinkProblem(): LinkProblem = when (this) {
     FailureReason.PHONE_DID_NOT_ANSWER -> LinkProblem.PHONE_DID_NOT_ANSWER
     FailureReason.PHONE_WIFI_OFF, FailureReason.PHONE_DID_NOT_JOIN -> LinkProblem.PHONE_DID_NOT_JOIN
     FailureReason.USB -> LinkProblem.USB
+    FailureReason.CARPLAY_MODE_REFUSED -> LinkProblem.CARPLAY_MODE_REFUSED
+    FailureReason.AI_BOX_IPHONE_MODE -> LinkProblem.AI_BOX_IPHONE_MODE
     FailureReason.BLOCKED -> LinkProblem.PERMISSIONS
     FailureReason.AUTHENTICATION -> LinkProblem.CARPLAY_AUTH_FAILED
     FailureReason.MFI_CHIP -> LinkProblem.MFI_CHIP_SILENT

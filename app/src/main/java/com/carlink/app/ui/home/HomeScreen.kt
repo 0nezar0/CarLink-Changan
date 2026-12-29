@@ -905,6 +905,8 @@ internal fun failureCopyRes(
         (if (cs75AaServerOnly) R.string.carlink_cs75_aa_server_only_body else R.string.carlink_home_error_no_answer_body)
     LinkProblem.BLUETOOTH -> R.string.carlink_home_error_bluetooth_title to R.string.carlink_home_error_bluetooth_body
     LinkProblem.USB -> R.string.carlink_home_error_usb_title to R.string.carlink_home_error_usb_body
+    LinkProblem.CARPLAY_MODE_REFUSED -> R.string.carlink_home_error_mode_refused_title to R.string.carlink_home_error_mode_refused_body
+    LinkProblem.AI_BOX_IPHONE_MODE -> R.string.carlink_home_error_box_iphone_title to R.string.carlink_home_error_box_iphone_body
     LinkProblem.EXTERNAL_BLUETOOTH -> R.string.carlink_home_error_external_bt_title to R.string.carlink_home_error_external_bt_body
     LinkProblem.EXTERNAL_MODULE -> R.string.carlink_home_error_external_module_title to R.string.carlink_home_error_external_module_body
     LinkProblem.HEAD_UNIT_SERVER_OFF -> R.string.carlink_home_error_hu_server_title to (

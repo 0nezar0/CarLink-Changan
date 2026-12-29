@@ -119,6 +119,8 @@ class SessionManagerTest {
             DevicePreflight.needsWifiClient(request, path, sameWifiWired)
         override fun wirelessPaths(request: SessionRequest) = paths
         var noPictures = 0
+        var boxIphoneMode = false
+        override fun aiBoxIphoneMode() = boxIphoneMode
         override fun carPlayPictureNeverCame() { noPictures++ }
         override fun rememberWorkingPath(engine: Engine, phoneAddress: String, path: WirelessPath, once: Boolean) {
             if (once) rememberedOnce += phoneAddress to path else remembered += phoneAddress to path
@@ -2028,6 +2030,30 @@ class SessionManagerTest {
         m.retry(); idle()
         assertFalse("the next try lost nothing: its prompt may be waiting", untilFailed(m, ::handshake).toLinkState().wiredDrops)
         WiredDrops.clear()
+    }
+
+    private fun refuseCarPlayMode() {
+        handshake()
+        carPlayHooks.host(HostState.Retrying(1, null, 2_000L,
+            CarPlayStatus.Failed("CarPlay configuration request transferred -1 of 1 bytes"), "r")); idle()
+    }
+
+    @Test fun anIphoneThatRefusedCarPlayModeIsNamedAndNotToldToReplug() {
+        val failed = untilFailed(wiredManager(), ::refuseCarPlayMode)
+        assertEquals(FailureReason.CARPLAY_MODE_REFUSED, failed.reason)
+        assertEquals(LinkProblem.CARPLAY_MODE_REFUSED, failed.toLinkState().problem)
+        assertFalse(failed.detail!!.contains("unplug"))
+    }
+
+    @Test fun aProbableBoxThatRefusedCarPlayModeGetsTheBoxAdvice() {
+        env.boxIphoneMode = true
+        val failed = untilFailed(wiredManager(), ::refuseCarPlayMode)
+        assertEquals(LinkProblem.AI_BOX_IPHONE_MODE, failed.toLinkState().problem)
+    }
+
+    @Test fun anotherWiredStallIsNotTakenForTheBox() {
+        env.boxIphoneMode = true
+        assertEquals(FailureReason.USB, untilFailed(wiredManager(), ::handshake).reason)
     }
 
     @Test fun aWiredStartWithoutAPictureIsNotADrop() {

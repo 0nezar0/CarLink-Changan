@@ -165,7 +165,7 @@ class UsbAccessoryConnection(private val usbMgr: UsbManager, private val device:
 
         synchronized(sStateLock) {
             if (usbDeviceConnected != null) {
-                AppLog.i(usbDeviceConnected!!.toString())
+                AppLog.i("Closing ${usbDeviceConnected!!.uniqueName} at ${usbDeviceConnected!!.deviceName}") // CarLink: UsbDevice.toString() holds the serial number
             }
             endpointIn = null
             endpointOut = null

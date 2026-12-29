@@ -56,6 +56,8 @@ class CarPlayAdapter internal constructor(
     private val chargingLow: () -> Boolean = { false },
     /** The session to start signs with this device's own MFi chip ([BoardMfi.select] ran before it). */
     private val boardChip: () -> Boolean = { false },
+    /** The device on the cable is known to be an AI Box in iPhone mode ([com.carlink.core.entry.AiBoxIphoneMode]). */
+    private val aiBoxIphoneMode: () -> Boolean = { false },
 ) : EngineAdapter {
 
     constructor(context: Context) : this(DiPlayEngineHooks(context.applicationContext), {
@@ -64,6 +66,8 @@ class CarPlayAdapter internal constructor(
         AirPlayPersistence.loadUsbChargingCurrent(context.applicationContext) == UsbChargingCurrent.LOW
     }, {
         AirPlayPersistence.loadMfiTarget(context.applicationContext) == com.shilapi.xcertplay.orchestration.MfiTarget.I2C
+    }, {
+        com.carlink.core.entry.AiBoxIphoneMode.evidence(context.applicationContext) == com.carlink.core.entry.AiBoxIphoneMode.Evidence.KNOWN
     })
 
     override val engine: Engine = Engine.CARPLAY
@@ -118,7 +122,7 @@ class CarPlayAdapter internal constructor(
         detach()
         val tracker = CarPlaySessionTracker(plan.transport,
             externalBluetooth = plan.transport == Transport.WIRELESS && runCatching(externalBluetooth).getOrDefault(false),
-            boardChip = boardChip())
+            boardChip = boardChip(), aiBoxIphoneMode = aiBoxIphoneMode)
         this.tracker = tracker
         this.plan = plan
         wiredUp = false

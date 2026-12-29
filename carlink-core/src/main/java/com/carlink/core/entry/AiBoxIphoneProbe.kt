@@ -27,7 +27,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Diagnostics › AI Box in iPhone mode: a read-only look at a box that shows itself as an iPhone (05ac),
  * written to [EventLog] so the shared log carries it. Runs only from the driver's button, after the
- * driver confirmed that this device is the box; nothing starts it by itself and nothing is remembered.
+ * driver confirmed that this device is the box; nothing starts it by itself. The driver's word is remembered
+ * ([AiBoxIphoneMode]), for the advice when CarPlay does not start.
  *
  * What reaches the device is the standard GET_CONFIGURATION request, twice. No vendor request is sent
  * (not 0x45, 0x51, 0x52 or 0x53), no interface is claimed, no configuration or alternate setting is
@@ -39,6 +40,8 @@ object AiBoxIphoneProbe {
     const val REQUEST_TIMEOUT_MS = 500
     private const val SYSTEM_TIMEOUT_MS = 2_000L
     private const val HEX_BYTES_PER_LINE = 100
+    /** The log's privacy filters take 24 hex digits or more in a row for an identifier and hide them. */
+    private const val HEX_BYTES_PER_GROUP = 8
     private const val MAX_RAW_BYTES = 1_500
 
     /** Why the check did not start. */
@@ -84,7 +87,10 @@ object AiBoxIphoneProbe {
                 permission = { hasPermission(app, it) },
                 left = { !job.isActive },
                 open = { open(app, it) },
-                describe = { AiBoxUsbTrace.record(app, it, "iphone-diag", AiBoxUsbTrace.classify(app, it)) },
+                describe = {
+                    AiBoxIphoneMode.confirmed(app, it)
+                    AiBoxUsbTrace.record(app, it, "iphone-diag", AiBoxUsbTrace.classify(app, it))
+                },
                 system = { device -> limited { UsbRoleFacts.usbDevice(device.deviceName) + UsbRoleFacts.report(app) } },
                 log = { EventLog.add(TAG, it) },
             )
@@ -227,7 +233,9 @@ object AiBoxIphoneProbe {
         val shown = raw.take(MAX_RAW_BYTES)
         return listOf("raw descriptors: ${raw.size} bytes" + if (shown.size < raw.size) ", first ${shown.size} shown" else "") +
             shown.chunked(HEX_BYTES_PER_LINE).mapIndexed { i, part ->
-                "raw ${i * HEX_BYTES_PER_LINE}: " + part.joinToString("") { "%02x".format(Locale.US, it.toInt() and 0xff) }
+                "raw ${i * HEX_BYTES_PER_LINE}: " + part.chunked(HEX_BYTES_PER_GROUP).joinToString(" ") { group ->
+                    group.joinToString("") { "%02x".format(Locale.US, it.toInt() and 0xff) }
+                }
             }
     }
 

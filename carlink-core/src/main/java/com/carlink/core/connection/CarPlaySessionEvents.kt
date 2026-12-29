@@ -114,6 +114,8 @@ object CarPlayEventMapping {
     private val HARD_MODULE = listOf(
         "Bluetooth module port", "Car Link app (com.syu.carlink)",
     )
+    /** The iPhone (or a box that copies one) refused the vendor request for CarPlay mode (IphoneUsbHost.requestCarPlayReenumerationAsync). */
+    private const val MODE_REFUSED = "CarPlay configuration request transferred"
     private val HARD_SAME_WIFI = listOf(
         "Multiple Wi-Fi networks are active", "Configured Wi-Fi does not match", "Connected Wi-Fi is open",
         "Connected Wi-Fi is secured", "requires an open or WPA2",
@@ -184,6 +186,7 @@ object CarPlayEventMapping {
         if (message.contains("USB permission", ignoreCase = true) || message.contains("USB service is unavailable", ignoreCase = true)) {
             return result(FailureReason.USB, hard = true)
         }
+        if (transport == Transport.USB && message.contains(MODE_REFUSED, ignoreCase = true)) return result(FailureReason.CARPLAY_MODE_REFUSED, hard = false)
         if (HARD_SAME_WIFI.any { message.contains(it, ignoreCase = true) }) return result(FailureReason.WIFI_SETUP_FAILED, hard = true)
         val reason = when (lastStage) {
             CarPlayStatus.DiscoveringMfi, CarPlayStatus.WaitingForMfi, CarPlayStatus.RequestingMfiPermission ->
@@ -237,6 +240,8 @@ class CarPlaySessionTracker(
     private val externalBluetooth: Boolean = false,
     /** This session was started on the device's own MFi chip ([BoardMfi]). */
     private val boardChip: Boolean = false,
+    /** The device on the cable is known to be an AI Box in iPhone mode; asked only after refusals. */
+    private val aiBoxIphoneMode: () -> Boolean = { false },
     /** Milliseconds, any origin. */
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
@@ -248,6 +253,7 @@ class CarPlaySessionTracker(
     private var everConnected = false
     private var unboundedRetries = 0
     private var dialFailures = 0
+    private var modeRefusals = 0
 
     /** True once [AdapterEvent.Ended] or [AdapterEvent.Failed] was returned; nothing follows. */
     var finished = false
@@ -361,6 +367,11 @@ class CarPlaySessionTracker(
         // Retrying statuses start over from the beginning; the stage of the failure is kept above.
         lastStage = null
         if (failure.hard) return finish(failed(failure))
+        // In a row only: a second request can fail while the iPhone is already switching (DiPlay #873).
+        modeRefusals = if (failure.reason == FailureReason.CARPLAY_MODE_REFUSED) modeRefusals + 1 else 0
+        if (modeRefusals >= MAX_BOX_REFUSALS && !everConnected && aiBoxIphoneMode()) {
+            return finish(failed(failure.copy(reason = FailureReason.AI_BOX_IPHONE_MODE, hard = true)))
+        }
         if (dialMissed && !everConnected) {
             dialFailures += 1
             if (dialFailures >= maxDialFailures && clock() - createdAt >= MIN_DIAL_MILLIS) {
@@ -374,7 +385,7 @@ class CarPlaySessionTracker(
         if (unboundedRetries <= maxUnboundedRetries) return listOf(AdapterEvent.Retrying(unboundedRetries, failure.reason, detail))
         // A phone that was projecting and is now unreachable has left (§4: DiPlay has no
         // auto-reconnect beyond its own loop); anything else is a failure.
-        val phoneGone = everConnected && failure.reason in setOf(FailureReason.BLUETOOTH, FailureReason.USB, FailureReason.LINK_TOO_WEAK)
+        val phoneGone = everConnected && failure.reason in setOf(FailureReason.BLUETOOTH, FailureReason.USB, FailureReason.CARPLAY_MODE_REFUSED, FailureReason.LINK_TOO_WEAK)
         // Refused at once, too often to reach MIN_DIAL_MILLIS: the same advice as a silent iPhone.
         return finish(if (phoneGone) AdapterEvent.Ended(byUser = false)
             else failed(if (dialMissed && !everConnected) failure.copy(message = NOT_REACHABLE_OVER_BLUETOOTH) else failure))
@@ -401,6 +412,8 @@ class CarPlaySessionTracker(
 
     companion object {
         const val MAX_DIAL_FAILURES = 2
+        /** Refusals of CarPlay mode after which a known AI Box is given up (about 10 s). */
+        const val MAX_BOX_REFUSALS = 3
         /** Dials that fail at once are no page timeouts: two were over in 4.8 s (#165) and 8.2 s (#156), and a cold stereo answered after three (#132). */
         const val MIN_DIAL_MILLIS = 12_000L
         const val NOT_REACHABLE_OVER_BLUETOOTH =

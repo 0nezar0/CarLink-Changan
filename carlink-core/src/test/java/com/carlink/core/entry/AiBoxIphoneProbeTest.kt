@@ -164,6 +164,16 @@ class AiBoxIphoneProbeTest {
         assertEquals(listOf("raw descriptors: unavailable"), AiBoxIphoneProbe.hex(null))
     }
 
+    @Test fun theLogsPrivacyFiltersLeaveTheDescriptors() {
+        val lines = AiBoxIphoneProbe.hex(ByteArray(385) { (it * 37).toByte() })
+        for (line in lines) {
+            assertEquals(line, com.carlink.core.diagnostics.LogcatRedaction.numbers(line))
+            assertEquals(line, com.carlink.core.diagnostics.LogMasking.mask(line))
+        }
+        val shown = lines.drop(1).joinToString("") { it.substringAfter(": ").replace(" ", "") }
+        assertEquals(385 * 2, shown.length)
+    }
+
     @Test fun allwinnerFoldersAreNamedAndNeverRead() {
         val sys = folder.newFolder("sys")
         File(sys, "devices/soc/usbc0").mkdirs()

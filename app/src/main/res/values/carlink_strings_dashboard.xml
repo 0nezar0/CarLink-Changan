@@ -182,6 +182,10 @@
     <string name="carlink_home_cable_ok">Got it</string>
     <string name="carlink_home_error_usb_title">USB connection failed</string>
     <string name="carlink_home_error_usb_body">Unlock your phone and accept its prompt. Try another cable if it keeps failing.</string>
+    <string name="carlink_home_error_mode_refused_title">The iPhone did not accept CarPlay mode</string>
+    <string name="carlink_home_error_mode_refused_body">Unlock the iPhone and accept any request it shows, then try again.</string>
+    <string name="carlink_home_error_box_iphone_title">The box is in iPhone mode</string>
+    <string name="carlink_home_error_box_iphone_body">This screen does not accept the box\'s iPhone mode. Switch the box to Android Auto mode, then unplug it and plug it in again.</string>
     <string name="carlink_home_fix_turn_on">Turn on</string>
     <string name="carlink_home_fix_allow">Allow</string>
     <string name="carlink_home_fix_open_settings">Open settings</string>

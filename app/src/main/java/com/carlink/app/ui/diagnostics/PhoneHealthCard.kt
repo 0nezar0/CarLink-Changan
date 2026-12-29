@@ -208,7 +208,7 @@ private fun problemName(record: ProblemRecord): String = stringResource(when (re
     FailureReason.PHONE_WIFI_OFF.name -> R.string.carlink_diag_problem_wifi_off
     FailureReason.LINK_TOO_WEAK.name -> R.string.carlink_diag_problem_dropped
     FailureReason.WIFI_SETUP_FAILED.name -> R.string.carlink_diag_problem_wifi_setup
-    FailureReason.USB.name -> R.string.carlink_diag_problem_usb
+    FailureReason.USB.name, FailureReason.CARPLAY_MODE_REFUSED.name, FailureReason.AI_BOX_IPHONE_MODE.name -> R.string.carlink_diag_problem_usb
     FailureReason.BLOCKED.name -> R.string.carlink_diag_problem_blocked
     FailureReason.AUTHENTICATION.name -> R.string.carlink_diag_problem_auth
     FailureReason.ENGINE.name -> R.string.carlink_diag_problem_engine

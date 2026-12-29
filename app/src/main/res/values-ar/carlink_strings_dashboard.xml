@@ -173,6 +173,10 @@
     <string name="carlink_home_cable_ok">حسناً</string>
     <string name="carlink_home_error_usb_title">فشل اتصال USB</string>
     <string name="carlink_home_error_usb_body">افتح جوالك واقبل الطلب. جرّب كابلاً آخر إذا استمر الفشل.</string>
+    <string name="carlink_home_error_mode_refused_title">الآيفون ما قبل وضع CarPlay</string>
+    <string name="carlink_home_error_mode_refused_body">افتح قفل الآيفون ووافق على أي طلب يظهر فيه، ثم حاول مرة ثانية.</string>
+    <string name="carlink_home_error_box_iphone_title">القطعة على وضع الآيفون</string>
+    <string name="carlink_home_error_box_iphone_body">هذي الشاشة ما تقبل وضع الآيفون في القطعة. حوّل القطعة إلى وضع Android Auto، وبعدها افصلها ووصّلها.</string>
     <string name="carlink_home_fix_turn_on">تشغيل</string>
     <string name="carlink_home_fix_allow">السماح</string>
     <string name="carlink_home_fix_open_settings">فتح الإعدادات</string>
