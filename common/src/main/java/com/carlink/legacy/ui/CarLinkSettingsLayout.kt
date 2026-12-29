@@ -703,7 +703,7 @@ class CarLinkSettingsLayout(
             subtitle = context.getString(R.string.carlink_settings_lite_mode_detail),
             choices = listOf(
                 choice(LegacySettingsPrefs.LITE_AUTO, R.string.carlink_settings_daynight_auto),
-                choice(LegacySettingsPrefs.LITE_OFF, R.string.carlink_settings_rendering_off),
+                choice(LegacySettingsPrefs.LITE_OFF, R.string.carlink_state_off),
                 choice(LegacySettingsPrefs.LITE_ON, R.string.carlink_settings_lite_mode_always),
             ),
             current = LegacySettingsPrefs.liteMode(context),
@@ -1020,7 +1020,7 @@ class CarLinkSettingsLayout(
         appCard.addView(actionRow(
             title = context.getString(R.string.carlink_settings_language),
             subtitle = context.getString(R.string.carlink_settings_language_detail),
-            value = languageLabel(AppLocale.preference(context)),
+            value = AppLocale.displayName(context, AppLocale.preference(context)),
             onClick = { callbacks.onChooseLanguage() },
         ))
         appCard.addView(hairline())
@@ -1030,10 +1030,10 @@ class CarLinkSettingsLayout(
             choices = listOf(
                 choice(AppThemeMode.DARK, R.string.carlink_settings_appearance_dark),
                 choice(AppThemeMode.LIGHT, R.string.carlink_settings_appearance_light),
-                choice(AppThemeMode.SYSTEM, R.string.carlink_settings_appearance_auto),
+                choice(AppThemeMode.SYSTEM, R.string.carlink_settings_appearance_follow),
             ),
-            current = LegacySettingsPrefs.theme(context),
-            onPick = { LegacySettingsPrefs.setTheme(context, it); callbacks.onAppearanceChanged() },
+            current = AirPlayPersistence.loadAppThemeMode(context).takeIf { it == AppThemeMode.DARK || it == AppThemeMode.LIGHT } ?: AppThemeMode.SYSTEM,
+            onPick = { AirPlayPersistence.saveAppThemeMode(context, it); post { callbacks.onAppearanceChanged() } },
         ))
         appCard.addView(hairline())
         appCard.addView(choiceRow(
@@ -1067,7 +1067,7 @@ class CarLinkSettingsLayout(
             subtitle = context.getString(R.string.carlink_settings_rendering_detail),
             choices = listOf(
                 choice(false, R.string.carlink_settings_rendering_full),
-                choice(true, R.string.carlink_settings_rendering_off),
+                choice(true, R.string.carlink_settings_rendering_lite),
             ),
             current = LegacySettingsPrefs.liteRendering(context),
             onPick = { LegacySettingsPrefs.setLiteRendering(context, it); callbacks.onAppearanceChanged() },
@@ -1076,8 +1076,8 @@ class CarLinkSettingsLayout(
         appCard.addView(toggleRow(
             title = context.getString(R.string.carlink_settings_floating_switcher),
             subtitle = context.getString(R.string.carlink_settings_floating_switcher_detail),
-            checked = LegacySettingsPrefs.floatingSwitcher(context),
-            onToggle = { LegacySettingsPrefs.setFloatingSwitcher(context, it); renderContent() },
+            checked = LegacySettingsPrefs.floatingButton(context),
+            onToggle = { LegacySettingsPrefs.setFloatingButton(context, it); renderContent() },
         ))
         addCard(appCard)
 
@@ -1116,8 +1116,8 @@ class CarLinkSettingsLayout(
         aboutCard.addView(sectionHeader(context.getString(R.string.carlink_settings_group_about)))
         aboutCard.addView(actionRow(
             title = context.getString(R.string.carlink_settings_version),
-            subtitle = BuildConfig.APPLICATION_ID,
-            value = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            subtitle = context.packageName,
+            value = "v${BuildConfig.CARLINK_LEGACY_VERSION_NAME} (${BuildConfig.CARLINK_LEGACY_VERSION_CODE})",
             onClick = {
                 versionTaps++
                 if (versionTaps >= 7 && !LegacySettingsPrefs.labUnlocked(context)) {
@@ -1245,9 +1245,9 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_settings_audio_delay),
             subtitle = context.getString(R.string.carlink_settings_audio_delay_detail),
             choices = listOf(
-                choice(LegacySettingsPrefs.DELAY_SHORT, R.string.carlink_settings_delay_short),
-                choice(LegacySettingsPrefs.DELAY_NORMAL, R.string.carlink_settings_delay_normal),
-                choice(LegacySettingsPrefs.DELAY_SMOOTH, R.string.carlink_settings_delay_smooth),
+                choice(LegacySettingsPrefs.DELAY_LOW, R.string.carlink_settings_audio_delay_low),
+                choice(LegacySettingsPrefs.DELAY_NORMAL, R.string.carlink_settings_audio_delay_normal),
+                choice(LegacySettingsPrefs.DELAY_HIGH, R.string.carlink_settings_audio_delay_high),
             ),
             current = LegacySettingsPrefs.audioDelay(context),
             onPick = { LegacySettingsPrefs.setAudioDelay(context, it) },

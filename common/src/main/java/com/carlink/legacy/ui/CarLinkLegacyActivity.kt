@@ -16,6 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
 import android.view.KeyEvent
+import android.view.View
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
@@ -609,3 +610,10 @@ class CarLinkLegacyActivity : Activity() {
         appendLine("AI Box enabled: ${LegacyAiBoxMode.isEnabled(this@CarLinkLegacyActivity)}")
         appendLine("AI Box fps/codec/guard: ${LegacyAiBoxSettings.fps(this@CarLinkLegacyActivity)} / ${LegacyAiBoxSettings.codec(this@CarLinkLegacyActivity)} / ${LegacyAiBoxSettings.videoGuard(this@CarLinkLegacyActivity)}")
     }
+
+    companion object {
+        /** While this screen exists it handles a plugged-in phone itself (see UsbDeviceAutoLaunchReceiver). */
+        @Volatile var alive = false
+            private set
+    }
+}

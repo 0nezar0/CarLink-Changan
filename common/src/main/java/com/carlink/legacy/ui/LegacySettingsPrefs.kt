@@ -332,11 +332,11 @@ object LegacySettingsPrefs {
         obj.put("location", sendCarLocation(c))
         obj.put("rhd", rightHandDrive(c))
         obj.put("aa_back", androidAutoBack(c))
-        obj.put("theme", theme(c))
+        obj.put("theme", AirPlayPersistence.loadAppThemeMode(c).name)
         obj.put("screen_type", screenType(c))
         obj.put("interface_scale", interfaceScale(c))
         obj.put("lite_rendering", liteRendering(c))
-        obj.put("floating_switcher", floatingSwitcher(c))
+        obj.put("floating_switcher", floatingButton(c))
         obj.put("hide_app_status_bar", hideAppStatusBar(c))
         return obj.toString(2)
     }
@@ -362,11 +362,11 @@ object LegacySettingsPrefs {
         if (obj.has("location")) setSendCarLocation(c, obj.getBoolean("location"))
         if (obj.has("rhd")) setRightHandDrive(c, obj.getBoolean("rhd"))
         if (obj.has("aa_back")) setAndroidAutoBack(c, obj.getBoolean("aa_back"))
-        obj.optString("theme", "").takeIf { it.isNotEmpty() }?.let { setTheme(c, it) }
+        obj.optString("theme", "").takeIf { it.isNotEmpty() }?.let { name -> runCatching { AppThemeMode.valueOf(name) }.getOrNull()?.let { AirPlayPersistence.saveAppThemeMode(c, it) } }
         obj.optString("screen_type", "").takeIf { it.isNotEmpty() }?.let { setScreenType(c, it) }
         if (obj.has("interface_scale")) setInterfaceScale(c, obj.getInt("interface_scale"))
         if (obj.has("lite_rendering")) setLiteRendering(c, obj.getBoolean("lite_rendering"))
-        if (obj.has("floating_switcher")) setFloatingSwitcher(c, obj.getBoolean("floating_switcher"))
+        if (obj.has("floating_switcher")) setFloatingButton(c, obj.getBoolean("floating_switcher"))
         if (obj.has("hide_app_status_bar")) setHideAppStatusBar(c, obj.getBoolean("hide_app_status_bar"))
         true
     }.getOrDefault(false)

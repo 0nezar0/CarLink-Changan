@@ -114,8 +114,8 @@ class CarLinkAboutLayout(
             setPadding(0, context.dpPx(2), 0, context.dpPx(4))
         })
         idText.addView(TextView(context).apply {
-            text = context.getString(R.string.carlink_legacy_about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
-            setTextColor(palette.accent)
+            text = context.getString(R.string.carlink_legacy_about_version, BuildConfig.CARLINK_LEGACY_VERSION_NAME, BuildConfig.CARLINK_LEGACY_VERSION_CODE)
+            setTextColor(palette.primary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         })
@@ -164,7 +164,7 @@ class CarLinkAboutLayout(
         val updatesCard = glassCard()
         updatesCard.addView(cardHeader(context.getString(R.string.carlink_about_updates)))
         updatesCard.addView(bodyText(
-            context.getString(R.string.carlink_legacy_about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+            context.getString(R.string.carlink_legacy_about_version, BuildConfig.CARLINK_LEGACY_VERSION_NAME, BuildConfig.CARLINK_LEGACY_VERSION_CODE),
             primary = true,
         ))
         updatesCard.addView(bodyText(context.getString(R.string.carlink_legacy_updates_body)))
@@ -182,13 +182,13 @@ class CarLinkAboutLayout(
         enginesCard.addView(cardHeader(context.getString(R.string.carlink_about_engines)))
         enginesCard.addView(infoRow(
             title = context.getString(R.string.carlink_about_carplay_engine),
-            subtitle = context.getString(R.string.carlink_about_carplay_engine_value, "DiPlay-Legacy-Android 0.4.25 (GPL-3.0)"),
+            subtitle = context.getString(R.string.carlink_about_carplay_engine_value, "Legacy-Android 0.4.25 (GPL-3.0)"),
             iconRes = R.drawable.carlink_ic_phone_iphone,
         ))
         enginesCard.addView(hairline())
         enginesCard.addView(infoRow(
             title = context.getString(R.string.carlink_about_aa_engine),
-            subtitle = context.getString(R.string.carlink_about_aa_engine_value, "DiAuto / OpenHeadUnit"),
+            subtitle = context.getString(R.string.carlink_about_aa_engine_value, "OpenHeadUnit"),
             iconRes = R.drawable.carlink_ic_android,
         ))
         addCard(list, enginesCard)
@@ -247,6 +247,7 @@ class CarLinkAboutLayout(
         root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         followLanguageDirection()
+        keepClearOfSystemBars()
     }
 
     private fun showLicensesSheet() {
@@ -314,7 +315,7 @@ class CarLinkAboutLayout(
         })
         addView(TextView(context).apply {
             text = url.removePrefix("https://")
-            setTextColor(palette.accent)
+            setTextColor(palette.primary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             gravity = Gravity.CENTER
             setPadding(0, context.dpPx(2), 0, 0)
@@ -323,7 +324,7 @@ class CarLinkAboutLayout(
 
     private fun glassCard(): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = glassSurfaceDrawable(context, palette, cornerDp = 18f)
+        background = glassCardDrawable(context, palette, radiusDp = 18f)
         setPadding(context.dpPx(18), context.dpPx(14), context.dpPx(18), context.dpPx(14))
     }
 
@@ -336,7 +337,7 @@ class CarLinkAboutLayout(
 
     private fun cardHeader(text: String): TextView = TextView(context).apply {
         this.text = text.uppercase()
-        setTextColor(palette.accent)
+        setTextColor(palette.primary)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         setPadding(0, 0, 0, context.dpPx(8))
@@ -406,7 +407,7 @@ class CarLinkAboutLayout(
         if (trailing != null) {
             addView(TextView(context).apply {
                 text = trailing
-                setTextColor(palette.accent)
+                setTextColor(palette.primary)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 setPadding(context.dpPx(10), 0, context.dpPx(4), 0)
             })
