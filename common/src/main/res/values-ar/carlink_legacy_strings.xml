@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_legacy_tagline">كاربلاي وأندرويد أوتو والقطع لأندرويد 4.4 وما فوق</string>
+    <string name="carlink_box_section_title">دعم القطع (USB)</string>
+    <string name="carlink_autokit_button">قطعة AutoKit</string>
+    <string name="carlink_autokit_hint">اتصال بقطعة Carlinkit عبر USB</string>
+    <string name="carlink_aibox_button">قطعة AI Box (وضع أندرويد)</string>
+    <string name="carlink_aibox_hint">تشغيل أندرويد أوتو بإعدادات AI Box</string>
+    <string name="carlink_diagnostics_button">حفظ سجل التشخيص</string>
+    <string name="carlink_diagnostics_exported">تم حفظ سجل التشخيص في %1$s</string>
+    <string name="carlink_autokit_waiting">بانتظار قطعة AutoKit عبر USB…</string>
+    <string name="carlink_autokit_connecting">جاري الاتصال بقطعة AutoKit…</string>
+    <string name="carlink_autokit_connected">متصل بقطعة AutoKit</string>
+    <string name="carlink_autokit_no_box">ما انلقت قطعة AutoKit. اشبكها في منفذ USB للبيانات.</string>
+    <string name="carlink_autokit_permission_denied">تم رفض إذن USB لقطعة AutoKit.</string>
+    <string name="carlink_autokit_exit">خروج</string>
+    <string name="carlink_aibox_prompt_title">هل الجهاز قطعة AI Box؟</string>
+    <string name="carlink_aibox_prompt_body">تبي تستخدم إعدادات AI Box لأندرويد أوتو مع هذا الجهاز؟</string>
+    <string name="carlink_aibox_yes">إيه، AI Box</string>
+    <string name="carlink_aibox_no">لا، جوال</string>
+</resources>

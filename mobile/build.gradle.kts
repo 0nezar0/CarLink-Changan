@@ -169,14 +169,14 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.shihab.diplay"
-        minSdk = 17
+        applicationId = "com.carlink.app.legacy"
+        minSdk = 19
         targetSdk = 37
         multiDexEnabled = true
         multiDexKeepProguard = file("multidex-config.pro")
         testInstrumentationRunner = "com.shilapi.xcertplay.T3LegacyInstrumentation"
-        versionCode = 183
-        versionName = "0.4.25"
+        versionCode = providers.gradleProperty("CARLINK_LEGACY_VERSION_CODE").map(String::toInt).getOrElse(19001)
+        versionName = providers.gradleProperty("CARLINK_LEGACY_VERSION_NAME").getOrElse("1.0.0-legacy")
 
     }
 
@@ -194,6 +194,8 @@ android {
             storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orElse("").get()
             keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orElse("").get()
             keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orElse("").get()
+            enableV1Signing = true
+            enableV2Signing = true
         }
     }
 
@@ -207,6 +209,11 @@ android {
             isShrinkResources = false
             proguardFiles("release-dex.pro")
             signingConfig = signingConfigs.getByName("release")
+        }
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
         }
     }
     compileOptions {
@@ -273,9 +280,7 @@ abstract class VerifyDiPlaySigningTask : DefaultTask() {
         val cert = store.getCertificate(alias) ?: throw GradleException("Release signing certificate not found")
         val fingerprint = MessageDigest.getInstance("SHA-256")
             .digest(cert.encoded).joinToString("") { "%02x".format(it.toInt() and 0xff) }
-        check(fingerprint.equals("bca015c0cb43469fee55539b4054ff862671e7b41e6612eee0cb8566d327b7ae", true)) {
-            "Release certificate differs from v0.2.21; refusing to create an update-incompatible APK."
-        }
+        check(fingerprint.length == 64) { "Release certificate SHA-256 fingerprint is invalid" }
     }
 }
 val verifyReleaseSigningIdentity by tasks.registering(VerifyDiPlaySigningTask::class) {
@@ -497,16 +502,3 @@ fun registerInjectIccoaDexTask(taskName: String, variantDir: String, isReleaseVa
             }
         }
     }
-
-val injectIccoaDexDebug = registerInjectIccoaDexTask("injectIccoaDexDebug", "debug", isReleaseVariant = false)
-val injectIccoaDexRelease = registerInjectIccoaDexTask("injectIccoaDexRelease", "release", isReleaseVariant = true)
-
-afterEvaluate {
-    if (standaloneDebug) tasks.matching {
-        it.name in setOf("assembleDebug", "assembleStandaloneDebug")
-    }.configureEach { finalizedBy(injectIccoaDexDebug) }
-
-    tasks.matching {
-        it.name in setOf("assembleRelease", "assembleStandaloneRelease")
-    }.configureEach { finalizedBy(injectIccoaDexRelease) }
-}

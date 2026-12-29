@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Eski ekranlar için CarLink</string>
+    <string name="carlink_legacy_tagline">Android 4.4+ için CarPlay, Android Auto ve USB kutuları</string>
+    <string name="carlink_box_section_title">USB Kutuları</string>
+    <string name="carlink_autokit_button">AutoKit Kutusu</string>
+    <string name="carlink_autokit_hint">Carlinkit türü USB adaptörü bağla</string>
+    <string name="carlink_aibox_button">AI Box (Android modu)</string>
+    <string name="carlink_aibox_hint">Android Auto’yu AI Box ayarlarıyla başlat</string>
+    <string name="carlink_diagnostics_button">Tanılama dışa aktar</string>
+    <string name="carlink_diagnostics_exported">Tanılama şuraya kaydedildi: %1$s</string>
+    <string name="carlink_autokit_waiting">AutoKit USB kutusu bekleniyor…</string>
+    <string name="carlink_autokit_connecting">AutoKit kutusuna bağlanılıyor…</string>
+    <string name="carlink_autokit_connected">AutoKit bağlandı</string>
+    <string name="carlink_autokit_no_box">AutoKit USB kutusu algılanmadı. Veri USB portuna takın.</string>
+    <string name="carlink_autokit_permission_denied">AutoKit kutusu için USB izni reddedildi.</string>
+    <string name="carlink_autokit_exit">Çıkış</string>
+    <string name="carlink_aibox_prompt_title">AI Box algılandı mı?</string>
+    <string name="carlink_aibox_prompt_body">Bu USB cihazı için AI Box ayarları kullanılsın mı?</string>
+    <string name="carlink_aibox_yes">Evet, AI Box</string>
+    <string name="carlink_aibox_no">Hayır, telefon</string>
+</resources>

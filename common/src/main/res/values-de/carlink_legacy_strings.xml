@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CarLink für ältere Bildschirme</string>
+    <string name="carlink_legacy_tagline">CarPlay, Android Auto &amp; USB-Boxen für Android 4.4+</string>
+    <string name="carlink_box_section_title">USB-Boxen</string>
+    <string name="carlink_autokit_button">AutoKit-Box</string>
+    <string name="carlink_autokit_hint">Carlinkit-USB-Adapter verbinden</string>
+    <string name="carlink_aibox_button">AI Box (Android-Modus)</string>
+    <string name="carlink_aibox_hint">Android Auto mit AI-Box-Einstellungen starten</string>
+    <string name="carlink_diagnostics_button">Diagnose exportieren</string>
+    <string name="carlink_diagnostics_exported">Diagnose gespeichert unter %1$s</string>
+    <string name="carlink_autokit_waiting">Warte auf AutoKit-USB-Box…</string>
+    <string name="carlink_autokit_connecting">Verbinde mit AutoKit-Box…</string>
+    <string name="carlink_autokit_connected">AutoKit verbunden</string>
+    <string name="carlink_autokit_no_box">Keine AutoKit-USB-Box erkannt. An einen USB-Datenport anschließen.</string>
+    <string name="carlink_autokit_permission_denied">USB-Berechtigung für AutoKit-Box verweigert.</string>
+    <string name="carlink_autokit_exit">Beenden</string>
+    <string name="carlink_aibox_prompt_title">AI Box erkannt?</string>
+    <string name="carlink_aibox_prompt_body">AI-Box-Einstellungen für dieses USB-Gerät verwenden?</string>
+    <string name="carlink_aibox_yes">Ja, AI Box</string>
+    <string name="carlink_aibox_no">Nein, Telefon</string>
+</resources>

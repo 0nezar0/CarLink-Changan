@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CarLink untuk skrin lama</string>
+    <string name="carlink_legacy_tagline">CarPlay, Android Auto &amp; kotak USB untuk Android 4.4+</string>
+    <string name="carlink_box_section_title">Kotak USB</string>
+    <string name="carlink_autokit_button">Kotak AutoKit</string>
+    <string name="carlink_autokit_hint">Sambungkan dongle USB jenis Carlinkit</string>
+    <string name="carlink_aibox_button">AI Box (mod Android)</string>
+    <string name="carlink_aibox_hint">Mulakan Android Auto dengan tetapan AI Box</string>
+    <string name="carlink_diagnostics_button">Eksport diagnostik</string>
+    <string name="carlink_diagnostics_exported">Diagnostik disimpan ke %1$s</string>
+    <string name="carlink_autokit_waiting">Menunggu kotak USB AutoKit…</string>
+    <string name="carlink_autokit_connecting">Menyambung ke kotak AutoKit…</string>
+    <string name="carlink_autokit_connected">AutoKit disambungkan</string>
+    <string name="carlink_autokit_no_box">Tiada kotak USB AutoKit dikesan. Palamkan ke port data USB.</string>
+    <string name="carlink_autokit_permission_denied">Kebenaran USB ditolak untuk kotak AutoKit.</string>
+    <string name="carlink_autokit_exit">Keluar</string>
+    <string name="carlink_aibox_prompt_title">AI Box dikesan?</string>
+    <string name="carlink_aibox_prompt_body">Gunakan tetapan AI Box untuk peranti USB ini?</string>
+    <string name="carlink_aibox_yes">Ya, AI Box</string>
+    <string name="carlink_aibox_no">Tidak, telefon</string>
+</resources>

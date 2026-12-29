@@ -29,7 +29,7 @@ android {
         vectorDrawables.useSupportLibrary = true
 
         buildConfigField("String", "AVAILABLE_LOCALES", "\"ar,cs,da,de,es,fi,fr,hu,it,nb,nl,pl,pt,ro,ru,sv,uk,vi,zh\"")
-        buildConfigField("String", "APPLICATION_ID", "\"com.shihab.diplay\"")
+        buildConfigField("String", "APPLICATION_ID", "\"com.carlink.app.legacy\"")
         buildConfigField("int", "VERSION_CODE", "0")
         buildConfigField("String", "VERSION_NAME", "\"0.3.12\"")
     }

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CarLink régebbi kijelzőkhöz</string>
+    <string name="carlink_legacy_tagline">CarPlay, Android Auto és USB-dobozok Android 4.4+ rendszerhez</string>
+    <string name="carlink_box_section_title">USB-dobozok</string>
+    <string name="carlink_autokit_button">AutoKit doboz</string>
+    <string name="carlink_autokit_hint">Carlinkit típusú USB-adapter csatlakoztatása</string>
+    <string name="carlink_aibox_button">AI Box (Android mód)</string>
+    <string name="carlink_aibox_hint">Android Auto indítása AI Box beállításokkal</string>
+    <string name="carlink_diagnostics_button">Diagnosztika exportálása</string>
+    <string name="carlink_diagnostics_exported">Diagnosztika mentve: %1$s</string>
+    <string name="carlink_autokit_waiting">Várakozás AutoKit USB-dobozra…</string>
+    <string name="carlink_autokit_connecting">Csatlakozás az AutoKit dobozhoz…</string>
+    <string name="carlink_autokit_connected">AutoKit csatlakozva</string>
+    <string name="carlink_autokit_no_box">Nem található AutoKit USB-doboz. Csatlakoztasd egy adat-USB portba.</string>
+    <string name="carlink_autokit_permission_denied">Az AutoKit doboz USB-engedélye elutasítva.</string>
+    <string name="carlink_autokit_exit">Kilépés</string>
+    <string name="carlink_aibox_prompt_title">AI Box észlelve?</string>
+    <string name="carlink_aibox_prompt_body">AI Box beállítások használata ehhez az USB-eszközhöz?</string>
+    <string name="carlink_aibox_yes">Igen, AI Box</string>
+    <string name="carlink_aibox_no">Nem, telefon</string>
+</resources>

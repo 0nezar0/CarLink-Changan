@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_legacy_tagline">适用于 Android 4.4+ 的 CarPlay、Android Auto 与 USB 盒子</string>
+    <string name="carlink_box_section_title">USB 盒子</string>
+    <string name="carlink_autokit_button">AutoKit 盒子</string>
+    <string name="carlink_autokit_hint">连接 Carlinkit 类型 USB 盒子</string>
+    <string name="carlink_aibox_button">AI Box（Android 模式）</string>
+    <string name="carlink_aibox_hint">使用 AI Box 设置启动 Android Auto</string>
+    <string name="carlink_diagnostics_button">导出诊断日志</string>
+    <string name="carlink_diagnostics_exported">诊断日志已保存到 %1$s</string>
+    <string name="carlink_autokit_waiting">正在等待 AutoKit USB 盒子…</string>
+    <string name="carlink_autokit_connecting">正在连接 AutoKit 盒子…</string>
+    <string name="carlink_autokit_connected">AutoKit 已连接</string>
+    <string name="carlink_autokit_no_box">未检测到 AutoKit USB 盒子，请插入数据 USB 接口。</string>
+    <string name="carlink_autokit_permission_denied">AutoKit 盒子 USB 权限被拒绝。</string>
+    <string name="carlink_autokit_exit">退出</string>
+    <string name="carlink_aibox_prompt_title">是 AI Box 吗？</string>
+    <string name="carlink_aibox_prompt_body">是否为此 USB 设备使用 AI Box Android Auto 设置？</string>
+    <string name="carlink_aibox_yes">是，AI Box</string>
+    <string name="carlink_aibox_no">否，手机</string>
+</resources>
