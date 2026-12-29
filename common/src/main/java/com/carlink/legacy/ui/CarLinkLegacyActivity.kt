@@ -116,6 +116,7 @@ class CarLinkLegacyActivity : Activity() {
         AppLocale.enforce(this)
         languageAtCreate = AppLocale.preference(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        applyAppStatusBarVisibility()
         LegacySettingsPrefs.seedEngine(this)
         LegacySessionSettings.applyMicrophone(this)
         connector = CarLinkConnector(this) { if (!isFinishing) { refreshHomeState(); settingsLayout?.refresh() } }
@@ -356,7 +357,7 @@ class CarLinkLegacyActivity : Activity() {
                 override fun onPickIphone() = connector.pickIphone()
                 override fun onEditNetwork(sameWifi: Boolean) = connector.editNetwork(sameWifi)
                 override fun onChooseLanguage() = showLanguagePicker()
-                override fun onAppearanceChanged() = renderScreen()
+                override fun onAppearanceChanged() { applyAppStatusBarVisibility(); renderScreen() }
                 override fun onLocationWanted() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !LegacySessionSettings.locationGranted(this@CarLinkLegacyActivity)) {
                         requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 4402)
@@ -398,6 +399,16 @@ class CarLinkLegacyActivity : Activity() {
             settingsLayout = null
             setContentView(view)
             refreshHomeState()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyAppStatusBarVisibility() {
+        val hide = LegacySettingsPrefs.hideAppStatusBar(this)
+        window.decorView.systemUiVisibility = if (hide) {
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        } else {
+            View.SYSTEM_UI_FLAG_VISIBLE
         }
     }
 
@@ -598,6 +609,3 @@ class CarLinkLegacyActivity : Activity() {
         appendLine("AI Box enabled: ${LegacyAiBoxMode.isEnabled(this@CarLinkLegacyActivity)}")
         appendLine("AI Box fps/codec/guard: ${LegacyAiBoxSettings.fps(this@CarLinkLegacyActivity)} / ${LegacyAiBoxSettings.codec(this@CarLinkLegacyActivity)} / ${LegacyAiBoxSettings.videoGuard(this@CarLinkLegacyActivity)}")
     }
-
-    companion object {
-        /** While this screen exists it handles a plugged-in phone itself (see UsbDeviceAutoLaunchReceiver). */
