@@ -60,7 +60,7 @@ class CarLinkAboutLayout(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val backSize = context.dpPx(if (compact) 38 else 44)
+        val backSize = context.dpPx(48)
         val backBtn = TextView(context).apply {
             text = if (isRtl) "→" else "←"
             setTextColor(palette.textPrimary)
@@ -132,7 +132,7 @@ class CarLinkAboutLayout(
         thanksCard.addView(qrPanel(
             label = context.getString(R.string.carlink_about_thanks_qr),
             url = CARLINK_UPSTREAM_URL,
-            sizePx = context.dpPx(if (compact) 112 else 140),
+            sizePx = context.dpPx(minOf(widthDp * 0.36f, heightDp * 0.34f).toInt().coerceIn(96, 144)),
         ))
         thanksCard.addView(bodyText(context.getString(R.string.carlink_about_edition_credit), primary = true))
         thanksCard.addView(bodyText(context.getString(R.string.carlink_about_changan_notice)))
@@ -142,7 +142,7 @@ class CarLinkAboutLayout(
         val sourceCard = glassCard()
         sourceCard.addView(cardHeader(context.getString(R.string.carlink_about_source)))
         sourceCard.addView(bodyText(context.getString(R.string.carlink_about_source_body)))
-        val qrSize = context.dpPx(if (wide && !compact) 144 else 120)
+        val qrSize = context.dpPx(minOf(widthDp * (if (wide) 0.28f else 0.38f), heightDp * 0.34f).toInt().coerceIn(96, 144))
         val qrContainer = LinearLayout(context).apply {
             orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -373,6 +373,8 @@ class CarLinkAboutLayout(
     ): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = context.dpPx(48)
+        setPadding(0, context.dpPx(4), 0, context.dpPx(4))
         if (onClick != null) {
             isClickable = true
             isFocusable = true

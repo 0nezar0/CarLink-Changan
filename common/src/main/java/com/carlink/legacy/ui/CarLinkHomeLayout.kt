@@ -153,7 +153,7 @@ class CarLinkHomeLayout(
         brandRow.addView(brandTitle, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
-        val settingsSize = context.dpPx(if (compactHeight) 40 else 46)
+        val settingsSize = context.dpPx(48)
         val settingsBtn = FrameLayout(context).apply {
             background = glassCircleDrawable(context, palette)
             contentDescription = context.getString(R.string.carlink_home_settings)
@@ -257,6 +257,7 @@ class CarLinkHomeLayout(
             val hPad = context.dpPx(if (compactHeight) 18 else 24)
             val vPad = context.dpPx(if (compactHeight) 10 else 14)
             setPadding(hPad, vPad, hPad, vPad)
+            minHeight = context.dpPx(48)
             isClickable = true
             isFocusable = true
             setOnClickListener { callbacks.onUsbConnect() }
@@ -271,6 +272,7 @@ class CarLinkHomeLayout(
             val hPad = context.dpPx(if (compactHeight) 18 else 24)
             val vPad = context.dpPx(if (compactHeight) 8 else 12)
             setPadding(hPad, vPad, hPad, vPad)
+            minHeight = context.dpPx(48)
             isClickable = true
             isFocusable = true
             visibility = View.GONE

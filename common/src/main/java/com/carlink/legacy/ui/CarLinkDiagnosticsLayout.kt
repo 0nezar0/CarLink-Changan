@@ -195,7 +195,7 @@ class CarLinkDiagnosticsLayout(
 
     private fun topBar() = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        val size = context.dpPx(if (compact) 38 else 44)
+        val size = context.dpPx(48)
         addView(TextView(context).apply {
             text = if (rtl) "→" else "←"
             setTextColor(palette.textPrimary)
@@ -648,7 +648,7 @@ class CarLinkDiagnosticsLayout(
         gravity = Gravity.CENTER_VERTICAL
         background = glassCardDrawable(context, palette, radiusDp = 999f, fill = if (selected) palette.primaryContainer else palette.glassInner)
         setPadding(context.dpPx(14), 0, context.dpPx(14), 0)
-        minimumHeight = context.dpPx(40)
+        minimumHeight = context.dpPx(48)
         isClickable = true
         isFocusable = true
         isSelected = selected

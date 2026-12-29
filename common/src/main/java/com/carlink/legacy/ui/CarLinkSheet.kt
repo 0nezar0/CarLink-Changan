@@ -137,16 +137,17 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             val h = context.dpPx(22)
             val v = context.dpPx(12)
             setPadding(h, v, h, v)
+            minHeight = context.dpPx(48)
             isClickable = true
             isFocusable = true
             setOnClickListener { if (onClick()) dialog.dismiss() }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
-    fun show() {
-        if ((context as? Activity)?.isFinishing == true) return
+    /** Builds the sheet's scrollable panel; used by [show] and layout tests. */
+    internal fun buildPanel(): View {
         val radius = context.dpF(28f)
-        val panel = ScrollView(context).apply {
+        return ScrollView(context).apply {
             background = GradientDrawable().apply {
                 setColor(palette.surface or (0xFF shl 24))
                 cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
@@ -155,6 +156,11 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             followLanguageDirection()
             keepClearOfSystemBars()
         }
+    }
+
+    fun show() {
+        if ((context as? Activity)?.isFinishing == true) return
+        val panel = buildPanel()
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(panel)
         dialog.setCanceledOnTouchOutside(true)

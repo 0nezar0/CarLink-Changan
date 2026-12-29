@@ -227,7 +227,7 @@ class CarLinkSettingsLayout(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val backSize = context.dpPx(if (compact) 38 else 44)
+        val backSize = context.dpPx(48)
         val backBtn = TextView(context).apply {
             text = if (isRtl) "→" else "←"
             setTextColor(palette.textPrimary)
@@ -1482,6 +1482,8 @@ class CarLinkSettingsLayout(
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = context.dpPx(48)
+            setPadding(0, context.dpPx(4), 0, context.dpPx(4))
             alpha = 0.48f
             isClickable = false
             isFocusable = false
@@ -1561,6 +1563,8 @@ class CarLinkSettingsLayout(
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = context.dpPx(48)
+            setPadding(0, context.dpPx(4), 0, context.dpPx(4))
             isClickable = true
             isFocusable = true
             setOnClickListener { onClick() }
@@ -1599,6 +1603,8 @@ class CarLinkSettingsLayout(
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = context.dpPx(48)
+            setPadding(0, context.dpPx(4), 0, context.dpPx(4))
             isClickable = true
             isFocusable = true
             setOnClickListener { onToggle(!checked) }

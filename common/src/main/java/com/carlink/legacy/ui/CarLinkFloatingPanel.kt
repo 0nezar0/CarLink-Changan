@@ -235,7 +235,7 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             isClickable = true
             isFocusable = true
             setOnClickListener { close() }
-        }, LinearLayout.LayoutParams(activity.dpPx(44), activity.dpPx(44)))
+        }, LinearLayout.LayoutParams(activity.dpPx(48), activity.dpPx(48)))
     }
 
     private fun tiles() = LinearLayout(activity).apply {
