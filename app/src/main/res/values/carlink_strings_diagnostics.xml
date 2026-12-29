@@ -433,6 +433,25 @@
     <string name="carlink_fulllog_page_load_failed">Could not reach the car screen. Check that the phone is still on the same network, then reload.</string>
     <string name="carlink_advanced_diagnostics">Advanced diagnostics</string>
     <string name="carlink_advanced_diagnostics_description">Runs extra checks from the next connection attempt. May slow the connection slightly.</string>
+    <!-- Diagnostics, only while Advanced diagnostics is on: a read-only USB check of an AI Box that shows itself as an iPhone. -->
+    <string name="carlink_diag_box_probe">AI Box in iPhone mode</string>
+    <string name="carlink_diag_box_probe_detail">Reads how the box describes itself on USB and adds it to the log. It changes nothing on the box or in the connection. Plug the box in, in iPhone mode, without AutoKit.</string>
+    <string name="carlink_diag_box_probe_start">Check the box</string>
+    <string name="carlink_diag_box_probe_running">Checking…</string>
+    <string name="carlink_diag_box_probe_done">Done. Export the full log now.</string>
+    <string name="carlink_diag_box_probe_stopped">Stopped: the box was unplugged or a connection started.</string>
+    <string name="carlink_diag_box_probe_open_failed">Android could not open the box. This is in the log.</string>
+    <string name="carlink_diag_box_probe_session">Not during a connection. Disconnect first.</string>
+    <string name="carlink_diag_box_probe_autokit">An AutoKit box is plugged in. Unplug it and plug the AI Box in directly.</string>
+    <string name="carlink_diag_box_probe_no_device">No box in iPhone mode was found on USB.</string>
+    <string name="carlink_diag_box_probe_several">More than one phone or box is plugged in. Leave only the AI Box.</string>
+    <string name="carlink_diag_box_probe_other_shape">This device describes itself differently from the recorded AI Box, so it was not checked.</string>
+    <string name="carlink_diag_box_probe_no_permission">CarLink Box has no USB access to this device yet. Try to connect it once, allow access, then check again.</string>
+    <string name="carlink_diag_box_probe_changed">The device was plugged in again. Check once more.</string>
+    <string name="carlink_diag_box_probe_confirm_title">Is this the AI Box?</string>
+    <!-- %1$s: the device's USB id, for example 05ac:12a8 -->
+    <string name="carlink_diag_box_probe_confirm_body">The device on USB (%1$s) looks like an iPhone. Continue only if it is the AI Box in iPhone mode, not a real iPhone.</string>
+    <string name="carlink_diag_box_probe_confirm_yes">Yes, it is the AI Box</string>
     <string name="carlink_status_picture_background">Stopped (picture in background)</string>
     <string name="carlink_status_last_reading_background">Last reading %1$d seconds ago: Android Auto picture is in the background</string>
     <string name="carlink_diag_hotspot_phone_server_body">This screen is on %1$s’s hotspot. On this head unit that is how Android Auto connects, through the phone’s head unit server. Keep it.</string>

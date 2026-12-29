@@ -402,3 +402,18 @@ gets them; the app manifest adds only `HomeActivity` and CarLink's UI entries.
 | DiAuto `HostIntegration.kt` (`mediaSnapshotFile`, `processTag`, `withProcessTag`, `EngineEvent.LINK_START/LINK_LIVE/LINK_TRIGGER/LINK_PING`), `HostMediaSnapshot.kt`, `aap/HandsFreeRestorePolicy.kt`, `aap/StoppingVideoGate.kt`, `aap/WirelessReinitPolicy.kt`, `connection/AaLinkAttempt.kt`, `connection/AaRfcommListenerProbe.kt`, `connection/RfcommHolderDiagnostics.kt` | Restored 10216 diagnostic helpers and additive `// CarLink` hooks on `HostIntegration` | Supports live Android Auto decoder snapshot, link attempt/origin/ping diagnostics, RFCOMM listener probe, and policy helpers restored from 10216. |
 | DiPlay `shared/.../compat/PlatformCompat.kt` (`P2pChannelTrace`, optional `owner` on `closeCompat`), `airplay/NtpCounters.kt`, `network/CarHotspotIdentity.kt`, `network/ConnectProbeTimeline.kt`, `network/P2pExistingGroupWait.kt`, `network/RouteProbe.kt`, `orchestration/MediaButtonGate.kt` | Restored 10216 diagnostic/network helpers and additive `// CarLink` `P2pChannelTrace` hook | Supports shared P2P channel trace counting across modules and restores the 10216 DiPlay network/clock/media helpers. |
 | DiPlay `shared/.../airplay/NtpClock.kt` (`counters`), `network/WifiP2pLegacyChannels.kt` (`CALLBACK_TIMEOUT_MILLIS = 8_000L`, `LegacyChannelReply`) | Restored 10216 `// CarLink` hooks | Restores NTP diagnostic counters and the CS75 Plus 8 s legacy P2P channel reply timeout with late-reply logging. |
+
+## 10219: AI Box in iPhone mode, read-only check (no engine edit)
+
+Diagnostic build from 10218 (`570fa70e0`). No file under `vendor/` changed, so there is no engine row to add. The
+connection code, box engines, settings and their defaults are those of 10218.
+
+| File & symbol | Change | Why |
+|---|---|---|
+| `carlink-core/.../entry/AiBoxIphoneProbe.kt` (new) | A manual check of one USB device the driver confirmed as the box. Refuses during any session, attempt or blocked start, with an AutoKit box, with several phones, without USB access (never asks for it), and for a device with CDC NCM. Sends the standard GET_CONFIGURATION twice, reads the kernel's copy of the descriptors, reuses `AiBoxUsbTrace` for the descriptor lines, closes its own handle. Stops on unplug, on a starting session and on leaving the screen. | The box in iPhone mode does not finish wired CarPlay. The log has to show what it declares and which configuration is active before any fix is chosen. |
+| `carlink-core/.../entry/UsbRoleFacts.kt` (new) | Reads what an ordinary app may see of the stereo's USB roles: features, `MANAGE_USB`, properties, the last `USB_STATE`, `/sys/class` typec, usb_role, dual_role_usb and udc, and names of system apps. Allwinner's `usbc*` folders are only named: their files are not read, because a read of some of them may switch the port. | Whether this stereo could take the device role is unknown. |
+| `app/.../ui/diagnostics/AiBoxIphoneProbeCard.kt` (new), `DiagnosticsScreen.kt` (two calls), `values/carlink_strings_diagnostics.xml` | A card with a button and a confirmation, only while Advanced diagnostics is on. | Never starts by itself; nothing is remembered. |
+
+Not sent or tried on purpose: 0x45, 0x51, 0x52 and 0x53 vendor requests, interface claims, configuration or alternate
+settings, resets, USBMUX, Lockdown and CarKit queries. A real iPhone before its CarPlay switch can look the same as
+the box, so the driver's confirmation is what tells them apart. Tests: `AiBoxIphoneProbeTest`. Not tried in the car.

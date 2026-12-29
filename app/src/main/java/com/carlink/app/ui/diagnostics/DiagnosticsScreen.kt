@@ -321,6 +321,7 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                     PhonesHealthCard(ui.health)
                     if (!checksFirst) ChecksCard(ui.checks, actions)
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
+                    if (ui.advancedDiagnostics) AiBoxIphoneProbeCard(ui.link.isActive)
                 }
                 Spacer(Modifier.width(dimens.gutter * 1.5f))
                 LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::fullLogQr, actions::reportProblem,
@@ -342,6 +343,7 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                         SessionCard(ui); PhonesHealthCard(ui.health); ChecksCard(ui.checks, actions)
                     }
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
+                    if (ui.advancedDiagnostics) AiBoxIphoneProbeCard(ui.link.isActive)
                     LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::fullLogQr, actions::reportProblem, Modifier.fillMaxWidth().height(logHeight))
                 }
             }
