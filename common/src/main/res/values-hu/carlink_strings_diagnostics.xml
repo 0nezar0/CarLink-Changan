@@ -358,4 +358,22 @@
     <string name="carlink_diag_hotspot_iphone">Ez a képernyő egy iPhone hotspotján van</string>
     <string name="carlink_diag_hotspot_iphone_body">A képernyő Wi-Fije ehhez csatlakozik: %1$s. A CarPlay nem jeleníti meg a képét az iPhone saját hotspotján keresztül. Használd az autó hotspotját, vagy egy közös Wi-Fi hálózatot.</string>
     <string name="carlink_diag_transport_self">Ezen az eszközön · Önálló mód</string>
+    <string name="carlink_diag_log_qr">QR a teljes naplóhoz</string>
+    <string name="carlink_fulllog_title">Teljes napló a telefonon</string>
+    <string name="carlink_fulllog_body">Olvassa be telefonja kamerájával vagy nyissa meg a linket a böngészőben a teljes napló megtekintéséhez, másolásához vagy mentéséhez. A telefonnak ugyanazon a hálózaton kell lennie. Internet nem szükséges.</string>
+    <string name="carlink_fulllog_preparing">Teljes napló előkészítése…</string>
+    <string name="carlink_fulllog_other">A képernyő további címei: %1$s</string>
+    <string name="carlink_fulllog_stops">Az oldal 10 perc tétlenség után vagy bezáráskor leáll.</string>
+    <string name="carlink_fulllog_privacy">A mentett Wi-Fi jelszavak, nevek és eszközcímek rejtve vannak. Amíg nyitva van, a hálózaton bárki olvashatja a linkkel.</string>
+    <string name="carlink_fulllog_no_network">Ez a képernyő nincs a telefon által elérhető hálózaton. Csatlakoztassa mindkettőt ugyanarra a Wi-Fi-re vagy hotspotra, majd próbálja újra.</string>
+    <string name="carlink_fulllog_failed">Az oldal nem indítható el. Próbálja újra, vagy használja a Teljes napló másolása gombot.</string>
+    <string name="carlink_fulllog_retry">Újra</string>
+    <string name="carlink_fulllog_qr_a11y">QR-kód a teljes napló telefonon való megnyitásához</string>
+    <string name="carlink_fulllog_page_hint">Koppintson a Másolás gombra, majd illessze be a naplót, vagy töltse le fájlként.</string>
+    <string name="carlink_fulllog_page_copy">Másolás</string>
+    <string name="carlink_fulllog_page_copied">Másolva. Illessze be, ahová szükséges.</string>
+    <string name="carlink_fulllog_page_copy_failed">Az automatikus másolás nem sikerült. Jelölje ki a teljes szöveget és másolja.</string>
+    <string name="carlink_fulllog_page_download">Letöltés</string>
+    <string name="carlink_fulllog_page_loading">Napló betöltése…</string>
+    <string name="carlink_fulllog_page_load_failed">Az autó képernyője nem elérhető. Ellenőrizze, hogy a telefon ugyanazon a hálózaton van-e, majd töltse újra.</string>
 </resources>

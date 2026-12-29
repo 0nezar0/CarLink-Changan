@@ -358,4 +358,22 @@
     <string name="carlink_diag_hotspot_iphone">Dieser Bildschirm ist im Hotspot eines iPhones</string>
     <string name="carlink_diag_hotspot_iphone_body">Das WLAN dieses Bildschirms ist mit %1$s verbunden. CarPlay zeigt sein Bild nicht über den eigenen Hotspot des iPhones. Verwende den Hotspot des Autos oder ein WLAN, das beide nutzen.</string>
     <string name="carlink_diag_transport_self">Auf diesem Gerät · Selbstmodus</string>
+    <string name="carlink_diag_log_qr">QR für vollständiges Protokoll</string>
+    <string name="carlink_fulllog_title">Vollständiges Protokoll auf dem Telefon</string>
+    <string name="carlink_fulllog_body">Scannen Sie den Code mit der Telefonkamera oder öffnen Sie den Link im Browser des Telefons, um das gesamte Protokoll anzuzeigen, zu kopieren oder zu speichern. Das Telefon muss im selben Netzwerk wie dieser Bildschirm sein. Kein Internet nötig.</string>
+    <string name="carlink_fulllog_preparing">Vollständiges Protokoll wird vorbereitet…</string>
+    <string name="carlink_fulllog_other">Weitere Adressen dieses Bildschirms: %1$s</string>
+    <string name="carlink_fulllog_stops">Die Seite stoppt nach 10 Minuten ohne Nutzung oder beim Schließen.</string>
+    <string name="carlink_fulllog_privacy">Gespeicherte WLAN-Passwörter, Namen und Geräteadressen sind ausgeblendet. Solange dies geöffnet ist, kann jeder im selben Netzwerk mit dem Link das Protokoll lesen.</string>
+    <string name="carlink_fulllog_no_network">Dieser Bildschirm ist in keinem Netzwerk, das Ihr Telefon erreichen kann. Verbinden Sie beide mit demselben WLAN oder Hotspot und versuchen Sie es erneut.</string>
+    <string name="carlink_fulllog_failed">Die Seite konnte nicht gestartet werden. Versuchen Sie es erneut oder nutzen Sie Protokoll kopieren.</string>
+    <string name="carlink_fulllog_retry">Erneut versuchen</string>
+    <string name="carlink_fulllog_qr_a11y">QR-Code zum Öffnen des vollständigen Protokolls auf dem Telefon</string>
+    <string name="carlink_fulllog_page_hint">Tippen Sie auf Kopieren und fügen Sie das Protokoll ein, oder laden Sie es als Datei herunter.</string>
+    <string name="carlink_fulllog_page_copy">Kopieren</string>
+    <string name="carlink_fulllog_page_copied">Kopiert. Fügen Sie es dort ein, wo Sie es brauchen.</string>
+    <string name="carlink_fulllog_page_copy_failed">Konnte nicht automatisch kopieren. Markieren und kopieren Sie den gesamten Text.</string>
+    <string name="carlink_fulllog_page_download">Herunterladen</string>
+    <string name="carlink_fulllog_page_loading">Protokoll wird geladen…</string>
+    <string name="carlink_fulllog_page_load_failed">Fahrzeugbildschirm nicht erreichbar. Prüfen Sie, ob das Telefon im selben Netzwerk ist, und laden Sie neu.</string>
 </resources>

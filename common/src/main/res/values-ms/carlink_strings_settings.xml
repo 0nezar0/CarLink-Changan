@@ -363,4 +363,6 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit dan AI Box: suis, gambar, bunyi panggilan dan perisian kotak</string>
     <string name="carlink_settings_same_wifi_wired">Melalui rangkaian berwayar (Ethernet)</string>
     <string name="carlink_settings_same_wifi_wired_detail">CarPlay sahaja. Skrin ini disambungkan ke penghala melalui kabel (penyesuai USB Ethernet); iPhone masih menyertai Wi-Fi di atas.</string>
+    <string name="carlink_settings_method_native_aa">Android Auto natif (hotspot kereta, eksperimen)</string>
+    <string name="carlink_settings_method_native_aa_detail">Android Auto sahaja. Menggunakan sambungan hotspot natif eksperimen CarLink Box dengan jabat tangan Bluetooth, tanpa Wi-Fi Direct atau pelayan telefon pilihan (TCP 5277). Hotspot kereta mesti dihidupkan.</string>
 </resources>

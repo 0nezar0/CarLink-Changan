@@ -353,4 +353,22 @@
     <string name="carlink_diag_hotspot_iphone">Skrin ini pada hotspot iPhone</string>
     <string name="carlink_diag_hotspot_iphone_body">Wi-Fi skrin ini disertai dengan %1$s. CarPlay tidak memaparkan gambarnya melalui hotspot iPhone itu sendiri. Guna hotspot kereta, atau rangkaian Wi-Fi yang dikongsi kedua-duanya.</string>
     <string name="carlink_diag_transport_self">Pada peranti ini · Mod kendiri</string>
+    <string name="carlink_diag_log_qr">QR untuk log penuh</string>
+    <string name="carlink_fulllog_title">Log penuh pada telefon anda</string>
+    <string name="carlink_fulllog_body">Imbas dengan kamera telefon atau buka pautan dalam pelayar untuk melihat, menyalin atau menyimpan log penuh. Telefon mesti berada pada rangkaian yang sama dengan skrin ini. Internet tidak diperlukan.</string>
+    <string name="carlink_fulllog_preparing">Menyediakan log penuh…</string>
+    <string name="carlink_fulllog_other">Alamat lain skrin ini: %1$s</string>
+    <string name="carlink_fulllog_stops">Halaman berhenti selepas 10 minit tidak digunakan atau apabila ditutup.</string>
+    <string name="carlink_fulllog_privacy">Kata laluan Wi-Fi, nama dan alamat peranti disembunyikan. Semasa dibuka, sesiapa pada rangkaian ini yang mempunyai pautan boleh membaca log.</string>
+    <string name="carlink_fulllog_no_network">Skrin ini tidak berada pada rangkaian yang boleh dicapai telefon anda. Sambungkan kedua-duanya ke Wi-Fi atau hotspot yang sama dan cuba lagi.</string>
+    <string name="carlink_fulllog_failed">Halaman tidak dapat dimulakan. Cuba lagi atau gunakan Salin log penuh.</string>
+    <string name="carlink_fulllog_retry">Cuba lagi</string>
+    <string name="carlink_fulllog_qr_a11y">Kod QR yang membuka log penuh pada telefon anda</string>
+    <string name="carlink_fulllog_page_hint">Ketik Salin kemudian tampal log di tempat yang diperlukan, atau muat turun sebagai fail.</string>
+    <string name="carlink_fulllog_page_copy">Salin</string>
+    <string name="carlink_fulllog_page_copied">Disalin. Tampal di tempat yang diperlukan.</string>
+    <string name="carlink_fulllog_page_copy_failed">Tidak dapat menyalin secara automatik. Pilih semua teks dan salin.</string>
+    <string name="carlink_fulllog_page_download">Muat turun</string>
+    <string name="carlink_fulllog_page_loading">Memuatkan log…</string>
+    <string name="carlink_fulllog_page_load_failed">Tidak dapat menghubungi skrin kereta. Pastikan telefon masih pada rangkaian yang sama, kemudian muat semula.</string>
 </resources>

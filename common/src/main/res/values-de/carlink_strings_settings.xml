@@ -367,4 +367,6 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit und AI Box: Schalter, Bild, Anrufton und Box-Software</string>
     <string name="carlink_settings_same_wifi_wired">Über kabelgebundenes Netzwerk (Ethernet)</string>
     <string name="carlink_settings_same_wifi_wired_detail">Nur CarPlay. Dieser Bildschirm ist per Kabel (USB-Ethernet-Adapter) am Router; das iPhone verbindet sich weiterhin mit dem obigen WLAN.</string>
+    <string name="carlink_settings_method_native_aa">Natives Android Auto (Fahrzeug-Hotspot, experimentell)</string>
+    <string name="carlink_settings_method_native_aa_detail">Nur für Android Auto. Nutzt den experimentellen nativen Hotspot-Transport von CarLink Box mit Bluetooth-Handshake, ohne Wi-Fi Direct oder den optionalen Headunit-Server auf dem Telefon (TCP 5277). Der Fahrzeug-Hotspot muss aktiv sein.</string>
 </resources>

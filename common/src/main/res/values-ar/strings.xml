@@ -656,16 +656,16 @@
     <string name="cluster_song_on_change">الأغنية عند تغيّرها فقط</string>
     <string name="cluster_song_on_change_description">تظهر الأغنية الجديدة على لوحة العدادات لمدة 5 ثوانٍ، ثم تُفرَّغ البطاقة. الإيقاف المؤقت والاستئناف لا يعرضانها مرة أخرى.</string>
     <string name="carplay_calls_on_dashboard">مكالمات CarPlay على لوحة العدادات</string>
-    <string name="carplay_calls_on_dashboard_description">تظهر مكالمات CarPlay الواردة والجارية باسم المتصل على لوحة العدادات، مع مدة المكالمة على لوحة العدادات وشاشة العرض الأمامية، كما في تطبيق CarPlay الأصلي من BYD. تخفض السيارة أيضًا سرعة المروحة أثناء المكالمة. يُطبَّق فورًا. يتطلب ADB عبر الشبكة على الوحدة الرئيسية.</string>
+    <string name="carplay_calls_on_dashboard_description">تظهر مكالمات CarPlay الواردة والجارية باسم المتصل على لوحة العدادات، مع مدة المكالمة على لوحة العدادات وشاشة العرض الأمامية، كما في تطبيق CarPlay المدمج من BYD. تخفض السيارة أيضًا سرعة المروحة أثناء المكالمة. يُطبَّق فورًا. يتطلب ADB عبر الشبكة على الوحدة الرئيسية.</string>
     <string name="cluster_safe_area_edit">المنطقة الآمنة في لوحة العدادات · تعديل الحدود</string>
     <string name="cluster_safe_area_reset">إعادة ضبط المنطقة الآمنة في لوحة العدادات</string>
     <string name="cluster_safe_area_hint">اسحب الحدود الخضراء الأربعة. تسري التغييرات المحفوظة عند الاتصال التالي بـ CarPlay. تحلّ المنطقة المخصّصة محلّ إزاحات علامة السيارة. يمكنك استعادتها بإعادة الضبط.</string>
     <string name="cluster_safe_area_live_hint">اسحب الحواف الخضراء هنا وراقب الإطار على لوحة العدادات. تسري التغييرات المحفوظة بعد إعادة الاتصال. إذا ألغيت، فسيبقى الإطار الحالي.</string>
-    <string name="oem_cluster_map">إخفاء خريطة السيارة الأصلية على لوحة العدادات</string>
-    <string name="oem_cluster_map_description">يمكنك إخفاء الخريطة الأصلية أثناء عرض CarLink Box على لوحة العدادات. عند إيقاف هذا الخيار تبقى الخريطة الأصلية كما هي. يخفي وضع المكوّن عرضها على لوحة العدادات فقط. يعطّل وضع الحزمة تطبيق الخرائط الأصلي بالكامل حتى انتهاء العرض. يتطلّب ذلك منح إذن ADB المحلي. تسري التغييرات بعد إعادة الاتصال.</string>
+    <string name="oem_cluster_map">إخفاء خريطة السيارة المدمجة على لوحة العدادات</string>
+    <string name="oem_cluster_map_description">يمكنك إخفاء الخريطة المدمجة أثناء عرض CarLink Box على لوحة العدادات. عند إيقاف هذا الخيار تبقى الخريطة المدمجة كما هي. يخفي وضع المكوّن عرضها على لوحة العدادات فقط. يعطّل وضع الحزمة تطبيق الخرائط المدمج بالكامل حتى انتهاء العرض. يتطلّب ذلك منح إذن ADB المحلي. تسري التغييرات بعد إعادة الاتصال.</string>
     <string name="oem_cluster_hold_off">إيقاف</string>
     <string name="oem_cluster_hold_component">إخفاء عرضها على لوحة العدادات فقط</string>
-    <string name="oem_cluster_hold_package">تعطيل تطبيق الخرائط الأصلي بالكامل</string>
+    <string name="oem_cluster_hold_package">تعطيل تطبيق الخرائط المدمج بالكامل</string>
     <string name="song_on_hud">عرض اسم الأغنية أو كلماتها على شاشة HUD</string>
     <string name="song_on_hud_description">عرض اسم الأغنية أو كلماتها الواردة من الهاتف عند غياب إرشادات الملاحة. تعطى الأولوية لاتجاهات الملاحة وأسماء الطرق.</string>
     <string name="hotspot_network_not_ready">شبكة نقطة الاتصال غير جاهزة</string>
@@ -721,7 +721,7 @@
     <string name="settings_interface_size_auto">تلقائي</string>
     <string name="settings_interface_size_hint">حجم النص وعناصر التحكم في شاشات CarLink Box. يكبّرها الوضع التلقائي على الشاشات الكبيرة منخفضة الكثافة. لا يتأثر CarPlay.</string>
     <string name="settings_direct_surface_view">عرض طبقة الأجهزة المباشرة (تجريبي)</string>
-    <string name="settings_direct_surface_view_description">يستخدم تراكبات أجهزة SurfaceView الأصلية مباشرة بدلاً من TextureView، متجاوزًا تركيب GPU ومقللًا بشكل كبير من عبء وحدة المعالجة المركزية ووحدة معالجة الرسومات في الوحدات الرئيسية منخفضة الأداء. لا تنطبق إعدادات الصورة. يعيد توصيل CarPlay.</string>
+    <string name="settings_direct_surface_view_description">يستخدم تراكبات أجهزة SurfaceView المدمجة مباشرة بدلاً من TextureView، متجاوزًا تركيب GPU ومقللًا بشكل كبير من عبء وحدة المعالجة المركزية ووحدة معالجة الرسومات في الوحدات الرئيسية منخفضة الأداء. لا تنطبق إعدادات الصورة. يعيد توصيل CarPlay.</string>
     <string name="bluetooth_adapter_unavailable">لا تحتوي الوحدة الرئيسية على محول بلوتوث أصلي؛ لا يتوفر CarPlay اللاسلكي. يرجى استخدام كابل USB سلكي.</string>
     <string name="usb_iphone_busy_or_occupied">منفذ USB الخاص بـ iPhone مشغول أو مستخدم بواسطة تطبيق آخر (مثل مشغل iPod بالسيارة). أغلق مشغل iPod وأعد توصيل الكابل.</string>
     <string name="wired_usb_stall_replug_required">لا يستجيب iPhone لطلبات تكوين USB (حالة USB عالقة). افصل الكابل، وأعد تشغيل iPhone، وأعد توصيله، ثم انقر على إعادة المحاولة.</string>
@@ -754,7 +754,7 @@
     <string name="report_usb_copy_unavailable">لم تُحفظ نسخة على USB لعدم وجود وحدة تخزين قابلة للكتابة</string>
     <string name="report_usb_copy_paths">نُسخ إضافية:\n%1$s</string>
     <string name="settings_harman_fullscreen_experimental">ملء شاشة Harman (تجريبي)</string>
-    <string name="settings_harman_fullscreen_experimental_description">يتيح لـ CarPlay شغل منطقة اللوحة الجانبية الأصلية في وحدات Harman المدعومة. يُطبّق عند فتح نافذة CarPlay التالية؛ وقد تظهر أخطاء على برامج ثابتة أخرى.</string>
+    <string name="settings_harman_fullscreen_experimental_description">يتيح لـ CarPlay شغل منطقة اللوحة الجانبية المدمجة في وحدات Harman المدعومة. يُطبّق عند فتح نافذة CarPlay التالية؛ وقد تظهر أخطاء على برامج ثابتة أخرى.</string>
     <string name="settings_legacy_reverse_cold_start">إعادة تشغيل باردة متأخرة عند الخروج من الرجوع (تجريبي)</string>
     <string name="settings_legacy_reverse_cold_start_description">للرقائق القديمة (مثل MTK 8227L): أثناء الرجوع يُحرَّر مفكك الفيديو بالكامل، وبعد 2.5 ثانية من الخروج يعاد تشغيله باردًا ويُطلب إطار رئيسي جديد. فعّله فقط إذا تحولت الشاشة إلى السوداء عند الخروج من الرجوع.</string>
     <string name="usb_bt_dongle_status">محوّل بلوتوث USB</string>
@@ -818,7 +818,7 @@
     <string name="settings_skip_hostapd_radio_reload">تخطي إعادة تحميل الراديو بعد فشل نقطة الاتصال (تجريبي)</string>
     <string name="settings_skip_hostapd_radio_reload_description">بعد فشل بدء نقطة اتصال الجذر، يتخطى إعادة تحميل راديو Wi-Fi (إيقاف ثم تشغيل) التي تزيل عادة بقايا برنامج التشغيل. مخصص فقط للوحدات التي تؤدي فيها إعادة التحميل نفسها إلى تعطيل برنامج التشغيل؛ ويطبق عند الاتصال التالي.</string>
     <string name="settings_carplay_auto_disconnect_bt">فصل بلوتوث الهاتف تلقائيًا بعد اتصال CarPlay (تجريبي)</string>
-    <string name="settings_carplay_auto_disconnect_bt_description">بعد اتصال CarPlay اللاسلكي، يفصل روابط البلوتوث الأصلية (HFP و A2DP في Honda DA+ والوحدات المماثلة) لمنع ظهور شاشة المكالمات الأصلية؛ ويُعاد تشغيل البلوتوث عند انتهاء الجلسة. لاسلكي فقط.</string>
+    <string name="settings_carplay_auto_disconnect_bt_description">بعد اتصال CarPlay اللاسلكي، يفصل روابط البلوتوث المدمجة (HFP و A2DP في Honda DA+ والوحدات المماثلة) لمنع ظهور شاشة المكالمات المدمجة؛ ويُعاد تشغيل البلوتوث عند انتهاء الجلسة. لاسلكي فقط.</string>
     <string name="settings_keep_usb_bt_standby_after_handoff">إبقاء دونجل البلوتوث USB الخارجي في وضع الاستعداد بعد التسليم (تجريبي)</string>
     <string name="settings_keep_usb_bt_standby_after_handoff_description">بعد انتقال CarPlay اللاسلكي إلى Wi-Fi، يحرر رابط تمهيد البلوتوث فقط بدلا من إعادة ضبط وإيقاف دونجل البلوتوث USB الخارجي، لتسريع إعادة الاتصال بعد الانقطاع المفاجئ. لدونجل البلوتوث USB الخارجي فقط؛ يسري عند الاتصال التالي.</string>
     <string name="settings_telephony_downlink_via_music">توجيه الصوت الهابط للمكالمة عبر دفق الموسيقى (تجريبي)</string>
@@ -940,7 +940,7 @@
     <string name="onboarding_title">حدد المنصة الرئيسية لهاتفك</string>
     <string name="onboarding_subtitle">يدعم CarLink Box منصتي Apple iOS وAndroid. اختر النظام المفضل لديك لتخصيص الشاشة والقنوات (يمكن التغيير لاحقًا في الإعدادات):</string>
     <string name="onboarding_ios_title">اتصال Apple iOS</string>
-    <string name="onboarding_ios_badge">CarPlay الأصلي</string>
+    <string name="onboarding_ios_badge">CarPlay المدمج</string>
     <string name="onboarding_ios_sub">Apple Wireless وWired CarPlay</string>
     <string name="onboarding_ios_feat1">اتصال لاسلكي فوري: مصادقة بلوتوث مع Wi-Fi بتردد 5 جيجاهرتز</string>
     <string name="onboarding_ios_feat2">نظام Apple البيئي الكامل: Apple Music والخرائط والمكالمات</string>
@@ -958,7 +958,7 @@
     <string name="settings_primary_platform_desc">منصة الاتصال الافتراضية عند بدء التشغيل. يسري التغيير في التشغيل التالي أو عند إعادة الاتصال.</string>
     <string name="settings_primary_platform_title">تبديل المنصة الرئيسية</string>
     <string name="settings_primary_platform_prompt">اختر المنصة الافتراضية عند بدء تشغيل CarLink Box.</string>
-    <string name="settings_primary_platform_ios">Apple iOS (CarPlay الأصلي)</string>
+    <string name="settings_primary_platform_ios">Apple iOS (CarPlay المدمج)</string>
     <string name="settings_primary_platform_ios_desc">مخصص لهواتف iPhone: اتصال لاسلكي فوري، Siri وملاحة لوحة العدادات.</string>
     <string name="settings_primary_platform_android">Android (CarLife+ وAndroid Auto)</string>
     <string name="settings_primary_platform_android_desc">Baidu CarLife+ مقبس مباشر وسطح مكتب Android Auto لهواتف أندرويد.</string>
@@ -966,7 +966,7 @@
     <string name="settings_primary_platform_confirm">تبديل المنصة</string>
     <string name="settings_primary_platform_reconnect_desc">تم تبديل منصة الهاتف الرئيسية. أعد الاتصال الآن لتطبيق التغييرات.</string>
     <string name="android_home_title">مركز اتصال هواتف أندرويد</string>
-    <string name="android_home_sub">يدعم عرض الشاشة عبر Socket وسطح مكتب Android Auto الأصلي</string>
+    <string name="android_home_sub">يدعم عرض الشاشة عبر Socket وسطح مكتب Android Auto المدمج</string>
     <string name="android_home_badge">الوضع المزدوج جاهز</string>
     <string name="android_home_switch_ios">التبديل إلى iOS / CarPlay</string>
     <string name="android_home_carlife_tag">اتصال Socket لاسلكي مباشر</string>
@@ -989,7 +989,7 @@
     <string name="samsung_carlink_wireless_searching">جارٍ البحث عن Samsung CarLink (Wi-Fi / نقطة اتصال)…</string>
     <string name="samsung_carlink_desktop_hint">في هواتف Samsung Galaxy One UI، فعّل Samsung CarLink عبر الإعدادات ثم الأجهزة المتصلة. يدعم الاكتشاف المحلي والعرض عبر المتصفح.</string>
     <string name="android_home_samsung_tag">One UI · Galaxy</string>
-    <string name="android_home_samsung_desc">مواءمة Samsung CarLink الأصلية · صوت مستقل · تحكم باللمس عبر المتصفح</string>
+    <string name="android_home_samsung_desc">مواءمة Samsung CarLink المدمجة · صوت مستقل · تحكم باللمس عبر المتصفح</string>
     <string name="android_home_samsung_launch">تشغيل Samsung CarLink</string>
     <string name="browser_cast_title">وضع البث عبر المتصفح</string>
     <string name="browser_cast_home_btn">وضع البث عبر المتصفح</string>

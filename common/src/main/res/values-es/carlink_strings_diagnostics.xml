@@ -358,4 +358,22 @@
     <string name="carlink_diag_hotspot_iphone">Esta pantalla está en la zona Wi-Fi de un iPhone</string>
     <string name="carlink_diag_hotspot_iphone_body">El Wi-Fi de esta pantalla está unido a %1$s. CarPlay no muestra su imagen a través de la propia zona Wi-Fi del iPhone. Usa la zona Wi-Fi del coche o una red Wi-Fi que compartan ambos.</string>
     <string name="carlink_diag_transport_self">En este dispositivo · Modo propio</string>
+    <string name="carlink_diag_log_qr">QR del registro completo</string>
+    <string name="carlink_fulllog_title">Registro completo en tu teléfono</string>
+    <string name="carlink_fulllog_body">Escanea con la cámara de tu teléfono o abre el enlace en el navegador para ver, copiar o guardar el registro completo. El teléfono debe estar en la misma red que esta pantalla. No necesita internet.</string>
+    <string name="carlink_fulllog_preparing">Preparando el registro completo…</string>
+    <string name="carlink_fulllog_other">Otras direcciones de esta pantalla: %1$s</string>
+    <string name="carlink_fulllog_stops">La página se detiene tras 10 minutos sin uso o al cerrarla.</string>
+    <string name="carlink_fulllog_privacy">Las contraseñas Wi-Fi, nombres y direcciones de dispositivos están ocultos. Mientras esté abierto, cualquiera en esta red con el enlace podrá leer el registro.</string>
+    <string name="carlink_fulllog_no_network">Esta pantalla no está en una red accesible desde tu teléfono. Conecta ambos al mismo Wi-Fi o punto de acceso e inténtalo de nuevo.</string>
+    <string name="carlink_fulllog_failed">No se pudo iniciar la página. Inténtalo de nuevo o usa Copiar registro completo.</string>
+    <string name="carlink_fulllog_retry">Reintentar</string>
+    <string name="carlink_fulllog_qr_a11y">Código QR que abre el registro completo en tu teléfono</string>
+    <string name="carlink_fulllog_page_hint">Toca Copiar y pega el registro donde lo necesites, o descárgalo como archivo.</string>
+    <string name="carlink_fulllog_page_copy">Copiar</string>
+    <string name="carlink_fulllog_page_copied">Copiado. Pégalo donde lo necesites.</string>
+    <string name="carlink_fulllog_page_copy_failed">No se pudo copiar automáticamente. Selecciona todo el texto y cópialo.</string>
+    <string name="carlink_fulllog_page_download">Descargar</string>
+    <string name="carlink_fulllog_page_loading">Cargando el registro…</string>
+    <string name="carlink_fulllog_page_load_failed">No se pudo conectar con la pantalla del coche. Comprueba que el teléfono siga en la misma red y recarga.</string>
 </resources>

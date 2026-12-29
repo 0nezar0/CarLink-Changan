@@ -367,4 +367,6 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit és AI Box: kapcsolók, kép, híváshang és a box szoftvere</string>
     <string name="carlink_settings_same_wifi_wired">Vezetékes hálózaton (Ethernet)</string>
     <string name="carlink_settings_same_wifi_wired_detail">Csak CarPlay. Ez a képernyő kábellel (USB-Ethernet adapterrel) csatlakozik a routerhez; az iPhone továbbra is a fenti Wi-Fi-hez csatlakozik.</string>
+    <string name="carlink_settings_method_native_aa">Natív Android Auto (autós hotspot, kísérleti)</string>
+    <string name="carlink_settings_method_native_aa_detail">Csak Android Auto. A CarLink Box kísérleti natív hotspot-kapcsolatát használja Bluetooth kézfogással, Wi-Fi Direct és telefonos szerver (TCP 5277) nélkül. Az autó hotspotjának aktívnak kell lennie.</string>
 </resources>

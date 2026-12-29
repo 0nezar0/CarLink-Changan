@@ -363,4 +363,6 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit 与 AI Box：开关、画面、通话音频及盒子软件信息</string>
     <string name="carlink_settings_same_wifi_wired">通过有线网络（以太网）</string>
     <string name="carlink_settings_same_wifi_wired_detail">仅限 CarPlay。此屏幕通过网线（USB 网卡）连接路由器；iPhone 仍连接上方 Wi-Fi。</string>
+    <string name="carlink_settings_method_native_aa">原生 Android Auto（车载热点，实验性）</string>
+    <string name="carlink_settings_method_native_aa_detail">仅限 Android Auto。使用 CarLink Box 的实验性原生热点传输与蓝牙握手，无需 Wi-Fi Direct 或手机端可选车机服务（TCP 5277）。需要开启车载热点。</string>
 </resources>

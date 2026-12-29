@@ -45,14 +45,16 @@ class SettingsTranslationsTest {
             }
         }
 
-        // 3. Modern CarLink UI strings (carlink_strings_*.xml) in Arabic vs English
-        val baseModern = stringsIn(File(res, "values")) { it.name.startsWith("carlink_strings_") }
-        val arModern = stringsIn(File(res, "values-ar")) { it.name.startsWith("carlink_strings_") }
-        assertEquals("values-ar modern strings", emptySet<String>(), baseModern.keys - arModern.keys)
-        for ((name, text) in baseModern) {
-            val translation = arModern.getValue(name)
-            assertTrue("values-ar/$name", translation.isNotBlank())
-            assertEquals("values-ar/$name", placeholders(text), placeholders(translation))
+        // 3. All CarLink UI strings (carlink_*.xml) across all 11 CarLink locales
+        val baseCarLink = stringsIn(File(res, "values")) { it.name.startsWith("carlink_") }
+        for (locName in carLinkLocales) {
+            val translated = stringsIn(File(res, locName)) { it.name.startsWith("carlink_") }
+            assertEquals("$locName CarLink strings", emptySet<String>(), baseCarLink.keys - translated.keys)
+            for ((name, text) in baseCarLink) {
+                val translation = translated.getValue(name)
+                assertTrue("$locName/$name", translation.isNotBlank())
+                assertEquals("$locName/$name", placeholders(text), placeholders(translation))
+            }
         }
     }
 

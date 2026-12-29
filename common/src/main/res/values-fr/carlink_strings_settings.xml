@@ -367,4 +367,6 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit et AI Box : interrupteurs, image, son d\'appel et logiciel du boîtier</string>
     <string name="carlink_settings_same_wifi_wired">Via réseau filaire (Ethernet)</string>
     <string name="carlink_settings_same_wifi_wired_detail">CarPlay uniquement. Cet écran est relié au routeur par câble (adaptateur USB Ethernet) ; l\'iPhone reste sur le Wi-Fi ci-dessus.</string>
+    <string name="carlink_settings_method_native_aa">Android Auto natif (point d\'accès de la voiture, expérimental)</string>
+    <string name="carlink_settings_method_native_aa_detail">Android Auto uniquement. Utilise le transport natif expérimental par point d\'accès de CarLink Box avec liaison Bluetooth, sans Wi-Fi Direct ni serveur optionnel sur le téléphone (TCP 5277). Le point d\'accès de la voiture doit être activé.</string>
 </resources>

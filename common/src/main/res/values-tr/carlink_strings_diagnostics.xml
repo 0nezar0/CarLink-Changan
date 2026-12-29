@@ -358,4 +358,22 @@
     <string name="carlink_diag_hotspot_iphone">Bu ekran bir iPhone erişim noktasında</string>
     <string name="carlink_diag_hotspot_iphone_body">Bu ekranın Wi-Fi’si %1$s ağına bağlı. CarPlay, iPhone’un kendi erişim noktası üzerinden görüntüsünü göstermez. Aracın erişim noktasını veya ikisinin paylaştığı bir Wi-Fi ağını kullanın.</string>
     <string name="carlink_diag_transport_self">Bu cihazda · Kendi kendine mod</string>
+    <string name="carlink_diag_log_qr">Tam günlük için QR</string>
+    <string name="carlink_fulllog_title">Telefonunuzda tam günlük</string>
+    <string name="carlink_fulllog_body">Tam günlüğü açmak, kopyalamak veya dosya olarak kaydetmek için telefon kamerasıyla tarayın veya bağlantıyı tarayıcıda açın. Telefon bu ekranla aynı ağda olmalıdır. İnternet gerekmez.</string>
+    <string name="carlink_fulllog_preparing">Tam günlük hazırlanıyor…</string>
+    <string name="carlink_fulllog_other">Bu ekranın diğer adresleri: %1$s</string>
+    <string name="carlink_fulllog_stops">Sayfa 10 dakika kullanılmazsa veya kapatıldığında durur.</string>
+    <string name="carlink_fulllog_privacy">Kayıtlı Wi-Fi parolaları, adlar ve cihaz adresleri gizlenir. Açıkken bu ağdaki bağlantıya sahip herkes günlüğü okuyabilir.</string>
+    <string name="carlink_fulllog_no_network">Bu ekran telefonunuzun ulaşabileceği bir ağda değil. İkisini de aynı Wi-Fi veya erişim noktasına bağlayıp tekrar deneyin.</string>
+    <string name="carlink_fulllog_failed">Sayfa başlatılamadı. Tekrar deneyin veya Tam günlüğü kopyala seçeneğini kullanın.</string>
+    <string name="carlink_fulllog_retry">Tekrar dene</string>
+    <string name="carlink_fulllog_qr_a11y">Telefonunuzda tam günlüğü açan QR kodu</string>
+    <string name="carlink_fulllog_page_hint">Kopyala\'ya dokunup günlüğü gereken yere yapıştırın veya dosya olarak indirin.</string>
+    <string name="carlink_fulllog_page_copy">Kopyala</string>
+    <string name="carlink_fulllog_page_copied">Kopyalandı. Gereken yere yapıştırın.</string>
+    <string name="carlink_fulllog_page_copy_failed">Otomatik kopyalanamadı. Tüm metni seçip kopyalayın.</string>
+    <string name="carlink_fulllog_page_download">İndir</string>
+    <string name="carlink_fulllog_page_loading">Günlük yükleniyor…</string>
+    <string name="carlink_fulllog_page_load_failed">Araç ekranına ulaşılamadı. Telefonun aynı ağda olduğunu kontrol edip yenileyin.</string>
 </resources>

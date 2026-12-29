@@ -367,4 +367,6 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit ve AI Box: anahtarlar, görüntü, arama sesi ve kutu yazılımı</string>
     <string name="carlink_settings_same_wifi_wired">Kablolu ağ üzerinden (Ethernet)</string>
     <string name="carlink_settings_same_wifi_wired_detail">Yalnızca CarPlay. Bu ekran yönlendiriciye kabloyla (USB Ethernet adaptörü) bağlıdır; iPhone yine yukarıdaki Wi-Fi ağına katılır.</string>
+    <string name="carlink_settings_method_native_aa">Yerel Android Auto (araç erişim noktası, deneysel)</string>
+    <string name="carlink_settings_method_native_aa_detail">Yalnızca Android Auto. Wi-Fi Direct veya telefondaki isteğe bağlı sunucu (TCP 5277) olmadan CarLink Box\'ın deneysel yerel erişim noktası aktarımını ve Bluetooth el sıkışmasını kullanır. Araç erişim noktası açık olmalıdır.</string>
 </resources>

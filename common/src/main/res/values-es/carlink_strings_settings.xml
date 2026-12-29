@@ -367,4 +367,6 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit y AI Box: interruptores, imagen, sonido de llamadas y software de la caja</string>
     <string name="carlink_settings_same_wifi_wired">Por red cableada (Ethernet)</string>
     <string name="carlink_settings_same_wifi_wired_detail">Solo CarPlay. Esta pantalla está conectada al router por cable (adaptador USB Ethernet); el iPhone sigue conectándose al Wi-Fi anterior.</string>
+    <string name="carlink_settings_method_native_aa">Android Auto nativo (punto de acceso del coche, experimental)</string>
+    <string name="carlink_settings_method_native_aa_detail">Solo Android Auto. Usa el transporte nativo experimental por punto de acceso de CarLink Box con enlace Bluetooth, sin Wi-Fi Direct ni el servidor opcional del teléfono (TCP 5277). El punto de acceso del coche debe estar activo.</string>
 </resources>
