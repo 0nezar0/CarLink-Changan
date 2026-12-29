@@ -703,7 +703,7 @@ class CarLinkSettingsLayout(
             subtitle = context.getString(R.string.carlink_settings_lite_mode_detail),
             choices = listOf(
                 choice(LegacySettingsPrefs.LITE_AUTO, R.string.carlink_settings_daynight_auto),
-                choice(LegacySettingsPrefs.LITE_OFF, R.string.carlink_state_off),
+                choice(LegacySettingsPrefs.LITE_OFF, R.string.carlink_settings_hide_bar_off),
                 choice(LegacySettingsPrefs.LITE_ON, R.string.carlink_settings_lite_mode_always),
             ),
             current = LegacySettingsPrefs.liteMode(context),
