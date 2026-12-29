@@ -196,6 +196,17 @@ class CarLinkScreenFitTest {
     }
 
     @Test
+    fun nothingIsCutOffInAbout() {
+        val found = ArrayList<String>()
+        for (language in listOf("ar", "en")) for ((w, h, font) in screens) {
+            val c = context(language, w, h, font)
+            val view = CarLinkAboutLayout(c, CarLinkPalette.Dark) {}
+            found += problems(view, w, h, "about-$language-${w}x$h-$font")
+        }
+        assertEquals(found.joinToString("\n"), 0, found.size)
+    }
+
+    @Test
     fun screensStayClearOfTheSystemBars() {
         val c = context("ar", 412, 820, 1f)
         val bars = WindowInsetsCompat.Builder()

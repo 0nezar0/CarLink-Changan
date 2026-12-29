@@ -107,6 +107,7 @@ class CarLinkLegacyUiScreenshotTest {
                 CarLinkSettingsLayout.Tab.NAVIGATION,
                 CarLinkSettingsLayout.Tab.CAR,
                 CarLinkSettingsLayout.Tab.GENERAL,
+                CarLinkSettingsLayout.Tab.EXTRA_FEATURES,
             ),
             CarLinkSettingsLayout.Tab.values().toList(),
         )
@@ -182,7 +183,12 @@ class CarLinkLegacyUiScreenshotTest {
         renderToPng(settings, w, h, "settings-grid-ar-portrait-1080x2340.png")
         settings.openTab(CarLinkSettingsLayout.Tab.CONNECTION)
         renderToPng(settings, w, h, "settings-connection-ar-portrait-1080x2340.png")
+        settings.openTab(CarLinkSettingsLayout.Tab.EXTRA_FEATURES)
+        renderToPng(settings, w, h, "settings-extra_features-ar-portrait-1080x2340.png")
         assertTrue(settings.handleBack())
         assertTrue(!settings.handleBack())
+
+        val about = CarLinkAboutLayout(rtlContext(w, h, 3f), CarLinkPalette.Dark) {}
+        renderToPng(about, w, h, "about-ar-portrait-1080x2340.png")
     }
 }
