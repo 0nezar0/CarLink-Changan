@@ -417,3 +417,5 @@ connection code, box engines, settings and their defaults are those of 10218.
 Not sent or tried on purpose: 0x45, 0x51, 0x52 and 0x53 vendor requests, interface claims, configuration or alternate
 settings, resets, USBMUX, Lockdown and CarKit queries. A real iPhone before its CarPlay switch can look the same as
 the box, so the driver's confirmation is what tells them apart. Tests: `AiBoxIphoneProbeTest`. Not tried in the car.
+
+10220 is 10219 with the card's Arabic text (`values-ar/carlink_strings_diagnostics.xml`), asked for by the owner. No code changed.
