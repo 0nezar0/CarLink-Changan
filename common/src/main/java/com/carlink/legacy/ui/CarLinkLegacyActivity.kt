@@ -90,6 +90,7 @@ class CarLinkLegacyActivity : Activity() {
             screen = "settings"
             renderScreen()
         } else if (screen == "settings") {
+            if (settingsLayout?.handleBack() == true) return
             screen = "home"
             renderScreen()
         } else {
@@ -151,13 +152,25 @@ class CarLinkLegacyActivity : Activity() {
                     renderScreen()
                     settingsLayout?.selectTab(CarLinkSettingsLayout.Tab.CONNECTION)
                 }
-                override fun onOpenBoxes() = showBoxesDialog()
+                override fun onOpenBluetooth() {
+                    try {
+                        startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+                    } catch (_: Exception) {
+                        startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+                    }
+                }
             })
             homeLayout = view
             settingsLayout = null
             setContentView(view)
             refreshHomeState()
         }
+    }
+
+    private fun bluetoothState(): Boolean? = try {
+        android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.isEnabled
+    } catch (_: Exception) {
+        null
     }
 
     private fun refreshHomeState() {
@@ -176,6 +189,7 @@ class CarLinkLegacyActivity : Activity() {
             connected = connected,
             connecting = false,
             boxAttachedName = boxName,
+            bluetoothOn = bluetoothState(),
         ))
     }
 
@@ -292,7 +306,7 @@ class CarLinkLegacyActivity : Activity() {
                     2 -> {
                         screen = "settings"
                         renderScreen()
-                        settingsLayout?.selectTab(CarLinkSettingsLayout.Tab.BOXES)
+                        settingsLayout?.selectTab(CarLinkSettingsLayout.Tab.AI_BOX)
                     }
                 }
             }

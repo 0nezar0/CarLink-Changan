@@ -40,12 +40,13 @@ class CarLinkSettingsLayout(
 
     enum class Tab(val titleRes: Int, val summaryRes: Int) {
         CONNECTION(R.string.carlink_settings_cat_connection, R.string.carlink_settings_cat_connection_summary),
+        AUTOKIT(R.string.carlink_settings_cat_autokit, R.string.carlink_settings_cat_autokit_summary),
+        AI_BOX(R.string.carlink_settings_cat_ai_box, R.string.carlink_settings_cat_ai_box_summary),
         DISPLAY(R.string.carlink_settings_cat_display, R.string.carlink_settings_cat_display_summary),
         SOUND(R.string.carlink_settings_cat_sound, R.string.carlink_settings_cat_sound_summary),
         NAVIGATION(R.string.carlink_settings_cat_navigation, R.string.carlink_settings_cat_navigation_summary),
         CAR(R.string.carlink_settings_cat_car, R.string.carlink_settings_cat_car_summary),
         GENERAL(R.string.carlink_settings_cat_general, R.string.carlink_settings_cat_general_summary),
-        BOXES(R.string.carlink_settings_cat_boxes, R.string.carlink_settings_cat_boxes_summary),
     }
 
     interface Callbacks {
@@ -69,6 +70,11 @@ class CarLinkSettingsLayout(
     private val advancedPill: LinearLayout
     private val advancedSwitchDot: View
     private val railViews = HashMap<Tab, Pair<LinearLayout, View>>()
+    private var wideLayout = true
+    private var narrowShowsGrid = true
+    private lateinit var railScrollView: ScrollView
+    private lateinit var contentScrollView: ScrollView
+    private lateinit var titleView: TextView
 
     init {
         val isRtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
@@ -82,6 +88,7 @@ class CarLinkSettingsLayout(
         val widthDp = dm.widthPixels / dm.density
         val heightDp = dm.heightPixels / dm.density
         val wide = widthDp >= 560f
+        wideLayout = wide
         val compact = heightDp <= 520f
 
         val outerH = context.dpPx(if (compact) 16 else 24)
@@ -107,9 +114,10 @@ class CarLinkSettingsLayout(
             contentDescription = context.getString(R.string.carlink_settings_back)
             isClickable = true
             isFocusable = true
-            setOnClickListener { callbacks.onBack() }
+            setOnClickListener { if (!handleBack()) callbacks.onBack() }
         }
         val titleTv = TextView(context).apply {
+            titleView = this
             text = context.getString(R.string.carlink_settings_title)
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 18f else 22f)
@@ -172,7 +180,7 @@ class CarLinkSettingsLayout(
                 setPadding(ph, pv, ph, pv)
                 isClickable = true
                 isFocusable = true
-                setOnClickListener { selectTab(tab) }
+                setOnClickListener { openTab(tab) }
                 addView(indicator, LinearLayout.LayoutParams(context.dpPx(3), context.dpPx(20)))
                 addView(TextView(context).apply {
                     text = context.getString(tab.titleRes)
@@ -194,10 +202,12 @@ class CarLinkSettingsLayout(
 
         contentContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val railScroll = ScrollView(context).apply {
+            railScrollView = this
             isVerticalScrollBarEnabled = false
             addView(railContainer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
         val contentScroll = ScrollView(context).apply {
+            contentScrollView = this
             addView(contentContainer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
 
@@ -211,10 +221,12 @@ class CarLinkSettingsLayout(
             }
             root.addView(panes, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         } else {
+            // Narrow/portrait: the modern app shows a grid of category cards first, then drills
+            // into the chosen category; Back returns to the grid.
+            buildCategoryGrid()
             val stacked = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(railScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, context.dpPx(180)))
-                addView(View(context), LinearLayout.LayoutParams(1, context.dpPx(12)))
+                addView(railScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
                 addView(contentScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             }
             root.addView(stacked, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -223,6 +235,73 @@ class CarLinkSettingsLayout(
         addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         refreshAdvancedPill()
         selectTab(Tab.CONNECTION)
+        applyNarrowVisibility()
+    }
+
+    private fun buildCategoryGrid() {
+        railContainer.removeAllViews()
+        val tabs = Tab.values().toList()
+        for (pair in tabs.chunked(2)) {
+            val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            for (tab in pair) {
+                val card = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = glassCardDrawable(context, palette, radiusDp = 18f)
+                    setPadding(context.dpPx(14), context.dpPx(14), context.dpPx(14), context.dpPx(14))
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { openTab(tab) }
+                    minimumHeight = context.dpPx(112)
+                    addView(TextView(context).apply {
+                        text = context.getString(tab.titleRes)
+                        setTextColor(palette.textPrimary)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                        setPadding(0, context.dpPx(18), 0, context.dpPx(4))
+                    })
+                    addView(TextView(context).apply {
+                        text = context.getString(tab.summaryRes)
+                        setTextColor(palette.textSecondary)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                        maxLines = 2
+                        ellipsize = TextUtils.TruncateAt.END
+                    })
+                }
+                line.addView(card, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = context.dpPx(6)
+                    marginStart = context.dpPx(6)
+                })
+            }
+            if (pair.size == 1) line.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            railContainer.addView(line, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = context.dpPx(12)
+            })
+        }
+    }
+
+    fun openTab(tab: Tab) {
+        if (!wideLayout) narrowShowsGrid = false
+        selectTab(tab)
+        applyNarrowVisibility()
+    }
+
+    private fun applyNarrowVisibility() {
+        if (wideLayout) return
+        railScrollView.visibility = if (narrowShowsGrid) View.VISIBLE else View.GONE
+        contentScrollView.visibility = if (narrowShowsGrid) View.GONE else View.VISIBLE
+        titleView.text = if (narrowShowsGrid) context.getString(R.string.carlink_settings_title)
+            else context.getString(selectedTab.titleRes)
+    }
+
+    /** Back inside Settings: on narrow screens a category returns to the grid first. */
+    fun handleBack(): Boolean {
+        if (!wideLayout && !narrowShowsGrid) {
+            narrowShowsGrid = true
+            applyNarrowVisibility()
+            return true
+        }
+        return false
     }
 
     fun selectTab(tab: Tab) {
@@ -269,10 +348,11 @@ class CarLinkSettingsLayout(
             Tab.NAVIGATION -> buildNavigationCards()
             Tab.CAR -> buildCarCards()
             Tab.GENERAL -> buildGeneralCards()
-            Tab.BOXES -> buildBoxesCards()
+            Tab.AUTOKIT -> buildAutoKitCards()
+            Tab.AI_BOX -> buildAiBoxCards()
         }
 
-        if (showAdvanced && tab != Tab.BOXES) {
+        if (showAdvanced && tab != Tab.AUTOKIT && tab != Tab.AI_BOX) {
             val advCard = glassCard()
             advCard.addView(sectionHeader(context.getString(R.string.carlink_settings_advanced)))
             advCard.addView(actionRow(
@@ -595,7 +675,7 @@ class CarLinkSettingsLayout(
         addCard(aboutCard)
     }
 
-    private fun buildBoxesCards() {
+    private fun buildAiBoxCards() {
         val aiCard = glassCard()
         aiCard.addView(sectionHeader("AI BOX"))
         aiCard.addView(toggleRow(
@@ -651,7 +731,9 @@ class CarLinkSettingsLayout(
             onClick = { callbacks.onLaunchAiBox() },
         ))
         addCard(aiCard)
+    }
 
+    private fun buildAutoKitCards() {
         val akCard = glassCard()
         akCard.addView(sectionHeader("AUTOKIT"))
         akCard.addView(toggleRow(
