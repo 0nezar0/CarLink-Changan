@@ -71,9 +71,6 @@
 # Keep AIDL interfaces
 -keep class * extends android.os.IInterface { *; }
 
-# Keep CarLink legacy UI, AutoKit, and AI Box classes
--keep class com.carlink.legacy.** { *; }
-
 # Keep DiPlay / OpenHeadUnit application & native callback entry points
 -keep class com.shilapi.xcertplay.DiPlayApplication { *; }
 -keep class com.andrerinas.openheadunit.App { *; }

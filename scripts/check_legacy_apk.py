@@ -81,7 +81,11 @@ def check_dex_and_zip(apk: Path, require_single_dex: bool = False) -> list[str]:
             name = info.filename
             if re.fullmatch(r"classes\d*\.dex", name):
                 dex_files.append(name)
-                header = zf.read(name)[:8]
+                dex_bytes = zf.read(name)
+                header = dex_bytes[:8]
+                if len(dex_bytes) >= 92:
+                    m_cnt = int.from_bytes(dex_bytes[88:92], "little")
+                    print(f"  {name}: {len(dex_bytes)} bytes, {m_cnt} method refs")
                 if len(header) < 8 or not header.startswith(b"dex\n"):
                     problems.append(f"{name}: invalid DEX header")
                 else:
