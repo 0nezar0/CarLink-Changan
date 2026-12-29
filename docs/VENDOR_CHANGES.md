@@ -1,0 +1,25 @@
+# CarLink changes in the engine (legacy branch)
+
+This branch is built on DiPlay-Legacy-Android 0.4.25. CarLink's own code is `com.carlink.legacy`
+(`common/src/main/java/com/carlink/legacy`). It changes engine code only at the places below, each
+marked `CarLink` in the source.
+
+| Where | Change | Why |
+|---|---|---|
+| `shared` `AirPlayDisplaySettings.WIDTH_PHYSICAL_MM_STEP` | 50 → 5 mm, as in current DiPlay | At 50 mm CarLink's Small (220) and Medium (180) both became 200 mm |
+| `shared` `MicrophoneUplink`, `CarLinkMicrophone` | PCM hook before a frame is sent | Microphone level for CarPlay |
+| `autoreceiver` `MicRecorder.microphonePcm` | Same hook | Microphone level for Android Auto |
+| `autoreceiver` `App.ensureReceiver` | Starts the receiver in a running process | The first Android Auto start no longer needs an app restart |
+| `common` `CarPlayHostActivity` | Home and Settings, and missing CarPlay files, open CarLink; microphone level applied | The driver sees one app |
+| `common` `BootReceiver`, `UsbDeviceAutoLaunchReceiver`, `WifiForegroundTrigger`, `NavigationWidget`, `CarPlayHostVideoLayout`, `FloatingDotOverlay`, `CarPlayHostSessionListener` | Open `CarLinkLegacyActivity` instead of `DiPlayActivity` | Same |
+| `common` `UsbDeviceAutoLaunchReceiver` | A plugged-in phone opens CarLink while "Connect when plugged in" is on | That setting had no effect with CarLink closed |
+| `common` `DiPlayBluetoothControls`, `DiPlayHotspotControls` | Helpers are `Context` extensions | Used by CarLink's iPhone and hotspot dialogs |
+
+## Settings
+
+`LegacySettingsPrefs` reads and writes the engine's own preferences, so a setting shows what the next
+session uses. `LegacySessionSettings` writes the per-connection values (wireless way, sound buffer,
+location, microphone, and the Android Auto receiver's settings) before each start.
+
+Not offered, because this engine has nothing behind them: "Resume music", the AI Box picture guard,
+and a +6 dB playback level (stream volume stops at 150 %).

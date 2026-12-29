@@ -30,8 +30,9 @@ import com.shilapi.xcertplay.usbbt.toSignature
 class UsbDeviceAutoLaunchReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != UsbManager.ACTION_USB_DEVICE_ATTACHED) return
-        if (!DiPlayPreferences.usbDeviceAutoLaunch(context)) return
         val device = intent.attachedDevice() ?: return
+        if (openCarLinkForPhone(context, device)) return
+        if (!DiPlayPreferences.usbDeviceAutoLaunch(context)) return
         if (device.vendorId == APPLE_VENDOR_ID) return
         val viaDongle = runCatching {
             UsbBtDongleDetector(context.applicationContext).identify(device) != null
@@ -43,7 +44,7 @@ class UsbDeviceAutoLaunchReceiver : BroadcastReceiver() {
             "USB device attached: vid=0x${device.vendorId.toString(16)} pid=0x${device.productId.toString(16)} " +
                 "dongle=$viaDongle network=$viaNetwork, opening DiPlay",
         )
-        val launch = Intent(context, DiPlayActivity::class.java).apply {
+        val launch = Intent(context, com.carlink.legacy.ui.CarLinkLegacyActivity::class.java /* CarLink */).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP or
@@ -55,6 +56,24 @@ class UsbDeviceAutoLaunchReceiver : BroadcastReceiver() {
         } catch (error: RuntimeException) {
             Log.w(TAG, "USB auto-launch could not open DiPlay", error)
         }
+    }
+
+    /**
+     * CarLink: "Connect when plugged in" while CarLink is closed. An open CarLink screen or a running
+     * session handles the phone itself. Returns true when the device is a phone, whether or not it opened.
+     */
+    private fun openCarLinkForPhone(context: Context, device: UsbDevice): Boolean {
+        val kind = com.shilapi.xcertplay.mirroring.PhoneClassifier.classify(MirrorUsbAttach.identity(device))
+        if (!kind.isPhone) return false
+        // A phone in accessory mode is one the running Android Auto receiver has just switched.
+        if (com.andrerinas.openheadunit.connection.UsbDeviceCompat.isInAccessoryMode(device)) return true
+        if (!com.carlink.legacy.ui.LegacySettingsPrefs.autoConnectUsb(context) ||
+            com.carlink.legacy.ui.CarLinkLegacyActivity.alive || CarPlayBackgroundSession.hasSession()) return true
+        runCatching {
+            context.startActivity(Intent(context, com.carlink.legacy.ui.CarLinkLegacyActivity::class.java)
+                .putExtra(UsbManager.EXTRA_DEVICE, device).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { Log.w(TAG, "CarLink could not open for a plugged-in phone", it) }
+        return true
     }
 
     private fun Intent.attachedDevice(): UsbDevice? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

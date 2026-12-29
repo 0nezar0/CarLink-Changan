@@ -25,4 +25,6 @@
     <string name="carlink_legacy_about_port_heading">الواجهة ودعم القطع</string>
     <string name="carlink_legacy_about_port_body">يحمل واجهة ودعم القطع (AutoKit وAI Box) من %1$s إصدار v%2$s (%3$d).</string>
     <string name="carlink_legacy_about_source_link">المشروع: %1$s</string>
+    <string name="carlink_legacy_carplay_size_detail">حجم الأيقونات والنصوص في CarPlay. أما Android Auto فيضبط حجمه تلقائياً حسب الشاشة.</string>
+    <string name="carlink_aibox_no_box">لم يُعثر على قطعة AI Box أو جوال أندرويد على USB. تأكد من الكيبل والمنفذ.</string>
 </resources>

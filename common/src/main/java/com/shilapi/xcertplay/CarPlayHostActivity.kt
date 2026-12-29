@@ -679,7 +679,8 @@ class CarPlayHostActivity : ComponentActivity() {
             AirPlayPersistence.saveWirelessEnabled(this, false)
         }
         if (runCatching { DiPlayBootstrap.ensure(this, AirPlayPersistence.loadMfiTarget(this)) }.isFailure) {
-            startActivity(Intent(this, DiPlayActivity::class.java))
+            // CarLink: its own screen says that the CarPlay files are missing.
+            startActivity(Intent(this, com.carlink.legacy.ui.CarLinkLegacyActivity::class.java).putExtra("page", "home"))
             finish(); return
         }
         DiPlayBootstrap.restoreUsbBluetooth(this)
@@ -696,6 +697,7 @@ class CarPlayHostActivity : ComponentActivity() {
             resources.getBoolean(R.bool.config_advanced_audio_channel_mapping)
         airPlayIdentity = AirPlayPersistence.loadIdentity(this)
         loadPersistedSettings()
+        com.carlink.legacy.connection.LegacySessionSettings.applyMicrophone(this) // CarLink: microphone level
         locationPermissionAvailable = hasFineLocationPermission()
         setContentView(buildContentView())
         applyFullscreenMode()
@@ -2729,7 +2731,10 @@ class CarPlayHostActivity : ComponentActivity() {
 
     internal fun showDiPlayHome(page: String = "home") {
         controller?.sendTouch(emptyList())
-        startActivity(Intent(this, DiPlayActivity::class.java)
+        // CarLink: Home and Settings are CarLink's; the other pages (Wi-Fi reset) exist only in the engine.
+        val target = if (page == "home" || page == "settings") com.carlink.legacy.ui.CarLinkLegacyActivity::class.java
+            else DiPlayActivity::class.java
+        startActivity(Intent(this, target)
             .putExtra("page", page).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
     }
 

@@ -28,11 +28,14 @@ class CarLinkAboutLayout(
 ) : FrameLayout(context) {
 
     init {
+        // Arabic that starts with a Latin name (CarPlay, Wi-Fi) still reads right to left.
+        textDirection = View.TEXT_DIRECTION_LOCALE
         val isRtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
         background = CarLinkAtmosphereDrawable(
             palette = palette,
             lightBiasX = if (isRtl) 0.72f else 0.28f,
             lightBiasY = 0.28f,
+            plain = LegacySettingsPrefs.liteRendering(context),
         )
 
         val dm = resources.displayMetrics

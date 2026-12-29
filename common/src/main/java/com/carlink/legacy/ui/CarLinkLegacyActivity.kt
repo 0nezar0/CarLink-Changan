@@ -1,37 +1,45 @@
 package com.carlink.legacy.ui
 
-import android.app.Activity
 import android.Manifest
-import android.app.AlertDialog
-import android.content.pm.PackageManager
-import android.os.Build
+import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
-import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import com.carlink.legacy.aibox.LegacyAiBoxMode
-import com.carlink.legacy.androidauto.LegacyAndroidAutoLaunch
-import com.andrerinas.openheadunit.App
-import com.andrerinas.openheadunit.main.MainActivity
-import com.shilapi.xcertplay.autoreceiver.DiAutoReceiver
-import com.shilapi.xcertplay.mirroring.MirrorTransportSelector
-import com.shilapi.xcertplay.mirroring.PhoneClassifier
-import com.shilapi.xcertplay.mirroring.PhoneTypePreference
-import com.shilapi.xcertplay.mirroring.UsbDeviceIdentity
-import com.shilapi.xcertplay.mirroring.UsbInterfaceIdentity
 import com.carlink.legacy.aibox.LegacyAiBoxSettings
 import com.carlink.legacy.autokit.AutoKitBoxAudio
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.carlink.legacy.autokit.LegacyBoxLog
+import com.carlink.legacy.connection.CarLinkConnector
+import com.carlink.legacy.connection.LegacySessionSettings
+import com.carlink.legacy.connection.LegacyWirelessPath
+import com.shilapi.xcertplay.AirPlayPersistence
+import com.shilapi.xcertplay.AppLocale
 import com.shilapi.xcertplay.CarPlayBackgroundSession
-import com.shilapi.xcertplay.CarPlayHostActivity
 import com.shilapi.xcertplay.DiPlayActivity
+import com.shilapi.xcertplay.DiPlayBootstrap
 import com.shilapi.xcertplay.DiPlayPreferences
 import com.shilapi.xcertplay.DiagnosticExportStore
+import com.shilapi.xcertplay.UsbBtPairingUiRouter
+import com.shilapi.xcertplay.WheelKeyService
+import com.shilapi.xcertplay.autoreceiver.AutoReceiver
+import com.shilapi.xcertplay.bluetooth.CarPlayBluetoothManager
+import com.shilapi.xcertplay.host.BuildConfig
 import com.shilapi.xcertplay.host.R
+import com.shilapi.xcertplay.mirroring.PhoneKind
 import com.shilapi.xcertplay.resolveAppNightForContext
 import com.shilapi.xcertplay.settings.SettingsTheme
 import java.text.SimpleDateFormat
@@ -47,16 +55,95 @@ import java.util.Locale
 class CarLinkLegacyActivity : Activity() {
 
     private var screen: String = "home"
-    private var selectedEngine: String = "CarPlay"
     private var homeLayout: CarLinkHomeLayout? = null
     private var settingsLayout: CarLinkSettingsLayout? = null
+    private lateinit var connector: CarLinkConnector
+    private val main = Handler(Looper.getMainLooper())
+    private var initialLaunch = false
+    private var renderedNight: Boolean? = null
+    private var languageAtCreate = AppLocale.SYSTEM
+
+    /** The driver came here from the running session (its Home or Settings button), so Home stays open. */
+    private var openedFromSession = false
+
+    private val tick = object : Runnable {
+        override fun run() {
+            refreshHomeState()
+            main.postDelayed(this, 1_000L)
+        }
+    }
+
+    private val usbReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val device = IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java) ?: return
+            connector.onUsbAttached(device)
+        }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLocale.enforce(this)
+        languageAtCreate = AppLocale.preference(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        selectedEngine = if (DiPlayPreferences.androidModeEnabled(this)) "Android Auto" else "CarPlay"
+        LegacySettingsPrefs.seedEngine(this)
+        LegacySessionSettings.applyMicrophone(this)
+        connector = CarLinkConnector(this) { if (!isFinishing) { refreshHomeState(); settingsLayout?.refresh() } }
+        // The launcher icon, the car's boot and the engine's "bring to front" all come through here.
+        if (savedInstanceState == null && !intent.hasExtra("page") && sessionRunning()) {
+            connector.openRunningSession()
+        }
+        screen = savedInstanceState?.getString("screen") ?: requestedScreen(intent)
+        openedFromSession = intent.hasExtra("page")
+        initialLaunch = savedInstanceState == null && !intent.hasExtra("page")
+        WheelKeyService.restoreIfNeeded(this)
+        DiPlayBootstrap.restoreUsbBluetooth(this)
+        runCatching { UsbBtPairingUiRouter.installOn(CarPlayBluetoothManager.get(this)) }
+        ContextCompat.registerReceiver(this, usbReceiver,
+            IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED), ContextCompat.RECEIVER_EXPORTED)
+        alive = true
         renderScreen()
         requestRuntimePermissionsIfNeeded()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val explicit = intent.hasExtra("page")
+        openedFromSession = explicit
+        if (!explicit && sessionRunning()) {
+            connector.openRunningSession()
+            return
+        }
+        screen = requestedScreen(intent)
+        renderScreen()
+        val device = IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+        if (device != null) connector.onUsbAttached(device)
+    }
+
+    private fun requestedScreen(intent: Intent): String =
+        if (intent.getStringExtra("page") == "settings") "settings" else "home"
+
+    private fun sessionRunning() = CarPlayBackgroundSession.hasSession() || connector.androidAutoRunning()
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("screen", screen)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        alive = false
+        runCatching { unregisterReceiver(usbReceiver) }
+        super.onDestroy()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppLocale.enforce(this)
+        renderScreen()
     }
 
     private fun requestRuntimePermissionsIfNeeded() {
@@ -81,7 +168,29 @@ class CarLinkLegacyActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (screen == "home") refreshHomeState()
+        if (Build.VERSION.SDK_INT < 33 && AppLocale.preference(this) != languageAtCreate) {
+            recreate()
+            return
+        }
+        UsbBtPairingUiRouter.register(this)
+        if (renderedNight != resolveAppNightForContext(this)) renderScreen()
+        main.removeCallbacks(tick)
+        main.post(tick)
+        if (initialLaunch) {
+            initialLaunch = false
+            main.post { if (!isFinishing) connector.connectAutomatically() }
+        }
+    }
+
+    override fun onPause() {
+        UsbBtPairingUiRouter.unregister(this)
+        main.removeCallbacks(tick)
+        super.onPause()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        settingsLayout?.refresh()
     }
 
     @Deprecated("Deprecated in Java")
@@ -93,6 +202,9 @@ class CarLinkLegacyActivity : Activity() {
             if (settingsLayout?.handleBack() == true) return
             screen = "home"
             renderScreen()
+        } else if (openedFromSession && sessionRunning()) {
+            openedFromSession = false
+            connector.openRunningSession()
         } else {
             super.onBackPressed()
         }
@@ -102,6 +214,8 @@ class CarLinkLegacyActivity : Activity() {
 
     private fun renderScreen() {
         val pal = palette()
+        renderedNight = pal.dark
+        val keepTab = settingsLayout?.takeIf { it.categoryOpen }?.selectedTab
         if (screen == "about") {
             homeLayout = null
             settingsLayout = null
@@ -115,42 +229,50 @@ class CarLinkLegacyActivity : Activity() {
                     screen = "home"
                     renderScreen()
                 }
-                override fun onOpenEngineSettings(section: String) {
-                    if (section == "about") {
-                        screen = "about"
-                        renderScreen()
-                    } else {
-                        startActivity(Intent(this@CarLinkLegacyActivity, DiPlayActivity::class.java).apply {
-                            putExtra("page", "settings")
-                        })
-                    }
+                override fun onOpenAbout() {
+                    screen = "about"
+                    renderScreen()
+                }
+                override fun onOpenEngineSettings(category: String?) {
+                    startActivity(Intent(this@CarLinkLegacyActivity, DiPlayActivity::class.java).apply {
+                        putExtra("page", "settings")
+                        if (category != null) putExtra("category", category)
+                    })
                 }
                 override fun onOpenAutoKit() = launchAutoKit()
-                override fun onLaunchAiBox() = launchAiBox()
+                override fun onLaunchAiBox() = connector.connectAiBox()
                 override fun onExportDiagnostics() = exportDiagnostics()
-                override fun onCycleAndroidMode(enabled: Boolean) {
-                    DiPlayPreferences.saveAndroidModeEnabled(this@CarLinkLegacyActivity, enabled)
-                    selectedEngine = if (enabled) "Android Auto" else "CarPlay"
+                override fun onPickIphone() = connector.pickIphone()
+                override fun onEditNetwork(sameWifi: Boolean) = connector.editNetwork(sameWifi)
+                override fun onChooseLanguage() = AppLocale.showPicker(this@CarLinkLegacyActivity)
+                override fun onAppearanceChanged() = renderScreen()
+                override fun onLocationWanted() {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !LegacySessionSettings.locationGranted(this@CarLinkLegacyActivity)) {
+                        requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 4402)
+                    }
                 }
-                override fun isAndroidModeEnabled(): Boolean =
-                    DiPlayPreferences.androidModeEnabled(this@CarLinkLegacyActivity)
             })
+            keepTab?.let(view::openTab)
             settingsLayout = view
             homeLayout = null
             setContentView(view)
         } else {
             val view = CarLinkHomeLayout(this, pal, object : CarLinkHomeLayout.Callbacks {
-                override fun onPrimaryConnect() = connectPrimary(wireless = true)
-                override fun onUsbConnect() = connectPrimary(wireless = false)
+                override fun onPrimaryConnect() {
+                    if (sessionRunning()) connector.openRunningSession() else connect(wireless = true)
+                }
+                override fun onUsbConnect() {
+                    if (sessionRunning()) connector.disconnect() else connect(wireless = false)
+                }
                 override fun onOpenSettings() {
                     screen = "settings"
                     renderScreen()
                 }
-                override fun onSelectPhoneOrMode() = showEnginePicker()
+                override fun onSelectPhoneOrMode() = showPhonePicker()
                 override fun onOpenNetwork() {
                     screen = "settings"
                     renderScreen()
-                    settingsLayout?.selectTab(CarLinkSettingsLayout.Tab.CONNECTION)
+                    settingsLayout?.openTab(CarLinkSettingsLayout.Tab.CONNECTION)
                 }
                 override fun onOpenBluetooth() {
                     try {
@@ -174,88 +296,47 @@ class CarLinkLegacyActivity : Activity() {
     }
 
     private fun refreshHomeState() {
-        val connected = CarPlayBackgroundSession.hasSession()
+        val home = homeLayout ?: return
         val autoKitAttached = LegacyAutoKitActivity.findAttachedBox(this) != null
         val aiBoxAttached = LegacyAiBoxMode.findCandidate(this) != null
-        val boxName = when {
-            autoKitAttached -> "AutoKit"
-            aiBoxAttached -> "AI Box"
-            else -> null
+        val aaState = connector.androidAutoState()
+        val androidAuto = when {
+            CarPlayBackgroundSession.hasSession() -> false
+            connector.androidAutoRunning() -> true
+            else -> LegacySettingsPrefs.selectedEngine(this) == LegacySettingsPrefs.ENGINE_ANDROID_AUTO
         }
-        homeLayout?.render(CarLinkHomeLayout.State(
-            phoneName = null,
-            engineLabel = selectedEngine,
-            networkLabel = "Wi-Fi Direct",
+        val carPlayPicture = CarPlayBackgroundSession.active && CarPlayBackgroundSession.snapshot() != null
+        val connected = if (androidAuto) aaState == AutoReceiver.State.PROJECTING else carPlayPicture
+        val running = sessionRunning()
+        val wireless = if (androidAuto) LegacySettingsPrefs.lastAndroidAutoWireless(this) else AirPlayPersistence.loadWirelessEnabled(this)
+        home.render(CarLinkHomeLayout.State(
+            phoneName = if (androidAuto || DiPlayPreferences.phoneAddress(this) == null) null else DiPlayPreferences.phoneName(this),
+            engineLabel = if (androidAuto) "Android Auto" else "CarPlay",
+            networkLabel = if (running && !wireless) getString(R.string.carlink_home_path_usb) else networkLabel(),
             connected = connected,
-            connecting = false,
-            boxAttachedName = boxName,
+            connecting = running && !connected,
+            boxAttachedName = if (autoKitAttached) "AutoKit" else if (aiBoxAttached) "AI Box" else null,
+            engineChosen = androidAuto,
             bluetoothOn = bluetoothState(),
+            still = LegacySettingsPrefs.liteRendering(this),
         ))
     }
 
-    private fun connectPrimary(wireless: Boolean) {
-        if (CarPlayBackgroundSession.hasSession()) {
-            CarPlayBackgroundSession.stop { runOnUiThread { refreshHomeState() } }
-            return
-        }
-        when (selectedEngine) {
-            "Android Auto" -> launchAndroidAuto(wireless = wireless)
-            "AutoKit" -> launchAutoKit()
-            "AI Box" -> launchAiBox()
-            else -> {
-                startActivity(Intent(this, CarPlayHostActivity::class.java).apply {
-                    putExtra("wireless", wireless)
-                })
-            }
-        }
-    }
+    private fun networkLabel(): String = getString(when (LegacySessionSettings.path(this)) {
+        LegacyWirelessPath.WIFI_DIRECT -> R.string.carlink_home_net_direct
+        LegacyWirelessPath.CAR_HOTSPOT -> R.string.carlink_home_net_hotspot
+        LegacyWirelessPath.SAME_WIFI -> R.string.carlink_settings_method_same_wifi
+    })
 
-
-    private fun launchAndroidAuto(wireless: Boolean) {
-        val device = if (wireless) null else findAttachedAndroidUsbDevice()
-        when (LegacyAndroidAutoLaunch.route(wireless, device != null)) {
-            LegacyAndroidAutoLaunch.Route.USB_DEVICE -> startDiAuto(usbDevice = device, aiBoxSession = false)
-            LegacyAndroidAutoLaunch.Route.WIRELESS -> startDiAuto(usbDevice = null, aiBoxSession = false)
-        }
-    }
-
-    /**
-     * Starts the merged DiAuto Android Auto receiver, the engine DiPlay and the modern CarLink use.
-     *
-     * DiPlayApplication reads the Android-mode switch once, before the receiver's Application
-     * initialisation. Turning it on here also lifts that in-process gate, so a switch that was off
-     * at launch does not leave the receiver's auto-start receivers dormant for this process.
-     */
-    private fun startDiAuto(usbDevice: UsbDevice?, aiBoxSession: Boolean) {
-        DiPlayPreferences.saveAndroidModeEnabled(this, true)
-        App.androidModeEnabled = true
-        selectedEngine = "Android Auto"
-        CarPlayBackgroundSession.stop {}
-        val started = DiAutoReceiver.start(this, usbDevice)
-        LegacyBoxLog.add("AndroidAuto", "DiAuto start requested usb=${usbDevice != null} aiBox=$aiBoxSession accepted=$started")
-        startActivity(Intent(this, MainActivity::class.java))
-    }
-
-    private fun usbIdentity(device: UsbDevice): UsbDeviceIdentity = UsbDeviceIdentity(
-        vendorId = device.vendorId,
-        productId = device.productId,
-        interfaces = (0 until device.interfaceCount).map { index ->
-            val usbInterface = device.getInterface(index)
-            UsbInterfaceIdentity(
-                interfaceClass = usbInterface.interfaceClass,
-                subclass = usbInterface.interfaceSubclass,
-                protocol = usbInterface.interfaceProtocol,
-            )
-        },
-    )
-
-    private fun findAttachedAndroidUsbDevice(): UsbDevice? {
-        val usb = getSystemService(Context.USB_SERVICE) as? UsbManager ?: return null
-        LegacyAiBoxMode.findCandidate(this)?.let { return it }
-        return usb.deviceList.values.firstOrNull { device ->
-            val kind = PhoneClassifier.classify(usbIdentity(device))
-            MirrorTransportSelector.decide(kind, PhoneTypePreference.AUTO, androidReceiverAvailable = true) ==
-                com.shilapi.xcertplay.mirroring.MirrorDecision.START_ANDROID_AUTO
+    private fun connect(wireless: Boolean) {
+        // A cable shows which phone it is; the choice on Home only decides the wireless start.
+        val iphone = if (wireless) null else CarLinkConnector.attachedPhone(this, PhoneKind.IPHONE)
+        val android = if (wireless) null else CarLinkConnector.attachedAndroidPhone(this)
+        val androidAuto = LegacySettingsPrefs.selectedEngine(this) == LegacySettingsPrefs.ENGINE_ANDROID_AUTO
+        when {
+            iphone != null -> connector.connectCarPlay(wireless = false)
+            android != null || androidAuto -> connector.connectAndroidAuto(wireless, android)
+            else -> connector.connectCarPlay(wireless)
         }
     }
 
@@ -268,47 +349,26 @@ class CarLinkLegacyActivity : Activity() {
         startActivity(Intent(this, LegacyAutoKitActivity::class.java))
     }
 
-    private fun launchAiBox() {
-        if (!LegacyAiBoxMode.isEnabled(this)) {
-            Toast.makeText(this, R.string.carlink_box_aibox_enable_detail, Toast.LENGTH_SHORT).show()
-            return
-        }
-        LegacyBoxLog.add("AiBox", "launching AI Box Android Auto session (fps=${LegacyAiBoxSettings.fps(this)}, codec=${LegacyAiBoxSettings.codec(this)})")
-        val box = LegacyAiBoxMode.findCandidate(this)
-        startDiAuto(usbDevice = box, aiBoxSession = true)
-    }
-
-    private fun showEnginePicker() {
-        val options = arrayOf("CarPlay", "Android Auto", "AutoKit", "AI Box")
-        val theme = SettingsTheme.resolveForApp(this)
-        theme.alertDialogBuilder(this)
-            .setTitle(getString(R.string.carlink_home_chip_phone))
-            .setItems(options) { _, which ->
-                selectedEngine = options[which]
-                refreshHomeState()
-            }
-            .show()
-    }
-
-    private fun showBoxesDialog() {
-        val items = arrayOf(
-            getString(R.string.carlink_autokit_button),
-            getString(R.string.carlink_aibox_button),
-            getString(R.string.carlink_settings_cat_boxes),
+    private fun showPhonePicker() {
+        val options = arrayOf(
+            getString(R.string.carlink_home_kind_iphone) + " · CarPlay",
+            getString(R.string.carlink_home_kind_android) + " · Android Auto",
+            "AutoKit",
+            "AI Box",
         )
-        val theme = SettingsTheme.resolveForApp(this)
-        theme.alertDialogBuilder(this)
-            .setTitle(getString(R.string.carlink_box_section_title))
-            .setItems(items) { _, which ->
+        SettingsTheme.resolveForApp(this).alertDialogBuilder(this)
+            .setTitle(R.string.carlink_home_kind_title)
+            .setItems(options) { _, which ->
                 when (which) {
-                    0 -> launchAutoKit()
-                    1 -> launchAiBox()
-                    2 -> {
-                        screen = "settings"
-                        renderScreen()
-                        settingsLayout?.selectTab(CarLinkSettingsLayout.Tab.AI_BOX)
+                    0 -> {
+                        LegacySettingsPrefs.setSelectedEngine(this, LegacySettingsPrefs.ENGINE_CARPLAY)
+                        connector.pickIphone()
                     }
+                    1 -> LegacySettingsPrefs.setSelectedEngine(this, LegacySettingsPrefs.ENGINE_ANDROID_AUTO)
+                    2 -> launchAutoKit()
+                    3 -> connector.connectAiBox()
                 }
+                refreshHomeState()
             }
             .show()
     }
@@ -320,6 +380,11 @@ class CarLinkLegacyActivity : Activity() {
             appendLine("=== CarLink for older screens — Diagnostics ===")
             appendLine("SDK: ${Build.VERSION.SDK_INT} (${Build.VERSION.RELEASE})")
             appendLine("Model: ${Build.MANUFACTURER} ${Build.MODEL}")
+            val c = this@CarLinkLegacyActivity
+            appendLine("App: ${BuildConfig.CARLINK_LEGACY_VERSION_NAME} (${BuildConfig.CARLINK_LEGACY_VERSION_CODE})")
+            appendLine("Wireless: method=${LegacySettingsPrefs.connectionMethod(c)} next=${LegacySessionSettings.path(c)} engine=${AirPlayPersistence.loadWirelessHotspotMode(c)} hotspotDetails=${LegacySessionSettings.hotspotValid(c)} wifiDetails=${LegacySessionSettings.wifiValid(c)}")
+            appendLine("Phone: engine=${LegacySettingsPrefs.selectedEngine(c)} iPhoneSaved=${DiPlayPreferences.phoneAddress(c) != null} carPlay=${CarPlayBackgroundSession.hasSession()} androidAuto=${connector.androidAutoState()}")
+            appendLine("Picture: ${LegacySettingsPrefs.picture(c)} size=${LegacySettingsPrefs.interfaceSize(c)} dayNight=${LegacySettingsPrefs.dayNight(c)} delay=${LegacySettingsPrefs.audioDelay(c)}")
             appendLine("AutoKit enabled: ${LegacyAutoKitActivity.isEnabled(this@CarLinkLegacyActivity)}")
             appendLine("AutoKit call/mic dB: ${AutoKitBoxAudio.callLevelDb(this@CarLinkLegacyActivity)} / ${AutoKitBoxAudio.micGainDb(this@CarLinkLegacyActivity)}")
             appendLine("AI Box enabled: ${LegacyAiBoxMode.isEnabled(this@CarLinkLegacyActivity)}")
@@ -339,5 +404,11 @@ class CarLinkLegacyActivity : Activity() {
             fileName
         }
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+    }
+
+    companion object {
+        /** While this screen exists it handles a plugged-in phone itself (see UsbDeviceAutoLaunchReceiver). */
+        @Volatile var alive = false
+            private set
     }
 }

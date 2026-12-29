@@ -1,13 +1,26 @@
 package com.carlink.legacy.ui
 
 import android.content.Context
+import com.carlink.legacy.connection.AudioLevels
+import com.shilapi.xcertplay.AirPlayPersistence
+import com.shilapi.xcertplay.CarHotspotSetup
+import com.shilapi.xcertplay.CarPlayNightMode
+import com.shilapi.xcertplay.CarPlayNightSchedule
+import com.shilapi.xcertplay.DiPlayPreferences
+import com.shilapi.xcertplay.orchestration.WirelessHotspotMode
 
 /**
- * Persists the unified CarLink Settings options for the legacy app using the exact same
- * defaults as modern CarLink (trial/upstream-1.1.2-base).
+ * CarLink's settings on this engine, with modern CarLink's choices and defaults.
+ *
+ * A setting the engine has is read from and written to the engine's own preference, so what the
+ * screen shows is what the next session uses. Only what the engine has no preference for, or what
+ * CarLink decides per connection ([com.carlink.legacy.connection.LegacySessionSettings]), is kept here.
  */
 object LegacySettingsPrefs {
     private const val PREFS = "carlink_legacy_settings"
+    private const val ENGINE_PREFS = "xcertplay_airplay"
+    private const val DIPLAY_PREFS = "diplay"
+    private const val KEY_SEEDED = "engine_seeded"
 
     const val METHOD_AUTOMATIC = "automatic"
     const val METHOD_WIFI_DIRECT = "wifi_direct"
@@ -15,73 +28,159 @@ object LegacySettingsPrefs {
     const val METHOD_SAME_WIFI = "same_wifi"
 
     const val PICTURE_AUTO = "automatic"
-    const val PICTURE_720P = "720p"
-    const val PICTURE_1080P = "1080p"
+    const val PICTURE_BEST = "best"
+    const val PICTURE_BALANCED = "balanced"
+    const val PICTURE_LIGHT = "light"
 
     const val SIZE_SMALL = "small"
-    const val SIZE_NORMAL = "normal"
+    const val SIZE_MEDIUM = "medium"
     const val SIZE_LARGE = "large"
+    const val SIZE_EXTRA_LARGE = "extra_large"
 
     const val DAY_NIGHT_AUTO = "automatic"
     const val DAY_NIGHT_DAY = "day"
     const val DAY_NIGHT_NIGHT = "night"
     const val DAY_NIGHT_SCHEDULE = "schedule"
 
-    val AUDIO_DELAY_CHOICES = listOf(0, 150, 300, 500)
-    val LEVEL_DB_CHOICES = listOf(-6, -3, 0, 3, 6)
+    const val DELAY_LOW = "low"
+    const val DELAY_NORMAL = "normal"
+    const val DELAY_HIGH = "high"
+
+    const val ENGINE_CARPLAY = "carplay"
+    const val ENGINE_ANDROID_AUTO = "android_auto"
+
+    /** Modern CarLink's screen widths told to the iPhone (`CarPlaySettingsPolicy.widthMm`). */
+    private val WIDTH_MM = linkedMapOf(SIZE_SMALL to 220, SIZE_MEDIUM to 180, SIZE_LARGE to 150, SIZE_EXTRA_LARGE to 120)
 
     private fun p(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun engine(c: Context) = c.applicationContext.getSharedPreferences(ENGINE_PREFS, Context.MODE_PRIVATE)
 
-    fun autoConnectBluetooth(c: Context): Boolean = p(c).getBoolean("auto_bt", true)
-    fun setAutoConnectBluetooth(c: Context, v: Boolean) { p(c).edit().putBoolean("auto_bt", v).apply() }
+    /**
+     * Once: writes modern CarLink's defaults where the driver has not chosen anything, and carries over
+     * what an earlier build stored in CarLink's file without the engine reading it. A value already in
+     * the engine's preferences is the driver's and stays.
+     */
+    fun seedEngine(c: Context) {
+        val own = p(c)
+        if (own.getBoolean(KEY_SEEDED, false)) return
+        val stored = engine(c)
+        val diplay = c.applicationContext.getSharedPreferences(DIPLAY_PREFS, Context.MODE_PRIVATE)
+        fun oldBoolean(key: String): Boolean? = if (own.contains(key)) own.getBoolean(key, false) else null
+        fun oldInt(key: String): Int? = if (own.contains(key)) own.getInt(key, 0) else null
+
+        if (!diplay.contains("auto_connect")) setAutoConnectBluetooth(c, oldBoolean("auto_bt") ?: true)
+        if (!stored.contains("auto_start_on_boot")) oldBoolean("start_boot")?.let { setStartOnBoot(c, it) }
+        if (!stored.contains("display_width_physical_mm")) {
+            setInterfaceSize(c, own.getString("ui_size", null)?.takeIf { it in WIDTH_MM } ?: SIZE_MEDIUM)
+        }
+        if (!stored.contains("carplay_night_mode")) own.getString("day_night", null)?.let { setDayNight(c, it) }
+        if (!stored.contains("right_hand_drive")) oldBoolean("rhd")?.let { setRightHandDrive(c, it) }
+        oldBoolean("sound_bt")?.let { if (it) setSoundThroughCarBluetooth(c, true) }
+        oldBoolean("call_as_media")?.let { if (it) setCallAudioAsMedia(c, true) }
+        oldInt("level_media_db")?.let { if (it != 0) setMediaLevelDb(c, it) }
+        oldInt("level_nav_db")?.let { if (it != 0) setNavigationLevelDb(c, it) }
+        oldInt("level_call_db")?.let { if (it != 0) setCallLevelDb(c, it) }
+        // The wireless way chosen on the engine's own screen before CarLink's was connected to it.
+        if (!own.contains("method") && stored.contains("wireless_hotspot_mode")) {
+            when (AirPlayPersistence.loadWirelessHotspotMode(c)) {
+                WirelessHotspotMode.WIFI_P2P -> setConnectionMethod(c, METHOD_WIFI_DIRECT)
+                WirelessHotspotMode.MANUAL -> setConnectionMethod(c, METHOD_CAR_HOTSPOT)
+                WirelessHotspotMode.EXISTING_WIFI -> setConnectionMethod(c, METHOD_SAME_WIFI)
+                else -> Unit
+            }
+        }
+        // The engine labels CarPlay's back-to-car button "BYD" on every car.
+        if (!stored.contains("oem_label") && !CarHotspotSetup.isBydHeadUnit(c)) AirPlayPersistence.saveOemLabel(c, "CarLink")
+        // CarLink's Home replaces the engine's first-run guide, which would open over CarPlay.
+        AirPlayPersistence.saveOnboardingCompleted(c, true)
+        own.edit().putBoolean(KEY_SEEDED, true).apply()
+    }
+
+    /** The phone kind the Connect button starts. */
+    fun selectedEngine(c: Context): String =
+        p(c).getString("engine", null) ?: if (DiPlayPreferences.androidModeEnabled(c)) ENGINE_ANDROID_AUTO else ENGINE_CARPLAY
+    fun setSelectedEngine(c: Context, v: String) { p(c).edit().putString("engine", v).apply() }
+
+    /** True once wireless Android Auto was started here, so a restart may wait for the phone again. */
+    fun lastAndroidAutoWireless(c: Context): Boolean = p(c).getBoolean("aa_wireless", false)
+    fun setLastAndroidAutoWireless(c: Context, v: Boolean) { p(c).edit().putBoolean("aa_wireless", v).apply() }
+
+    fun autoConnectBluetooth(c: Context): Boolean = DiPlayPreferences.autoConnect(c)
+    fun setAutoConnectBluetooth(c: Context, v: Boolean) = DiPlayPreferences.saveAutoConnect(c, v)
 
     fun autoConnectUsb(c: Context): Boolean = p(c).getBoolean("auto_usb", true)
     fun setAutoConnectUsb(c: Context, v: Boolean) { p(c).edit().putBoolean("auto_usb", v).apply() }
 
-    fun startOnBoot(c: Context): Boolean = p(c).getBoolean("start_boot", false)
-    fun setStartOnBoot(c: Context, v: Boolean) { p(c).edit().putBoolean("start_boot", v).apply() }
+    fun startOnBoot(c: Context): Boolean = AirPlayPersistence.loadAutoStartOnBoot(c)
+    fun setStartOnBoot(c: Context, v: Boolean) = AirPlayPersistence.saveAutoStartOnBoot(c, v)
 
     fun connectionMethod(c: Context): String = p(c).getString("method", METHOD_AUTOMATIC) ?: METHOD_AUTOMATIC
     fun setConnectionMethod(c: Context, v: String) { p(c).edit().putString("method", v).apply() }
 
-    fun picture(c: Context): String = p(c).getString("picture", PICTURE_AUTO) ?: PICTURE_AUTO
-    fun setPicture(c: Context, v: String) { p(c).edit().putString("picture", v).apply() }
+    /** "720p" and "1080p" from the first build count as Automatic: the engine never saw them. */
+    fun picture(c: Context): String =
+        p(c).getString("picture", PICTURE_AUTO)?.takeIf { it in setOf(PICTURE_BEST, PICTURE_BALANCED, PICTURE_LIGHT) } ?: PICTURE_AUTO
+    fun setPicture(c: Context, v: String) {
+        p(c).edit().putString("picture", v).apply()
+        AirPlayPersistence.saveDisplayScalePercent(c, if (v == PICTURE_LIGHT) 75 else 100)
+        AirPlayPersistence.saveFps(c, if (v == PICTURE_BEST) 60 else 30)
+    }
 
-    fun interfaceSize(c: Context): String = p(c).getString("ui_size", SIZE_NORMAL) ?: SIZE_NORMAL
-    fun setInterfaceSize(c: Context, v: String) { p(c).edit().putString("ui_size", v).apply() }
+    fun interfaceSize(c: Context): String {
+        val width = AirPlayPersistence.loadWidthPhysicalMm(c)
+        return WIDTH_MM.minByOrNull { kotlin.math.abs(it.value - width) }?.key ?: SIZE_MEDIUM
+    }
+    fun setInterfaceSize(c: Context, v: String) =
+        AirPlayPersistence.saveWidthPhysicalMm(c, WIDTH_MM[v] ?: WIDTH_MM.getValue(SIZE_MEDIUM))
 
-    fun dayNight(c: Context): String = p(c).getString("day_night", DAY_NIGHT_AUTO) ?: DAY_NIGHT_AUTO
-    fun setDayNight(c: Context, v: String) { p(c).edit().putString("day_night", v).apply() }
+    fun dayNight(c: Context): String = when (AirPlayPersistence.loadCarPlayNightMode(c)) {
+        CarPlayNightMode.DAY -> DAY_NIGHT_DAY
+        CarPlayNightMode.NIGHT -> DAY_NIGHT_NIGHT
+        CarPlayNightMode.SCHEDULE -> DAY_NIGHT_SCHEDULE
+        else -> DAY_NIGHT_AUTO
+    }
+    fun setDayNight(c: Context, v: String) = AirPlayPersistence.saveCarPlayNightMode(c, when (v) {
+        DAY_NIGHT_DAY -> CarPlayNightMode.DAY
+        DAY_NIGHT_NIGHT -> CarPlayNightMode.NIGHT
+        DAY_NIGHT_SCHEDULE -> CarPlayNightMode.SCHEDULE
+        else -> CarPlayNightMode.SYSTEM
+    })
+    fun nightStartMinute(c: Context): Int = AirPlayPersistence.loadCarPlayNightSchedule(c).startMinute
+    fun nightEndMinute(c: Context): Int = AirPlayPersistence.loadCarPlayNightSchedule(c).endMinute
+    fun setNightSchedule(c: Context, startMinute: Int, endMinute: Int) =
+        AirPlayPersistence.saveCarPlayNightSchedule(c, CarPlayNightSchedule(startMinute, endMinute))
 
-    fun soundThroughCarBluetooth(c: Context): Boolean = p(c).getBoolean("sound_bt", false)
-    fun setSoundThroughCarBluetooth(c: Context, v: Boolean) { p(c).edit().putBoolean("sound_bt", v).apply() }
+    fun soundThroughCarBluetooth(c: Context): Boolean = AirPlayPersistence.loadCarBluetoothAudio(c)
+    fun setSoundThroughCarBluetooth(c: Context, v: Boolean) = AirPlayPersistence.saveCarBluetoothAudio(c, v)
 
-    fun audioDelayMs(c: Context): Int = p(c).getInt("audio_delay_ms", 300)
-    fun setAudioDelayMs(c: Context, v: Int) { p(c).edit().putInt("audio_delay_ms", v).apply() }
+    fun audioDelay(c: Context): String = p(c).getString("audio_delay", DELAY_NORMAL) ?: DELAY_NORMAL
+    fun setAudioDelay(c: Context, v: String) { p(c).edit().putString("audio_delay", v).apply() }
 
-    fun resumeMusic(c: Context): Boolean = p(c).getBoolean("resume_music", true)
-    fun setResumeMusic(c: Context, v: Boolean) { p(c).edit().putBoolean("resume_music", v).apply() }
+    fun mediaLevelDb(c: Context): Int = AudioLevels.dbForVolumePercent(AirPlayPersistence.loadMediaVolumePercent(c))
+    fun setMediaLevelDb(c: Context, v: Int) = AirPlayPersistence.saveMediaVolumePercent(c, AudioLevels.volumePercent(v))
 
-    fun mediaLevelDb(c: Context): Int = p(c).getInt("level_media_db", 0)
-    fun setMediaLevelDb(c: Context, v: Int) { p(c).edit().putInt("level_media_db", v).apply() }
+    /** Siri goes with the directions, as in modern CarLink. */
+    fun navigationLevelDb(c: Context): Int = AudioLevels.dbForVolumePercent(AirPlayPersistence.loadNavigationVolumePercent(c))
+    fun setNavigationLevelDb(c: Context, v: Int) {
+        AirPlayPersistence.saveNavigationVolumePercent(c, AudioLevels.volumePercent(v))
+        AirPlayPersistence.saveSiriVolumePercent(c, AudioLevels.volumePercent(v))
+    }
 
-    fun navigationLevelDb(c: Context): Int = p(c).getInt("level_nav_db", 0)
-    fun setNavigationLevelDb(c: Context, v: Int) { p(c).edit().putInt("level_nav_db", v).apply() }
+    fun callLevelDb(c: Context): Int = AudioLevels.dbForVolumePercent(AirPlayPersistence.loadCallVolumePercent(c))
+    fun setCallLevelDb(c: Context, v: Int) = AirPlayPersistence.saveCallVolumePercent(c, AudioLevels.volumePercent(v))
 
-    fun callLevelDb(c: Context): Int = p(c).getInt("level_call_db", 0)
-    fun setCallLevelDb(c: Context, v: Int) { p(c).edit().putInt("level_call_db", v).apply() }
+    fun callAudioAsMedia(c: Context): Boolean = AirPlayPersistence.loadTelephonyDownlinkViaMusic(c)
+    fun setCallAudioAsMedia(c: Context, v: Boolean) = AirPlayPersistence.saveTelephonyDownlinkViaMusic(c, v)
 
-    fun callAudioAsMedia(c: Context): Boolean = p(c).getBoolean("call_as_media", false)
-    fun setCallAudioAsMedia(c: Context, v: Boolean) { p(c).edit().putBoolean("call_as_media", v).apply() }
-
-    fun micGainDb(c: Context): Int = p(c).getInt("mic_gain_db", 0)
+    fun micGainDb(c: Context): Int = p(c).getInt("mic_gain_db", 0).takeIf { it in AudioLevels.MIC_DB } ?: 0
     fun setMicGainDb(c: Context, v: Int) { p(c).edit().putInt("mic_gain_db", v).apply() }
 
+    /** Kept here, not in the engine: the engine's switch is only on with the location permission. */
     fun sendCarLocation(c: Context): Boolean = p(c).getBoolean("send_location", true)
     fun setSendCarLocation(c: Context, v: Boolean) { p(c).edit().putBoolean("send_location", v).apply() }
 
-    fun rightHandDrive(c: Context): Boolean = p(c).getBoolean("rhd", false)
-    fun setRightHandDrive(c: Context, v: Boolean) { p(c).edit().putBoolean("rhd", v).apply() }
+    fun rightHandDrive(c: Context): Boolean = AirPlayPersistence.loadRightHandDrive(c)
+    fun setRightHandDrive(c: Context, v: Boolean) = AirPlayPersistence.saveRightHandDrive(c, v)
 
     fun androidAutoBack(c: Context): Boolean = p(c).getBoolean("aa_back", true)
     fun setAndroidAutoBack(c: Context, v: Boolean) { p(c).edit().putBoolean("aa_back", v).apply() }

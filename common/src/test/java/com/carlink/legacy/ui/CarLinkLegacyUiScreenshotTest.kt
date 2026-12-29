@@ -110,22 +110,24 @@ class CarLinkLegacyUiScreenshotTest {
         )
         val noop = object : CarLinkSettingsLayout.Callbacks {
             override fun onBack() {}
-            override fun onOpenEngineSettings(section: String) {}
+            override fun onOpenAbout() {}
+            override fun onOpenEngineSettings(category: String?) {}
             override fun onOpenAutoKit() {}
             override fun onLaunchAiBox() {}
             override fun onExportDiagnostics() {}
-            override fun onCycleAndroidMode(enabled: Boolean) {}
-            override fun isAndroidModeEnabled(): Boolean = true
+            override fun onPickIphone() {}
+            override fun onEditNetwork(sameWifi: Boolean) {}
+            override fun onChooseLanguage() {}
+            override fun onAppearanceChanged() {}
+            override fun onLocationWanted() {}
         }
         for ((tag, w, h) in sizes) {
             val ctx = rtlContext(w, h)
             val settings = CarLinkSettingsLayout(ctx, CarLinkPalette.Dark, noop)
-            settings.selectTab(CarLinkSettingsLayout.Tab.CONNECTION)
-            renderToPng(settings, w, h, "settings-connection-ar-$tag.png")
-            settings.selectTab(CarLinkSettingsLayout.Tab.AUTOKIT)
-            renderToPng(settings, w, h, "settings-autokit-ar-$tag.png")
-            settings.selectTab(CarLinkSettingsLayout.Tab.AI_BOX)
-            renderToPng(settings, w, h, "settings-aibox-ar-$tag.png")
+            for (tab in CarLinkSettingsLayout.Tab.values()) {
+                settings.selectTab(tab)
+                renderToPng(settings, w, h, "settings-${tab.name.lowercase()}-ar-$tag.png")
+            }
         }
     }
 
@@ -152,12 +154,16 @@ class CarLinkLegacyUiScreenshotTest {
         }
         val settingsNoop = object : CarLinkSettingsLayout.Callbacks {
             override fun onBack() {}
-            override fun onOpenEngineSettings(section: String) {}
+            override fun onOpenAbout() {}
+            override fun onOpenEngineSettings(category: String?) {}
             override fun onOpenAutoKit() {}
             override fun onLaunchAiBox() {}
             override fun onExportDiagnostics() {}
-            override fun onCycleAndroidMode(enabled: Boolean) {}
-            override fun isAndroidModeEnabled(): Boolean = true
+            override fun onPickIphone() {}
+            override fun onEditNetwork(sameWifi: Boolean) {}
+            override fun onChooseLanguage() {}
+            override fun onAppearanceChanged() {}
+            override fun onLocationWanted() {}
         }
         val w = 1080
         val h = 2340

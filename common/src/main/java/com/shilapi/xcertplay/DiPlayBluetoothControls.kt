@@ -43,7 +43,7 @@ internal fun DiPlayActivity.choosePhone() {
 }
 
 @android.annotation.SuppressLint("MissingPermission")
-internal fun DiPlayActivity.fetchSystemBluetoothDevices(adapter: BluetoothAdapter?): List<DiscoveredBluetoothDevice> {
+internal fun Context.fetchSystemBluetoothDevices(adapter: BluetoothAdapter?): List<DiscoveredBluetoothDevice> {
     val result = LinkedHashMap<String, DiscoveredBluetoothDevice>()
 
     if (adapter != null) {
@@ -108,14 +108,14 @@ internal fun DiPlayActivity.fetchSystemBluetoothDevices(adapter: BluetoothAdapte
     )
 }
 
-internal fun DiPlayActivity.isBluetoothDeviceConnected(device: BluetoothDevice): Boolean = try {
+internal fun Context.isBluetoothDeviceConnected(device: BluetoothDevice): Boolean = try {
     val method = BluetoothDevice::class.java.getMethod("isConnected")
     method.invoke(device) as? Boolean == true
 } catch (_: Throwable) {
     false
 }
 
-internal fun DiPlayActivity.queryConnectedProfileDevices(adapter: BluetoothAdapter): Set<BluetoothDevice> {
+internal fun Context.queryConnectedProfileDevices(adapter: BluetoothAdapter): Set<BluetoothDevice> {
     val connected = java.util.Collections.synchronizedSet(mutableSetOf<BluetoothDevice>())
     val latch = java.util.concurrent.CountDownLatch(2)
 

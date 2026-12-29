@@ -16,6 +16,8 @@ class CarLinkAtmosphereDrawable(
     private val palette: CarLinkPalette,
     private val lightBiasX: Float = 0.72f,
     private val lightBiasY: Float = 0.42f,
+    /** Visual effects off: one plain fill, for slow head units. */
+    private val plain: Boolean = false,
 ) : Drawable() {
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.background }
@@ -60,6 +62,7 @@ class CarLinkAtmosphereDrawable(
         }
 
         canvas.drawRect(b, bgPaint)
+        if (plain) return
         canvas.drawRect(b, fillPaint)
         canvas.drawRect(b, lightPaint)
     }

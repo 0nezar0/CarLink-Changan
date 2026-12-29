@@ -50,6 +50,9 @@ class CarLinkHomeLayout(
         val connecting: Boolean = false,
         val boxAttachedName: String? = null,
         val dialProgress: Float = 0f,
+        /** The driver picked an engine that has no saved phone, so its name replaces the general hint. */
+        val engineChosen: Boolean = false,
+        val still: Boolean = false,
     )
 
     val dialView: LinkDialView
@@ -58,6 +61,7 @@ class CarLinkHomeLayout(
     private val headlineView: TextView
     private val subtitleView: TextView
     private val primaryButton: TextView
+    private val secondaryButton: TextView
     private val phoneCellValue: TextView
     private val networkCellValue: TextView
     private val bluetoothCellValue: TextView
@@ -65,11 +69,14 @@ class CarLinkHomeLayout(
     private val boxDot: View
 
     init {
+        // Arabic that starts with a Latin name (CarPlay, Wi-Fi) still reads right to left.
+        textDirection = View.TEXT_DIRECTION_LOCALE
         val isRtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
         background = CarLinkAtmosphereDrawable(
             palette = palette,
             lightBiasX = if (isRtl) 0.72f else 0.28f,
             lightBiasY = 0.44f,
+            plain = LegacySettingsPrefs.liteRendering(context),
         )
 
         val dm = resources.displayMetrics
@@ -211,7 +218,7 @@ class CarLinkHomeLayout(
             setOnClickListener { callbacks.onPrimaryConnect() }
         }
 
-        val usbButton = TextView(context).apply {
+        secondaryButton = TextView(context).apply {
             text = context.getString(R.string.connect_with_usb)
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 13f else 14f)
@@ -231,7 +238,7 @@ class CarLinkHomeLayout(
             addView(primaryButton, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(View(context), LinearLayout.LayoutParams(context.dpPx(12), 1))
-            addView(usbButton, LinearLayout.LayoutParams(
+            addView(secondaryButton, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
 
@@ -354,23 +361,31 @@ class CarLinkHomeLayout(
             else -> context.getString(R.string.carlink_home_eyebrow_ready)
         }
         headlineView.text = when {
+            state.connected -> context.getString(R.string.carlink_home_connected_title, state.engineLabel)
             state.connecting -> context.getString(R.string.carlink_home_connecting_title, state.engineLabel)
             state.phoneName != null -> context.getString(R.string.carlink_home_ready_phone_title, state.phoneName)
             else -> context.getString(R.string.carlink_home_ready_title)
         }
         subtitleView.text = when {
-            state.connecting -> context.getString(R.string.carlink_home_connecting_body, state.engineLabel)
+            state.connected -> listOfNotNull(state.phoneName, state.networkLabel).joinToString(" · ")
+            state.connecting -> context.getString(R.string.carlink_home_connecting_body,
+                state.phoneName ?: context.getString(R.string.carlink_home_error_pairing_lost_phone))
             state.phoneName != null -> context.getString(R.string.carlink_home_ready_phone_body, state.engineLabel, state.networkLabel)
+            state.engineChosen -> state.engineLabel + " · " + state.networkLabel
             else -> context.getString(R.string.carlink_home_ready_body)
         }
-        primaryButton.text = if (state.connected) {
-            context.getString(R.string.disconnect)
-        } else {
-            context.getString(R.string.carlink_home_connect)
-        }
+        val running = state.connected || state.connecting
+        primaryButton.text = if (running) context.getString(R.string.carlink_home_return, state.engineLabel)
+            else context.getString(R.string.carlink_home_connect)
+        secondaryButton.text = context.getString(when {
+            state.connected -> R.string.carlink_home_disconnect
+            state.connecting -> R.string.carlink_home_cancel
+            else -> R.string.connect_with_usb
+        })
         networkCellValue.text = state.networkLabel
         boxDot.visibility = if (state.boxAttachedName != null || state.connected) View.VISIBLE else View.GONE
-        phoneCellValue.text = state.phoneName ?: state.boxAttachedName ?: context.getString(R.string.carlink_home_no_phones)
+        phoneCellValue.text = state.phoneName ?: state.boxAttachedName
+            ?: (if (state.engineChosen) state.engineLabel else null) ?: context.getString(R.string.carlink_home_no_phones)
         bluetoothCellValue.text = context.getString(when (state.bluetoothOn) {
             true -> R.string.carlink_home_bt_chip_on
             false -> R.string.carlink_home_bt_chip_off
@@ -383,6 +398,7 @@ class CarLinkHomeLayout(
             active = if (state.connecting) 1 else -1,
             armed = !state.connected && !state.connecting,
             label = state.engineLabel,
+            still = state.still,
         )
     }
 

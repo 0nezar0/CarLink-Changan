@@ -24,6 +24,7 @@ class UsbDeviceAutoLaunchReceiverTest {
 
     @Before fun clearPreferences() {
         app.getSharedPreferences("diplay", 0).edit().clear().commit()
+        app.getSharedPreferences("carlink_legacy_settings", 0).edit().clear().commit()
     }
 
     @Test fun toggleOffIgnoresDongleAttach() {
@@ -35,25 +36,46 @@ class UsbDeviceAutoLaunchReceiverTest {
         DiPlayPreferences.saveUsbDeviceAutoLaunch(app, true)
         receive(attachIntent(dongleDevice()))
         val started = shadowOf(app).nextStartedActivity
-        assertEquals(DiPlayActivity::class.java.name, started.component?.className)
+        assertEquals(com.carlink.legacy.ui.CarLinkLegacyActivity::class.java.name, started.component?.className)
     }
 
     @Test fun toggleOnOpensDiPlayForRndisAttach() {
         DiPlayPreferences.saveUsbDeviceAutoLaunch(app, true)
         receive(attachIntent(rndisDevice()))
         val started = shadowOf(app).nextStartedActivity
-        assertEquals(DiPlayActivity::class.java.name, started.component?.className)
+        assertEquals(com.carlink.legacy.ui.CarLinkLegacyActivity::class.java.name, started.component?.className)
     }
 
     @Test fun toggleOnOpensDiPlayForEcmInterfaceAttach() {
         DiPlayPreferences.saveUsbDeviceAutoLaunch(app, true)
         receive(attachIntent(ecmDevice()))
         val started = shadowOf(app).nextStartedActivity
-        assertEquals(DiPlayActivity::class.java.name, started.component?.className)
+        assertEquals(com.carlink.legacy.ui.CarLinkLegacyActivity::class.java.name, started.component?.className)
     }
 
-    @Test fun appleDeviceNeverTriggersAutoLaunch() {
+    @Test fun iPhoneOpensCarLinkUnlessConnectWhenPluggedInIsOff() {
+        val device = mock(UsbDevice::class.java)
+        `when`(device.vendorId).thenReturn(0x05AC)
+        `when`(device.productId).thenReturn(0x12A8)
+        receive(attachIntent(device))
+        assertEquals(com.carlink.legacy.ui.CarLinkLegacyActivity::class.java.name,
+            shadowOf(app).nextStartedActivity.component?.className)
+        com.carlink.legacy.ui.LegacySettingsPrefs.setAutoConnectUsb(app, false)
+        receive(attachIntent(device))
+        assertNull(shadowOf(app).nextStartedActivity)
+    }
+
+    @Test fun phoneInAccessoryModeDoesNotOpenCarLinkOverAndroidAuto() {
+        val device = mock(UsbDevice::class.java)
+        `when`(device.vendorId).thenReturn(0x18D1)
+        `when`(device.productId).thenReturn(0x2D00)
+        receive(attachIntent(device))
+        assertNull(shadowOf(app).nextStartedActivity)
+    }
+
+    @Test fun dongleSettingDoesNotOpenCarLinkForAnApplePhone() {
         DiPlayPreferences.saveUsbDeviceAutoLaunch(app, true)
+        com.carlink.legacy.ui.LegacySettingsPrefs.setAutoConnectUsb(app, false)
         val device = mock(UsbDevice::class.java)
         `when`(device.vendorId).thenReturn(0x05AC)
         receive(attachIntent(device))

@@ -573,12 +573,12 @@ internal fun DiPlayActivity.askHostapdCredentials(done: () -> Unit) {
 }
 
 internal fun DiPlayActivity.storedSsid() = AirPlayPersistence.loadManualHotspotSsid(this)
-internal fun DiPlayActivity.storedInterface() = AirPlayPersistence.loadManualHotspotInterface(this)
+internal fun android.content.Context.storedInterface() = AirPlayPersistence.loadManualHotspotInterface(this)
 internal fun DiPlayActivity.storedPassword() = AirPlayPersistence.loadManualHotspotPassphrase(this)
-internal fun DiPlayActivity.hotspotError(ssid: String, password: String) =
+internal fun android.content.Context.hotspotError(ssid: String, password: String) =
     com.shilapi.xcertplay.orchestration.ManualHotspotValidation.error(ssid, password)?.let { getString(it.messageResource()) }
 
-internal fun DiPlayActivity.saveHotspotCredentials(
+internal fun android.content.Context.saveHotspotCredentials(
     ssid: String,
     password: String,
     interfaceName: String = storedInterface(),

@@ -47,7 +47,7 @@ class StartupDiagnosticSnapshotTest {
         } finally {
             BootFrontingPolicy.ownWindowFocused = previousFocus
         }
-        assertEquals(DiPlayActivity::class.java.name, launch!!.component!!.className)
+        assertEquals(com.carlink.legacy.ui.CarLinkLegacyActivity::class.java.name, launch!!.component!!.className)
         assertTrue(launch!!.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         val report = StartupDiagnosticSnapshot.report(app)
         assertTrue(report.contains("launchResult=startActivity-returned"))

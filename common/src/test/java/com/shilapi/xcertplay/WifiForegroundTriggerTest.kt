@@ -42,7 +42,7 @@ class WifiForegroundTriggerTest {
         val app = shadowOf(context as android.app.Application)
         val startedIntent = app.nextStartedActivity
         assertNotNull(startedIntent)
-        assertEquals(DiPlayActivity::class.java.name, startedIntent.component?.className)
+        assertEquals(com.carlink.legacy.ui.CarLinkLegacyActivity::class.java.name, startedIntent.component?.className)
         assertEquals(
             Intent.FLAG_ACTIVITY_NEW_TASK,
             startedIntent.flags and Intent.FLAG_ACTIVITY_NEW_TASK,

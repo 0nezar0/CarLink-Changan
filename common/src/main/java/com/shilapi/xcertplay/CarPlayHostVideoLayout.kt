@@ -93,7 +93,7 @@ internal class CarPlayHostVideoLayout(
         appendLog("Display: dock squeeze detected; bringing the app task to the front (attempt $dockRefrontAttempts)")
         runCatching {
             activity.startActivity(
-                Intent(activity, DiPlayActivity::class.java)
+                Intent(activity, com.carlink.legacy.ui.CarLinkLegacyActivity::class.java /* CarLink */)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }.onFailure { appendLog("Display: task re-front failed: ${it.message}") }

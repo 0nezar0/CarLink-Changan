@@ -74,7 +74,7 @@ internal class CarPlayHostSessionListener(
                     appendLog("bluetooth music auto-open: bringing DiPlay back to the front")
                     runCatching {
                         activity.applicationContext.startActivity(
-                            Intent(activity.applicationContext, DiPlayActivity::class.java)
+                            Intent(activity.applicationContext, com.carlink.legacy.ui.CarLinkLegacyActivity::class.java /* CarLink */)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     }.onFailure { error ->

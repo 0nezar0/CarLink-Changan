@@ -31,7 +31,7 @@ object WifiForegroundTrigger {
      * that works whether or not a session is running.
      */
     fun bringToForeground(context: Context) {
-        val intent = Intent(context, DiPlayActivity::class.java).apply {
+        val intent = Intent(context, com.carlink.legacy.ui.CarLinkLegacyActivity::class.java /* CarLink */).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { context.startActivity(intent) }

@@ -32,7 +32,7 @@ class BootReceiver : BroadcastReceiver() {
             // REORDER_TO_FRONT: on some OEM launchers the started activity stays
             // covered by the desktop after boot. Bringing an existing instance
             // forward covers that case; it is a no-op when there is none.
-            val launch = Intent(context, DiPlayActivity::class.java).apply {
+            val launch = Intent(context, com.carlink.legacy.ui.CarLinkLegacyActivity::class.java /* CarLink */).apply {
                 addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_CLEAR_TOP or
@@ -78,7 +78,7 @@ class BootReceiver : BroadcastReceiver() {
                 .getOrDefault(false)
             if (found) {
                 Log.i(TAG, "Boot USB scan found an auto-launch device; opening DiPlay")
-                val launch = Intent(context, DiPlayActivity::class.java).apply {
+                val launch = Intent(context, com.carlink.legacy.ui.CarLinkLegacyActivity::class.java /* CarLink */).apply {
                     addFlags(
                         Intent.FLAG_ACTIVITY_NEW_TASK or
                             Intent.FLAG_ACTIVITY_CLEAR_TOP or
