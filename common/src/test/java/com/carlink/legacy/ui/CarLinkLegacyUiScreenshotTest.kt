@@ -123,4 +123,15 @@ class CarLinkLegacyUiScreenshotTest {
             renderToPng(settings, w, h, "settings-boxes-ar-$tag.png")
         }
     }
+
+    @Test
+    fun aboutScreenShowsBaseAndPortCreditsFromBuildConfig() {
+        val ctx = rtlContext(1024, 600)
+        val about = CarLinkAboutLayout(ctx, CarLinkPalette.Dark) {}
+        renderToPng(about, 1024, 600, "about-ar-1024x600.png")
+        assertEquals("DiPlay-Legacy-Android", com.shilapi.xcertplay.host.BuildConfig.BASE_ENGINE_NAME)
+        assertEquals("0.4.25", com.shilapi.xcertplay.host.BuildConfig.BASE_ENGINE_VERSION)
+        assertEquals("2.5.4", com.shilapi.xcertplay.host.BuildConfig.CARLINK_PORT_VERSION)
+        assertEquals(10217, com.shilapi.xcertplay.host.BuildConfig.CARLINK_PORT_CODE)
+    }
 }

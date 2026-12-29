@@ -19,4 +19,11 @@
     <string name="carlink_aibox_prompt_body">AI Box beállítások használata ehhez az USB-eszközhöz?</string>
     <string name="carlink_aibox_yes">Igen, AI Box</string>
     <string name="carlink_aibox_no">Nem, telefon</string>
+    <string name="carlink_legacy_about_version">Verzió %1$s (%2$d)</string>
+    <string name="carlink_legacy_about_base_heading">Alap</string>
+    <string name="carlink_legacy_about_base_body">A %1$s %2$s alapjaira épül Android 4.4.2+ CarPlay és Android Auto támogatással.</string>
+    <string name="carlink_legacy_about_base_license">Licenc: %1$s</string>
+    <string name="carlink_legacy_about_port_heading">Felület és USB-doboz támogatás</string>
+    <string name="carlink_legacy_about_port_body">A %1$s v%2$s (%3$d) felületét és USB-doboz támogatását (AutoKit és AI Box) tartalmazza.</string>
+    <string name="carlink_legacy_about_source_link">Projekt: %1$s</string>
 </resources>

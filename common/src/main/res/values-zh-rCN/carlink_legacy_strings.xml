@@ -18,4 +18,11 @@
     <string name="carlink_aibox_prompt_body">是否为此 USB 设备使用 AI Box Android Auto 设置？</string>
     <string name="carlink_aibox_yes">是，AI Box</string>
     <string name="carlink_aibox_no">否，手机</string>
+    <string name="carlink_legacy_about_version">版本 %1$s (%2$d)</string>
+    <string name="carlink_legacy_about_base_heading">基于</string>
+    <string name="carlink_legacy_about_base_body">基于 %1$s %2$s，支持 Android 4.4.2+ 上的 CarPlay 与 Android Auto。</string>
+    <string name="carlink_legacy_about_base_license">许可证：%1$s</string>
+    <string name="carlink_legacy_about_port_heading">界面与 USB 盒子支持</string>
+    <string name="carlink_legacy_about_port_body">搭载来自 %1$s v%2$s (%3$d) 的界面与 USB 盒子支持（AutoKit 与 AI Box）。</string>
+    <string name="carlink_legacy_about_source_link">项目：%1$s</string>
 </resources>

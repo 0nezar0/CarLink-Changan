@@ -8,9 +8,24 @@ android {
         version = release(37)
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
-        minSdk = 17
+        minSdk = 19
         multiDexEnabled = true
+        val legacyVersionName = providers.gradleProperty("CARLINK_LEGACY_VERSION_NAME").getOrElse("1.0.0-legacy")
+        val legacyVersionCode = providers.gradleProperty("CARLINK_LEGACY_VERSION_CODE").map(String::toInt).getOrElse(19001)
+        buildConfigField("String", "CARLINK_LEGACY_VERSION_NAME", "\"${legacyVersionName}\"")
+        buildConfigField("int", "CARLINK_LEGACY_VERSION_CODE", legacyVersionCode.toString())
+        buildConfigField("String", "BASE_ENGINE_NAME", "\"DiPlay-Legacy-Android\"")
+        buildConfigField("String", "BASE_ENGINE_VERSION", "\"0.4.25\"")
+        buildConfigField("String", "BASE_ENGINE_URL", "\"https://github.com/chery-coder/DiPlay-Legacy-Android\"")
+        buildConfigField("String", "BASE_ENGINE_LICENSE", "\"GPL-3.0 / AGPL-3.0\"")
+        buildConfigField("String", "CARLINK_PORT_SOURCE", "\"CarLink CS75 Plus 2023\"")
+        buildConfigField("String", "CARLINK_PORT_VERSION", "\"2.5.4\"")
+        buildConfigField("int", "CARLINK_PORT_CODE", "10217")
     }
 
     compileOptions {

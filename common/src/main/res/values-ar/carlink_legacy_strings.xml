@@ -18,4 +18,11 @@
     <string name="carlink_aibox_prompt_body">تبي تستخدم إعدادات AI Box لأندرويد أوتو مع هذا الجهاز؟</string>
     <string name="carlink_aibox_yes">إيه، AI Box</string>
     <string name="carlink_aibox_no">لا، جوال</string>
+    <string name="carlink_legacy_about_version">الإصدار %1$s (%2$d)</string>
+    <string name="carlink_legacy_about_base_heading">مبني على</string>
+    <string name="carlink_legacy_about_base_body">مبني على %1$s إصدار %2$s لدعم كاربلاي وأندرويد أوتو على أندرويد 4.4.2 وما فوق.</string>
+    <string name="carlink_legacy_about_base_license">الرخصة: %1$s</string>
+    <string name="carlink_legacy_about_port_heading">الواجهة ودعم القطع</string>
+    <string name="carlink_legacy_about_port_body">يحمل واجهة ودعم القطع (AutoKit وAI Box) من %1$s إصدار v%2$s (%3$d).</string>
+    <string name="carlink_legacy_about_source_link">المشروع: %1$s</string>
 </resources>

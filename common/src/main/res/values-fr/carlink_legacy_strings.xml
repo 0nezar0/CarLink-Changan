@@ -19,4 +19,11 @@
     <string name="carlink_aibox_prompt_body">Utiliser les réglages AI Box pour cet appareil USB ?</string>
     <string name="carlink_aibox_yes">Oui, AI Box</string>
     <string name="carlink_aibox_no">Non, téléphone</string>
+    <string name="carlink_legacy_about_version">Version %1$s (%2$d)</string>
+    <string name="carlink_legacy_about_base_heading">Basé sur</string>
+    <string name="carlink_legacy_about_base_body">Basé sur %1$s %2$s pour CarPlay et Android Auto dès Android 4.4.2.</string>
+    <string name="carlink_legacy_about_base_license">Licence : %1$s</string>
+    <string name="carlink_legacy_about_port_heading">Interface et boîtiers USB</string>
+    <string name="carlink_legacy_about_port_body">Reprend l’interface et le support des boîtiers USB (AutoKit et AI Box) de %1$s v%2$s (%3$d).</string>
+    <string name="carlink_legacy_about_source_link">Projet : %1$s</string>
 </resources>

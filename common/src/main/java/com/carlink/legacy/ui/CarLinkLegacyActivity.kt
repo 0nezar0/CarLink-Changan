@@ -53,7 +53,10 @@ class CarLinkLegacyActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (screen == "settings") {
+        if (screen == "about") {
+            screen = "settings"
+            renderScreen()
+        } else if (screen == "settings") {
             screen = "home"
             renderScreen()
         } else {
@@ -65,16 +68,28 @@ class CarLinkLegacyActivity : Activity() {
 
     private fun renderScreen() {
         val pal = palette()
-        if (screen == "settings") {
+        if (screen == "about") {
+            homeLayout = null
+            settingsLayout = null
+            setContentView(CarLinkAboutLayout(this, pal) {
+                screen = "settings"
+                renderScreen()
+            })
+        } else if (screen == "settings") {
             val view = CarLinkSettingsLayout(this, pal, object : CarLinkSettingsLayout.Callbacks {
                 override fun onBack() {
                     screen = "home"
                     renderScreen()
                 }
                 override fun onOpenEngineSettings(section: String) {
-                    startActivity(Intent(this@CarLinkLegacyActivity, DiPlayActivity::class.java).apply {
-                        putExtra("page", "settings")
-                    })
+                    if (section == "about") {
+                        screen = "about"
+                        renderScreen()
+                    } else {
+                        startActivity(Intent(this@CarLinkLegacyActivity, DiPlayActivity::class.java).apply {
+                            putExtra("page", "settings")
+                        })
+                    }
                 }
                 override fun onOpenAutoKit() = launchAutoKit()
                 override fun onLaunchAiBox() = launchAiBox()
