@@ -47,7 +47,7 @@ class AutoKitVideo(
      */
     @Synchronized fun detachSurface() { release(); surface = null }
     /** True when the picture moved to [target] (false when it already draws there). */
-    @Synchronized fun attachSurface(target: Surface): Boolean {
+    @Synchronized fun attachSurface(target: Surface?): Boolean {
         if (ended || surface === target) return false
         release(); surface = target; first = true; lastAsk = 0L
         warmUp() // CarLink 10190
