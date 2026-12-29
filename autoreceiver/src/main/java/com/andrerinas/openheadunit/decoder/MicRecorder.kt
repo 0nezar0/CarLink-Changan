@@ -57,6 +57,9 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
     private var scoReceiver: BroadcastReceiver? = null
 
     companion object {
+        /** CarLink: scales captured 16-bit PCM in place; null leaves it as recorded. */
+        @Volatile var microphonePcm: ((ByteArray, Int, Int) -> Unit)? = null
+
         // Sentinel value stored in settings to indicate Bluetooth SCO mode
         const val SOURCE_BLUETOOTH_SCO = 100
     }
@@ -139,6 +142,7 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
             return len
         }
 
+        microphonePcm?.invoke(aud_buf, 0, len) // CarLink: microphone level
         currentListener.onMicDataAvailable(aud_buf, len)
         return len
     }

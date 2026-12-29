@@ -19,7 +19,8 @@ object AirPlayDisplaySettings {
 
     const val MIN_WIDTH_PHYSICAL_MM = 100
     const val MAX_WIDTH_PHYSICAL_MM = 400
-    const val WIDTH_PHYSICAL_MM_STEP = 50
+    // CarLink: 5 mm as in the current engine; 50 mm turned the 220 and 180 mm sizes into the same one.
+    const val WIDTH_PHYSICAL_MM_STEP = 5
     const val DEFAULT_WIDTH_PHYSICAL_MM = 200
     val DEFAULT_PHYSICAL_SIZE_BASIS = AirPlayPhysicalSizeBasis.WIDTH
     const val MIN_REPORTED_PHYSICAL_MM = 1

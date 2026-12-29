@@ -381,6 +381,7 @@ internal class MicrophoneUplink(
                                 canceller = null
                             }
                         }
+                        CarLinkMicrophone.pcm?.invoke(frame, 0, frame.size) // CarLink: microphone level
                         sendFrame(socket, counters, frame)
                         filled = 0
                     }

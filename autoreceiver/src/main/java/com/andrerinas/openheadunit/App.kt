@@ -44,6 +44,16 @@ open class App : Application() {
 
         // Android mode off (the default): publish the instance and do nothing else.
         if (!androidModeEnabled) return
+        initReceiver()
+    }
+
+    // CarLink: also runs when Android mode is turned on after the process started, so the first
+    // Android Auto connection does not need an app restart.
+    private var receiverReady = false
+
+    private fun initReceiver() {
+        if (receiverReady) return
+        receiverReady = true
 
         // Isolate DiAuto's receiver initialization so an incompatibility on legacy
         // Android 4.2 head units (e.g. AC8227 API 17) can never crash DiPlay on launch
@@ -150,6 +160,12 @@ open class App : Application() {
         @JvmStatic
         var androidModeEnabled: Boolean = false
 
+
+        /** CarLink: turns the receiver on in a process that started with Android mode off. Main thread. */
+        fun ensureReceiver(context: Context) {
+            androidModeEnabled = true
+            get(context).initReceiver()
+        }
 
         fun get(context: Context): App {
             return context.applicationContext as App
