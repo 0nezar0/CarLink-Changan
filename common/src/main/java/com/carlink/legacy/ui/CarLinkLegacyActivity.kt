@@ -6,16 +6,26 @@ import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.os.Build
 import android.content.Context
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
 import com.carlink.legacy.aibox.LegacyAiBoxMode
+import com.carlink.legacy.androidauto.LegacyAndroidAutoLaunch
+import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.main.MainActivity
+import com.shilapi.xcertplay.autoreceiver.DiAutoReceiver
+import com.shilapi.xcertplay.mirroring.MirrorTransportSelector
+import com.shilapi.xcertplay.mirroring.PhoneClassifier
+import com.shilapi.xcertplay.mirroring.PhoneTypePreference
+import com.shilapi.xcertplay.mirroring.UsbDeviceIdentity
+import com.shilapi.xcertplay.mirroring.UsbInterfaceIdentity
 import com.carlink.legacy.aibox.LegacyAiBoxSettings
 import com.carlink.legacy.autokit.AutoKitBoxAudio
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.carlink.legacy.autokit.LegacyBoxLog
-import com.shilapi.xcertplay.AndroidAutoActivity
 import com.shilapi.xcertplay.CarPlayBackgroundSession
 import com.shilapi.xcertplay.CarPlayHostActivity
 import com.shilapi.xcertplay.DiPlayActivity
@@ -175,10 +185,7 @@ class CarLinkLegacyActivity : Activity() {
             return
         }
         when (selectedEngine) {
-            "Android Auto" -> {
-                DiPlayPreferences.saveAndroidModeEnabled(this, true)
-                startActivity(Intent(this, AndroidAutoActivity::class.java))
-            }
+            "Android Auto" -> launchAndroidAuto(wireless = wireless)
             "AutoKit" -> launchAutoKit()
             "AI Box" -> launchAiBox()
             else -> {
@@ -186,6 +193,55 @@ class CarLinkLegacyActivity : Activity() {
                     putExtra("wireless", wireless)
                 })
             }
+        }
+    }
+
+
+    private fun launchAndroidAuto(wireless: Boolean) {
+        val device = if (wireless) null else findAttachedAndroidUsbDevice()
+        when (LegacyAndroidAutoLaunch.route(wireless, device != null)) {
+            LegacyAndroidAutoLaunch.Route.USB_DEVICE -> startDiAuto(usbDevice = device, aiBoxSession = false)
+            LegacyAndroidAutoLaunch.Route.WIRELESS -> startDiAuto(usbDevice = null, aiBoxSession = false)
+        }
+    }
+
+    /**
+     * Starts the merged DiAuto Android Auto receiver, the engine DiPlay and the modern CarLink use.
+     *
+     * DiPlayApplication reads the Android-mode switch once, before the receiver's Application
+     * initialisation. Turning it on here also lifts that in-process gate, so a switch that was off
+     * at launch does not leave the receiver's auto-start receivers dormant for this process.
+     */
+    private fun startDiAuto(usbDevice: UsbDevice?, aiBoxSession: Boolean) {
+        DiPlayPreferences.saveAndroidModeEnabled(this, true)
+        App.androidModeEnabled = true
+        selectedEngine = "Android Auto"
+        CarPlayBackgroundSession.stop {}
+        val started = DiAutoReceiver.start(this, usbDevice)
+        LegacyBoxLog.add("AndroidAuto", "DiAuto start requested usb=${usbDevice != null} aiBox=$aiBoxSession accepted=$started")
+        startActivity(Intent(this, MainActivity::class.java))
+    }
+
+    private fun usbIdentity(device: UsbDevice): UsbDeviceIdentity = UsbDeviceIdentity(
+        vendorId = device.vendorId,
+        productId = device.productId,
+        interfaces = (0 until device.interfaceCount).map { index ->
+            val usbInterface = device.getInterface(index)
+            UsbInterfaceIdentity(
+                interfaceClass = usbInterface.interfaceClass,
+                subclass = usbInterface.interfaceSubclass,
+                protocol = usbInterface.interfaceProtocol,
+            )
+        },
+    )
+
+    private fun findAttachedAndroidUsbDevice(): UsbDevice? {
+        val usb = getSystemService(Context.USB_SERVICE) as? UsbManager ?: return null
+        LegacyAiBoxMode.findCandidate(this)?.let { return it }
+        return usb.deviceList.values.firstOrNull { device ->
+            val kind = PhoneClassifier.classify(usbIdentity(device))
+            MirrorTransportSelector.decide(kind, PhoneTypePreference.AUTO, androidReceiverAvailable = true) ==
+                com.shilapi.xcertplay.mirroring.MirrorDecision.START_ANDROID_AUTO
         }
     }
 
@@ -203,11 +259,9 @@ class CarLinkLegacyActivity : Activity() {
             Toast.makeText(this, R.string.carlink_box_aibox_enable_detail, Toast.LENGTH_SHORT).show()
             return
         }
-        DiPlayPreferences.saveAndroidModeEnabled(this, true)
         LegacyBoxLog.add("AiBox", "launching AI Box Android Auto session (fps=${LegacyAiBoxSettings.fps(this)}, codec=${LegacyAiBoxSettings.codec(this)})")
-        startActivity(Intent(this, AndroidAutoActivity::class.java).apply {
-            putExtra(LegacyAiBoxMode.EXTRA_AI_BOX_SESSION, true)
-        })
+        val box = LegacyAiBoxMode.findCandidate(this)
+        startDiAuto(usbDevice = box, aiBoxSession = true)
     }
 
     private fun showEnginePicker() {
