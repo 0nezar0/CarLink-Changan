@@ -110,7 +110,7 @@ class CarLinkAboutLayout(
         brandCol.addView(TextView(context).apply {
             text = context.getString(
                 R.string.carlink_legacy_about_version,
-                BuildConfig.CARLINK_LEGACY_VERSION_NAME,
+                ltrValue(BuildConfig.CARLINK_LEGACY_VERSION_NAME),
                 BuildConfig.CARLINK_LEGACY_VERSION_CODE,
             )
             setTextColor(palette.onPrimaryContainer)
@@ -210,7 +210,7 @@ class CarLinkAboutLayout(
     }
 
     private fun linkText(label: Int, url: String): TextView = TextView(context).apply {
-        text = context.getString(label, "\u2066$url\u2069")
+        text = context.getString(label, ltrValue(url))
         setTextColor(palette.primary)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
         setPadding(0, context.dpPx(6), 0, 0)

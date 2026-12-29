@@ -195,7 +195,7 @@ class CarLinkHomeLayout(
         }
 
         headlineView = TextView(context).apply {
-            gravity = Gravity.START
+            gravity = if (wide) Gravity.START else Gravity.CENTER_HORIZONTAL // in line with the dial and buttons
             text = context.getString(R.string.carlink_home_ready_title)
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 20f else 26f)
@@ -206,7 +206,7 @@ class CarLinkHomeLayout(
         }
 
         subtitleView = TextView(context).apply {
-            gravity = Gravity.START
+            gravity = if (wide) Gravity.START else Gravity.CENTER_HORIZONTAL // in line with the dial and buttons
             text = context.getString(R.string.carlink_home_ready_body)
             setTextColor(palette.textSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 13f else 15f)

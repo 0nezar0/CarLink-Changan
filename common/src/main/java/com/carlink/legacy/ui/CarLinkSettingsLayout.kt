@@ -314,7 +314,7 @@ class CarLinkSettingsLayout(
         val tabs = Tab.values().toList()
         for (pair in tabs.chunked(2)) {
             val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-            for (tab in pair) {
+            for ((column, tab) in pair.withIndex()) {
                 val card = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     background = glassCardDrawable(context, palette, radiusDp = 18f)
@@ -341,8 +341,8 @@ class CarLinkSettingsLayout(
                     })
                 }
                 line.addView(card, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                    marginEnd = context.dpPx(6)
-                    marginStart = context.dpPx(6)
+                    // The outer edges line up with the title and the cards of a category.
+                    if (column == 0) marginEnd = context.dpPx(6) else marginStart = context.dpPx(6)
                 })
             }
             if (pair.size == 1) line.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
@@ -392,7 +392,29 @@ class CarLinkSettingsLayout(
             )
             indicator.visibility = if (active) View.VISIBLE else View.INVISIBLE
         }
+        findSelectedInRail = true // once the new layout is in place
         renderContent()
+    }
+
+    private var findSelectedInRail = false
+
+    /** On a short screen the list of categories scrolls: the open one must be in sight. */
+    private fun showSelectedInRail() {
+        if (!wideLayout) return
+        val row = railViews[selectedTab]?.first ?: return
+        val shown = railScrollView.scrollY..(railScrollView.scrollY + railScrollView.height - row.height)
+        if (row.top !in shown) railScrollView.scrollTo(0, row.top - (railScrollView.height - row.height) / 2)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        findSelectedInRail = true
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        if (findSelectedInRail) showSelectedInRail()
+        findSelectedInRail = false // the driver's own scrolling is left alone
     }
 
     /** Shows the current values again, after a dialog outside this view changed one. */
@@ -443,7 +465,8 @@ class CarLinkSettingsLayout(
         contentContainer.removeAllViews()
         val tab = selectedTab
 
-        contentContainer.addView(TextView(context).apply {
+        // A narrow screen already has the category's name in the top bar.
+        if (wideLayout) contentContainer.addView(TextView(context).apply {
             text = context.getString(tab.titleRes)
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
@@ -972,7 +995,8 @@ class CarLinkSettingsLayout(
             addRowIcon(title)
             addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(TextView(context).apply {
-                text = value
+                text = ltrValue(value)
+                gravity = Gravity.END
                 setTextColor(palette.primary)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 // A long network name must not push the setting's own name away.

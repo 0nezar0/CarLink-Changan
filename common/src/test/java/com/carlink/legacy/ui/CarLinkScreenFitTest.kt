@@ -150,4 +150,11 @@ class CarLinkScreenFitTest {
             assertEquals(70, view.paddingBottom)
         }
     }
+
+    @Test
+    fun latinValuesKeepTheirOrderInArabic() {
+        assertEquals("\u202A30 FPS\u202C", ltrValue("30 FPS"))
+        assertEquals("تلقائي", ltrValue("تلقائي"))
+        assertEquals("›", ltrValue("›")) // left alone, so it still points the right way
+    }
 }

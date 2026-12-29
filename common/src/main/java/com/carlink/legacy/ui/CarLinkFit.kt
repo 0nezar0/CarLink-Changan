@@ -43,3 +43,13 @@ internal class ButtonRow(context: Context, private val gapPx: Int, private val s
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
+
+/**
+ * A value in Latin letters or digits keeps its own order inside Arabic: "1.0.0-legacy" and "30 FPS" came
+ * out turned around. An embedding, not an isolate: Android 4.4 does not know isolates.
+ */
+internal fun ltrValue(text: String): String =
+    if (text.any(Char::isLetterOrDigit) && text.none {
+            Character.getDirectionality(it) == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
+                Character.getDirectionality(it) == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+        }) "\u202A$text\u202C" else text
