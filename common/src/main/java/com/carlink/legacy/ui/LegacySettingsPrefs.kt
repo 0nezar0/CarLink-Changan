@@ -3,6 +3,7 @@ package com.carlink.legacy.ui
 import android.content.Context
 import com.carlink.legacy.connection.AudioLevels
 import com.shilapi.xcertplay.AirPlayPersistence
+import com.shilapi.xcertplay.AppThemeMode
 import com.shilapi.xcertplay.CarHotspotSetup
 import com.shilapi.xcertplay.CarPlayNightMode
 import com.shilapi.xcertplay.CarPlayNightSchedule
@@ -91,6 +92,8 @@ object LegacySettingsPrefs {
         }
         // The engine labels CarPlay's back-to-car button "BYD" on every car.
         if (!stored.contains("oem_label") && !CarHotspotSetup.isBydHeadUnit(c)) AirPlayPersistence.saveOemLabel(c, "CarLink")
+        // Modern CarLink's own screens are dark until the driver chooses otherwise.
+        if (!stored.contains("app_theme_mode")) AirPlayPersistence.saveAppThemeMode(c, AppThemeMode.DARK)
         // CarLink's Home replaces the engine's first-run guide, which would open over CarPlay.
         AirPlayPersistence.saveOnboardingCompleted(c, true)
         own.edit().putBoolean(KEY_SEEDED, true).apply()

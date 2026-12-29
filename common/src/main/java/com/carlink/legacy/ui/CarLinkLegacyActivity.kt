@@ -313,10 +313,17 @@ class CarLinkLegacyActivity : Activity() {
             phoneName = if (androidAuto || DiPlayPreferences.phoneAddress(this) == null) null else DiPlayPreferences.phoneName(this),
             engineLabel = if (androidAuto) "Android Auto" else "CarPlay",
             networkLabel = if (running && !wireless) getString(R.string.carlink_home_path_usb) else networkLabel(),
+            networkIcon = if (running && !wireless) R.drawable.carlink_ic_usb else when (LegacySessionSettings.path(this)) {
+                LegacyWirelessPath.WIFI_DIRECT -> R.drawable.carlink_ic_p2p
+                LegacyWirelessPath.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
+                LegacyWirelessPath.SAME_WIFI -> R.drawable.carlink_ic_wifi
+            },
             connected = connected,
             connecting = running && !connected,
             boxAttachedName = if (autoKitAttached) "AutoKit" else if (aiBoxAttached) "AI Box" else null,
             engineChosen = androidAuto,
+            phoneOnCable = CarLinkConnector.attachedPhone(this, PhoneKind.IPHONE) != null ||
+                CarLinkConnector.attachedAndroidPhone(this) != null,
             bluetoothOn = bluetoothState(),
             still = LegacySettingsPrefs.liteRendering(this),
         ))

@@ -48,15 +48,15 @@ class CarLinkSettingsLayout(
     private val callbacks: Callbacks,
 ) : FrameLayout(context) {
 
-    enum class Tab(val titleRes: Int, val summaryRes: Int) {
-        CONNECTION(R.string.carlink_settings_cat_connection, R.string.carlink_settings_cat_connection_summary),
-        AUTOKIT(R.string.carlink_settings_cat_autokit, R.string.carlink_settings_cat_autokit_summary),
-        AI_BOX(R.string.carlink_settings_cat_ai_box, R.string.carlink_settings_cat_ai_box_summary),
-        DISPLAY(R.string.carlink_settings_cat_display, R.string.carlink_settings_cat_display_summary),
-        SOUND(R.string.carlink_settings_cat_sound, R.string.carlink_settings_cat_sound_summary),
-        NAVIGATION(R.string.carlink_settings_cat_navigation, R.string.carlink_settings_cat_navigation_summary),
-        CAR(R.string.carlink_settings_cat_car, R.string.carlink_settings_cat_car_summary),
-        GENERAL(R.string.carlink_settings_cat_general, R.string.carlink_settings_cat_general_summary),
+    enum class Tab(val titleRes: Int, val summaryRes: Int, val iconRes: Int) {
+        CONNECTION(R.string.carlink_settings_cat_connection, R.string.carlink_settings_cat_connection_summary, R.drawable.carlink_ic_link),
+        AUTOKIT(R.string.carlink_settings_cat_autokit, R.string.carlink_settings_cat_autokit_summary, R.drawable.carlink_ic_box),
+        AI_BOX(R.string.carlink_settings_cat_ai_box, R.string.carlink_settings_cat_ai_box_summary, R.drawable.carlink_ic_box),
+        DISPLAY(R.string.carlink_settings_cat_display, R.string.carlink_settings_cat_display_summary, R.drawable.carlink_ic_display_settings),
+        SOUND(R.string.carlink_settings_cat_sound, R.string.carlink_settings_cat_sound_summary, R.drawable.carlink_ic_volume_up),
+        NAVIGATION(R.string.carlink_settings_cat_navigation, R.string.carlink_settings_cat_navigation_summary, R.drawable.carlink_ic_navigation),
+        CAR(R.string.carlink_settings_cat_car, R.string.carlink_settings_cat_car_summary, R.drawable.carlink_ic_directions_car),
+        GENERAL(R.string.carlink_settings_cat_general, R.string.carlink_settings_cat_general_summary, R.drawable.carlink_ic_tune),
     }
 
     interface Callbacks {
@@ -84,6 +84,52 @@ class CarLinkSettingsLayout(
     private val contentContainer: LinearLayout
     private val advancedPill: LinearLayout
     private val advancedSwitchDot: View
+    /** Modern CarLink's icon for each setting, by its name on screen. */
+    private val rowIcons: Map<String, Int> by lazy {
+        listOf(
+            R.string.carlink_settings_connection_status to R.drawable.carlink_ic_monitor_heart,
+            R.string.carlink_settings_auto_bluetooth to R.drawable.carlink_ic_bluetooth,
+            R.string.carlink_settings_auto_usb to R.drawable.carlink_ic_usb,
+            R.string.carlink_settings_start_boot to R.drawable.carlink_ic_power_settings_new,
+            R.string.carlink_settings_method to R.drawable.carlink_ic_sync,
+            R.string.carlink_settings_hotspot to R.drawable.carlink_ic_wifi_tethering,
+            R.string.carlink_settings_car_hotspot_button to R.drawable.carlink_ic_open_in_new,
+            R.string.carlink_settings_same_wifi to R.drawable.carlink_ic_wifi,
+            R.string.carlink_settings_bluetooth to R.drawable.carlink_ic_bluetooth_searching,
+            R.string.carlink_settings_permissions to R.drawable.carlink_ic_lock,
+            R.string.carlink_settings_picture to R.drawable.carlink_ic_aspect_ratio,
+            R.string.carlink_settings_daynight to R.drawable.carlink_ic_brightness_auto,
+            R.string.carlink_settings_night_start to R.drawable.carlink_ic_dark_mode,
+            R.string.carlink_settings_night_end to R.drawable.carlink_ic_light_mode,
+            R.string.carlink_settings_sound to R.drawable.carlink_ic_volume_up,
+            R.string.carlink_settings_audio_delay to R.drawable.carlink_ic_graphic_eq,
+            R.string.carlink_settings_level_media to R.drawable.carlink_ic_volume_up,
+            R.string.carlink_settings_level_navigation to R.drawable.carlink_ic_navigation,
+            R.string.carlink_settings_level_calls to R.drawable.carlink_ic_call,
+            R.string.carlink_settings_call_stream to R.drawable.carlink_ic_phone_iphone,
+            R.string.carlink_settings_mic_gain to R.drawable.carlink_ic_mic,
+            R.string.carlink_settings_location to R.drawable.carlink_ic_location_on,
+            R.string.carlink_settings_driving_side to R.drawable.carlink_ic_directions_car,
+            R.string.carlink_settings_aa_back to R.drawable.carlink_ic_android,
+            R.string.carlink_settings_language to R.drawable.carlink_ic_translate,
+            R.string.carlink_settings_appearance to R.drawable.carlink_ic_dark_mode,
+            R.string.carlink_settings_rendering to R.drawable.carlink_ic_dashboard,
+            R.string.carlink_settings_diagnostics to R.drawable.carlink_ic_monitor_heart,
+            R.string.carlink_settings_version to R.drawable.carlink_ic_info,
+            R.string.carlink_settings_about_open to R.drawable.carlink_ic_gavel,
+            R.string.carlink_settings_advanced to R.drawable.carlink_ic_tune,
+            R.string.carlink_home_kind_iphone to R.drawable.carlink_ic_phone_iphone,
+            R.string.carlink_box_carplay_size to R.drawable.carlink_ic_text_fields,
+            R.string.carlink_wheel_keys to R.drawable.carlink_ic_search_hands_free,
+            R.string.carlink_box_aibox_enable to R.drawable.carlink_ic_box,
+            R.string.carlink_box_fps to R.drawable.carlink_ic_monitor_heart,
+            R.string.carlink_box_codec to R.drawable.carlink_ic_aspect_ratio,
+            R.string.carlink_aibox_button to R.drawable.carlink_ic_box,
+            R.string.carlink_box_autokit_enable to R.drawable.carlink_ic_box,
+            R.string.carlink_box_autokit_open to R.drawable.carlink_ic_open_in_new,
+            R.string.carlink_box_aa_dpi to R.drawable.carlink_ic_text_fields,
+        ).associate { (name, icon) -> context.getString(name) to icon }
+    }
     private val railViews = HashMap<Tab, Pair<LinearLayout, View>>()
     private var wideLayout = true
     private var narrowShowsGrid = true
@@ -200,6 +246,8 @@ class CarLinkSettingsLayout(
                 isFocusable = true
                 setOnClickListener { openTab(tab) }
                 addView(indicator, LinearLayout.LayoutParams(context.dpPx(3), context.dpPx(20)))
+                addView(context.carLinkIcon(tab.iconRes, palette.textSecondary),
+                    LinearLayout.LayoutParams(context.dpPx(20), context.dpPx(20)).apply { marginStart = context.dpPx(10) })
                 addView(TextView(context).apply {
                     text = context.getString(tab.titleRes)
                     setTextColor(palette.textPrimary)
@@ -270,12 +318,14 @@ class CarLinkSettingsLayout(
                     isFocusable = true
                     setOnClickListener { openTab(tab) }
                     minimumHeight = context.dpPx(112)
+                    addView(context.carLinkIcon(tab.iconRes, palette.primary),
+                        LinearLayout.LayoutParams(context.dpPx(24), context.dpPx(24)))
                     addView(TextView(context).apply {
                         text = context.getString(tab.titleRes)
                         setTextColor(palette.textPrimary)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                        setPadding(0, context.dpPx(18), 0, context.dpPx(4))
+                        setPadding(0, context.dpPx(10), 0, context.dpPx(4))
                     })
                     addView(TextView(context).apply {
                         text = context.getString(tab.summaryRes)
@@ -904,6 +954,7 @@ class CarLinkSettingsLayout(
                     setPadding(0, context.dpPx(2), 0, 0)
                 })
             }
+            addRowIcon(title)
             addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(TextView(context).apply {
                 text = value
@@ -936,9 +987,25 @@ class CarLinkSettingsLayout(
                     setPadding(0, context.dpPx(2), 0, 0)
                 })
             }
+            addRowIcon(title)
             addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(ionSwitchPill(checked))
         }
+
+    /** The icon tile modern CarLink shows before a setting's name. */
+    private fun LinearLayout.addRowIcon(title: String) {
+        val icon = rowIcons[title] ?: return
+        val tile = context.dpPx(34)
+        val pad = context.dpPx(8)
+        addView(context.carLinkIcon(icon, palette.textPrimary).apply {
+            setPadding(pad, pad, pad, pad)
+            background = GradientDrawable().apply {
+                cornerRadius = context.dpF(10f)
+                setColor(palette.glassFill)
+                setStroke(context.dpPx(1), palette.hairline)
+            }
+        }, LinearLayout.LayoutParams(tile, tile).apply { marginEnd = context.dpPx(12) })
+    }
 
     private fun ionSwitchPill(checked: Boolean): FrameLayout {
         val w = context.dpPx(46)

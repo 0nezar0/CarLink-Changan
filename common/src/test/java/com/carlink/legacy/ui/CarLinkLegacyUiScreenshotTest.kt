@@ -85,6 +85,7 @@ class CarLinkLegacyUiScreenshotTest {
                 engineLabel = "CarPlay",
                 networkLabel = "Wi-Fi Direct",
                 boxAttachedName = "AutoKit",
+                bluetoothOn = true,
             ))
             renderToPng(home, w, h, "home-ar-$tag.png")
             assertTrue("Dial width must be > 0 at $tag", home.dialView.width >= 120)

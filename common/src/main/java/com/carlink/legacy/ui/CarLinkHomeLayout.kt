@@ -7,6 +7,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.TypedValue
+import android.graphics.PorterDuff
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -46,12 +47,15 @@ class CarLinkHomeLayout(
         val engineLabel: String = "CarPlay",
         val bluetoothOn: Boolean? = null,
         val networkLabel: String = "Wi-Fi Direct",
+        val networkIcon: Int = R.drawable.carlink_ic_p2p,
         val connected: Boolean = false,
         val connecting: Boolean = false,
         val boxAttachedName: String? = null,
         val dialProgress: Float = 0f,
         /** The driver picked an engine that has no saved phone, so its name replaces the general hint. */
         val engineChosen: Boolean = false,
+        /** An Android phone or iPhone is on the cable, so the USB button has something to start. */
+        val phoneOnCable: Boolean = false,
         val still: Boolean = false,
     )
 
@@ -65,7 +69,9 @@ class CarLinkHomeLayout(
     private val phoneCellValue: TextView
     private val networkCellValue: TextView
     private val bluetoothCellValue: TextView
-    private lateinit var bluetoothCell: LinearLayout
+    private val bluetoothIcon: ImageView
+    private val networkIcon: ImageView
+    private var shownNetworkIcon = 0
     private val boxDot: View
 
     init {
@@ -105,13 +111,13 @@ class CarLinkHomeLayout(
         val brandIcon = ImageView(context).apply {
             setImageResource(R.drawable.ic_carplay)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = context.getString(R.string.app_name)
+            contentDescription = context.getString(R.string.carlink_box_app_name)
         }
         val iconPx = context.dpPx(if (compactHeight) 26 else 32)
         brandRow.addView(brandIcon, LinearLayout.LayoutParams(iconPx, iconPx))
 
         val brandTitle = TextView(context).apply {
-            text = context.getString(R.string.app_name)
+            text = context.getString(R.string.carlink_box_app_name)
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 15f else 18f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
@@ -263,7 +269,9 @@ class CarLinkHomeLayout(
             orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             if (wide) {
-                // Modern landscape: the text sits at the start edge and the dial at the end edge.
+                // Modern landscape: the dial is on the right in every language; the text keeps its own direction.
+                textCol.layoutDirection = resources.configuration.layoutDirection
+                layoutDirection = View.LAYOUT_DIRECTION_LTR
                 addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.56f))
                 addView(View(context), LinearLayout.LayoutParams(context.dpPx(16), 1))
                 addView(dialHolder, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.44f))
@@ -301,7 +309,7 @@ class CarLinkHomeLayout(
             onClick = { callbacks.onOpenBluetooth() },
         )
         bluetoothCellValue = btVal
-        bluetoothCell = btCell
+        bluetoothIcon = btCell.getChildAt(0) as ImageView
 
         val (networkCell, netVal) = buildDockCell(
             title = context.getString(R.string.carlink_home_chip_network),
@@ -311,6 +319,7 @@ class CarLinkHomeLayout(
             onClick = { callbacks.onOpenNetwork() },
         )
         networkCellValue = netVal
+        networkIcon = networkCell.getChildAt(0) as ImageView
 
         boxDot = View(context).apply {
             background = GradientDrawable().apply {
@@ -376,16 +385,35 @@ class CarLinkHomeLayout(
         }
         val running = state.connected || state.connecting
         primaryButton.text = if (running) context.getString(R.string.carlink_home_return, state.engineLabel)
-            else context.getString(R.string.carlink_home_connect)
+            else context.getString(if (state.phoneName == null && !state.engineChosen) R.string.carlink_home_pair_action
+                else R.string.carlink_home_connect)
+        setButtonIcon(primaryButton, palette.onPrimary, when {
+            running -> R.drawable.carlink_ic_play_arrow_filled
+            state.phoneName == null && !state.engineChosen -> R.drawable.carlink_ic_bluetooth
+            else -> R.drawable.carlink_ic_link
+        })
+        // Modern CarLink has one button here; a cable normally starts by itself.
+        secondaryButton.visibility = if (running || state.phoneOnCable) View.VISIBLE else View.GONE
+        setButtonIcon(secondaryButton, palette.textPrimary, when {
+            state.connected -> R.drawable.carlink_ic_link_off
+            state.connecting -> R.drawable.carlink_ic_close
+            else -> R.drawable.carlink_ic_usb
+        })
         secondaryButton.text = context.getString(when {
             state.connected -> R.string.carlink_home_disconnect
             state.connecting -> R.string.carlink_home_cancel
             else -> R.string.connect_with_usb
         })
         networkCellValue.text = state.networkLabel
+        if (shownNetworkIcon != state.networkIcon) {
+            shownNetworkIcon = state.networkIcon
+            networkIcon.setImageDrawable(context.carLinkIconDrawable(state.networkIcon, palette.primary))
+        }
         boxDot.visibility = if (state.boxAttachedName != null || state.connected) View.VISIBLE else View.GONE
         phoneCellValue.text = state.phoneName ?: state.boxAttachedName
             ?: (if (state.engineChosen) state.engineLabel else null) ?: context.getString(R.string.carlink_home_no_phones)
+        // The tile turns green while Bluetooth is on, as in modern CarLink.
+        bluetoothIcon.setColorFilter(if (state.bluetoothOn == true) palette.success else palette.primary, PorterDuff.Mode.SRC_IN)
         bluetoothCellValue.text = context.getString(when (state.bluetoothOn) {
             true -> R.string.carlink_home_bt_chip_on
             false -> R.string.carlink_home_bt_chip_off
@@ -400,6 +428,15 @@ class CarLinkHomeLayout(
             label = state.engineLabel,
             still = state.still,
         )
+    }
+
+    private fun setButtonIcon(button: TextView, color: Int, icon: Int) {
+        if (button.tag == icon) return
+        button.tag = icon
+        val size = context.dpPx(20)
+        val drawable = context.carLinkIconDrawable(icon, color)?.apply { setBounds(0, 0, size, size) }
+        button.setCompoundDrawablesRelative(drawable, null, null, null)
+        button.compoundDrawablePadding = context.dpPx(8)
     }
 
     private fun buildDockCell(
