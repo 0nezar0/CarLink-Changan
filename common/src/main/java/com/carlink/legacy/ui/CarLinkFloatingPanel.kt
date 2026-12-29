@@ -1,0 +1,327 @@
+package com.carlink.legacy.ui
+
+import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.andrerinas.openheadunit.aap.AapProjectionActivity
+import com.andrerinas.openheadunit.aap.AapService
+import com.andrerinas.openheadunit.utils.Settings
+import com.carlink.legacy.autokit.LegacyAutoKitActivity
+import com.shilapi.xcertplay.CarPlayHostActivity
+import com.shilapi.xcertplay.host.R
+import kotlin.math.abs
+import kotlin.math.min
+
+/**
+ * The small round button over CarPlay and Android Auto, and the panel it opens: change phone, day and
+ * night, dim the screen, CarLink's Home, disconnect. It is a view inside the projection's own window, so
+ * it needs no permission to draw over other apps and is gone whenever the projection is.
+ */
+object CarLinkFloatingPanel : Application.ActivityLifecycleCallbacks {
+    private const val TAG = "carlink-floating"
+
+    fun install(app: Application) {
+        app.registerActivityLifecycleCallbacks(this)
+        AapProjectionActivity.exitMenu = ::toggle
+    }
+
+    /** The engines' own menu gestures and Android Auto's Back open this panel, with or without the button. */
+    fun toggle(activity: Activity): Boolean {
+        val window = activity.window.decorView as? ViewGroup ?: return false
+        val layer = window.findViewWithTag<View>(TAG) as? FloatingLayer ?: return false
+        layer.toggle()
+        return true
+    }
+
+    override fun onActivityResumed(activity: Activity) {
+        if (activity is CarPlayHostActivity || activity is AapProjectionActivity || activity is LegacyAutoKitActivity) attach(activity)
+    }
+
+    internal fun attach(activity: Activity) {
+        val window = activity.window.decorView as? ViewGroup ?: return
+        window.findViewWithTag<View>(TAG)?.let(window::removeView)
+        window.addView(FloatingLayer(activity).apply { tag = TAG },
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+    override fun onActivityStarted(activity: Activity) = Unit
+    override fun onActivityPaused(activity: Activity) = Unit
+    override fun onActivityStopped(activity: Activity) = Unit
+    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+    override fun onActivityDestroyed(activity: Activity) {
+        // A finished projection takes its dimming with it.
+        if (activity.isFinishing && (activity is CarPlayHostActivity || activity is AapProjectionActivity || activity is LegacyAutoKitActivity)) {
+            LegacySettingsPrefs.dimLevel = 0
+        }
+    }
+}
+
+/** Covers the projection but takes no touch of its own: only the button and the open panel do. */
+internal class FloatingLayer(private val activity: Activity) : FrameLayout(activity) {
+    private val palette = CarLinkPalette.of(activity)
+    private val shade = View(activity).apply { setBackgroundColor(Color.BLACK) }
+    private val bubble = ImageView(activity)
+    private var panel: View? = null
+    private val bubbleSize = activity.dpPx(52)
+    private val slop = ViewConfiguration.get(activity).scaledTouchSlop
+
+    init {
+        layoutDirection = View.LAYOUT_DIRECTION_LTR // positions are kept from the left in every language
+        addView(shade, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        bubble.apply {
+            setImageResource(R.drawable.ic_carplay)
+            contentDescription = activity.getString(R.string.carlink_switcher_bubble)
+            val p = activity.dpPx(8)
+            setPadding(p, p, p, p)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(withAlpha(palette.surfaceHigh, 0.86f))
+                setStroke(maxOf(1, activity.dpPx(1)), palette.primary)
+            }
+            alpha = IDLE_ALPHA
+            setOnClickListener { open() }
+            isFocusable = false // wheel and knob keys belong to the projection
+            visibility = restingVisibility()
+            setOnTouchListener(Drag())
+        }
+        addView(bubble, LayoutParams(bubbleSize, bubbleSize))
+        dim(LegacySettingsPrefs.dimLevel)
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        val (x, y) = LegacySettingsPrefs.floatingPosition(activity)
+        place(x * (width - bubbleSize), y * (height - bubbleSize))
+    }
+
+    private fun place(x: Float, y: Float) {
+        bubble.translationX = x.coerceIn(0f, maxOf(0, width - bubbleSize).toFloat())
+        bubble.translationY = y.coerceIn(0f, maxOf(0, height - bubbleSize).toFloat())
+    }
+
+    /** It rests where the driver lets go; a touch that did not move is a tap. */
+    private inner class Drag : OnTouchListener {
+        private var downX = 0f
+        private var downY = 0f
+        private var startX = 0f
+        private var startY = 0f
+        private var moved = false
+
+        override fun onTouch(v: View, event: MotionEvent): Boolean {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX; downY = event.rawY
+                    startX = v.translationX; startY = v.translationY
+                    moved = false
+                    v.alpha = 1f
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    if (abs(dx) > slop || abs(dy) > slop) moved = true
+                    if (moved) place(startX + dx, startY + dy)
+                }
+                MotionEvent.ACTION_UP -> {
+                    v.alpha = IDLE_ALPHA
+                    if (moved) LegacySettingsPrefs.setFloatingPosition(activity,
+                        v.translationX / maxOf(1, width - bubbleSize), v.translationY / maxOf(1, height - bubbleSize))
+                    else v.performClick()
+                }
+                MotionEvent.ACTION_CANCEL -> v.alpha = IDLE_ALPHA
+            }
+            return true
+        }
+    }
+
+    private fun dim(level: Int) {
+        LegacySettingsPrefs.dimLevel = level
+        shade.alpha = DIM[level]
+        shade.visibility = if (level == 0) View.GONE else View.VISIBLE
+    }
+
+    fun close() {
+        panel?.let(::removeView)
+        panel = null
+        bubble.visibility = restingVisibility()
+    }
+
+    private fun restingVisibility() = if (LegacySettingsPrefs.floatingButton(activity)) View.VISIBLE else View.GONE
+
+    fun toggle() = if (panel == null) open() else close()
+
+    fun open() {
+        close()
+        bubble.visibility = View.GONE
+        val c = activity
+        val card = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            isClickable = true // a tap between the buttons does not close the panel
+            background = glassCardDrawable(c, palette, radiusDp = 24f, fill = palette.surface)
+            val p = c.dpPx(16)
+            setPadding(p, p, p, p)
+            addView(header())
+            addView(tiles())
+            if (activity !is LegacyAutoKitActivity) addView(row(R.string.carlink_switcher_switch_title, R.drawable.carlink_ic_sync) { home("phones") }, wide(10))
+            addView(row(R.string.carlink_switcher_home, R.drawable.carlink_ic_home) { home("home") }, wide(10))
+            addView(row(R.string.carlink_settings_title, R.drawable.carlink_ic_settings) { home("settings") }, wide(10))
+            addView(row(R.string.carlink_home_disconnect, R.drawable.carlink_ic_link_off, palette.error) { disconnect() }, wide(10))
+            layoutDirection = resources.configuration.layoutDirection
+        }
+        card.followLanguageDirection()
+        val scroll = ScrollView(c).apply {
+            isVerticalScrollBarEnabled = false
+            addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
+        panel = FrameLayout(c).apply {
+            setBackgroundColor(0x99000000.toInt())
+            isClickable = true
+            setOnClickListener { close() }
+            val m = c.dpPx(12)
+            setPadding(m, m, m, m)
+            val room = this@FloatingLayer.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+            addView(scroll, LayoutParams(min(c.dpPx(380), room - 2 * m), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        }
+        addView(panel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    private fun wide(top: Int) = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dpPx(top) }
+
+    private fun label(text: String, size: Float, color: Int, bold: Boolean = true) = TextView(activity).apply {
+        this.text = text
+        setTextColor(color)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+        if (bold) typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+    }
+
+    private fun header() = LinearLayout(activity).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(label(activity.getString(R.string.carlink_box_app_name), 18f, palette.textPrimary),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(activity.carLinkIcon(R.drawable.carlink_ic_close, palette.textPrimary).apply {
+            background = glassCircleDrawable(activity, palette)
+            contentDescription = activity.getString(R.string.carlink_switcher_close)
+            val p = activity.dpPx(11)
+            setPadding(p, p, p, p)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { close() }
+        }, LinearLayout.LayoutParams(activity.dpPx(44), activity.dpPx(44)))
+    }
+
+    private fun tiles() = LinearLayout(activity).apply {
+        setPadding(0, activity.dpPx(12), 0, 0)
+        val cells = ArrayList<View>()
+        // The box keeps its own day and night, in its settings.
+        if (activity !is LegacyAutoKitActivity) cells += tile(R.string.carlink_switcher_night, dayNightIcon(), activity.getString(dayNightName())) {
+            LegacySettingsPrefs.setDayNight(activity, when (LegacySettingsPrefs.dayNight(activity)) {
+                LegacySettingsPrefs.DAY_NIGHT_DAY -> LegacySettingsPrefs.DAY_NIGHT_NIGHT
+                LegacySettingsPrefs.DAY_NIGHT_NIGHT -> LegacySettingsPrefs.DAY_NIGHT_AUTO
+                else -> LegacySettingsPrefs.DAY_NIGHT_DAY
+            })
+            applyDayNight()
+            open()
+        }
+        val level = LegacySettingsPrefs.dimLevel
+        cells += tile(R.string.carlink_switcher_dimmer, R.drawable.carlink_ic_display_settings,
+            if (level == 0) activity.getString(R.string.carlink_switcher_dimmer_off)
+            else activity.getString(R.string.carlink_switcher_dimmer_level, level)) {
+            dim((level + 1) % DIM.size)
+            open()
+        }
+        for ((i, cell) in cells.withIndex()) addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+            if (i > 0) marginStart = activity.dpPx(10)
+        })
+    }
+
+    private fun tile(title: Int, icon: Int, value: String, onClick: () -> Unit) = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = glassCardDrawable(activity, palette, radiusDp = 18f, fill = palette.surfaceHigh)
+        val p = activity.dpPx(12)
+        setPadding(p, p, p, p)
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+        addView(activity.carLinkIcon(icon, palette.primary), LinearLayout.LayoutParams(activity.dpPx(26), activity.dpPx(26)))
+        addView(label(activity.getString(title), 14f, palette.textPrimary).apply { gravity = Gravity.CENTER }, wide(6))
+        addView(label(value, 12f, palette.textSecondary, bold = false).apply { gravity = Gravity.CENTER }, wide(2))
+    }
+
+    private fun row(title: Int, icon: Int, tint: Int = palette.textPrimary, onClick: () -> Unit) = LinearLayout(activity).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        background = glassCardDrawable(activity, palette, radiusDp = 18f, fill = palette.surfaceHigh)
+        minimumHeight = activity.dpPx(52)
+        val p = activity.dpPx(14)
+        setPadding(p, activity.dpPx(8), p, activity.dpPx(8))
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+        addView(activity.carLinkIcon(icon, tint), LinearLayout.LayoutParams(activity.dpPx(24), activity.dpPx(24)))
+        addView(label(activity.getString(title), 15f, tint), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = activity.dpPx(12)
+        })
+    }
+
+    private fun dayNightIcon() = when (LegacySettingsPrefs.dayNight(activity)) {
+        LegacySettingsPrefs.DAY_NIGHT_DAY -> R.drawable.carlink_ic_light_mode
+        LegacySettingsPrefs.DAY_NIGHT_NIGHT -> R.drawable.carlink_ic_dark_mode
+        LegacySettingsPrefs.DAY_NIGHT_SCHEDULE -> R.drawable.carlink_ic_schedule
+        else -> R.drawable.carlink_ic_brightness_auto
+    }
+
+    private fun dayNightName() = when (LegacySettingsPrefs.dayNight(activity)) {
+        LegacySettingsPrefs.DAY_NIGHT_DAY -> R.string.carlink_settings_daynight_day
+        LegacySettingsPrefs.DAY_NIGHT_NIGHT -> R.string.carlink_settings_daynight_night
+        LegacySettingsPrefs.DAY_NIGHT_SCHEDULE -> R.string.carlink_settings_daynight_schedule
+        else -> R.string.carlink_settings_daynight_auto
+    }
+
+    /** In the running session, at once. */
+    private fun applyDayNight() {
+        val app: Context = activity.applicationContext
+        if (activity is CarPlayHostActivity) activity.applySavedNightMode()
+        if (activity is AapProjectionActivity) {
+            Settings(app).nightMode = when (LegacySettingsPrefs.dayNight(app)) {
+                LegacySettingsPrefs.DAY_NIGHT_DAY -> Settings.NightMode.DAY
+                LegacySettingsPrefs.DAY_NIGHT_NIGHT -> Settings.NightMode.NIGHT
+                else -> Settings.NightMode.AUTO
+            }
+            app.sendBroadcast(Intent(AapService.ACTION_REQUEST_NIGHT_MODE_UPDATE).setPackage(app.packageName))
+        }
+    }
+
+    /** CarLink's own screen does the rest, exactly as its buttons there do. */
+    private fun home(page: String) {
+        close()
+        activity.startActivity(Intent(activity, CarLinkLegacyActivity::class.java).putExtra("page", page)
+            .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+    }
+
+    private fun disconnect() {
+        dim(0)
+        if (activity is LegacyAutoKitActivity) activity.finish() else home("disconnect")
+    }
+
+    private companion object {
+        const val IDLE_ALPHA = 0.7f
+        val DIM = listOf(0f, 0.3f, 0.5f, 0.7f)
+    }
+}

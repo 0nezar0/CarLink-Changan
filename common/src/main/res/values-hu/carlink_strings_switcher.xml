@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The floating button over CarPlay and Android Auto and the panel it opens. -->
+    <string name="carlink_switcher_bubble">CarLink Box-váltó</string>
+    <string name="carlink_switcher_switch_title">Telefonváltás</string>
+    <string name="carlink_switcher_home">CarLink Box főképernyő</string>
+    <string name="carlink_switcher_close">Bezárás</string>
+    <string name="carlink_switcher_night">Éjszakai mód</string>
+    <string name="carlink_switcher_dimmer">Fényerőcsökkentő</string>
+    <string name="carlink_switcher_dimmer_off">Ki</string>
+    <string name="carlink_switcher_dimmer_level">%1$d. szint</string>
+    <string name="carlink_switcher_stereo_home">Sztereó</string>
+</resources>

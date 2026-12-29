@@ -88,7 +88,7 @@ object LegacySessionSettings {
 
     /** Before every CarPlay start, and at app start for a session the car itself brings up. */
     fun applyCarPlay(c: Context, wireless: Boolean, path: LegacyWirelessPath?) {
-        // The experimental root hotspot is chosen on the engine's own page only; Automatic leaves it alone.
+        // A root hotspot chosen on the engine's old page stays with Automatic; any other method replaces it.
         val rootHotspot = LegacySettingsPrefs.connectionMethod(c) == LegacySettingsPrefs.METHOD_AUTOMATIC &&
             AirPlayPersistence.loadWirelessHotspotMode(c) == WirelessHotspotMode.HOSTAPD
         if (path != null && !rootHotspot) {

@@ -196,6 +196,19 @@ object LegacySettingsPrefs {
     fun androidAutoBack(c: Context): Boolean = p(c).getBoolean("aa_back", true)
     fun setAndroidAutoBack(c: Context, v: Boolean) { p(c).edit().putBoolean("aa_back", v).apply() }
 
+    fun floatingButton(c: Context): Boolean = p(c).getBoolean("floating_button", true)
+    fun setFloatingButton(c: Context, v: Boolean) { p(c).edit().putBoolean("floating_button", v).apply() }
+
+    /** Where the floating button rests, as parts of the free width and height: away from CarPlay's dock at first. */
+    fun floatingPosition(c: Context): Pair<Float, Float> =
+        p(c).getFloat("floating_x", if (rightHandDrive(c)) 0f else 1f) to p(c).getFloat("floating_y", 0.35f)
+    fun setFloatingPosition(c: Context, x: Float, y: Float) {
+        p(c).edit().putFloat("floating_x", x).putFloat("floating_y", y).apply()
+    }
+
+    /** The panel's screen dimming, for this run only: a dark screen must not outlive a restart. */
+    var dimLevel = 0
+
     /** On by default before Android 5: those head units are the slowest, with the weakest panels. */
     fun liteRendering(c: Context): Boolean =
         p(c).getBoolean("lite_rendering", android.os.Build.VERSION.SDK_INT < 21)

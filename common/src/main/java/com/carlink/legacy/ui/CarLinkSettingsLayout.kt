@@ -32,6 +32,8 @@ import com.shilapi.xcertplay.AppLocale
 import com.shilapi.xcertplay.AppThemeMode
 import com.shilapi.xcertplay.DiPlayPreferences
 import com.shilapi.xcertplay.host.BuildConfig
+import com.shilapi.xcertplay.WheelKeyService
+import com.shilapi.xcertplay.WheelZoomSettings
 import com.shilapi.xcertplay.host.R
 import java.util.Locale
 
@@ -62,8 +64,10 @@ class CarLinkSettingsLayout(
     interface Callbacks {
         fun onBack()
         fun onOpenAbout()
-        /** The engine's own page, for what CarLink has no setting for yet; [category] is its tab. */
-        fun onOpenEngineSettings(category: String?)
+        /** The next steering-wheel key pressed gets this role. */
+        fun onLearnWheelKey(role: WheelZoomSettings.Role)
+        fun wheelKeyBeingLearnt(): WheelZoomSettings.Role?
+        fun onEnableWheelKeys()
         fun onOpenAutoKit()
         fun onLaunchAiBox()
         fun onExportDiagnostics()
@@ -99,6 +103,7 @@ class CarLinkSettingsLayout(
             R.string.carlink_settings_bluetooth to R.drawable.carlink_ic_bluetooth_searching,
             R.string.carlink_settings_permissions to R.drawable.carlink_ic_lock,
             R.string.carlink_settings_picture to R.drawable.carlink_ic_aspect_ratio,
+            R.string.carlink_settings_floating_switcher to R.drawable.carlink_ic_open_in_new,
             R.string.carlink_settings_daynight to R.drawable.carlink_ic_brightness_auto,
             R.string.carlink_settings_night_start to R.drawable.carlink_ic_dark_mode,
             R.string.carlink_settings_night_end to R.drawable.carlink_ic_light_mode,
@@ -129,6 +134,23 @@ class CarLinkSettingsLayout(
             R.string.carlink_box_autokit_enable to R.drawable.carlink_ic_box,
             R.string.carlink_box_autokit_open to R.drawable.carlink_ic_open_in_new,
             R.string.carlink_box_aa_dpi to R.drawable.carlink_ic_text_fields,
+            R.string.frame_rate to R.drawable.carlink_ic_monitor_heart,
+            R.string.settings_dock_auto_hide to R.drawable.carlink_ic_dashboard,
+            R.string.settings_force_square_corners to R.drawable.carlink_ic_aspect_ratio,
+            R.string.adapt_pip_resolution to R.drawable.carlink_ic_display_settings,
+            R.string.efficient_video to R.drawable.carlink_ic_tune,
+            R.string.smooth_video to R.drawable.carlink_ic_play_arrow_filled,
+            R.string.main_buffered_audio to R.drawable.carlink_ic_volume_up,
+            R.string.settings_announcement_duck_media to R.drawable.carlink_ic_navigation,
+            R.string.call_echo_cancellation to R.drawable.carlink_ic_call,
+            R.string.call_voice_filter to R.drawable.carlink_ic_graphic_eq,
+            R.string.settings_call_mic_compatibility to R.drawable.carlink_ic_mic,
+            R.string.wheel_siri_key to R.drawable.carlink_ic_mic,
+            R.string.wheel_map_zoom to R.drawable.carlink_ic_navigation,
+            R.string.wheel_joystick to R.drawable.carlink_ic_search_hands_free,
+            R.string.wheel_joystick_auto_off to R.drawable.carlink_ic_schedule,
+            R.string.wheel_zoom_behaviour to R.drawable.carlink_ic_schedule,
+            R.string.wheel_keys_enable_adb to R.drawable.carlink_ic_settings,
         ).associate { (name, icon) -> context.getString(name) to icon }
     }
     private val railViews = HashMap<Tab, Pair<LinearLayout, View>>()
@@ -420,15 +442,6 @@ class CarLinkSettingsLayout(
     /** Shows the current values again, after a dialog outside this view changed one. */
     fun refresh() = renderContent()
 
-    private fun engineCategory(tab: Tab): String? = when (tab) {
-        Tab.CONNECTION -> "CONNECTION"
-        Tab.DISPLAY -> "DISPLAY"
-        Tab.SOUND -> "AUDIO"
-        Tab.NAVIGATION -> "NAVIGATION"
-        Tab.CAR -> "VEHICLE"
-        Tab.GENERAL, Tab.AUTOKIT, Tab.AI_BOX -> null
-    }
-
     /** One choice of a setting: its value, name and, for a choice that needs it, what it does. */
     private class Choice<T>(val value: T, val name: String, val detail: String? = null)
 
@@ -490,17 +503,7 @@ class CarLinkSettingsLayout(
             Tab.AI_BOX -> buildAiBoxCards()
         }
 
-        if (showAdvanced && tab != Tab.AUTOKIT && tab != Tab.AI_BOX) {
-            val advCard = glassCard()
-            advCard.addView(sectionHeader(context.getString(R.string.carlink_settings_advanced)))
-            advCard.addView(actionRow(
-                title = context.getString(R.string.carlink_settings_advanced),
-                subtitle = context.getString(R.string.carlink_settings_show_advanced_detail),
-                value = "›",
-                onClick = { callbacks.onOpenEngineSettings(engineCategory(tab)) },
-            ))
-            addCard(advCard)
-        }
+        if (showAdvanced) buildAdvancedCard(tab)
         followLanguageDirection()
     }
 
@@ -759,19 +762,134 @@ class CarLinkSettingsLayout(
             onClick = { LegacySettingsPrefs.setRightHandDrive(context, !rhd); renderContent() },
         ))
         card.addView(hairline())
-        card.addView(actionRow(
-            title = context.getString(R.string.carlink_wheel_keys),
-            subtitle = context.getString(R.string.carlink_wheel_keys_detail),
-            value = "›",
-            onClick = { callbacks.onOpenEngineSettings("VEHICLE") },
-        ))
-        card.addView(hairline())
         card.addView(toggleRow(
             title = context.getString(R.string.carlink_settings_aa_back),
             subtitle = context.getString(R.string.carlink_settings_aa_back_detail),
             checked = LegacySettingsPrefs.androidAutoBack(context),
             onToggle = { LegacySettingsPrefs.setAndroidAutoBack(context, it); renderContent() },
         ))
+        addCard(card)
+        buildWheelKeyCard()
+    }
+
+    private fun buildWheelKeyCard() {
+        val card = glassCard()
+        card.addView(sectionHeader(context.getString(R.string.carlink_wheel_keys)))
+        val siri = WheelZoomSettings.siriKey(context)
+        val zoomAvailable = CarLinkWheelKeys.zoomAvailable(context)
+        val zoom = zoomAvailable && WheelZoomSettings.enabled(context)
+        val joystick = WheelZoomSettings.joystick(context)
+        if ((siri || zoom || joystick) && !WheelKeyService.connected()) {
+            card.addView(actionRow(
+                title = context.getString(R.string.wheel_keys_enable_adb),
+                subtitle = context.getString(if (WheelKeyService.enabledInSettings(context)) R.string.wheel_keys_service_starting
+                    else R.string.wheel_keys_service_off),
+                value = "›",
+                onClick = { callbacks.onEnableWheelKeys() },
+            ))
+            card.addView(hairline())
+        }
+        fun assignRow(role: WheelZoomSettings.Role, name: String) {
+            card.addView(hairline())
+            card.addView(actionRow(
+                title = name,
+                subtitle = if (callbacks.wheelKeyBeingLearnt() == role) context.getString(R.string.wheel_key_press, name) else "",
+                value = WheelZoomSettings.key(context, role)?.toString() ?: context.getString(R.string.wheel_key_none),
+                onClick = { callbacks.onLearnWheelKey(role) },
+            ))
+        }
+        card.addView(settingToggle(R.string.wheel_siri_key, R.string.wheel_siri_key_description, siri) {
+            WheelZoomSettings.setSiriKey(context, it)
+        })
+        if (siri) assignRow(WheelZoomSettings.Role.SIRI, context.getString(R.string.wheel_key_role_siri))
+        if (zoomAvailable) {
+            card.addView(hairline())
+            card.addView(settingToggle(R.string.wheel_map_zoom, R.string.wheel_map_zoom_description, zoom) {
+                WheelZoomSettings.setEnabled(context, it)
+            })
+            if (zoom) {
+                card.addView(hairline())
+                card.addView(choiceRow(
+                    title = context.getString(R.string.wheel_zoom_behaviour),
+                    subtitle = "",
+                    choices = listOf(
+                        choice(WheelZoomSettings.Behaviour.TOGGLE, R.string.wheel_zoom_behaviour_toggle),
+                        choice(WheelZoomSettings.Behaviour.TIMED, R.string.wheel_zoom_behaviour_timed),
+                    ),
+                    current = WheelZoomSettings.behaviour(context),
+                    onPick = { WheelZoomSettings.setBehaviour(context, it) },
+                ))
+            }
+        }
+        if (CarLinkWheelKeys.joystickOffered(context)) {
+            card.addView(hairline())
+            card.addView(settingToggle(R.string.wheel_joystick, R.string.wheel_joystick_description, joystick) {
+                WheelZoomSettings.setJoystick(context, it)
+            })
+            if (joystick) {
+                card.addView(hairline())
+                card.addView(settingToggle(R.string.wheel_joystick_auto_off, R.string.wheel_joystick_auto_off_description,
+                    WheelZoomSettings.joystickAutoOff(context)) { WheelZoomSettings.setJoystickAutoOff(context, it) })
+            }
+        }
+        for ((role, names) in CarLinkWheelKeys.roles(zoom, joystick)) assignRow(role, names.joinToString(" · ") { context.getString(it) })
+        addCard(card)
+    }
+
+    private fun settingToggle(title: Int, subtitle: Int, checked: Boolean, save: (Boolean) -> Unit) = toggleRow(
+        title = context.getString(title), subtitle = context.getString(subtitle), checked = checked,
+        onToggle = { save(it); renderContent() })
+
+    /** What a driver rarely needs, for CarPlay: the settings that were only on the engine's own page. */
+    private fun buildAdvancedCard(tab: Tab) {
+        val rows = ArrayList<View>()
+        when (tab) {
+            Tab.DISPLAY -> {
+                rows += choiceRow(
+                    title = context.getString(R.string.frame_rate),
+                    subtitle = "",
+                    choices = listOf(
+                        choice(15, R.string.s_15_fps_lightest_load),
+                        choice(30, R.string.s_30_fps_lighter_load),
+                        choice(45, R.string.s_45_fps_balanced),
+                        choice(60, R.string.s_60_fps_smoother_motion),
+                    ),
+                    current = AirPlayPersistence.loadFps(context),
+                    onPick = { AirPlayPersistence.saveFps(context, it) },
+                )
+                rows += settingToggle(R.string.settings_dock_auto_hide, R.string.settings_dock_auto_hide_description,
+                    AirPlayPersistence.loadDockAutoHide(context)) { AirPlayPersistence.saveDockAutoHide(context, it) }
+                rows += settingToggle(R.string.settings_force_square_corners, R.string.settings_force_square_corners_description,
+                    AirPlayPersistence.loadForceSquareCorners(context)) { AirPlayPersistence.saveForceSquareCorners(context, it) }
+                rows += settingToggle(R.string.adapt_pip_resolution, R.string.adapt_pip_resolution_description,
+                    AirPlayPersistence.loadAdaptPipResolution(context)) { AirPlayPersistence.saveAdaptPipResolution(context, it) }
+                // Android 4.4 has no HEVC decoder.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) rows += settingToggle(R.string.efficient_video,
+                    R.string.use_hevc_leave_off_for_the_widest_head_unit_compatibility,
+                    AirPlayPersistence.loadHevcEnabled(context)) { AirPlayPersistence.saveHevcEnabled(context, it) }
+                rows += settingToggle(R.string.smooth_video, R.string.smooth_video_description,
+                    AirPlayPersistence.loadSmoothVideo(context)) { AirPlayPersistence.saveSmoothVideo(context, it) }
+            }
+            Tab.SOUND -> {
+                rows += settingToggle(R.string.main_buffered_audio, R.string.main_buffered_audio_description,
+                    AirPlayPersistence.loadMainBufferedAudio(context)) { AirPlayPersistence.saveMainBufferedAudio(context, it) }
+                rows += settingToggle(R.string.settings_announcement_duck_media, R.string.settings_announcement_duck_media_description,
+                    AirPlayPersistence.loadAnnouncementDuckMedia(context)) { AirPlayPersistence.saveAnnouncementDuckMedia(context, it) }
+                rows += settingToggle(R.string.call_echo_cancellation, R.string.call_echo_cancellation_description,
+                    AirPlayPersistence.loadCallEchoCancellation(context)) { AirPlayPersistence.saveCallEchoCancellation(context, it) }
+                rows += settingToggle(R.string.call_voice_filter, R.string.call_voice_filter_description,
+                    AirPlayPersistence.loadCallVoiceFilter(context)) { AirPlayPersistence.saveCallVoiceFilter(context, it) }
+                rows += settingToggle(R.string.settings_call_mic_compatibility, R.string.settings_call_mic_compatibility_description,
+                    AirPlayPersistence.loadCallMicCompatibility(context)) { AirPlayPersistence.saveCallMicCompatibility(context, it) }
+            }
+            else -> return
+        }
+        val card = glassCard()
+        card.addView(sectionHeader("CarPlay · " + context.getString(R.string.carlink_settings_advanced)))
+        rows.forEachIndexed { i, row ->
+            if (i > 0) card.addView(hairline())
+            card.addView(row)
+        }
         addCard(card)
     }
 
@@ -796,6 +914,13 @@ class CarLinkSettingsLayout(
             // CarPlay's and Amap's day and night are the engine's own ways of following the car.
             current = AirPlayPersistence.loadAppThemeMode(context).takeIf { it == AppThemeMode.DARK || it == AppThemeMode.LIGHT } ?: AppThemeMode.SYSTEM,
             onPick = { AirPlayPersistence.saveAppThemeMode(context, it); post { callbacks.onAppearanceChanged() } },
+        ))
+        appCard.addView(hairline())
+        appCard.addView(toggleRow(
+            title = context.getString(R.string.carlink_settings_floating_switcher),
+            subtitle = context.getString(R.string.carlink_settings_floating_switcher_detail),
+            checked = LegacySettingsPrefs.floatingButton(context),
+            onToggle = { LegacySettingsPrefs.setFloatingButton(context, it); renderContent() },
         ))
         appCard.addView(hairline())
         appCard.addView(choiceRow(

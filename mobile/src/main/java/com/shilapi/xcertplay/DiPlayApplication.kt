@@ -21,6 +21,7 @@ class DiPlayApplication : App() {
         setupCrashHandler()
         androidModeEnabled = isAndroidModeEnabled(this)
         super.onCreate()
+        com.carlink.legacy.ui.CarLinkFloatingPanel.install(this) // CarLink
         // Session log output switch (issue #186): loaded once per process; toggling the
         // setting in Settings takes effect after restarting the app.
         try {

@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
+import android.view.KeyEvent
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
@@ -29,12 +30,13 @@ import com.carlink.legacy.connection.LegacyWirelessPath
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.AppLocale
 import com.shilapi.xcertplay.CarPlayBackgroundSession
-import com.shilapi.xcertplay.DiPlayActivity
 import com.shilapi.xcertplay.DiPlayBootstrap
 import com.shilapi.xcertplay.DiPlayPreferences
 import com.shilapi.xcertplay.DiagnosticExportStore
 import com.shilapi.xcertplay.UsbBtPairingUiRouter
 import com.shilapi.xcertplay.WheelKeyService
+import com.shilapi.xcertplay.WheelZoomSettings
+import com.shilapi.xcertplay.adb.LocalAdb
 import com.shilapi.xcertplay.bluetooth.CarPlayBluetoothManager
 import com.shilapi.xcertplay.host.BuildConfig
 import com.shilapi.xcertplay.host.R
@@ -104,6 +106,7 @@ class CarLinkLegacyActivity : Activity() {
             IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED), ContextCompat.RECEIVER_EXPORTED)
         alive = true
         renderScreen()
+        if (savedInstanceState == null) panelRequest(intent)
         requestRuntimePermissionsIfNeeded()
     }
 
@@ -118,12 +121,24 @@ class CarLinkLegacyActivity : Activity() {
         }
         screen = requestedScreen(intent)
         renderScreen()
+        panelRequest(intent)
         val device = IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
         if (device != null) connector.onUsbAttached(device)
     }
 
+    /** What the floating panel over the projection asked for. */
+    private fun panelRequest(intent: Intent) {
+        when (intent.getStringExtra("page")) {
+            "phones" -> showPhonePicker()
+            "wireless-recovery" -> connector.askWifiDirectReset()
+            "disconnect" -> { openedFromSession = false; connector.disconnect() }
+        }
+    }
+
     private fun requestedScreen(intent: Intent): String =
         if (intent.getStringExtra("page") == "settings") "settings" else "home"
+
+    private val wheelKeys by lazy { CarLinkWheelKeys(this) { if (alive) settingsLayout?.refresh() } }
 
     private fun sessionRunning() = CarPlayBackgroundSession.hasSession() || connector.androidAutoRunning()
 
@@ -134,6 +149,7 @@ class CarLinkLegacyActivity : Activity() {
 
     override fun onDestroy() {
         alive = false
+        wheelKeys.cancel()
         runCatching { unregisterReceiver(usbReceiver) }
         super.onDestroy()
     }
@@ -241,12 +257,11 @@ class CarLinkLegacyActivity : Activity() {
                     screen = "about"
                     renderScreen()
                 }
-                override fun onOpenEngineSettings(category: String?) {
-                    startActivity(Intent(this@CarLinkLegacyActivity, DiPlayActivity::class.java).apply {
-                        putExtra("page", "settings")
-                        if (category != null) putExtra("category", category)
-                    })
+                override fun onLearnWheelKey(role: WheelZoomSettings.Role) {
+                    if (!wheelKeys.learn(role)) enableWheelKeys()
                 }
+                override fun wheelKeyBeingLearnt() = wheelKeys.learning
+                override fun onEnableWheelKeys() = enableWheelKeys()
                 override fun onOpenAutoKit() = launchAutoKit()
                 override fun onLaunchAiBox() = connector.connectAiBox()
                 override fun onExportDiagnostics() = exportDiagnostics()
@@ -382,6 +397,30 @@ class CarLinkLegacyActivity : Activity() {
             .choice("AI Box", icon = R.drawable.carlink_ic_box) { connector.connectAiBox() }
             .show()
     }
+
+    /** The key service, turned on by CarLink itself over ADB or by the driver in Android's settings. */
+    private fun enableWheelKeys() {
+        CarLinkSheet(this, getString(R.string.carlink_wheel_keys), getString(R.string.wheel_keys_service_off))
+            .choice(getString(R.string.wheel_keys_enable_adb), icon = R.drawable.carlink_ic_settings) {
+                Thread({
+                    val access = WheelKeyService.enableOverAdb(this)
+                    runOnUiThread {
+                        if (!alive) return@runOnUiThread
+                        if (access != LocalAdb.Access.READY) {
+                            Toast.makeText(this, getString(R.string.wheel_keys_adb_failed, access.name), Toast.LENGTH_LONG).show()
+                        }
+                        settingsLayout?.refresh()
+                    }
+                }, "carlink-wheel-keys-enable").start()
+            }
+            .choice(getString(R.string.wheel_keys_open_settings), icon = R.drawable.carlink_ic_open_in_new) {
+                runCatching { startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                    .onFailure { Toast.makeText(this, R.string.wheel_keys_no_settings, Toast.LENGTH_LONG).show() }
+            }
+            .show()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = wheelKeys.onWindowKey(event) || super.dispatchKeyEvent(event)
 
     private fun showLanguagePicker() {
         val current = AppLocale.preference(this)

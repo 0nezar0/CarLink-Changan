@@ -1,6 +1,11 @@
 package com.carlink.legacy.connection
 
 import android.app.Activity
+import android.os.Looper
+import android.os.Handler
+import android.os.Build
+import android.net.wifi.p2p.WifiP2pManager
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.Intent
@@ -66,6 +71,45 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         LegacySessionSettings.applyCarPlay(activity, wireless, path)
         stopAndroidAuto()
         stopCarPlay { openCarPlay() }
+    }
+
+    /** CarPlay found the Wi-Fi Direct link taken: ends the old one after asking, then connects again. */
+    fun askWifiDirectReset() {
+        CarLinkSheet(activity, activity.getString(R.string.reset_carplay_wi_fi_2),
+            activity.getString(R.string.this_ends_the_existing_wi_fi_direct_connection_including_o))
+            .button(activity.getString(R.string.reset_and_connect)) { stopCarPlay { resetWifiDirect() }; true }
+            .button(activity.getString(R.string.cancel))
+            .show()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun resetWifiDirect() {
+        val manager = activity.applicationContext.getSystemService(Context.WIFI_P2P_SERVICE) as? WifiP2pManager
+        val channel = manager?.initialize(activity, activity.mainLooper, null)
+        if (manager == null || channel == null) {
+            Toast.makeText(activity, R.string.this_head_unit_does_not_support_wi_fi_direct, Toast.LENGTH_LONG).show()
+            return
+        }
+        val deadline = SystemClock.elapsedRealtime() + 4_000
+        fun close() { if (Build.VERSION.SDK_INT >= 27) channel.close() }
+        fun waitUntilGone() {
+            manager.requestGroupInfo(channel) { group ->
+                when {
+                    activity.isFinishing -> close()
+                    group == null -> { close(); connectCarPlay(wireless = true) }
+                    SystemClock.elapsedRealtime() >= deadline -> {
+                        close()
+                        Toast.makeText(activity, R.string.wi_fi_direct_is_still_busy_close_the_other_projection_app, Toast.LENGTH_LONG).show()
+                    }
+                    else -> Handler(Looper.getMainLooper()).postDelayed({ waitUntilGone() }, 200)
+                }
+            }
+        }
+        // The wait below also settles the answer when nothing was there to remove.
+        runCatching { manager.removeGroup(channel, null); waitUntilGone() }.onFailure {
+            close()
+            Toast.makeText(activity, R.string.could_not_reset_wi_fi_direct_close_the_other_projection_ap, Toast.LENGTH_LONG).show()
+        }
     }
 
     fun openCarPlay() {

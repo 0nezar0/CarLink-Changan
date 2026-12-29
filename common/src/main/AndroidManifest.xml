@@ -86,8 +86,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- CarLink: the receiver's own Home and settings are never shown; what opens them opens CarLink. -->
+        <activity android:name="com.andrerinas.openheadunit.main.MainActivity" tools:node="remove" />
+        <activity android:name="com.andrerinas.openheadunit.main.SettingsActivity" tools:node="remove" />
+        <activity android:name="com.andrerinas.openheadunit.main.OnboardingActivity" tools:node="remove" />
+        <activity-alias android:name="com.andrerinas.openheadunit.main.MainActivity"
+            android:targetActivity="com.carlink.legacy.ui.CarLinkLegacyActivity"
+            android:exported="false" />
         <activity android:name="com.shilapi.xcertplay.DiPlayActivity"
-            android:exported="true" android:launchMode="singleTop"
+            android:exported="false" android:launchMode="singleTop"
             android:resizeableActivity="true"
             android:configChanges="density|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
             android:theme="@style/Theme.Xcertplay" />

@@ -84,7 +84,7 @@ class DiPlaySessionService : Service() {
             Notification.Builder(this)
         }
         builder
-            .setSmallIcon(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) R.drawable.ic_diplay_notification else R.drawable.ic_carplay)
+            .setSmallIcon(R.drawable.ic_diplay_notification)
             .setContentTitle(notificationTitle(mode))
             .setContentText(notificationText(mode))
             .setContentIntent(open)

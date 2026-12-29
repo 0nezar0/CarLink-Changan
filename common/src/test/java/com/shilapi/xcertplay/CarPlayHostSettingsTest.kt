@@ -56,6 +56,7 @@ class CarPlayHostSettingsTest {
         AirPlayPersistence.saveWirelessHotspotMode(activity, WirelessHotspotMode.WIFI_P2P)
         invoke("loadPersistedSettings")
         invoke("buildContentView")
+        com.carlink.legacy.ui.CarLinkFloatingPanel.attach(activity)
     }
 
     @After fun tearDown() {
@@ -73,12 +74,12 @@ class CarPlayHostSettingsTest {
             AirPlayPersistence.saveSettingsGestureFingers(activity, fingers)
             invoke("loadPersistedSettings")
             gesture(fingers)
-            assertTrue(field("menuOpen") as Boolean)
-            assertEquals(View.VISIBLE, menu().visibility)
-            assertNotNull(menu().parent)
-            assertEquals(View.GONE, (field("gestureOverlay") as View).visibility)
+            // CarLink: the gesture opens CarLink's own panel, never the engine's menu.
+            assertTrue(panelOpen())
+            assertFalse(field("menuOpen") as Boolean)
             assertNull(shadowOf(activity).nextStartedActivity)
-            invoke("cancelSettingsEdits")
+            assertTrue(com.carlink.legacy.ui.CarLinkFloatingPanel.toggle(activity))
+            assertFalse(panelOpen())
         }
     }
 
@@ -108,7 +109,13 @@ class CarPlayHostSettingsTest {
         assertFalse(field("menuOpen") as Boolean)
         touch(MotionEvent.ACTION_UP, 1, 700f)
         gesture(3)
-        assertTrue(field("menuOpen") as Boolean)
+        assertTrue(panelOpen())
+    }
+
+    private fun panelOpen(): Boolean {
+        val found = ArrayList<View>()
+        activity.window.decorView.findViewsWithText(found, activity.getString(com.shilapi.xcertplay.host.R.string.carlink_home_disconnect), View.FIND_VIEWS_WITH_TEXT)
+        return found.isNotEmpty()
     }
 
     @Test fun fullSettingsShortcutDiscardsPreviewWithoutRestartingTheSession() {

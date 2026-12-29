@@ -1447,6 +1447,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     private data class ExitOption(val titleResId: Int, val iconResId: Int, val iconColor: Int)
 
     private fun showExitDialog() {
+        if (exitMenu?.invoke(this) == true) return // CarLink
         val options = mutableListOf<ExitOption>()
         options.add(ExitOption(R.string.exit_dialog_stop, R.drawable.ic_stop, Color.RED))
 
@@ -1927,6 +1928,10 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     }
 
     companion object {
+        /** CarLink: its own panel in place of the exit menu; true when it was shown. */
+        @JvmStatic
+        var exitMenu: ((android.app.Activity) -> Boolean)? = null
+
         const val EXTRA_FOCUS = "focus"
 
         /** Time the starting overlay waits for a first frame before showing no-connection guidance. */

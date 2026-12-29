@@ -1,0 +1,137 @@
+package com.carlink.legacy.ui
+
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import com.shilapi.xcertplay.AirPlayPersistence
+import com.shilapi.xcertplay.AppThemeMode
+import com.shilapi.xcertplay.WheelZoomSettings
+import com.shilapi.xcertplay.host.R
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], qualifiers = "ar-w800dp-h480dp-land")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CarLinkFloatingPanelTest {
+    private lateinit var activity: Activity
+    private lateinit var window: ViewGroup
+
+    @Before fun setUp() {
+        RuntimeEnvironment.getApplication().applicationInfo.let {
+            it.flags = it.flags or ApplicationInfo.FLAG_SUPPORTS_RTL // as in mobile's manifest
+        }
+        AirPlayPersistence.saveAppThemeMode(RuntimeEnvironment.getApplication(), AppThemeMode.DARK)
+        activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        activity.setContentView(FrameLayout(activity).apply { setBackgroundColor(Color.rgb(40, 70, 110)) })
+        window = activity.window.decorView as ViewGroup
+        LegacySettingsPrefs.dimLevel = 0
+        CarLinkFloatingPanel.attach(activity)
+        layout()
+    }
+
+    private fun layout() {
+        window.measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY))
+        window.layout(0, 0, 800, 480)
+    }
+
+    private fun views(v: View = window): List<View> =
+        listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { views(v.getChildAt(it)) } else emptyList()
+
+    private fun bubble() = views().first { it.contentDescription == activity.getString(R.string.carlink_switcher_bubble) }
+    private fun row(text: Int) = views().filterIsInstance<TextView>().firstOrNull { it.text == activity.getString(text) }
+
+    private fun touch(action: Int, x: Float, y: Float) = MotionEvent.obtain(0, 0, action, x, y, 0).let {
+        val handled = window.dispatchTouchEvent(it); it.recycle(); handled
+    }
+
+    @Test fun tapOpensThePanelAndTheRestOfTheScreenStaysThePhones() {
+        assertFalse(touch(MotionEvent.ACTION_DOWN, 300f, 300f))
+        val bare = Bitmap.createBitmap(800, 480, Bitmap.Config.ARGB_8888).also { window.draw(Canvas(it)) }
+        save(bare, "floating-button-ar")
+        val b = bubble()
+        val x = b.x + b.width / 2
+        val y = b.y + b.height / 2
+        touch(MotionEvent.ACTION_DOWN, x, y)
+        touch(MotionEvent.ACTION_UP, x, y)
+        layout()
+        assertNotNull(row(R.string.carlink_home_disconnect))
+        val shot = Bitmap.createBitmap(800, 480, Bitmap.Config.ARGB_8888)
+        window.draw(Canvas(shot))
+        save(shot, "floating-panel-ar")
+    }
+
+    private fun save(shot: Bitmap, name: String) = File("build/outputs/carlink-legacy-fit").apply { mkdirs() }
+        .resolve("$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+    @Test fun theButtonStaysWhereItWasLeft() {
+        val b = bubble()
+        val x = b.x + 5
+        val y = b.y + 5
+        touch(MotionEvent.ACTION_DOWN, x, y)
+        touch(MotionEvent.ACTION_MOVE, x - 300, y + 100)
+        touch(MotionEvent.ACTION_UP, x - 300, y + 100)
+        val left = b.x
+        assertNull(row(R.string.carlink_home_disconnect))
+        CarLinkFloatingPanel.attach(activity)
+        layout()
+        assertEquals(left, bubble().x, 1.5f)
+    }
+
+    @Test fun withoutTheButtonTheMenuGestureStillOpensThePanel() {
+        LegacySettingsPrefs.setFloatingButton(activity, false)
+        CarLinkFloatingPanel.attach(activity)
+        assertEquals(View.GONE, bubble().visibility)
+        assertTrue(CarLinkFloatingPanel.toggle(activity))
+        assertNotNull(row(R.string.carlink_home_disconnect))
+        CarLinkFloatingPanel.toggle(activity)
+        assertNull(row(R.string.carlink_home_disconnect))
+        assertEquals(View.GONE, bubble().visibility)
+    }
+
+    @Test fun thePanelOpensCarLinksOwnSettings() {
+        CarLinkFloatingPanel.toggle(activity)
+        (row(R.string.carlink_settings_title)!!.parent as View).performClick()
+        val started: Intent = shadowOf(activity).nextStartedActivity
+        assertEquals(CarLinkLegacyActivity::class.java.name, started.component!!.className)
+        assertEquals("settings", started.getStringExtra("page"))
+    }
+
+    @Test fun theEnginesOwnScreensCannotBeOpened() {
+        val pm = activity.packageManager
+        val receiverHome = pm.getActivityInfo(ComponentName(activity, "com.andrerinas.openheadunit.main.MainActivity"), 0)
+        assertEquals(CarLinkLegacyActivity::class.java.name, receiverHome.targetActivity)
+        assertFalse(pm.getActivityInfo(ComponentName(activity, "com.shilapi.xcertplay.DiPlayActivity"), 0).exported)
+        assertTrue(runCatching { pm.getActivityInfo(ComponentName(activity, "com.andrerinas.openheadunit.main.SettingsActivity"), 0) }.isFailure)
+    }
+
+    @Test fun eachWheelKeyIsListedOnceWithWhatItDoes() {
+        assertTrue(CarLinkWheelKeys.roles(zoom = false, joystick = false).isEmpty())
+        val both = CarLinkWheelKeys.roles(zoom = true, joystick = true).toMap()
+        assertEquals(2, both.getValue(WheelZoomSettings.Role.MODE).size)
+        assertEquals(1, both.getValue(WheelZoomSettings.Role.SELECT).size)
+        assertFalse(WheelZoomSettings.Role.SIRI in both)
+    }
+}

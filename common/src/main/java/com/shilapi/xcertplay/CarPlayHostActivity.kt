@@ -333,7 +333,6 @@ class CarPlayHostActivity : ComponentActivity() {
     private var dualModeEntryRow: LinearLayout? = null
     private var wiredEntryCard: TextView? = null
     private var wirelessEntryCard: TextView? = null
-    private var onboardingPrompted = false
     internal var resolutionValueView: TextView? = null
     internal var resolutionPreviewView: TextView? = null
     internal var hotspotStatusView: TextView? = null
@@ -613,7 +612,7 @@ class CarPlayHostActivity : ComponentActivity() {
             controller?.sendTouch(emptyList())
             appendLog("Settings swipe tracking started; fingers=$count")
         },
-        openSettingsMenu = ::openSettingsMenu,
+        openSettingsMenu = { com.carlink.legacy.ui.CarLinkFloatingPanel.toggle(this) }, // CarLink
         extendDockTimeout = {
             mainHandler.removeCallbacks(hideDockRunnable)
             mainHandler.postDelayed(hideDockRunnable, 5000L)
@@ -1038,14 +1037,18 @@ class CarPlayHostActivity : ComponentActivity() {
         homeScreenVisible = null
     }
 
+    /** CarLink: the floating panel changed day and night during the session. */
+    internal fun applySavedNightMode() {
+        carPlayNightMode = AirPlayPersistence.loadCarPlayNightMode(this)
+        nightModeController.configure(carPlayNightMode, nightModeOrNull(resources.configuration.uiMode) ?: false,
+            ambientLightThreshold, ambientDelaySeconds, nightSchedule)
+        darkMode = nightModeController.night
+        CarPlayNightState.update(darkMode)
+        if (activeAirPlaySession != null) syncAirPlayDarkMode(ThemeModeDiagnostics.Source.RESUME)
+    }
+
     override fun onResume() {
         super.onResume()
-        if (!AirPlayPersistence.loadOnboardingCompleted(this) && !onboardingPrompted) {
-            onboardingPrompted = true
-            startActivity(Intent(this, DiPlayActivity::class.java).apply {
-                putExtra("page", "onboarding")
-            })
-        }
         UsbBtPairingUiRouter.register(this)
         if (CarPlayBackgroundSession.hasSession()) {
             appendLog("Activity resumed while CarPlay controller is retained")
@@ -2731,10 +2734,7 @@ class CarPlayHostActivity : ComponentActivity() {
 
     internal fun showDiPlayHome(page: String = "home") {
         controller?.sendTouch(emptyList())
-        // CarLink: Home and Settings are CarLink's; the other pages (Wi-Fi reset) exist only in the engine.
-        val target = if (page == "home" || page == "settings") com.carlink.legacy.ui.CarLinkLegacyActivity::class.java
-            else DiPlayActivity::class.java
-        startActivity(Intent(this, target)
+        startActivity(Intent(this, com.carlink.legacy.ui.CarLinkLegacyActivity::class.java) // CarLink
             .putExtra("page", page).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
     }
 

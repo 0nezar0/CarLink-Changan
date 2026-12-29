@@ -10,4 +10,4 @@
     android:canPerformGestures="true"
     android:description="@string/aa_injector_description"
     android:notificationTimeout="100"
-    android:settingsActivity="com.shilapi.xcertplay.DiPlayActivity" />
+    android:settingsActivity="com.carlink.legacy.ui.CarLinkLegacyActivity" />
