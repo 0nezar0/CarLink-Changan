@@ -586,19 +586,59 @@ class CarLinkLegacyActivity : Activity() {
 
     private fun showPhonePicker() {
         val androidAuto = LegacySettingsPrefs.selectedEngine(this) == LegacySettingsPrefs.ENGINE_ANDROID_AUTO
-        CarLinkSheet(this, getString(R.string.carlink_home_phones_title))
-            .choice(getString(R.string.carlink_home_kind_iphone), "CarPlay", R.drawable.carlink_ic_phone_iphone, !androidAuto) {
-                LegacySettingsPrefs.setSelectedEngine(this, LegacySettingsPrefs.ENGINE_CARPLAY)
-                refreshHomeState()
-                connector.pickIphone()
+        val sheet = CarLinkSheet(this, getString(R.string.carlink_home_phones_title), getString(R.string.carlink_home_phones_hint))
+        val phones = DiPlayPreferences.knownPhones(this)
+        for ((index, phone) in phones.withIndex()) {
+            val name = phone.displayName()
+            sheet.choice(name, "CarPlay", R.drawable.carlink_ic_phone_iphone, !androidAuto && index == 0) {
+                choosePhone(name, android = false, address = phone.address)
             }
-            .choice(getString(R.string.carlink_home_kind_android), "Android Auto", R.drawable.carlink_ic_android, androidAuto) {
-                LegacySettingsPrefs.setSelectedEngine(this, LegacySettingsPrefs.ENGINE_ANDROID_AUTO)
-                refreshHomeState()
+        }
+        if (phones.isEmpty()) {
+            val name = getString(R.string.carlink_home_kind_iphone)
+            sheet.choice(name, "CarPlay", R.drawable.carlink_ic_phone_iphone, !androidAuto) {
+                choosePhone(name, android = false, address = null)
             }
-            .choice("AutoKit", icon = R.drawable.carlink_ic_box) { launchAutoKit() }
-            .choice("AI Box", icon = R.drawable.carlink_ic_box) { connector.connectAiBox() }
-            .show()
+        }
+        val androidName = LegacySettingsPrefs.androidPhoneName(this) ?: getString(R.string.carlink_home_kind_android)
+        sheet.choice(androidName, "Android Auto", R.drawable.carlink_ic_android, androidAuto) {
+            choosePhone(androidName, android = true, address = null)
+        }
+        // The iPhone list also shows paired devices and leads to Android's Bluetooth settings.
+        sheet.choice(getString(R.string.carlink_home_add_phone), icon = R.drawable.carlink_ic_bluetooth_searching) {
+            connector.pickIphone()
+        }
+        // This Home has no separate box tile, so the boxes stay reachable here.
+        .choice("AutoKit", icon = R.drawable.carlink_ic_box) { launchAutoKit() }
+        .choice("AI Box", icon = R.drawable.carlink_ic_box) { connector.connectAiBox() }
+        .show()
+    }
+
+    /** As in modern CarLink, a phone in the list connects; another running phone is stopped only after asking. */
+    private fun choosePhone(name: String, android: Boolean, address: String?) {
+        val start = {
+            LegacySettingsPrefs.setSelectedEngine(this,
+                if (android) LegacySettingsPrefs.ENGINE_ANDROID_AUTO else LegacySettingsPrefs.ENGINE_CARPLAY)
+            if (android) connector.connectAndroidAuto(wireless = true)
+            else {
+                if (address != null) DiPlayPreferences.selectPrimaryPhone(this, address)
+                connector.connectCarPlay(wireless = true)
+            }
+            refreshHomeState()
+        }
+        val carPlay = CarPlayBackgroundSession.hasSession()
+        val auto = connector.androidAutoRunning()
+        val same = if (android) auto else carPlay && address != null &&
+            address.equals(DiPlayPreferences.phoneAddress(this), ignoreCase = true)
+        when {
+            same -> connector.openRunningSession()
+            carPlay || auto -> CarLinkSheet(this, getString(R.string.carlink_home_switch_title, name),
+                getString(R.string.carlink_home_switch_body, if (carPlay) "CarPlay" else "Android Auto"))
+                .button(getString(R.string.carlink_home_switch_action)) { start(); true }
+                .button(getString(R.string.carlink_home_cancel))
+                .show()
+            else -> start()
+        }
     }
 
     /** The key service, turned on by CarLink itself over ADB or by the driver in Android's settings. */

@@ -256,4 +256,34 @@ class CarLinkHomeControlsTest {
         assertSheet(R.string.choose_your_iphone)
         assertNull(shadowOf(app).nextStartedService)
     }
+
+    @Test fun phoneSheetListsSavedPhonesAndConnectsTheChosenAndroidPhone() {
+        com.shilapi.xcertplay.DiPlayPreferences.savePhone(app, "AA:BB:CC:DD:EE:01", "Nizar iPhone")
+        com.shilapi.xcertplay.DiPlayPreferences.savePhone(app, "AA:BB:CC:DD:EE:02", "Family iPhone")
+        LegacySettingsPrefs.setAndroidPhone(app, "AA:BB:CC:DD:EE:03", "Pixel")
+        LegacySettingsPrefs.setSelectedEngine(app, LegacySettingsPrefs.ENGINE_CARPLAY)
+        open()
+        tap(screen(), R.string.carlink_home_chip_phone)
+        assertSheet(R.string.carlink_home_phones_title)
+        val shown = texts(sheet())
+        val order = listOf("Family iPhone", "Nizar iPhone", "Pixel", s(R.string.carlink_home_add_phone), "AutoKit", "AI Box")
+        assertEquals(shown.toString(), order, shown.filter { it in order })
+        var pixel: View = all(sheet()).filterIsInstance<TextView>().first { it.text.toString() == "Pixel" }
+        while (!pixel.isClickable) pixel = pixel.parent as View
+        assertTrue(pixel.performClick())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(LegacySettingsPrefs.ENGINE_ANDROID_AUTO, LegacySettingsPrefs.selectedEngine(app))
+        assertEquals(AapService.ACTION_START_WIRELESS, shadowOf(app).nextStartedService?.action)
+        assertNoSheet()
+    }
+
+    @Test fun addPhoneFromThePhoneSheetOpensTheDeviceList() {
+        open()
+        tap(screen(), R.string.carlink_home_chip_phone)
+        tap(sheet(), R.string.carlink_home_add_phone)
+        var tries = 0
+        while (ShadowDialog.getLatestDialog()?.isShowing != true && tries++ < 30) settle()
+        assertSheet(R.string.choose_your_iphone)
+    }
+
 }
