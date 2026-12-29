@@ -1,0 +1,126 @@
+package com.carlink.legacy.ui
+
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+import java.io.FileOutputStream
+import java.util.Locale
+
+/**
+ * Verifies CarLink's legacy Android Views UI renders cleanly in Arabic RTL across all three
+ * target car head-unit resolutions (1920x720, 1024x600, 800x480) and saves PNG previews.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class CarLinkLegacyUiScreenshotTest {
+
+    private val sizes = listOf(
+        Triple("1920x720", 1920, 720),
+        Triple("1024x600", 1024, 600),
+        Triple("800x480", 800, 480),
+    )
+
+    private fun rtlContext(widthPx: Int, heightPx: Int): Context {
+        val base = RuntimeEnvironment.getApplication()
+        val cfg = Configuration(base.resources.configuration)
+        val locale = Locale("ar")
+        Locale.setDefault(locale)
+        cfg.setLocale(locale)
+        cfg.setLayoutDirection(locale)
+        val ctx = base.createConfigurationContext(cfg)
+        ctx.resources.displayMetrics.widthPixels = widthPx
+        ctx.resources.displayMetrics.heightPixels = heightPx
+        ctx.resources.displayMetrics.density = 1.0f
+        ctx.resources.displayMetrics.densityDpi = 160
+        return ctx
+    }
+
+    private fun renderToPng(view: View, widthPx: Int, heightPx: Int, fileName: String) {
+        view.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        val wSpec = View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY)
+        val hSpec = View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY)
+        view.measure(wSpec, hSpec)
+        view.layout(0, 0, widthPx, heightPx)
+        assertEquals(widthPx, view.measuredWidth)
+        assertEquals(heightPx, view.measuredHeight)
+
+        val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        view.draw(canvas)
+
+        val outDir = File("build/outputs/carlink-legacy-screenshots").apply { mkdirs() }
+        FileOutputStream(File(outDir, fileName)).use { fos ->
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, fos)
+        }
+        bmp.recycle()
+    }
+
+    @Test
+    fun homeScreenRendersWithVisibleDialAtAllCarResolutions() {
+        val noop = object : CarLinkHomeLayout.Callbacks {
+            override fun onPrimaryConnect() {}
+            override fun onUsbConnect() {}
+            override fun onOpenSettings() {}
+            override fun onSelectPhoneOrMode() {}
+            override fun onOpenNetwork() {}
+            override fun onOpenBoxes() {}
+        }
+        for ((tag, w, h) in sizes) {
+            val ctx = rtlContext(w, h)
+            val home = CarLinkHomeLayout(ctx, CarLinkPalette.Dark, noop)
+            home.render(CarLinkHomeLayout.State(
+                phoneName = "iPhone",
+                engineLabel = "CarPlay",
+                networkLabel = "Wi-Fi Direct",
+                boxAttachedName = "AutoKit",
+            ))
+            renderToPng(home, w, h, "home-ar-$tag.png")
+            assertTrue("Dial width must be > 0 at $tag", home.dialView.width >= 120)
+            assertTrue("Dial height must be > 0 at $tag", home.dialView.height >= 120)
+            assertEquals("Dial must stay square at $tag", home.dialView.width, home.dialView.height)
+        }
+    }
+
+    @Test
+    fun settingsScreenRendersAllSevenTabsInOrderAtAllCarResolutions() {
+        assertEquals(
+            listOf(
+                CarLinkSettingsLayout.Tab.CONNECTION,
+                CarLinkSettingsLayout.Tab.DISPLAY,
+                CarLinkSettingsLayout.Tab.SOUND,
+                CarLinkSettingsLayout.Tab.NAVIGATION,
+                CarLinkSettingsLayout.Tab.CAR,
+                CarLinkSettingsLayout.Tab.GENERAL,
+                CarLinkSettingsLayout.Tab.BOXES,
+            ),
+            CarLinkSettingsLayout.Tab.values().toList(),
+        )
+        val noop = object : CarLinkSettingsLayout.Callbacks {
+            override fun onBack() {}
+            override fun onOpenEngineSettings(section: String) {}
+            override fun onOpenAutoKit() {}
+            override fun onLaunchAiBox() {}
+            override fun onExportDiagnostics() {}
+            override fun onCycleAndroidMode(enabled: Boolean) {}
+            override fun isAndroidModeEnabled(): Boolean = true
+        }
+        for ((tag, w, h) in sizes) {
+            val ctx = rtlContext(w, h)
+            val settings = CarLinkSettingsLayout(ctx, CarLinkPalette.Dark, noop)
+            settings.selectTab(CarLinkSettingsLayout.Tab.CONNECTION)
+            renderToPng(settings, w, h, "settings-connection-ar-$tag.png")
+            settings.selectTab(CarLinkSettingsLayout.Tab.BOXES)
+            renderToPng(settings, w, h, "settings-boxes-ar-$tag.png")
+        }
+    }
+}

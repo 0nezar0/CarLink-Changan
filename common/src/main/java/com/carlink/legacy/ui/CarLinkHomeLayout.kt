@@ -1,0 +1,400 @@
+package com.carlink.legacy.ui
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.shilapi.xcertplay.host.R
+import kotlin.math.min
+
+/**
+ * Faithful Android Views recreation of CarLink's modern Home screen (home-ar.png):
+ * Graphite & Ion atmosphere, top bar with CarLink brand and circular glass Settings button,
+ * hero stage with LinkDialView + status pill + headline + Ion cyan pill CTA, and a 3-cell
+ * bottom glass dock for Phone, Network, and USB Boxes (AutoKit & AI Box).
+ * Adapts cleanly to 1920x720, 1024x600, 800x480, and portrait handheld screens.
+ */
+class CarLinkHomeLayout(
+    context: Context,
+    private val palette: CarLinkPalette = CarLinkPalette.Dark,
+    private val callbacks: Callbacks,
+) : FrameLayout(context) {
+
+    interface Callbacks {
+        fun onPrimaryConnect()
+        fun onUsbConnect()
+        fun onOpenSettings()
+        fun onSelectPhoneOrMode()
+        fun onOpenNetwork()
+        fun onOpenBoxes()
+    }
+
+    data class State(
+        val phoneName: String? = null,
+        val engineLabel: String = "CarPlay",
+        val networkLabel: String = "Wi-Fi Direct",
+        val connected: Boolean = false,
+        val connecting: Boolean = false,
+        val boxAttachedName: String? = null,
+        val dialProgress: Float = 0f,
+    )
+
+    val dialView: LinkDialView
+    private val eyebrowDot: View
+    private val eyebrowText: TextView
+    private val headlineView: TextView
+    private val subtitleView: TextView
+    private val primaryButton: TextView
+    private val phoneCellValue: TextView
+    private val networkCellValue: TextView
+    private val boxCellValue: TextView
+    private val boxDot: View
+
+    init {
+        val isRtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        background = CarLinkAtmosphereDrawable(
+            palette = palette,
+            lightBiasX = if (isRtl) 0.72f else 0.28f,
+            lightBiasY = 0.44f,
+        )
+
+        val dm = resources.displayMetrics
+        val widthDp = dm.widthPixels / dm.density
+        val heightDp = dm.heightPixels / dm.density
+        val wide = widthDp >= 580f
+        val compactHeight = heightDp <= 520f
+
+        val outerPadH = context.dpPx(if (compactHeight) 18 else 28)
+        val outerPadV = context.dpPx(if (compactHeight) 12 else 20)
+
+        val rootCol = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(outerPadH, outerPadV, outerPadH, outerPadV)
+        }
+
+        // 1. Top bar: CarLink brand on start, circular glass Settings button on end
+        val topBar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val brandRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val brandIcon = ImageView(context).apply {
+            setImageResource(R.drawable.ic_carplay)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = context.getString(R.string.app_name)
+        }
+        val iconPx = context.dpPx(if (compactHeight) 26 else 32)
+        brandRow.addView(brandIcon, LinearLayout.LayoutParams(iconPx, iconPx))
+
+        val brandTitle = TextView(context).apply {
+            text = context.getString(R.string.app_name)
+            setTextColor(palette.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 15f else 18f)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(context.dpPx(10), 0, context.dpPx(10), 0)
+        }
+        brandRow.addView(brandTitle, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        val settingsSize = context.dpPx(if (compactHeight) 40 else 46)
+        val settingsBtn = FrameLayout(context).apply {
+            background = glassCircleDrawable(context, palette)
+            contentDescription = context.getString(R.string.carlink_home_settings)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { callbacks.onOpenSettings() }
+            addView(GearIconView(context, palette.textPrimary), LayoutParams(
+                context.dpPx(20), context.dpPx(20), Gravity.CENTER))
+        }
+
+        topBar.addView(brandRow, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        topBar.addView(settingsBtn, LinearLayout.LayoutParams(settingsSize, settingsSize))
+        rootCol.addView(topBar, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        // 2. Hero stage: LinkDial + status/headline/CTA
+        val dialSizeDp = when {
+            !wide -> min(widthDp * 0.56f, 220f).coerceIn(148f, 220f)
+            compactHeight -> min(heightDp * 0.48f, widthDp * 0.28f).coerceIn(140f, 190f)
+            else -> min(heightDp * 0.50f, widthDp * 0.30f).coerceIn(176f, 260f)
+        }
+        val dialPx = context.dpPx(dialSizeDp.toInt())
+        dialView = LinkDialView(context).apply {
+            this.palette = this@CarLinkHomeLayout.palette
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { callbacks.onPrimaryConnect() }
+        }
+
+        // Status eyebrow pill
+        eyebrowDot = View(context).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(palette.primary)
+            }
+        }
+        eyebrowText = TextView(context).apply {
+            text = context.getString(R.string.carlink_home_eyebrow_ready)
+            setTextColor(palette.onPrimaryContainer)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 12f else 13f)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            setPadding(context.dpPx(6), 0, context.dpPx(6), 0)
+        }
+        val eyebrowPill = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = context.dpF(999f)
+                setColor(palette.primaryContainer)
+                setStroke(maxOf(1, context.dpPx(1)), withAlpha(palette.primary, 0.35f))
+            }
+            setPadding(context.dpPx(12), context.dpPx(5), context.dpPx(12), context.dpPx(5))
+            val dotPx = context.dpPx(7)
+            addView(eyebrowDot, LinearLayout.LayoutParams(dotPx, dotPx))
+            addView(eyebrowText)
+        }
+
+        headlineView = TextView(context).apply {
+            text = context.getString(R.string.carlink_home_ready_title)
+            setTextColor(palette.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 20f else 26f)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, context.dpPx(if (compactHeight) 8 else 14), 0, context.dpPx(6))
+        }
+
+        subtitleView = TextView(context).apply {
+            text = context.getString(R.string.carlink_home_ready_body)
+            setTextColor(palette.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 13f else 15f)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, 0, 0, context.dpPx(if (compactHeight) 12 else 20))
+        }
+
+        primaryButton = TextView(context).apply {
+            text = context.getString(R.string.carlink_home_connect)
+            setTextColor(palette.onPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 14f else 16f)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            background = ionPillDrawable(context, palette)
+            val hPad = context.dpPx(if (compactHeight) 28 else 40)
+            val vPad = context.dpPx(if (compactHeight) 10 else 14)
+            setPadding(hPad, vPad, hPad, vPad)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { callbacks.onPrimaryConnect() }
+        }
+
+        val usbButton = TextView(context).apply {
+            text = context.getString(R.string.connect_with_usb)
+            setTextColor(palette.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 13f else 14f)
+            gravity = Gravity.CENTER
+            background = glassCardDrawable(context, palette, radiusDp = 999f)
+            val hPad = context.dpPx(if (compactHeight) 18 else 24)
+            val vPad = context.dpPx(if (compactHeight) 10 else 14)
+            setPadding(hPad, vPad, hPad, vPad)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { callbacks.onUsbConnect() }
+        }
+
+        val ctaRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(primaryButton, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(View(context), LinearLayout.LayoutParams(context.dpPx(12), 1))
+            addView(usbButton, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+
+        val textCol = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = if (wide) Gravity.CENTER_VERTICAL or Gravity.START else Gravity.CENTER_HORIZONTAL
+            addView(eyebrowPill, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(headlineView, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(subtitleView, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(ctaRow, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+
+        val dialHolder = FrameLayout(context).apply {
+            addView(dialView, LayoutParams(dialPx, dialPx, Gravity.CENTER))
+        }
+
+        val heroContainer = LinearLayout(context).apply {
+            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            if (wide) {
+                addView(dialHolder, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.44f))
+                addView(View(context), LinearLayout.LayoutParams(context.dpPx(16), 1))
+                addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.56f))
+            } else {
+                addView(dialHolder, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                addView(View(context), LinearLayout.LayoutParams(1, context.dpPx(14)))
+                addView(textCol, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
+        }
+
+        rootCol.addView(heroContainer, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+            topMargin = context.dpPx(if (compactHeight) 4 else 12)
+            bottomMargin = context.dpPx(if (compactHeight) 8 else 16)
+        })
+
+        // 3. Bottom 3-cell glass dock: Phone | Network | USB Boxes (AutoKit & AI Box)
+        val dock = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = glassCardDrawable(context, palette, radiusDp = 20f)
+            val padV = context.dpPx(if (compactHeight) 8 else 14)
+            val padH = context.dpPx(8)
+            setPadding(padH, padV, padH, padV)
+        }
+
+        val (phoneCell, phoneVal) = buildDockCell(
+            title = context.getString(R.string.carlink_home_chip_phone),
+            value = "CarPlay",
+            compact = compactHeight,
+            onClick = { callbacks.onSelectPhoneOrMode() },
+        )
+        phoneCellValue = phoneVal
+
+        val (networkCell, netVal) = buildDockCell(
+            title = context.getString(R.string.carlink_home_chip_network),
+            value = "Wi-Fi Direct",
+            compact = compactHeight,
+            onClick = { callbacks.onOpenNetwork() },
+        )
+        networkCellValue = netVal
+
+        boxDot = View(context).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(palette.success)
+            }
+            visibility = View.GONE
+        }
+        val (boxCell, boxVal) = buildDockCell(
+            title = context.getString(R.string.carlink_box_chip),
+            value = "AutoKit · AI Box",
+            compact = compactHeight,
+            dot = boxDot,
+            onClick = { callbacks.onOpenBoxes() },
+        )
+        boxCellValue = boxVal
+
+        dock.addView(phoneCell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        dock.addView(dockDivider(compactHeight))
+        dock.addView(networkCell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        dock.addView(dockDivider(compactHeight))
+        dock.addView(boxCell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        rootCol.addView(dock, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        if (wide) {
+            addView(rootCol, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        } else {
+            val scroll = ScrollView(context).apply {
+                isFillViewport = true
+                addView(rootCol, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            }
+            addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        }
+    }
+
+    fun render(state: State) {
+        val accentColor = when {
+            state.connected -> palette.success
+            else -> palette.primary
+        }
+        (eyebrowDot.background as? GradientDrawable)?.setColor(accentColor)
+        eyebrowText.text = when {
+            state.connected -> context.getString(R.string.carlink_home_eyebrow_connected)
+            state.connecting -> context.getString(R.string.carlink_home_eyebrow_connecting)
+            else -> context.getString(R.string.carlink_home_eyebrow_ready)
+        }
+        headlineView.text = when {
+            state.connecting -> context.getString(R.string.carlink_home_connecting_title, state.engineLabel)
+            state.phoneName != null -> context.getString(R.string.carlink_home_ready_phone_title, state.phoneName)
+            else -> context.getString(R.string.carlink_home_ready_title)
+        }
+        subtitleView.text = when {
+            state.connecting -> context.getString(R.string.carlink_home_connecting_body, state.engineLabel)
+            state.phoneName != null -> context.getString(R.string.carlink_home_ready_phone_body, state.engineLabel, state.networkLabel)
+            else -> context.getString(R.string.carlink_home_ready_body)
+        }
+        primaryButton.text = if (state.connected) {
+            context.getString(R.string.disconnect)
+        } else {
+            context.getString(R.string.carlink_home_connect)
+        }
+        phoneCellValue.text = state.phoneName ?: state.engineLabel
+        networkCellValue.text = state.networkLabel
+        if (state.boxAttachedName != null) {
+            boxCellValue.text = state.boxAttachedName
+            boxDot.visibility = View.VISIBLE
+        } else {
+            boxCellValue.text = "AutoKit · AI Box"
+            boxDot.visibility = View.GONE
+        }
+        dialView.reading = LinkDialView.Reading(
+            color = accentColor,
+            progress = if (state.connected) 1f else state.dialProgress,
+            segments = if (state.connecting) 4 else 0,
+            active = if (state.connecting) 1 else -1,
+            armed = !state.connected && !state.connecting,
+            label = state.engineLabel,
+        )
+    }
+
+    private fun buildDockCell(
+        title: String,
+        value: String,
+        compact: Boolean,
+        dot: View? = null,
+        onClick: () -> Unit,
+    ): Pair<LinearLayout, TextView> {
+        val cell = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            val h = context.dpPx(if (compact) 10 else 16)
+            setPadding(h, context.dpPx(2), h, context.dpPx(2))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+        }
+        val titleRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val titleTv = TextView(context).apply {
+            text = title
+            setTextColor(palette.textTertiary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 11f else 12f)
