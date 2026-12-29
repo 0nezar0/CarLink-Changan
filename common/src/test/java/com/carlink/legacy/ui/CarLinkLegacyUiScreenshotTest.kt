@@ -118,7 +118,7 @@ class CarLinkLegacyUiScreenshotTest {
             override fun onEnableWheelKeys() {}
             override fun onOpenAutoKit() {}
             override fun onLaunchAiBox() {}
-            override fun onExportDiagnostics() {}
+            override fun onOpenDiagnostics() {}
             override fun onPickIphone() {}
             override fun onEditNetwork(sameWifi: Boolean) {}
             override fun onChooseLanguage() {}
@@ -165,7 +165,7 @@ class CarLinkLegacyUiScreenshotTest {
             override fun onEnableWheelKeys() {}
             override fun onOpenAutoKit() {}
             override fun onLaunchAiBox() {}
-            override fun onExportDiagnostics() {}
+            override fun onOpenDiagnostics() {}
             override fun onPickIphone() {}
             override fun onEditNetwork(sameWifi: Boolean) {}
             override fun onChooseLanguage() {}
