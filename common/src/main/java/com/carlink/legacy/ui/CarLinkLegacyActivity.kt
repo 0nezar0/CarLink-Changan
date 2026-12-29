@@ -26,6 +26,8 @@ import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.carlink.legacy.connection.CarLinkConnector
 import com.carlink.legacy.connection.LegacySessionSettings
 import com.carlink.legacy.connection.LegacyWirelessPath
+import com.carlink.legacy.connection.LinkedPhone
+import com.carlink.legacy.connection.PhoneLinkReceiver
 import com.carlink.legacy.diagnostics.LinkClock
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.AppLocale
@@ -58,7 +60,10 @@ class CarLinkLegacyActivity : Activity() {
     private var openTab: CarLinkSettingsLayout.Tab? = null
     private lateinit var connector: CarLinkConnector
     private val main = Handler(Looper.getMainLooper())
-    private var initialLaunch = false
+    /** Android's permission questions are open; a start now would cover them. */
+    private var askingPermissions = false
+    /** The phone whose Bluetooth opened this screen, until it is started. */
+    private var linkedPhone: LinkedPhone? = null
     private var renderedNight: Boolean? = null
     private var languageAtCreate = AppLocale.SYSTEM
 
@@ -69,6 +74,7 @@ class CarLinkLegacyActivity : Activity() {
         override fun run() {
             refreshHomeState()
             diagnostics?.tick()
+            if (!askingPermissions) connector.checkCable()
             main.postDelayed(this, 1_000L)
         }
     }
@@ -98,7 +104,9 @@ class CarLinkLegacyActivity : Activity() {
         }
         screen = savedInstanceState?.getString("screen") ?: requestedScreen(intent)
         openedFromSession = intent.hasExtra("page")
-        initialLaunch = savedInstanceState == null && !intent.hasExtra("page")
+        // Opened from the recent apps, the intent is an old one and its phone may be gone.
+        val fresh = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        if (fresh) linkedPhone = PhoneLinkReceiver.take(intent)
         WheelKeyService.restoreIfNeeded(this)
         DiPlayBootstrap.restoreUsbBluetooth(this)
         runCatching { UsbBtPairingUiRouter.installOn(CarPlayBluetoothManager.get(this)) }
@@ -107,6 +115,9 @@ class CarLinkLegacyActivity : Activity() {
         alive = true
         renderScreen()
         if (savedInstanceState == null) panelRequest(intent)
+        if (fresh) { // plugged in while CarLink was closed
+            IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java)?.let(connector::onUsbAttached)
+        }
         requestRuntimePermissionsIfNeeded()
     }
 
@@ -119,6 +130,7 @@ class CarLinkLegacyActivity : Activity() {
             connector.openRunningSession()
             return
         }
+        linkedPhone = PhoneLinkReceiver.take(intent)
         screen = requestedScreen(intent)
         renderScreen()
         panelRequest(intent)
@@ -179,6 +191,7 @@ class CarLinkLegacyActivity : Activity() {
         }
         val missing = wanted.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) {
+            askingPermissions = true
             requestPermissions(missing.toTypedArray(), 4401)
         }
     }
@@ -195,10 +208,22 @@ class CarLinkLegacyActivity : Activity() {
         LinkClock.watchAndroidAuto(this)
         main.removeCallbacks(tick)
         main.post(tick)
-        if (initialLaunch) {
-            initialLaunch = false
-            main.post { if (!isFinishing) connector.connectAutomatically() }
-        }
+        main.post(::connectPhoneThatIsThere)
+    }
+
+    /** Opening Home alone starts nothing; a phone on the cable is found by [CarLinkConnector.checkCable]. */
+    private fun connectPhoneThatIsThere() {
+        if (isFinishing || askingPermissions) return
+        val phone = linkedPhone
+        linkedPhone = null
+        if (phone != null) connector.onPhoneLinked(phone)
+        else if (screen == "home" && !openedFromSession) connector.connectLinkedPhone()
+    }
+
+    // Also after a dialog or Android's permission questions closed.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) connectPhoneThatIsThere()
     }
 
     override fun onPause() {
@@ -209,6 +234,7 @@ class CarLinkLegacyActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 4401) askingPermissions = false
         settingsLayout?.refresh()
         diagnostics?.refreshChecks()
     }
@@ -373,7 +399,8 @@ class CarLinkLegacyActivity : Activity() {
         val running = sessionRunning()
         val wireless = if (androidAuto) LegacySettingsPrefs.lastAndroidAutoWireless(this) else AirPlayPersistence.loadWirelessEnabled(this)
         home.render(CarLinkHomeLayout.State(
-            phoneName = if (androidAuto || DiPlayPreferences.phoneAddress(this) == null) null else DiPlayPreferences.phoneName(this),
+            phoneName = if (androidAuto) LegacySettingsPrefs.androidPhoneName(this)
+                else if (DiPlayPreferences.phoneAddress(this) == null) null else DiPlayPreferences.phoneName(this),
             engineLabel = if (androidAuto) "Android Auto" else "CarPlay",
             networkLabel = if (running && !wireless) getString(R.string.carlink_home_path_usb) else networkLabel(),
             networkIcon = if (running && !wireless) R.drawable.carlink_ic_usb else when (LegacySessionSettings.path(this)) {

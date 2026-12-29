@@ -159,7 +159,7 @@ internal class CarLinkDiagnostics(
         if (wireless) tiles += wifiTiles()
         return CarLinkDiagnosticsLayout.Session(
             stage = stage,
-            phone = if (androidAuto) "Android" else DiPlayPreferences.phoneName(activity).takeIf { wireless } ?: "iPhone",
+            phone = if (androidAuto) LegacySettingsPrefs.androidPhoneName(activity) ?: "Android" else DiPlayPreferences.phoneName(activity).takeIf { wireless } ?: "iPhone",
             since = since,
             error = LinkClock.androidAutoError.takeIf { stage == LinkStage.FAILED },
             tiles = tiles,
@@ -261,7 +261,8 @@ internal class CarLinkDiagnostics(
         checks.forEach { appendLine("${it.status}  ${it.title}" + if (it.fix != null && it.detail != null) " — ${it.detail}" else "") }
     }, phoneNames())
 
-    private fun phoneNames() = DiPlayPreferences.knownPhones(activity).flatMap { listOfNotNull(it.name, it.alias) }
+    private fun phoneNames() = DiPlayPreferences.knownPhones(activity).flatMap { listOfNotNull(it.name, it.alias) } +
+        listOfNotNull(LegacySettingsPrefs.androidPhoneName(activity))
 
     /** Saves the file first: many head units have nothing to share it with. */
     private fun share() {

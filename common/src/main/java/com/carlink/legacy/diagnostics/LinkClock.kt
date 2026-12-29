@@ -19,6 +19,10 @@ object LinkClock {
     @Volatile private var carPlaySince: Long? = null
     @Volatile private var androidAutoSince: Long? = null
     @Volatile private var watching = false
+
+    /** When the last session ended, for the automatic start on Home. */
+    @Volatile var endedAt = Long.MIN_VALUE / 2
+        private set
     private var attemptSince: Long? = null
 
     /** Why the last Android Auto attempt ended, until the next one begins. */
@@ -30,6 +34,7 @@ object LinkClock {
     /** Told by the CarPlay engine when its session begins and ends; [byItself] when neither the driver nor CarLink ended it. */
     @JvmStatic fun carPlay(active: Boolean, byItself: Boolean) {
         if (active) PhoneHistory.connected() else if (byItself) PhoneHistory.lost(PhoneRecord.Kind.DROPPED)
+        if (!active && carPlaySince != null) endedAt = SystemClock.elapsedRealtime()
         carPlaySince = if (active) SystemClock.elapsedRealtime() else null
     }
 
@@ -42,6 +47,7 @@ object LinkClock {
             var first = true
             states.collect { state ->
                 val started = state is CommManager.ConnectionState.TransportStarted
+                if (!started && androidAutoSince != null) endedAt = SystemClock.elapsedRealtime()
                 if (!started) androidAutoSince = null
                 else if (!first && androidAutoSince == null) androidAutoSince = SystemClock.elapsedRealtime()
                 if (state is CommManager.ConnectionState.Error) androidAutoError = DiagnosticRedactor.redact(state.message)

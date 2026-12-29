@@ -111,6 +111,21 @@ object LegacySettingsPrefs {
     fun autoConnectBluetooth(c: Context): Boolean = DiPlayPreferences.autoConnect(c)
     fun setAutoConnectBluetooth(c: Context, v: Boolean) = DiPlayPreferences.saveAutoConnect(c, v)
 
+    /** The Android phone used last, so Home can name it. */
+    fun androidPhoneName(c: Context): String? = p(c).getString("aa_phone_name", null)
+    fun androidPhoneAddress(c: Context): String? = p(c).getString("aa_phone_address", null)
+    fun setAndroidPhone(c: Context, address: String?, name: String?) {
+        p(c).edit().putString("aa_phone_address", address).putString("aa_phone_name", name).apply()
+    }
+
+    /** Set when the driver disconnects, so the phone still in the car does not start again at once; ends by itself. */
+    fun autoConnectPaused(c: Context): Boolean =
+        System.currentTimeMillis() - p(c).getLong("auto_paused_at", 0L) in 0 until AUTO_PAUSE_MILLIS
+    fun setAutoConnectPaused(c: Context, v: Boolean) {
+        p(c).edit().putLong("auto_paused_at", if (v) System.currentTimeMillis() else 0L).apply()
+    }
+    private const val AUTO_PAUSE_MILLIS = 10 * 60_000L
+
     fun autoConnectUsb(c: Context): Boolean = p(c).getBoolean("auto_usb", true)
     fun setAutoConnectUsb(c: Context, v: Boolean) { p(c).edit().putBoolean("auto_usb", v).apply() }
 

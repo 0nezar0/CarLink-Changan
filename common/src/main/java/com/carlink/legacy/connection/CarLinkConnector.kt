@@ -21,6 +21,7 @@ import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.UsbDeviceCompat
 import com.andrerinas.openheadunit.utils.Settings
 import com.carlink.legacy.aibox.LegacyAiBoxMode
+import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.carlink.legacy.autokit.LegacyBoxLog
 import com.carlink.legacy.ui.CarLinkSheet
 import com.carlink.legacy.ui.LegacySettingsPrefs
@@ -52,6 +53,10 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
     private var usbStartedAt = 0L
     private var disconnectedAt = 0L
 
+    /** Phones on the cable this screen has dealt with, and when; null before the first look. */
+    private var cable: MutableMap<String, Long>? = null
+    private var lookingForPhone = false
+
     // ------------------------------------------------------------------ CarPlay
 
     /** [mayAsk] false is an automatic start: it gives up quietly instead of opening a dialog. */
@@ -70,6 +75,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
             }
             path = readyPath(mayAsk) { connectCarPlay(wireless = true) } ?: return
         }
+        if (mayAsk) LegacySettingsPrefs.setAutoConnectPaused(activity, false)
         LegacySettingsPrefs.setSelectedEngine(activity, LegacySettingsPrefs.ENGINE_CARPLAY)
         LegacySessionSettings.applyCarPlay(activity, wireless, path)
         stopAndroidAuto()
@@ -163,6 +169,12 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         } else {
             LegacyWirelessPath.WIFI_DIRECT
         }
+        if (mayAsk) LegacySettingsPrefs.setAutoConnectPaused(activity, false)
+        if (target == null) {
+            PhoneLink.linkedAndroid(activity)?.let { LegacySettingsPrefs.setAndroidPhone(activity, it.address, it.name) }
+        } else if (Build.VERSION.SDK_INT >= 21 && !UsbDeviceCompat.isInAccessoryMode(target)) {
+            target.productName?.takeIf { it.isNotBlank() }?.let { LegacySettingsPrefs.setAndroidPhone(activity, null, it) }
+        }
         DiPlayPreferences.saveAndroidModeEnabled(activity, true)
         App.ensureReceiver(activity)
         LinkClock.watchAndroidAuto(activity)
@@ -177,7 +189,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         LegacyBoxLog.add("Connect", "android auto start wireless=$wireless path=$path usb=${target != null} aiBox=$aiBox")
         if (target != null) usbStartedAt = SystemClock.elapsedRealtime()
         stopCarPlay {
-            PhoneHistory.begin(activity, androidAuto = true, id = null, name = if (Build.VERSION.SDK_INT >= 21) target?.productName else null,
+            PhoneHistory.begin(activity, androidAuto = true, id = null, name = if (wireless) LegacySettingsPrefs.androidPhoneName(activity) else if (Build.VERSION.SDK_INT >= 21) target?.productName else null,
                 path = if (wireless) path.name else PhoneHistory.USB, byDriver = mayAsk)
             AdvancedDiagnostics.logStart(activity)
             AapService.selfMode = false // a failed start on this screen leaves it set
@@ -277,36 +289,87 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
      * once the receiver has switched it; that second attach finishes the start that is already under way.
      */
     fun onUsbAttached(device: UsbDevice) {
+        val now = SystemClock.elapsedRealtime()
+        val seen = cable ?: HashMap<String, Long>().also { cable = it }
+        // [checkCable] and the system's broadcast can both report one phone.
+        if (now - (seen.put(device.deviceName, now) ?: Long.MIN_VALUE / 2) < SAME_ATTACH_MILLIS) return
         if (CarPlayBackgroundSession.hasSession() || androidAutoRunning()) return
-        if (UsbDeviceCompat.isInAccessoryMode(device) && usbStartedAt != 0L &&
-            SystemClock.elapsedRealtime() - usbStartedAt < ACCESSORY_WAIT_MILLIS) {
+        if (UsbDeviceCompat.isInAccessoryMode(device) && usbStartedAt != 0L && now - usbStartedAt < ACCESSORY_WAIT_MILLIS) {
             DiAutoReceiver.start(activity, device)
             onChanged()
             return
         }
         // A phone leaves accessory mode by attaching again; that is not the driver plugging it in.
-        if (disconnectedAt != 0L && SystemClock.elapsedRealtime() - disconnectedAt < DISCONNECT_QUIET_MILLIS) return
+        if (disconnectedAt != 0L && now - disconnectedAt < DISCONNECT_QUIET_MILLIS) return
         if (LegacySettingsPrefs.autoConnectUsb(activity)) connectUsb(device, mayAsk = false)
     }
 
-    /** At app start, with nobody asking: the phone on the cable, else the last wireless phone. */
-    fun connectAutomatically() {
-        if (CarPlayBackgroundSession.hasSession() || androidAutoRunning() || androidAutoWaiting()) return
-        val plugged = attachedPhone(activity, PhoneKind.IPHONE) ?: attachedAndroidPhone(activity)
-        if (plugged != null && LegacySettingsPrefs.autoConnectUsb(activity)) {
-            connectUsb(plugged, mayAsk = false)
+    /**
+     * The phone on the cable, looked for every second while CarLink's own screens show: many stereos send
+     * no attach broadcast, or list a phone only seconds after they start.
+     */
+    fun checkCable() {
+        val phones = runCatching {
+            (activity.getSystemService(Context.USB_SERVICE) as UsbManager).deviceList.values
+                .filter { PhoneClassifier.classify(MirrorUsbAttach.identity(it)).isPhone }
+        }.getOrNull() ?: return
+        val first = cable == null
+        val seen = cable ?: HashMap<String, Long>().also { cable = it }
+        seen.keys.retainAll(phones.map { it.deviceName }.toSet())
+        val fresh = phones.firstOrNull { it.deviceName !in seen } ?: return
+        if (first && LegacySettingsPrefs.autoConnectPaused(activity)) {
+            phones.forEach { seen[it.deviceName] = 0L }
             return
         }
-        if (!LegacySettingsPrefs.autoConnectBluetooth(activity)) return
-        if (LegacySettingsPrefs.selectedEngine(activity) == LegacySettingsPrefs.ENGINE_ANDROID_AUTO) {
-            if (LegacySettingsPrefs.lastAndroidAutoWireless(activity)) connectAndroidAuto(wireless = true, mayAsk = false)
+        onUsbAttached(fresh)
+    }
+
+    /** Home came to the front: a phone already connected over Bluetooth starts. Without one Home just waits. */
+    fun connectLinkedPhone() {
+        if (lookingForPhone || !mayStartWireless()) return
+        lookingForPhone = true
+        Thread({
+            val phones = runCatching { PhoneLink.linked(activity) }.getOrDefault(emptyList())
+            activity.runOnUiThread {
+                lookingForPhone = false
+                if (activity.isFinishing || !activity.hasWindowFocus() || !mayStartWireless()) return@runOnUiThread
+                PhoneLink.choose(activity, phones)?.takeIf { !busy(activity, it.kind) }?.let(::startLinked)
+            }
+        }, "carlink-linked-phone").start()
+    }
+
+    /** [phone]'s Bluetooth has just connected. */
+    fun onPhoneLinked(phone: LinkedPhone) {
+        if (automaticWireless() && !busy(activity, phone.kind)) startLinked(phone)
+    }
+
+    private fun automaticWireless(): Boolean = LegacySettingsPrefs.autoConnectBluetooth(activity) &&
+        !LegacySettingsPrefs.autoConnectPaused(activity) && PhoneLinkReceiver.bluetoothAllowed(activity) &&
+        // The cable goes first.
+        !(LegacySettingsPrefs.autoConnectUsb(activity) && (attachedPhone(activity, PhoneKind.IPHONE) ?: attachedAndroidPhone(activity)) != null)
+
+    /** Home also shows again right after a session or a failed start; that is not the car starting. */
+    private fun mayStartWireless(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        return automaticWireless() && !busy(activity) && now - startedAt >= HOME_REST_MILLIS && now - LinkClock.endedAt >= HOME_REST_MILLIS &&
+            (disconnectedAt == 0L || now - disconnectedAt >= RECONNECT_WAIT_MILLIS)
+    }
+
+    private fun startLinked(phone: LinkedPhone) {
+        startedAt = SystemClock.elapsedRealtime()
+        LegacyBoxLog.add("Connect", "${phone.kind} is connected over Bluetooth, starting")
+        if (phone.kind == PhoneKind.ANDROID) {
+            LegacySettingsPrefs.setAndroidPhone(activity, phone.address, phone.name)
+            connectAndroidAuto(wireless = true, mayAsk = false)
         } else {
+            DiPlayPreferences.savePhone(activity, phone.address, phone.name.orEmpty())
             connectCarPlay(wireless = true, mayAsk = false)
         }
     }
 
     fun disconnect() {
         PhoneHistory.leave()
+        LegacySettingsPrefs.setAutoConnectPaused(activity, true)
         disconnectedAt = SystemClock.elapsedRealtime()
         stopAndroidAuto()
         CarPlayBackgroundSession.stop { activity.runOnUiThread(onChanged) }
@@ -322,17 +385,11 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         waitingForAndroidPhone = false
     }
 
-    private fun androidAutoConnection(): CommManager.ConnectionState? =
-        if (App.androidModeEnabled) runCatching { App.provide(activity).commManager.connectionState.value }.getOrNull() else null
-
     /** Android Auto is on the phone's link and drawing: the receiver's last connection step. */
-    fun androidAutoConnected(): Boolean = androidAutoConnection() is CommManager.ConnectionState.TransportStarted
+    fun androidAutoConnected(): Boolean = androidAutoConnection(activity) is CommManager.ConnectionState.TransportStarted
 
     /** A phone is on the link or connecting. A receiver that only waits for one is [androidAutoWaiting]. */
-    fun androidAutoRunning(): Boolean = when (androidAutoConnection()) {
-        null, is CommManager.ConnectionState.Disconnected, is CommManager.ConnectionState.Error -> false
-        else -> true
-    }
+    fun androidAutoRunning(): Boolean = androidAutoRunning(activity)
 
     /** Wireless Android Auto is ready and the phone has not answered yet: its Bluetooth starts it. */
     fun androidAutoWaiting(): Boolean = waitingForAndroidPhone && !androidAutoRunning()
@@ -438,6 +495,25 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         /** For the whole process: the receiver keeps waiting while this screen is closed and opened again. */
         @Volatile private var waitingForAndroidPhone = false
 
+        /** The last automatic wireless start. */
+        private var startedAt = Long.MIN_VALUE / 2
+
+        private fun androidAutoConnection(context: Context): CommManager.ConnectionState? =
+            if (App.androidModeEnabled) runCatching { App.provide(context).commManager.connectionState.value }.getOrNull() else null
+
+        private fun androidAutoRunning(context: Context): Boolean = when (androidAutoConnection(context)) {
+            null, is CommManager.ConnectionState.Disconnected, is CommManager.ConnectionState.Error -> false
+            else -> true
+        }
+
+        /**
+         * No phone may start by itself: a session runs, a box is on the cable, or the receiver already waits
+         * for an Android phone. An iPhone ([arriving]) may take over from a receiver that only waits.
+         */
+        fun busy(context: Context, arriving: PhoneKind? = null): Boolean =
+            CarPlayBackgroundSession.hasSession() || androidAutoRunning(context) ||
+                (waitingForAndroidPhone && arriving == PhoneKind.ANDROID) || LegacyAutoKitActivity.findAttachedBox(context) != null
+
         private const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
 
         /** Google's Android Auto is installed on this screen. */
@@ -457,6 +533,8 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         private const val ACCESSORY_WAIT_MILLIS = 30_000L
         private const val RECONNECT_REST_MILLIS = 1_500L
         private const val RECONNECT_WAIT_MILLIS = 12_000L
+        private const val SAME_ATTACH_MILLIS = 5_000L
+        private const val HOME_REST_MILLIS = 60_000L
         private const val DISCONNECT_QUIET_MILLIS = 10_000L
 
         /** The phone on USB, if one is plugged in; accessory mode belongs to the running receiver. */

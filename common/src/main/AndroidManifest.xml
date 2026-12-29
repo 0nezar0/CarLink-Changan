@@ -283,6 +283,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- CarLink: exported because Android's Bluetooth process is not the system's; only the system
+             can send this action. -->
+        <receiver
+            android:name="com.carlink.legacy.connection.PhoneLinkReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+            </intent-filter>
+        </receiver>
+
         <!-- USB-device auto-launch (IKUZ2R follow-up): bare USB_DEVICE_ATTACHED filter, no
              device-filter meta-data, so it fires for every attach without joining USB
              default-handler resolution. Device-kind filtering and the opt-in gate live in code. -->

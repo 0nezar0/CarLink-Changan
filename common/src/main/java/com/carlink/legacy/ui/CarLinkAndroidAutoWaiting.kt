@@ -112,6 +112,7 @@ internal object CarLinkAndroidAutoWaiting : AapProjectionActivity.Companion.Wait
             val connection = runCatching { App.provide(activity).commManager.connectionState.value }.getOrNull()
             val (networkText, networkIcon) = networkCell(activity, wireless)
             val next = CarLinkHomeLayout.State(
+                phoneName = if (self) null else LegacySettingsPrefs.androidPhoneName(activity),
                 engineLabel = "Android Auto",
                 networkLabel = if (self) "Android Auto" else activity.getString(networkText),
                 networkIcon = if (self) R.drawable.carlink_ic_android else networkIcon,
