@@ -146,6 +146,21 @@ class CarLinkScreenFitTest {
     }
 
     @Test
+    fun nothingIsCutOffWhileWaitingForAndroidAuto() {
+        val found = ArrayList<String>()
+        val states = com.andrerinas.openheadunit.aap.AapProjectionActivity.OverlayState.values().filter { it.name != "HIDDEN" }
+        for (language in listOf("ar", "en")) for ((w, h, font) in screens) for (state in states) for (self in listOf(false, true)) {
+            val c = context(language, w, h, font)
+            val home = CarLinkHomeLayout(c, CarLinkPalette.Dark, noop())
+            home.render(CarLinkHomeLayout.State(engineLabel = "Android Auto", engineChosen = true, connecting = true, bluetoothOn = true,
+                networkLabel = if (self) "Android Auto" else c.getString(com.shilapi.xcertplay.host.R.string.carlink_home_net_direct),
+                attempt = CarLinkAndroidAutoWaiting.attempt(state, if (state.name == "STARTING") 2 else 0, !self, self, c::getString)))
+            found += problems(home, w, h, "aa-${state.name.lowercase()}-${if (self) "self" else "phone"}-$language-${w}x$h-$font")
+        }
+        assertEquals(found.joinToString("\n"), 0, found.size)
+    }
+
+    @Test
     fun nothingIsCutOffInSettings() {
         val found = ArrayList<String>()
         for (language in listOf("ar", "en")) for ((w, h, font) in screens) {

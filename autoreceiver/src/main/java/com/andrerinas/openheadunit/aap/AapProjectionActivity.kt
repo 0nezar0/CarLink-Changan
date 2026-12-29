@@ -67,7 +67,8 @@ import kotlin.math.abs
 
 class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, VideoDimensionsListener {
 
-    private enum class OverlayState { STARTING, NO_CONNECTION, RECONNECTING, HIDDEN }
+    /** CarLink: public, for [waiting]. */
+    enum class OverlayState { STARTING, NO_CONNECTION, RECONNECTING, HIDDEN }
 
     private lateinit var projectionView: IProjectionView
     private val videoDecoder: VideoDecoder by lazy { App.provide(this).videoDecoder }
@@ -75,6 +76,10 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     private val cachedKeyCodes: Map<Int, Int> by lazy { settings.keyCodes }
     private var isSurfaceSet = false
     private var overlayState = OverlayState.STARTING
+        set(value) {
+            field = value
+            waiting?.changed(this, value) // CarLink
+        }
     private val watchdogHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     /**
@@ -960,6 +965,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
             commManager.disconnect()
             finish()
         }
+        (loadingOverlay as? FrameLayout)?.let { waiting?.attach(this, it, overlayState) } // CarLink
 
         videoDecoder.onFirstFrameListener = {
             runOnUiThread {
@@ -1928,6 +1934,15 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     }
 
     companion object {
+        /** CarLink: its own screen over the loading overlay, which keeps deciding when it shows. */
+        interface Waiting {
+            fun attach(activity: AapProjectionActivity, overlay: FrameLayout, state: OverlayState)
+            fun changed(activity: AapProjectionActivity, state: OverlayState)
+        }
+
+        @JvmStatic
+        var waiting: Waiting? = null
+
         /** CarLink: its own panel in place of the exit menu; true when it was shown. */
         @JvmStatic
         var exitMenu: ((android.app.Activity) -> Boolean)? = null

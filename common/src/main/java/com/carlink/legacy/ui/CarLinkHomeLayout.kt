@@ -71,6 +71,7 @@ class CarLinkHomeLayout(
         val step: Int,
         val notAnswering: Boolean,
         val wireless: Boolean,
+        val iphone: Boolean = true,
         /** Why it failed, in the engine's words. */
         val problem: CharSequence? = null,
         /** What the driver has to know or do meanwhile, in the engine's words. */
@@ -426,7 +427,7 @@ class CarLinkHomeLayout(
             state.connected -> context.getString(R.string.carlink_home_connected_title, state.engineLabel)
             attempt?.problem != null && attempt.action != null -> context.getString(R.string.carlink_home_error_engine_title)
             attempt?.notAnswering == true && attempt.problem == null -> context.getString(
-                if (attempt.wireless) R.string.carlink_home_not_answering_title_iphone else R.string.carlink_home_not_answering_title)
+                if (attempt.wireless && attempt.iphone) R.string.carlink_home_not_answering_title_iphone else R.string.carlink_home_not_answering_title)
             state.connecting || state.waitingForPhone -> context.getString(R.string.carlink_home_connecting_title, state.engineLabel)
             state.phoneName != null -> context.getString(R.string.carlink_home_ready_phone_title, state.phoneName)
             else -> context.getString(R.string.carlink_home_ready_title)
@@ -487,10 +488,10 @@ class CarLinkHomeLayout(
         dialView.reading = LinkDialView.Reading(
             color = accentColor,
             progress = if (state.connected || attempt?.problem != null) 1f else state.dialProgress,
-            segments = if (state.connecting && attempt?.problem == null) 4 else 0,
-            active = attempt?.step ?: if (state.connecting) 1 else -1,
+            segments = if ((state.connecting || state.waitingForPhone) && attempt?.problem == null) 4 else 0,
+            active = attempt?.step ?: if (state.connecting) 1 else if (state.waitingForPhone) 0 else -1,
             dimmed = attempt?.problem != null,
-            armed = !state.connected && !state.connecting,
+            armed = !state.connected && !state.connecting && !state.waitingForPhone,
             label = if (attempt == null || attempt.problem != null) state.engineLabel else context.getString(STEP_NAMES[attempt.step]),
             still = state.still || attempt?.notAnswering == true,
         )
@@ -500,6 +501,7 @@ class CarLinkHomeLayout(
         val phone = state.phoneName ?: context.getString(R.string.carlink_home_error_pairing_lost_phone)
         val main = attempt.problem ?: attempt.message ?: context.getString(when {
             !attempt.notAnswering -> R.string.carlink_home_connecting_body
+            attempt.wireless && !attempt.iphone -> R.string.carlink_home_not_answering_body_android
             attempt.wireless -> R.string.carlink_home_not_answering_body_iphone
             else -> R.string.carlink_home_not_answering_body_usb
         }, phone)

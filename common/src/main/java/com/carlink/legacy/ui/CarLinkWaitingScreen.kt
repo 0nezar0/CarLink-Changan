@@ -2,6 +2,7 @@ package com.carlink.legacy.ui
 
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
+import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -15,6 +16,17 @@ import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.DiPlayPreferences
 import com.shilapi.xcertplay.host.R
 import com.shilapi.xcertplay.orchestration.CarPlayStatus
+
+/** Text and icon of the way the phone is linked. */
+internal fun networkCell(context: Context, wireless: Boolean): Pair<Int, Int> = if (!wireless) {
+    R.string.carlink_home_path_usb to R.drawable.carlink_ic_usb
+} else when (LegacySessionSettings.path(context)) {
+    LegacyWirelessPath.WIFI_DIRECT -> R.string.carlink_home_net_direct to R.drawable.carlink_ic_p2p
+    LegacyWirelessPath.CAR_HOTSPOT -> R.string.carlink_home_net_hotspot to R.drawable.carlink_ic_wifi_tethering
+    LegacyWirelessPath.SAME_WIFI -> R.string.carlink_settings_method_same_wifi to R.drawable.carlink_ic_wifi
+}
+
+internal fun bluetoothOn(): Boolean? = runCatching { @Suppress("DEPRECATION") BluetoothAdapter.getDefaultAdapter()?.isEnabled }.getOrNull()
 
 /**
  * What the driver sees until CarPlay's picture arrives: CarLink's Home in its "connecting" state, the
@@ -96,23 +108,13 @@ internal class CarLinkWaitingScreen(private val activity: Activity, private val 
         val wireless = AirPlayPersistence.loadWirelessEnabled(activity)
         val action = source.action
         val silent = !failed && !said && step == 0 && SystemClock.elapsedRealtime() - reachingSince >= NOT_ANSWERING_MILLIS
-        val path = LegacySessionSettings.path(activity)
+        val (networkText, networkIcon) = networkCell(activity, wireless)
         home?.render(CarLinkHomeLayout.State(
             phoneName = if (DiPlayPreferences.phoneAddress(activity) == null) null else DiPlayPreferences.phoneName(activity),
-            networkLabel = activity.getString(when {
-                !wireless -> R.string.carlink_home_path_usb
-                path == LegacyWirelessPath.WIFI_DIRECT -> R.string.carlink_home_net_direct
-                path == LegacyWirelessPath.CAR_HOTSPOT -> R.string.carlink_home_net_hotspot
-                else -> R.string.carlink_settings_method_same_wifi
-            }),
-            networkIcon = when {
-                !wireless -> R.drawable.carlink_ic_usb
-                path == LegacyWirelessPath.WIFI_DIRECT -> R.drawable.carlink_ic_p2p
-                path == LegacyWirelessPath.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
-                else -> R.drawable.carlink_ic_wifi
-            },
+            networkLabel = activity.getString(networkText),
+            networkIcon = networkIcon,
             connecting = true,
-            bluetoothOn = runCatching { @Suppress("DEPRECATION") BluetoothAdapter.getDefaultAdapter()?.isEnabled }.getOrNull(),
+            bluetoothOn = bluetoothOn(),
             still = LegacySettingsPrefs.liteRendering(activity),
             attempt = CarLinkHomeLayout.Attempt(
                 step = step,

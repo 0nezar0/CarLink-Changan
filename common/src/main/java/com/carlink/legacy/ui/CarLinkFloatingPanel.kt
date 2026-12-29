@@ -40,6 +40,7 @@ object CarLinkFloatingPanel : Application.ActivityLifecycleCallbacks {
     fun install(app: Application) {
         app.registerActivityLifecycleCallbacks(this)
         AapProjectionActivity.exitMenu = ::toggle
+        AapProjectionActivity.waiting = CarLinkAndroidAutoWaiting
     }
 
     /** The engines' own menu gestures and Android Auto's Back open this panel, with or without the button. */

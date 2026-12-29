@@ -42,5 +42,6 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `raw/ic_car_home.png` (was a car maker's logo), `ic_stat_aa`, `ic_diplay_notification`, `ic_launcher_round` | - | CarLink Box's icon in the notifications and as the round icon. |
 | `AutomaticDensity.sizeFactor`, `HeadUnitScreenConfig.automaticDensityDpi`, `CarPlayHostActivity.reconnectWithSavedSize` (new) | - | The interface size chosen in CarLink's Settings or floating panel. |
 | `CarPlayBackgroundSession.active` (setter) | - | Tells CarLink when the CarPlay session begins and ends, for "Connected for" and the phones' records in Diagnostics. |
+| `AapProjectionActivity.waiting`, `overlayState` (setter), `OverlayState` (public) | - | The wait for Android Auto's picture, and for a lost link to come back, looks like CarLink's Home; the receiver's loading overlay still decides when it shows. |
 | `CarPlayHostActivity.buildContentView`, `CarPlayHostConnectionPanel` (`carLink` hook) | - | The wait for CarPlay looks like CarLink's Home; the engine's panel is covered, its Retry and Wi-Fi reset are pressed from CarLink's buttons. |
 | `CarPlayHostActivity.reconnectAfterLoss` | - | Tells CarLink why a CarPlay attempt failed, for the phones' records in Diagnostics. |
