@@ -23,7 +23,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
         // :shared asks for it, and its java.time use would fail at runtime on 21 without it.
-        isCoreLibraryDesugaringEnabled = true
     }
 
     buildTypes {
@@ -34,7 +33,6 @@ android {
 }
 
 dependencies {
-    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(project(":shared"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity)
