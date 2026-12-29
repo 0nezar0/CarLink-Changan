@@ -35,11 +35,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-        coreLibraryDesugaringEnabled true
     }
 }
 dependencies {
-    coreLibraryDesugaring libs.desugar.jdk.libs
     implementation 'androidx.annotation:annotation:1.7.1'
     implementation libs.bouncycastle
     api 'org.conscrypt:conscrypt-android:2.5.2'
