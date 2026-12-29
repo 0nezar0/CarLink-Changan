@@ -31,4 +31,15 @@
     <string name="carlink_legacy_about_developer_heading">Fejlesztő</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_repository">Tároló: %1$s</string>
+    <string name="carlink_cs75_nav_title">Navigációs sáv</string>
+    <string name="carlink_cs75_nav_description">A sáv megjelenítéséhez húzz befelé a bal vagy a jobb szélről. Elrejtéséhez húzz újra ugyanarról a szélről. A CarLink Box kisegítő szolgáltatása szükséges.</string>
+    <string name="carlink_about_updates">Frissítések</string>
+    <string name="carlink_legacy_unavailable_44">Android 4.4 fejegységeken nem érhető el.</string>
+    <string name="carlink_legacy_unavailable_fce">Android 4.4 fejegységeken FCE állapotsor-szolgáltatás nélkül nem érhető el.</string>
+    <string name="carlink_legacy_unavailable_engine">A DiPlay-Legacy 0.4.25 motor nem támogatja.</string>
+    <string name="carlink_legacy_updates_body">Az Android 4.4 kiadások elkülönülnek a modern CarLink kiadásoktól, és nem telepítenek modern APK-kat (Android 7.1+).</string>
+    <string name="carlink_legacy_updates_open">Régi kiadások megnyitása</string>
+    <string name="carlink_legacy_base_note">A DiPlay-Legacy-Android 0.4.25 (GPL-3.0) motorra épül, a CarLink 2.5.4 (10217) felületével és USB-box támogatásával.</string>
+    <string name="carlink_legacy_brand_other">Más / általános autó</string>
+    <string name="carlink_legacy_setup_body">Válassza ki autóját és a telefon csatlakozási módját.</string>
 </resources>

@@ -30,4 +30,15 @@
     <string name="carlink_legacy_about_developer_heading">开发者</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_repository">仓库：%1$s</string>
+    <string name="carlink_cs75_nav_title">导航栏</string>
+    <string name="carlink_cs75_nav_description">从左侧或右侧边缘向内滑动以显示导航栏，从同一边缘再次滑动即可隐藏。需要开启 CarLink Box 无障碍服务。</string>
+    <string name="carlink_about_updates">更新</string>
+    <string name="carlink_legacy_unavailable_44">在 Android 4.4 车机上不可用。</string>
+    <string name="carlink_legacy_unavailable_fce">在没有 FCE 状态栏服务的 Android 4.4 车机上不可用。</string>
+    <string name="carlink_legacy_unavailable_engine">DiPlay-Legacy 0.4.25 引擎不支持。</string>
+    <string name="carlink_legacy_updates_body">Android 4.4 旧屏版本与新版 CarLink 独立发布，不会安装新版 APK（Android 7.1+）。</string>
+    <string name="carlink_legacy_updates_open">打开旧屏版本页面</string>
+    <string name="carlink_legacy_base_note">基于 DiPlay-Legacy-Android 0.4.25（GPL-3.0），界面与 USB 盒子支持来自 CarLink 2.5.4（10217）。</string>
+    <string name="carlink_legacy_brand_other">其他 / 通用车型</string>
+    <string name="carlink_legacy_setup_body">选择您的车型和手机连接方式。</string>
 </resources>

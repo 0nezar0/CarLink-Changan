@@ -123,4 +123,15 @@ object LegacyAiBoxMode {
         boxes.remove(hash)
         p.edit().putStringSet(KEY_REMEMBERED_BOX, boxes).putStringSet(KEY_REMEMBERED_PHONE, phones).apply()
     }
+
+    fun rememberedCount(context: Context): Int {
+        val p = prefs(context)
+        return p.getStringSet(KEY_REMEMBERED_BOX, emptySet()).orEmpty().size +
+            p.getStringSet(KEY_REMEMBERED_PHONE, emptySet()).orEmpty().size
+    }
+
+    fun forgetAll(context: Context) {
+        prefs(context).edit().remove(KEY_REMEMBERED_BOX).remove(KEY_REMEMBERED_PHONE).apply()
+        LegacyBoxLog.add("AiBox", "cleared remembered AI Box devices")
+    }
 }
