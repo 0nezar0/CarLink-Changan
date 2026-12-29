@@ -187,4 +187,29 @@ class CarLinkConnectorTest {
         connector.onCable(found)
         assertNotNull(opened())
     }
+
+    @Test fun `a stale empty cable scan does not evict a phone just reported by USB attach`() {
+        val phone = usb(0x04e8, 0x6860)
+        val beforeAttach = android.os.SystemClock.elapsedRealtime()
+        connector.onUsbAttached(phone)
+        assertNotNull(opened())
+
+        // Stale background scan that started before the attach arrives with emptyList().
+        connector.onCable(emptyList(), scannedAt = beforeAttach - 1L)
+        // Next scan sees the phone: it must still be known and must not start a second time.
+        connector.onCable(listOf(phone))
+        assertNull(opened())
+    }
+
+    @Test fun `an early USB attach does not bypass the first-scan pause guard`() {
+        val firstPhone = usb(0x04e8, 0x6860)
+        val secondPhone = usb(0x18d1, 0x4ee7)
+        LegacySettingsPrefs.setAutoConnectPaused(app, true)
+        LegacySettingsPrefs.setAutoConnectUsb(app, false)
+        connector.onUsbAttached(firstPhone)
+        LegacySettingsPrefs.setAutoConnectUsb(app, true)
+
+        connector.onCable(listOf(firstPhone, secondPhone))
+        assertNull(opened())
+    }
 }

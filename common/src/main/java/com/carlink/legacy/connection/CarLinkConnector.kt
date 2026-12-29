@@ -55,6 +55,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
 
     /** Phones on the cable this screen has dealt with, and when; null before the first look. */
     private var cable: MutableMap<String, Long>? = null
+    private var cableScanned = false
     private var lookingForPhone = false
 
     // ------------------------------------------------------------------ CarPlay
@@ -309,15 +310,22 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
      * The phone on the cable, looked for every second while CarLink's own screens show: many stereos send
      * no attach broadcast, or list a phone only seconds after they start. [phones] come from [phonesOnCable].
      */
-    fun onCable(phones: List<UsbDevice>) {
-        val first = cable == null
+    fun onCable(phones: List<UsbDevice>, scannedAt: Long = SystemClock.elapsedRealtime()) {
+        val first = !cableScanned
+        cableScanned = true
         val seen = cable ?: HashMap<String, Long>().also { cable = it }
-        seen.keys.retainAll(phones.map { it.deviceName }.toSet())
-        val fresh = phones.firstOrNull { it.deviceName !in seen } ?: return
+        val present = phones.map { it.deviceName }.toSet()
+        // A background scan that began before an attach broadcast must not evict that newer device.
+        val it = seen.entries.iterator()
+        while (it.hasNext()) {
+            val entry = it.next()
+            if (entry.key !in present && entry.value < scannedAt) it.remove()
+        }
         if (first && LegacySettingsPrefs.autoConnectPaused(activity)) {
             phones.forEach { seen[it.deviceName] = 0L }
             return
         }
+        val fresh = phones.firstOrNull { it.deviceName !in seen } ?: return
         onUsbAttached(fresh)
     }
 

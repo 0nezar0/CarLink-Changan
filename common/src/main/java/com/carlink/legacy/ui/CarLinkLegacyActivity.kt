@@ -88,11 +88,14 @@ class CarLinkLegacyActivity : Activity() {
     private fun lookAtCable() {
         if (askingPermissions || lookingAtCable || worker.isShutdown) return
         lookingAtCable = true
+        val scannedAt = android.os.SystemClock.elapsedRealtime()
         worker.execute {
             val phones = CarLinkConnector.phonesOnCable(this)
             main.post {
                 lookingAtCable = false
-                if (!worker.isShutdown && !isFinishing && !askingPermissions && phones != null) connector.onCable(phones)
+                if (!worker.isShutdown && !isFinishing && !askingPermissions && phones != null) {
+                    connector.onCable(phones, scannedAt)
+                }
             }
         }
     }
@@ -598,7 +601,3 @@ class CarLinkLegacyActivity : Activity() {
 
     companion object {
         /** While this screen exists it handles a plugged-in phone itself (see UsbDeviceAutoLaunchReceiver). */
-        @Volatile var alive = false
-            private set
-    }
-}
