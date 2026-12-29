@@ -1,9 +1,13 @@
 package com.carlink.legacy.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -18,14 +22,15 @@ import com.carlink.legacy.autokit.AutoKitAndroidAutoDpi
 import com.carlink.legacy.autokit.AutoKitBoxAudio
 import com.carlink.legacy.autokit.AutoKitNightMode
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
+import com.shilapi.xcertplay.host.BuildConfig
 import com.shilapi.xcertplay.host.R
 
 /**
  * Faithful Android Views recreation of CarLink's modern Settings screen
- * (settings-main-ar.png & settings-boxes-ar.png):
- * Top bar with circular glass Back button + title + "Show advanced" pill,
- * 7-category start rail in exact modern CarLink order with Ion cyan active bar,
- * and glass cards with hairline dividers, Ion cyan switches, and value rows.
+ * (settings-main-ar.png & settings-boxes-ar.png) matching trial/upstream-1.1.2-base:
+ * 7-category start rail in exact modern order (Connection, Display, Audio & Assistant,
+ * Navigation, Car, General, Box Support), with every API 19-supported option group,
+ * modern string resource, and default value.
  */
 class CarLinkSettingsLayout(
     context: Context,
@@ -150,9 +155,7 @@ class CarLinkSettingsLayout(
         })
 
         // Body: two-pane (rail + content) on wide/landscape, stacked on narrow portrait
-        railContainer = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        railContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         for (tab in Tab.values()) {
             val indicator = View(context).apply {
                 background = GradientDrawable().apply {
@@ -188,10 +191,7 @@ class CarLinkSettingsLayout(
             })
         }
 
-        contentContainer = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
+        contentContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val railScroll = ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
             addView(railContainer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -248,7 +248,6 @@ class CarLinkSettingsLayout(
         contentContainer.removeAllViews()
         val tab = selectedTab
 
-        // Category header
         contentContainer.addView(TextView(context).apply {
             text = context.getString(tab.titleRes)
             setTextColor(palette.textPrimary)
@@ -264,16 +263,17 @@ class CarLinkSettingsLayout(
 
         when (tab) {
             Tab.CONNECTION -> buildConnectionCards()
-            Tab.DISPLAY -> buildEngineShortcutCard("display")
-            Tab.SOUND -> buildEngineShortcutCard("audio")
-            Tab.NAVIGATION -> buildEngineShortcutCard("navigation")
-            Tab.CAR -> buildEngineShortcutCard("controls")
+            Tab.DISPLAY -> buildDisplayCards()
+            Tab.SOUND -> buildSoundCards()
+            Tab.NAVIGATION -> buildNavigationCards()
+            Tab.CAR -> buildCarCards()
             Tab.GENERAL -> buildGeneralCards()
             Tab.BOXES -> buildBoxesCards()
         }
 
-        if (showAdvanced) {
+        if (showAdvanced && tab != Tab.BOXES) {
             val advCard = glassCard()
+            advCard.addView(sectionHeader(context.getString(R.string.carlink_settings_advanced)))
             advCard.addView(actionRow(
                 title = context.getString(R.string.carlink_settings_show_advanced),
                 subtitle = context.getString(R.string.carlink_settings_show_advanced_detail),
@@ -285,54 +285,316 @@ class CarLinkSettingsLayout(
     }
 
     private fun buildConnectionCards() {
-        val card = glassCard()
-        card.addView(toggleRow(
+        val statusCard = glassCard()
+        statusCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_connection_status),
+            subtitle = context.getString(R.string.carlink_settings_connection_status_detail),
+            value = "›",
+            onClick = { callbacks.onExportDiagnostics() },
+        ))
+        addCard(statusCard)
+
+        val startCard = glassCard()
+        startCard.addView(sectionHeader(context.getString(R.string.carlink_settings_group_start)))
+        startCard.addView(toggleRow(
+            title = context.getString(R.string.carlink_settings_auto_bluetooth),
+            subtitle = context.getString(R.string.carlink_settings_auto_bluetooth_detail),
+            checked = LegacySettingsPrefs.autoConnectBluetooth(context),
+            onToggle = { LegacySettingsPrefs.setAutoConnectBluetooth(context, it); renderContent() },
+        ))
+        startCard.addView(hairline())
+        startCard.addView(toggleRow(
+            title = context.getString(R.string.carlink_settings_auto_usb),
+            subtitle = context.getString(R.string.carlink_settings_auto_usb_detail),
+            checked = LegacySettingsPrefs.autoConnectUsb(context),
+            onToggle = { LegacySettingsPrefs.setAutoConnectUsb(context, it); renderContent() },
+        ))
+        startCard.addView(hairline())
+        startCard.addView(toggleRow(
+            title = context.getString(R.string.carlink_settings_start_boot),
+            subtitle = context.getString(R.string.carlink_settings_start_boot_detail),
+            checked = LegacySettingsPrefs.startOnBoot(context),
+            onToggle = { LegacySettingsPrefs.setStartOnBoot(context, it); renderContent() },
+        ))
+        startCard.addView(hairline())
+        startCard.addView(toggleRow(
             title = "Android Auto",
             subtitle = context.getString(R.string.carlink_home_ready_body),
             checked = callbacks.isAndroidModeEnabled(),
-            onToggle = { next -> callbacks.onCycleAndroidMode(next); renderContent() },
+            onToggle = { callbacks.onCycleAndroidMode(it); renderContent() },
+        ))
+        addCard(startCard)
+
+        val wirelessCard = glassCard()
+        wirelessCard.addView(sectionHeader(context.getString(R.string.carlink_settings_group_wireless)))
+        val curMethod = LegacySettingsPrefs.connectionMethod(context)
+        val methodLabel = when (curMethod) {
+            LegacySettingsPrefs.METHOD_WIFI_DIRECT -> "Wi-Fi Direct"
+            LegacySettingsPrefs.METHOD_CAR_HOTSPOT -> context.getString(R.string.carlink_settings_hotspot)
+            LegacySettingsPrefs.METHOD_SAME_WIFI -> context.getString(R.string.carlink_settings_same_wifi)
+            else -> context.getString(R.string.carlink_box_codec_auto)
+        }
+        wirelessCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_method),
+            subtitle = context.getString(R.string.carlink_settings_method_detail),
+            value = methodLabel,
+            onClick = {
+                val order = listOf(
+                    LegacySettingsPrefs.METHOD_AUTOMATIC,
+                    LegacySettingsPrefs.METHOD_WIFI_DIRECT,
+                    LegacySettingsPrefs.METHOD_CAR_HOTSPOT,
+                    LegacySettingsPrefs.METHOD_SAME_WIFI,
+                )
+                val next = order[(order.indexOf(curMethod).coerceAtLeast(0) + 1) % order.size]
+                LegacySettingsPrefs.setConnectionMethod(context, next)
+                renderContent()
+            },
+        ))
+        wirelessCard.addView(hairline())
+        wirelessCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_car_hotspot_button),
+            subtitle = context.getString(R.string.carlink_settings_hotspot_detail),
+            value = "›",
+            onClick = { openSystemSettings(listOf("com.android.settings.WIFI_TETHER_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS)) },
+        ))
+        addCard(wirelessCard)
+
+        val phonesCard = glassCard()
+        phonesCard.addView(sectionHeader(context.getString(R.string.carlink_settings_group_phones)))
+        phonesCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_bluetooth),
+            subtitle = context.getString(R.string.carlink_settings_bluetooth_detail),
+            value = "›",
+            onClick = { openSystemSettings(listOf(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_SETTINGS)) },
+        ))
+        phonesCard.addView(hairline())
+        phonesCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_permissions),
+            subtitle = context.getString(R.string.carlink_settings_permissions_detail),
+            value = "›",
+            onClick = {
+                runCatching {
+                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            },
+        ))
+        addCard(phonesCard)
+    }
+
+    private fun buildDisplayCards() {
+        val card = glassCard()
+        card.addView(sectionHeader(context.getString(R.string.carlink_settings_group_projection)))
+        val pic = LegacySettingsPrefs.picture(context)
+        card.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_picture),
+            subtitle = context.getString(R.string.carlink_settings_picture_detail),
+            value = if (pic == LegacySettingsPrefs.PICTURE_AUTO) context.getString(R.string.carlink_box_codec_auto) else pic.uppercase(),
+            onClick = {
+                val order = listOf(LegacySettingsPrefs.PICTURE_AUTO, LegacySettingsPrefs.PICTURE_720P, LegacySettingsPrefs.PICTURE_1080P)
+                LegacySettingsPrefs.setPicture(context, order[(order.indexOf(pic).coerceAtLeast(0) + 1) % order.size])
+                renderContent()
+            },
         ))
         card.addView(hairline())
+        val sz = LegacySettingsPrefs.interfaceSize(context)
         card.addView(actionRow(
-            title = context.getString(R.string.carlink_settings_cat_connection),
-            subtitle = context.getString(R.string.carlink_settings_cat_connection_summary),
-            value = "›",
-            onClick = { callbacks.onOpenEngineSettings("connection") },
+            title = context.getString(R.string.carlink_settings_interface_size),
+            subtitle = context.getString(R.string.carlink_settings_interface_size_detail),
+            value = sz.replaceFirstChar { it.uppercase() },
+            onClick = {
+                val order = listOf(LegacySettingsPrefs.SIZE_SMALL, LegacySettingsPrefs.SIZE_NORMAL, LegacySettingsPrefs.SIZE_LARGE)
+                LegacySettingsPrefs.setInterfaceSize(context, order[(order.indexOf(sz).coerceAtLeast(0) + 1) % order.size])
+                renderContent()
+            },
+        ))
+        card.addView(hairline())
+        val dn = LegacySettingsPrefs.dayNight(context)
+        card.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_daynight),
+            subtitle = context.getString(R.string.carlink_settings_daynight_detail),
+            value = if (dn == LegacySettingsPrefs.DAY_NIGHT_AUTO) context.getString(R.string.carlink_box_codec_auto) else dn.replaceFirstChar { it.uppercase() },
+            onClick = {
+                val order = listOf(LegacySettingsPrefs.DAY_NIGHT_AUTO, LegacySettingsPrefs.DAY_NIGHT_DAY, LegacySettingsPrefs.DAY_NIGHT_NIGHT, LegacySettingsPrefs.DAY_NIGHT_SCHEDULE)
+                LegacySettingsPrefs.setDayNight(context, order[(order.indexOf(dn).coerceAtLeast(0) + 1) % order.size])
+                renderContent()
+            },
         ))
         addCard(card)
     }
 
-    private fun buildEngineShortcutCard(section: String) {
+    private fun buildSoundCards() {
+        val soundCard = glassCard()
+        soundCard.addView(sectionHeader(context.getString(R.string.carlink_settings_group_sound)))
+        val bt = LegacySettingsPrefs.soundThroughCarBluetooth(context)
+        soundCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_sound),
+            subtitle = context.getString(R.string.carlink_settings_sound_detail),
+            value = context.getString(if (bt) R.string.carlink_settings_sound_bluetooth else R.string.carlink_settings_sound_carlink),
+            onClick = { LegacySettingsPrefs.setSoundThroughCarBluetooth(context, !bt); renderContent() },
+        ))
+        soundCard.addView(hairline())
+        val delay = LegacySettingsPrefs.audioDelayMs(context)
+        soundCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_audio_delay),
+            subtitle = context.getString(R.string.carlink_settings_audio_delay_detail),
+            value = "$delay ms",
+            onClick = {
+                val choices = LegacySettingsPrefs.AUDIO_DELAY_CHOICES
+                LegacySettingsPrefs.setAudioDelayMs(context, choices[(choices.indexOf(delay).coerceAtLeast(0) + 1) % choices.size])
+                renderContent()
+            },
+        ))
+        soundCard.addView(hairline())
+        soundCard.addView(toggleRow(
+            title = context.getString(R.string.carlink_settings_resume_music),
+            subtitle = context.getString(R.string.carlink_settings_resume_music_detail),
+            checked = LegacySettingsPrefs.resumeMusic(context),
+            onToggle = { LegacySettingsPrefs.setResumeMusic(context, it); renderContent() },
+        ))
+        addCard(soundCard)
+
+        val levelsCard = glassCard()
+        levelsCard.addView(sectionHeader(context.getString(R.string.carlink_settings_group_levels)))
+        val mediaDb = LegacySettingsPrefs.mediaLevelDb(context)
+        levelsCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_level_media),
+            subtitle = context.getString(R.string.carlink_settings_level_media_detail),
+            value = dbLabel(mediaDb),
+            onClick = { LegacySettingsPrefs.setMediaLevelDb(context, nextDb(mediaDb)); renderContent() },
+        ))
+        levelsCard.addView(hairline())
+        val navDb = LegacySettingsPrefs.navigationLevelDb(context)
+        levelsCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_level_navigation),
+            subtitle = context.getString(R.string.carlink_settings_level_navigation_detail),
+            value = dbLabel(navDb),
+            onClick = { LegacySettingsPrefs.setNavigationLevelDb(context, nextDb(navDb)); renderContent() },
+        ))
+        levelsCard.addView(hairline())
+        val callDb = LegacySettingsPrefs.callLevelDb(context)
+        levelsCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_level_calls),
+            subtitle = context.getString(R.string.carlink_settings_level_calls_detail),
+            value = dbLabel(callDb),
+            onClick = { LegacySettingsPrefs.setCallLevelDb(context, nextDb(callDb)); renderContent() },
+        ))
+        levelsCard.addView(hairline())
+        val callAsMedia = LegacySettingsPrefs.callAudioAsMedia(context)
+        levelsCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_call_stream),
+            subtitle = context.getString(R.string.carlink_settings_call_stream_detail),
+            value = context.getString(if (callAsMedia) R.string.carlink_settings_call_stream_media else R.string.carlink_settings_call_stream_phone),
+            onClick = { LegacySettingsPrefs.setCallAudioAsMedia(context, !callAsMedia); renderContent() },
+        ))
+        addCard(levelsCard)
+
+        val micCard = glassCard()
+        micCard.addView(sectionHeader(context.getString(R.string.carlink_settings_group_microphone)))
+        val micDb = LegacySettingsPrefs.micGainDb(context)
+        micCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_mic_gain),
+            subtitle = context.getString(R.string.carlink_settings_mic_gain_detail),
+            value = dbLabel(micDb),
+            onClick = { LegacySettingsPrefs.setMicGainDb(context, nextDb(micDb)); renderContent() },
+        ))
+        addCard(micCard)
+    }
+
+    private fun buildNavigationCards() {
         val card = glassCard()
+        card.addView(sectionHeader(context.getString(R.string.carlink_settings_group_location)))
+        card.addView(toggleRow(
+            title = context.getString(R.string.carlink_settings_location),
+            subtitle = context.getString(R.string.carlink_settings_location_detail),
+            checked = LegacySettingsPrefs.sendCarLocation(context),
+            onToggle = { LegacySettingsPrefs.setSendCarLocation(context, it); renderContent() },
+        ))
+        addCard(card)
+    }
+
+    private fun buildCarCards() {
+        val card = glassCard()
+        card.addView(sectionHeader(context.getString(R.string.carlink_settings_group_car)))
+        val rhd = LegacySettingsPrefs.rightHandDrive(context)
         card.addView(actionRow(
-            title = context.getString(selectedTab.titleRes),
-            subtitle = context.getString(selectedTab.summaryRes),
+            title = context.getString(R.string.carlink_settings_driving_side),
+            subtitle = context.getString(R.string.carlink_settings_driving_side_detail),
+            value = context.getString(if (rhd) R.string.carlink_settings_drive_right else R.string.carlink_settings_drive_left),
+            onClick = { LegacySettingsPrefs.setRightHandDrive(context, !rhd); renderContent() },
+        ))
+        card.addView(hairline())
+        card.addView(actionRow(
+            title = context.getString(R.string.carlink_wheel_keys),
+            subtitle = context.getString(R.string.carlink_wheel_keys_detail),
             value = "›",
-            onClick = { callbacks.onOpenEngineSettings(section) },
+            onClick = { callbacks.onOpenEngineSettings("controls") },
+        ))
+        card.addView(hairline())
+        card.addView(toggleRow(
+            title = context.getString(R.string.carlink_settings_aa_back),
+            subtitle = context.getString(R.string.carlink_settings_aa_back_detail),
+            checked = LegacySettingsPrefs.androidAutoBack(context),
+            onToggle = { LegacySettingsPrefs.setAndroidAutoBack(context, it); renderContent() },
         ))
         addCard(card)
     }
 
     private fun buildGeneralCards() {
-        val card = glassCard()
-        card.addView(actionRow(
-            title = context.getString(R.string.carlink_diagnostics_button),
-            subtitle = context.getString(R.string.carlink_settings_cat_general_summary),
+        val appCard = glassCard()
+        appCard.addView(sectionHeader(context.getString(R.string.carlink_settings_group_carlink)))
+        appCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_language),
+            subtitle = context.getString(R.string.carlink_settings_language_detail),
+            value = "›",
+            onClick = { callbacks.onOpenEngineSettings("general") },
+        ))
+        appCard.addView(hairline())
+        appCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_appearance),
+            subtitle = context.getString(R.string.carlink_settings_appearance_detail),
+            value = if (palette.dark) "Dark" else "Light",
+            onClick = { callbacks.onOpenEngineSettings("general") },
+        ))
+        appCard.addView(hairline())
+        val lite = LegacySettingsPrefs.liteRendering(context)
+        appCard.addView(toggleRow(
+            title = context.getString(R.string.carlink_settings_rendering),
+            subtitle = context.getString(R.string.carlink_settings_rendering_detail),
+            checked = lite,
+            onToggle = { LegacySettingsPrefs.setLiteRendering(context, it); renderContent() },
+        ))
+        addCard(appCard)
+
+        val helpCard = glassCard()
+        helpCard.addView(sectionHeader(context.getString(R.string.carlink_settings_group_help)))
+        helpCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_diagnostics),
+            subtitle = context.getString(R.string.carlink_settings_diagnostics_detail),
             value = "›",
             onClick = { callbacks.onExportDiagnostics() },
         ))
-        card.addView(hairline())
-        card.addView(actionRow(
-            title = context.getString(R.string.carlink_settings_about),
-            subtitle = context.getString(R.string.carlink_settings_about_summary),
-            value = "API ${Build.VERSION.SDK_INT}",
+        addCard(helpCard)
+
+        val aboutCard = glassCard()
+        aboutCard.addView(sectionHeader(context.getString(R.string.carlink_settings_group_about)))
+        aboutCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_version),
+            subtitle = "API ${Build.VERSION.SDK_INT}",
+            value = "${BuildConfig.CARLINK_LEGACY_VERSION_NAME} (${BuildConfig.CARLINK_LEGACY_VERSION_CODE})",
             onClick = { callbacks.onOpenEngineSettings("about") },
         ))
-        addCard(card)
+        aboutCard.addView(hairline())
+        aboutCard.addView(actionRow(
+            title = context.getString(R.string.carlink_settings_about_open),
+            subtitle = context.getString(R.string.carlink_settings_about_summary),
+            value = "›",
+            onClick = { callbacks.onOpenEngineSettings("about") },
+        ))
+        addCard(aboutCard)
     }
 
     private fun buildBoxesCards() {
-        // AI Box card (matches settings-boxes-ar.png!)
         val aiCard = glassCard()
         aiCard.addView(sectionHeader("AI BOX"))
         aiCard.addView(toggleRow(
@@ -348,8 +610,7 @@ class CarLinkSettingsLayout(
             subtitle = context.getString(R.string.carlink_box_next_connection),
             value = "FPS $curFps",
             onClick = {
-                val next = if (curFps == 30) 60 else 30
-                LegacyAiBoxSettings.setFps(context, next)
+                LegacyAiBoxSettings.setFps(context, if (curFps == 30) 60 else 30)
                 renderContent()
             },
         ))
@@ -390,7 +651,6 @@ class CarLinkSettingsLayout(
         ))
         addCard(aiCard)
 
-        // AutoKit card
         val akCard = glassCard()
         akCard.addView(sectionHeader("AUTOKIT"))
         akCard.addView(toggleRow(
@@ -409,26 +669,24 @@ class CarLinkSettingsLayout(
         akCard.addView(hairline())
         val callDb = AutoKitBoxAudio.callLevelDb(context)
         akCard.addView(actionRow(
-            title = "AutoKit Call Level",
-            subtitle = "dB",
-            value = "${if (callDb > 0) "+" else ""}${callDb} dB",
+            title = context.getString(R.string.carlink_settings_level_calls),
+            subtitle = context.getString(R.string.carlink_settings_level_calls_detail),
+            value = dbLabel(callDb),
             onClick = {
                 val idx = AutoKitBoxAudio.CALL_CHOICES.indexOf(callDb).coerceAtLeast(0)
-                val next = AutoKitBoxAudio.CALL_CHOICES[(idx + 1) % AutoKitBoxAudio.CALL_CHOICES.size]
-                AutoKitBoxAudio.setCallLevelDb(context, next)
+                AutoKitBoxAudio.setCallLevelDb(context, AutoKitBoxAudio.CALL_CHOICES[(idx + 1) % AutoKitBoxAudio.CALL_CHOICES.size])
                 renderContent()
             },
         ))
         akCard.addView(hairline())
         val micDb = AutoKitBoxAudio.micGainDb(context)
         akCard.addView(actionRow(
-            title = "AutoKit Mic Gain",
-            subtitle = "dB",
-            value = "${if (micDb > 0) "+" else ""}${micDb} dB",
+            title = context.getString(R.string.carlink_settings_mic_gain),
+            subtitle = context.getString(R.string.carlink_settings_mic_gain_detail),
+            value = dbLabel(micDb),
             onClick = {
                 val idx = AutoKitBoxAudio.MIC_CHOICES.indexOf(micDb).coerceAtLeast(0)
-                val next = AutoKitBoxAudio.MIC_CHOICES[(idx + 1) % AutoKitBoxAudio.MIC_CHOICES.size]
-                AutoKitBoxAudio.setMicGainDb(context, next)
+                AutoKitBoxAudio.setMicGainDb(context, AutoKitBoxAudio.MIC_CHOICES[(idx + 1) % AutoKitBoxAudio.MIC_CHOICES.size])
                 renderContent()
             },
         ))
@@ -440,7 +698,7 @@ class CarLinkSettingsLayout(
             else -> context.getString(R.string.carlink_box_codec_auto)
         }
         akCard.addView(actionRow(
-            title = "AutoKit Night Mode",
+            title = context.getString(R.string.carlink_settings_daynight),
             subtitle = context.getString(R.string.carlink_box_next_connection),
             value = nightLabel,
             onClick = {
@@ -456,17 +714,36 @@ class CarLinkSettingsLayout(
         akCard.addView(hairline())
         val aaDpi = AutoKitAndroidAutoDpi.savedDpi(context)
         akCard.addView(actionRow(
-            title = "AutoKit Android Auto DPI",
+            title = context.getString(R.string.carlink_settings_interface_size),
             subtitle = context.getString(R.string.carlink_box_next_connection),
             value = if (aaDpi == 0) context.getString(R.string.carlink_box_codec_auto) else "$aaDpi dpi",
             onClick = {
                 val idx = AutoKitAndroidAutoDpi.CHOICES.indexOf(aaDpi).coerceAtLeast(0)
-                val next = AutoKitAndroidAutoDpi.CHOICES[(idx + 1) % AutoKitAndroidAutoDpi.CHOICES.size]
-                AutoKitAndroidAutoDpi.setSavedDpi(context, next)
+                AutoKitAndroidAutoDpi.setSavedDpi(context, AutoKitAndroidAutoDpi.CHOICES[(idx + 1) % AutoKitAndroidAutoDpi.CHOICES.size])
                 renderContent()
             },
         ))
         addCard(akCard)
+    }
+
+    private fun dbLabel(db: Int): String =
+        if (db == 0) context.getString(R.string.carlink_settings_level_normal)
+        else "${if (db > 0) "+" else ""}${db} dB"
+
+    private fun nextDb(cur: Int): Int {
+        val c = LegacySettingsPrefs.LEVEL_DB_CHOICES
+        return c[(c.indexOf(cur).coerceAtLeast(0) + 1) % c.size]
+    }
+
+    private fun openSystemSettings(actions: List<String>) {
+        for (a in actions) {
+            try {
+                context.startActivity(Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (_: ActivityNotFoundException) {
+            } catch (_: SecurityException) {
+            }
+        }
     }
 
     private fun glassCard(): LinearLayout = LinearLayout(context).apply {
