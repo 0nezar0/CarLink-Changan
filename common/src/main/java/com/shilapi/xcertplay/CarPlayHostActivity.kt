@@ -1702,11 +1702,25 @@ class CarPlayHostActivity : ComponentActivity() {
             instructions.setTextColor(colors.secondary)
             gestureHint.setTextColor(colors.secondary)
             updateDualModeEntrySelection()
+            connectionUi.carLink?.changed() // CarLink
         }
         hostAppNight = resolveAppNightForContext(this, fallbackNight = hostAppNight)
         paintWaitingScreen()
         viewport.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         root.addView(viewport, FrameLayout.LayoutParams(-1, -1))
+        // CarLink: its own screen covers the engine's panel, which keeps working underneath.
+        panel.visibility = View.INVISIBLE
+        val carLinkWaiting = com.carlink.legacy.ui.CarLinkWaitingScreen(this, object : com.carlink.legacy.ui.CarLinkWaitingScreen.Source {
+            override val night get() = hostAppNight
+            override val stage get() = stage.text
+            override val hint get() = chainHint.text.takeIf { chainHint.visibility == View.VISIBLE }
+            override val technical get() = chainStepLine.text.takeIf { chainStepLine.visibility == View.VISIBLE }
+            override val action get() = listOf(recovery, retry).firstOrNull { it.visibility == View.VISIBLE }?.let { button ->
+                button.text to { button.performClick(); Unit }
+            }
+            override fun open(page: String) = showDiPlayHome(page)
+        })
+        root.addView(carLinkWaiting.view, FrameLayout.LayoutParams(-1, -1))
         // Above the video and gesture layer, below the menus.
         sidePanel = buildSidePanel().also { root.addView(it, FrameLayout.LayoutParams(0, 0)) }
         var preparationHeight = -1
@@ -1771,6 +1785,7 @@ class CarPlayHostActivity : ComponentActivity() {
         observeVideoWindow(video)
         gestureOverlay = gestureLayer
         settingsGestureHint = gestureHint
+        connectionUi.carLink = carLinkWaiting // CarLink
         connectionUi.bind(viewport, stage, diagnostic, chainDots, chainStepLine, chainHint)
         updateDebugOverlays()
         return root
@@ -2583,6 +2598,7 @@ class CarPlayHostActivity : ComponentActivity() {
         if (menuOpen) recoveryPendingAfterMenu = true
         if (shuttingDown.get() || menuOpen || handshakeResetInProgress || startupRetryStopped) return
         if (reconnectScheduled) return
+        com.carlink.legacy.diagnostics.PhoneHistory.carPlayLost(reason, startupFailure?.name) // CarLink: the phone's record in Diagnostics
         val decision = recovery.afterLoss(
             reason, startupFailure, wirelessEnabled, restartGeneration, reconnectAttempts, realSdkInt(),
         )
@@ -2598,7 +2614,6 @@ class CarPlayHostActivity : ComponentActivity() {
                     setConnectionStage(getString(decision.prompt))
                 } else {
                     setConnectionStage(if (decision.slowRetry) "$reason\n${getString(R.string.wireless_startup_retries_exhausted)}" else reason)
-        com.carlink.legacy.diagnostics.PhoneHistory.carPlayLost(reason, startupFailure?.name) // CarLink: the phone's record in Diagnostics
                     appendLog("wireless startup recovery stopped generation=$restartGeneration reason=$startupFailure detail=$reason retries=${startupRetryBudget.retries}")
                     if (decision.slowRetry) armSlowRetryAfterExhaustion(restartGeneration)
                 }

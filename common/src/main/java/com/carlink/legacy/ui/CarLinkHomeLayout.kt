@@ -62,6 +62,23 @@ class CarLinkHomeLayout(
         /** An Android phone or iPhone is on the cable, so the USB button has something to start. */
         val phoneOnCable: Boolean = false,
         val still: Boolean = false,
+        /** The attempt's details, on the screen that waits for CarPlay's picture. */
+        val attempt: Attempt? = null,
+    )
+
+    data class Attempt(
+        /** 0 reaching the phone, 1 answered, 2 linking, 3 picture. */
+        val step: Int,
+        val notAnswering: Boolean,
+        val wireless: Boolean,
+        /** Why it failed, in the engine's words. */
+        val problem: CharSequence? = null,
+        /** What the driver has to know or do meanwhile, in the engine's words. */
+        val message: CharSequence? = null,
+        val hint: CharSequence? = null,
+        val technical: CharSequence? = null,
+        /** What the driver can press, such as "Retry"; null while it goes on by itself. */
+        val action: CharSequence? = null,
     )
 
     val dialView: LinkDialView
@@ -390,23 +407,33 @@ class CarLinkHomeLayout(
     }
 
     fun render(state: State) {
+        val attempt = state.attempt
         val accentColor = when {
             state.connected -> palette.success
+            attempt?.problem != null -> palette.error
+            attempt?.notAnswering == true -> palette.warning
             else -> palette.primary
         }
         (eyebrowDot.background as? GradientDrawable)?.setColor(accentColor)
         eyebrowText.text = when {
             state.connected -> context.getString(R.string.carlink_home_eyebrow_connected)
+            attempt?.problem != null -> context.getString(R.string.carlink_home_eyebrow_problem)
+            attempt?.notAnswering == true -> context.getString(R.string.carlink_home_eyebrow_not_answering)
             state.connecting || state.waitingForPhone -> context.getString(R.string.carlink_home_eyebrow_connecting)
             else -> context.getString(R.string.carlink_home_eyebrow_ready)
         }
         headlineView.text = when {
             state.connected -> context.getString(R.string.carlink_home_connected_title, state.engineLabel)
+            attempt?.problem != null && attempt.action != null -> context.getString(R.string.carlink_home_error_engine_title)
+            attempt?.notAnswering == true && attempt.problem == null -> context.getString(
+                if (attempt.wireless) R.string.carlink_home_not_answering_title_iphone else R.string.carlink_home_not_answering_title)
             state.connecting || state.waitingForPhone -> context.getString(R.string.carlink_home_connecting_title, state.engineLabel)
             state.phoneName != null -> context.getString(R.string.carlink_home_ready_phone_title, state.phoneName)
             else -> context.getString(R.string.carlink_home_ready_title)
         }
+        subtitleView.maxLines = if (attempt == null) 4 else 12 // the advice must be readable to its end; the screen scrolls
         subtitleView.text = when {
+            attempt != null -> attemptText(state, attempt)
             state.connected -> listOfNotNull(state.phoneName, state.networkLabel).joinToString(" · ")
             state.waitingForPhone -> context.getString(R.string.carlink_home_connecting_connect_bluetooth,
                 context.getString(R.string.carlink_home_error_pairing_lost_phone))
@@ -418,11 +445,12 @@ class CarLinkHomeLayout(
         }
         val running = state.connected || state.connecting
         // Nothing to return to yet: only Cancel, as in modern CarLink.
-        primaryButton.visibility = if (state.waitingForPhone) View.GONE else View.VISIBLE
-        primaryButton.text = if (running) context.getString(R.string.carlink_home_return, state.engineLabel)
+        primaryButton.visibility = if (state.waitingForPhone || attempt != null && attempt.action == null) View.GONE else View.VISIBLE
+        primaryButton.text = if (attempt != null) attempt.action else if (running) context.getString(R.string.carlink_home_return, state.engineLabel)
             else context.getString(if (state.phoneName == null && !state.engineChosen) R.string.carlink_home_pair_action
                 else R.string.carlink_home_connect)
         setButtonIcon(primaryButton, palette.onPrimary, when {
+            attempt != null -> R.drawable.carlink_ic_refresh
             running -> R.drawable.carlink_ic_play_arrow_filled
             state.phoneName == null && !state.engineChosen -> R.drawable.carlink_ic_bluetooth
             else -> R.drawable.carlink_ic_link
@@ -458,13 +486,26 @@ class CarLinkHomeLayout(
         followLanguageDirection()
         dialView.reading = LinkDialView.Reading(
             color = accentColor,
-            progress = if (state.connected) 1f else state.dialProgress,
-            segments = if (state.connecting) 4 else 0,
-            active = if (state.connecting) 1 else -1,
+            progress = if (state.connected || attempt?.problem != null) 1f else state.dialProgress,
+            segments = if (state.connecting && attempt?.problem == null) 4 else 0,
+            active = attempt?.step ?: if (state.connecting) 1 else -1,
+            dimmed = attempt?.problem != null,
             armed = !state.connected && !state.connecting,
-            label = state.engineLabel,
-            still = state.still,
+            label = if (attempt == null || attempt.problem != null) state.engineLabel else context.getString(STEP_NAMES[attempt.step]),
+            still = state.still || attempt?.notAnswering == true,
         )
+    }
+
+    private fun attemptText(state: State, attempt: Attempt): CharSequence {
+        val phone = state.phoneName ?: context.getString(R.string.carlink_home_error_pairing_lost_phone)
+        val main = attempt.problem ?: attempt.message ?: context.getString(when {
+            !attempt.notAnswering -> R.string.carlink_home_connecting_body
+            attempt.wireless -> R.string.carlink_home_not_answering_body_iphone
+            else -> R.string.carlink_home_not_answering_body_usb
+        }, phone)
+        // "Not answering" already says what the hint would.
+        return listOfNotNull(main, attempt.hint.takeIf { !attempt.notAnswering }, attempt.technical)
+            .filter { it.isNotBlank() }.joinToString("\n\n")
     }
 
     private fun setButtonIcon(button: TextView, color: Int, icon: Int) {
@@ -560,6 +601,11 @@ class CarLinkHomeLayout(
     private fun dockDivider(compact: Boolean): View = View(context).apply {
         setBackgroundColor(palette.hairline)
         layoutParams = LinearLayout.LayoutParams(maxOf(1, context.dpPx(1)), context.dpPx(if (compact) 28 else 36))
+    }
+
+    private companion object {
+        val STEP_NAMES = listOf(R.string.carlink_home_step_reaching, R.string.carlink_home_step_answered,
+            R.string.carlink_home_step_linking, R.string.carlink_home_step_picture)
     }
 
     private class GearIconView(context: Context, color: Int) : View(context) {

@@ -280,6 +280,10 @@ class LinkDialView @JvmOverloads constructor(
 
         labelPaint.color = palette.textSecondary
         labelPaint.textSize = (coreR * 0.21f).coerceIn(context.dpF(11f), context.dpF(18f))
+        // A step's name can be longer than an engine's: smaller rather than over the disc's edge.
+        val room = coreR * 1.6f
+        val wide = labelPaint.measureText(reading.label)
+        if (wide > room) labelPaint.textSize *= room / wide
         canvas.drawText(reading.label, cx, cy + coreR * 0.36f, labelPaint)
     }
 }

@@ -24,6 +24,8 @@ internal class CarPlayHostConnectionPanel(
     private val dp: (Int) -> Int,
     private val updateDebugOverlays: () -> Unit,
 ) {
+    /** CarLink: the screen shown over this panel; told whenever the panel changes. */
+    var carLink: com.carlink.legacy.ui.CarLinkWaitingScreen? = null
     private var connectionPanel: View? = null
     private var stageStatusView: TextView? = null
     private var stageDiagnosticView: TextView? = null
@@ -55,6 +57,7 @@ internal class CarPlayHostConnectionPanel(
 
     fun setVisible(visible: Boolean) {
         connectionPanel?.visibility = if (visible) View.VISIBLE else View.GONE
+        carLink?.setVisible(visible) // CarLink
     }
 
     fun updateMaxWidth(windowWidth: Int) {
@@ -71,6 +74,7 @@ internal class CarPlayHostConnectionPanel(
         val description = status.describe(wirelessEnabled, wirelessHotspotMode)
         if (status is CarPlayStatus.Failed) setFailedConnectionStage(status.message)
         else setConnectionStage(description, exact = true)
+        carLink?.onStatus(status) // CarLink
         return description
     }
 
@@ -85,6 +89,7 @@ internal class CarPlayHostConnectionPanel(
         fun tick() {
             if (generation != stageWatchdogGeneration || shuttingDown.get()) return
             val elapsed = ((SystemClock.elapsedRealtime() - stageStartedAtMillis) / 1000L).coerceAtLeast(0L)
+            carLink?.changed() // CarLink
             stageDiagnosticView?.text = if (elapsed >= 20L) {
                 context.getString(R.string.chain_stage_waiting, elapsed)
             } else {
@@ -93,6 +98,7 @@ internal class CarPlayHostConnectionPanel(
             mainHandler.postDelayed({ tick() }, 1000L)
         }
         mainHandler.postDelayed({ tick() }, 1000L)
+        if (!exact) carLink?.onMessage() // CarLink
         updateDebugOverlays()
     }
 

@@ -123,6 +123,29 @@ class CarLinkScreenFitTest {
     }
 
     @Test
+    fun nothingIsCutOffWhileWaitingForCarPlay() {
+        val found = ArrayList<String>()
+        for (language in listOf("ar", "en")) for ((w, h, font) in screens) {
+            val c = context(language, w, h, font)
+            fun text(id: Int) = c.getString(id)
+            val states = mapOf(
+                "reaching" to CarLinkHomeLayout.Attempt(0, false, true),
+                "linking" to CarLinkHomeLayout.Attempt(2, false, true, hint = text(com.shilapi.xcertplay.host.R.string.chain_hint_hotspot)),
+                "silent" to CarLinkHomeLayout.Attempt(0, true, true),
+                "failed" to CarLinkHomeLayout.Attempt(1, false, true, problem = text(com.shilapi.xcertplay.host.R.string.connection_interrupted_retrying),
+                    technical = "[11/12] RFCOMM · 15.0s", action = text(com.shilapi.xcertplay.host.R.string.retry_carplay_connection)),
+            )
+            for ((state, attempt) in states) {
+                val home = CarLinkHomeLayout(c, CarLinkPalette.Dark, noop())
+                home.render(CarLinkHomeLayout.State(phoneName = "iPhone", networkLabel = text(com.shilapi.xcertplay.host.R.string.carlink_home_net_direct),
+                    connecting = true, bluetoothOn = true, attempt = attempt))
+                found += problems(home, w, h, "wait-$state-$language-${w}x$h-$font")
+            }
+        }
+        assertEquals(found.joinToString("\n"), 0, found.size)
+    }
+
+    @Test
     fun nothingIsCutOffInSettings() {
         val found = ArrayList<String>()
         for (language in listOf("ar", "en")) for ((w, h, font) in screens) {
@@ -150,6 +173,8 @@ class CarLinkScreenFitTest {
                 view.setPhones(DiagnosticsSamples.phones())
             } else view.setCallTest(c.getString(com.shilapi.xcertplay.host.R.string.carlink_diag_call_test_result, 42), running = false)
             view.setLog(DiagnosticsSamples.log())
+            // Unrolled, for looking at: the scrolled part is only in this picture.
+            if (language == "ar" && font == 1f && w in listOf(412, 1024)) problems(view, w, 2600, "diagnostics-long-$connected-$w")
             found += problems(view, w, h, "diagnostics-${if (connected) "connected" else "idle"}-$language-${w}x$h-$font")
         }
         assertEquals(found.joinToString("\n"), 0, found.size)
@@ -173,7 +198,5 @@ class CarLinkScreenFitTest {
         assertEquals("\u202A30 FPS\u202C", ltrValue("30 FPS"))
         assertEquals("تلقائي", ltrValue("تلقائي"))
         assertEquals("›", ltrValue("›")) // left alone, so it still points the right way
-            // Unrolled, for looking at: the scrolled part is only in this picture.
-            if (language == "ar" && font == 1f && w in listOf(412, 1024)) problems(view, w, 2600, "diagnostics-long-$connected-$w")
     }
 }
