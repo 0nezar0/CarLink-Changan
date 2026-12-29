@@ -110,8 +110,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
 
     /** The first button is the main one. [onClick] returns false to keep the sheet open. */
     fun button(text: String, onClick: () -> Boolean = { true }) = apply {
-        val line = buttons ?: LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val line = buttons ?: ButtonRow(context, context.dpPx(10), Gravity.START).apply {
             setPadding(0, context.dpPx(8), 0, 0)
             buttons = this
             column.addView(this)
@@ -132,8 +131,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             isClickable = true
             isFocusable = true
             setOnClickListener { if (onClick()) dialog.dismiss() }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            .apply { marginEnd = context.dpPx(10) })
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     fun show() {
@@ -146,6 +144,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             }
             addView(column)
             followLanguageDirection()
+            keepClearOfSystemBars()
         }
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(panel)

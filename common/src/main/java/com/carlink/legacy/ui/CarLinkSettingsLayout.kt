@@ -77,7 +77,7 @@ class CarLinkSettingsLayout(
     var selectedTab: Tab = Tab.CONNECTION
         private set
 
-    var showAdvanced: Boolean = false
+    var showAdvanced: Boolean = LegacySettingsPrefs.showAdvanced(context)
         private set
 
     private val railContainer: LinearLayout
@@ -133,6 +133,7 @@ class CarLinkSettingsLayout(
     }
     private val railViews = HashMap<Tab, Pair<LinearLayout, View>>()
     private var wideLayout = true
+    private var valueMaxWidthPx = 0
     private var narrowShowsGrid = true
     private lateinit var railScrollView: ScrollView
     private lateinit var contentScrollView: ScrollView
@@ -154,6 +155,7 @@ class CarLinkSettingsLayout(
         val heightDp = dm.heightPixels / dm.density
         val wide = widthDp >= 560f
         wideLayout = wide
+        valueMaxWidthPx = context.dpPx((widthDp * if (wide) 0.24f else 0.34f).toInt())
         val compact = heightDp <= 520f
 
         val outerH = context.dpPx(if (compact) 16 else 24)
@@ -205,6 +207,7 @@ class CarLinkSettingsLayout(
             isFocusable = true
             setOnClickListener {
                 showAdvanced = !showAdvanced
+                LegacySettingsPrefs.setShowAdvanced(context, showAdvanced)
                 refreshAdvancedPill()
                 renderContent()
             }
@@ -254,7 +257,7 @@ class CarLinkSettingsLayout(
                     setTextColor(palette.textPrimary)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 13f else 15f)
                     typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                    maxLines = 1
+                    maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
                     gravity = Gravity.START or Gravity.CENTER_VERTICAL
                     setPadding(context.dpPx(10), 0, context.dpPx(10), 0)
@@ -303,6 +306,7 @@ class CarLinkSettingsLayout(
         refreshAdvancedPill()
         selectTab(Tab.CONNECTION)
         applyNarrowVisibility()
+        keepClearOfSystemBars()
     }
 
     private fun buildCategoryGrid() {
@@ -332,11 +336,11 @@ class CarLinkSettingsLayout(
                         text = context.getString(tab.summaryRes)
                         setTextColor(palette.textSecondary)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                        maxLines = 2
+                        maxLines = 4
                         ellipsize = TextUtils.TruncateAt.END
                     })
                 }
-                line.addView(card, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                line.addView(card, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                     marginEnd = context.dpPx(6)
                     marginStart = context.dpPx(6)
                 })
@@ -355,6 +359,7 @@ class CarLinkSettingsLayout(
     fun openTab(tab: Tab) {
         if (!wideLayout) narrowShowsGrid = false
         selectTab(tab)
+        contentScrollView.scrollTo(0, 0)
         applyNarrowVisibility()
     }
 
@@ -970,6 +975,10 @@ class CarLinkSettingsLayout(
                 text = value
                 setTextColor(palette.primary)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                // A long network name must not push the setting's own name away.
+                maxWidth = valueMaxWidthPx
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
                 typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 setPadding(context.dpPx(12), 0, context.dpPx(4), 0)
             })

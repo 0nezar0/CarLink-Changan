@@ -183,6 +183,7 @@ class CarLinkAboutLayout(
         root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         followLanguageDirection()
+        keepClearOfSystemBars()
     }
 
     private fun glassCard(): LinearLayout = LinearLayout(context).apply {

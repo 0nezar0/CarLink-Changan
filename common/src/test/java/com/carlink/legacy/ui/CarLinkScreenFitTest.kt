@@ -1,0 +1,153 @@
+package com.carlink.legacy.ui
+
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.lang.reflect.Proxy
+import java.util.Locale
+
+/** No option may be cut off or pushed out of the screen, on phones and small head units, in both languages. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CarLinkScreenFitTest {
+    /** Width and height in dp, less the system bars, and the font scale. */
+    private val screens = listOf(
+        Triple(320, 500, 1f), Triple(360, 640, 1f), Triple(412, 820, 1f), Triple(360, 700, 1.3f),
+        Triple(740, 312, 1f), Triple(800, 336, 1f), Triple(860, 360, 1.3f),
+        Triple(600, 960, 1f), Triple(640, 360, 1f), Triple(800, 480, 1f), Triple(1024, 600, 1f), Triple(1280, 720, 1f),
+    )
+    private val density = 1.5f
+
+    private fun context(language: String, w: Int, h: Int, font: Float): Context {
+        val base = RuntimeEnvironment.getApplication()
+        base.applicationInfo.flags = base.applicationInfo.flags or android.content.pm.ApplicationInfo.FLAG_SUPPORTS_RTL // as in mobile's manifest
+        val locale = Locale(language)
+        val cfg = Configuration(base.resources.configuration).apply {
+            setLocale(locale)
+            setLayoutDirection(locale)
+            screenWidthDp = w
+            screenHeightDp = h
+            densityDpi = (160 * density).toInt()
+            fontScale = font
+        }
+        return base.createConfigurationContext(cfg).apply {
+            resources.displayMetrics.let {
+                it.density = density
+                it.scaledDensity = density * font
+                it.widthPixels = (w * density).toInt()
+                it.heightPixels = (h * density).toInt()
+            }
+        }
+    }
+
+    private inline fun <reified T> noop(): T =
+        Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, _, _ -> null } as T
+
+    private fun problems(view: View, w: Int, h: Int, name: String): List<String> {
+        view.layoutDirection = view.resources.configuration.layoutDirection
+        val pw = (w * density).toInt()
+        val ph = (h * density).toInt()
+        repeat(2) {
+            view.measure(View.MeasureSpec.makeMeasureSpec(pw, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(ph, View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, pw, ph)
+        }
+        val bitmap = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        val out = File("build/outputs/carlink-legacy-fit").apply { mkdirs() }
+        File(out, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        return ArrayList<String>().also { walk(view, name, it) }
+    }
+
+    private fun walk(view: View, name: String, out: MutableList<String>) {
+        if (view.visibility != View.VISIBLE) return
+        if (view is TextView && view.text.isNotEmpty()) {
+            val layout = view.layout
+            val shown = view.height - view.compoundPaddingTop - view.compoundPaddingBottom
+            if (layout == null || view.width == 0) out += "$name: no room for '${view.text}'"
+            else {
+                if ((0 until layout.lineCount).any { layout.getEllipsisCount(it) > 0 }) out += "$name: shortened '${view.text}'"
+                if (layout.height > shown + 1) out += "$name: cut in height '${view.text}'"
+            }
+        }
+        if (view is ViewGroup) for (i in 0 until view.childCount) {
+            val child = view.getChildAt(i)
+            if (child.visibility == View.VISIBLE && child.width > 0 && child.isClickableOrText()) {
+                val label = (child as? TextView)?.text ?: child.javaClass.simpleName
+                if (child.left < 0 || child.right > view.width) out += "$name: '$label' leaves its row sideways"
+                if (view !is ScrollView && (child.top < 0 || child.bottom > view.height)) out += "$name: '$label' leaves its box in height"
+            }
+            walk(child, name, out)
+        }
+    }
+
+    private fun View.isClickableOrText() = isClickable || this is TextView || this is ViewGroup
+
+    @Test
+    fun nothingIsCutOffOnHome() {
+        val states = mapOf(
+            "empty" to CarLinkHomeLayout.State(engineLabel = "CarPlay", networkLabel = "NET"),
+            "self" to CarLinkHomeLayout.State(engineLabel = "Android Auto", networkLabel = "NET", engineChosen = true,
+                offersSelf = true, phoneOnCable = true),
+            "connected" to CarLinkHomeLayout.State(phoneName = "iPhone", engineLabel = "Android Auto", networkLabel = "NET",
+                connected = true, bluetoothOn = true),
+            "waiting" to CarLinkHomeLayout.State(engineLabel = "Android Auto", networkLabel = "NET", engineChosen = true,
+                waitingForPhone = true),
+        )
+        val found = ArrayList<String>()
+        for (language in listOf("ar", "en")) for ((w, h, font) in screens) for ((state, value) in states) {
+            val c = context(language, w, h, font)
+            val home = CarLinkHomeLayout(c, CarLinkPalette.Dark, noop())
+            home.render(value.copy(networkLabel = c.getString(com.shilapi.xcertplay.host.R.string.carlink_home_net_hotspot)))
+            found += problems(home, w, h, "home-$state-$language-${w}x$h-$font")
+        }
+        assertEquals(found.joinToString("\n"), 0, found.size)
+    }
+
+    @Test
+    fun nothingIsCutOffInSettings() {
+        val found = ArrayList<String>()
+        for (language in listOf("ar", "en")) for ((w, h, font) in screens) {
+            val c = context(language, w, h, font)
+            LegacySettingsPrefs.setShowAdvanced(c, true)
+            val settings = CarLinkSettingsLayout(c, CarLinkPalette.Dark, noop())
+            found += problems(settings, w, h, "settings-first-$language-${w}x$h-$font")
+            for (tab in CarLinkSettingsLayout.Tab.values()) {
+                settings.openTab(tab)
+                found += problems(settings, w, h, "settings-${tab.name.lowercase()}-$language-${w}x$h-$font")
+            }
+        }
+        assertEquals(found.joinToString("\n"), 0, found.size)
+    }
+
+    @Test
+    fun screensStayClearOfTheSystemBars() {
+        val c = context("ar", 412, 820, 1f)
+        val bars = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.of(0, 40, 0, 70)).build()
+        for (view in listOf(CarLinkHomeLayout(c, CarLinkPalette.Dark, noop()), CarLinkSettingsLayout(c, CarLinkPalette.Dark, noop()),
+            CarLinkAboutLayout(c, CarLinkPalette.Dark) {})) {
+            repeat(2) { ViewCompat.dispatchApplyWindowInsets(view, bars) } // twice: the room is not added up
+            assertEquals(40, view.paddingTop)
+            assertEquals(70, view.paddingBottom)
+        }
+    }
+}

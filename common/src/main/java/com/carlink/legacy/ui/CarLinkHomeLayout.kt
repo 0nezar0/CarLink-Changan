@@ -153,7 +153,7 @@ class CarLinkHomeLayout(
 
         // 2. Hero stage: LinkDial + status/headline/CTA
         val dialSizeDp = when {
-            !wide -> min(widthDp * 0.56f, 220f).coerceIn(148f, 220f)
+            !wide -> min(widthDp * 0.56f, heightDp * 0.25f).coerceIn(120f, 220f)
             compactHeight -> min(heightDp * 0.48f, widthDp * 0.28f).coerceIn(140f, 190f)
             else -> min(heightDp * 0.50f, widthDp * 0.30f).coerceIn(176f, 260f)
         }
@@ -200,7 +200,7 @@ class CarLinkHomeLayout(
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 20f else 26f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            maxLines = 2
+            maxLines = 3
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, context.dpPx(if (compactHeight) 8 else 14), 0, context.dpPx(6))
         }
@@ -210,7 +210,7 @@ class CarLinkHomeLayout(
             text = context.getString(R.string.carlink_home_ready_body)
             setTextColor(palette.textSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 13f else 15f)
-            maxLines = 2
+            maxLines = 4
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, 0, 0, context.dpPx(if (compactHeight) 12 else 20))
         }
@@ -260,12 +260,9 @@ class CarLinkHomeLayout(
         }
         setButtonIcon(selfButton, palette.textPrimary, R.drawable.carlink_ic_android)
 
-        val ctaRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val ctaRow = ButtonRow(context, context.dpPx(12), if (wide) Gravity.START else Gravity.CENTER_HORIZONTAL).apply {
             addView(primaryButton, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            addView(View(context), LinearLayout.LayoutParams(context.dpPx(12), 1))
             addView(secondaryButton, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
@@ -318,7 +315,7 @@ class CarLinkHomeLayout(
 
         // 3. Bottom 3-cell glass dock: Phone | Network | USB Boxes (AutoKit & AI Box)
         val dock = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             background = glassCardDrawable(context, palette, radiusDp = 20f)
             val padV = context.dpPx(if (compactHeight) 8 else 14)
@@ -364,24 +361,32 @@ class CarLinkHomeLayout(
         )
         phoneCellValue = phoneVal
 
-        dock.addView(btCell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        dock.addView(dockDivider(compactHeight))
-        dock.addView(networkCell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        dock.addView(dockDivider(compactHeight))
-        dock.addView(phoneCell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        for ((i, cell) in listOf(btCell, networkCell, phoneCell).withIndex()) {
+            if (wide) {
+                if (i > 0) dock.addView(dockDivider(compactHeight))
+                dock.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            } else {
+                // Three across leave no room for a value on a phone held upright: one under the other.
+                if (i > 0) dock.addView(View(context).apply { setBackgroundColor(palette.hairline) },
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, maxOf(1, context.dpPx(1))).apply {
+                        topMargin = context.dpPx(6)
+                        bottomMargin = context.dpPx(6)
+                    })
+                dock.addView(cell, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
+        }
 
         rootCol.addView(dock, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
-        if (wide) {
-            addView(rootCol, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        } else {
-            val scroll = ScrollView(context).apply {
-                isFillViewport = true
-                addView(rootCol, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-            }
-            addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        }
+        // Fills the screen, and scrolls where a low screen or a large font needs more than it has.
+        addView(ScrollView(context).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            addView(rootCol, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        keepClearOfSystemBars()
     }
 
     fun render(state: State) {
@@ -505,7 +510,7 @@ class CarLinkHomeLayout(
         val texts = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            val h = context.dpPx(if (compact) 10 else 16)
+            val h = context.dpPx(4)
             setPadding(h, context.dpPx(2), h, context.dpPx(2))
             isClickable = true
             isFocusable = true
@@ -534,7 +539,7 @@ class CarLinkHomeLayout(
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 13f else 15f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            maxLines = 1
+            maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             setPadding(0, context.dpPx(2), 0, 0)

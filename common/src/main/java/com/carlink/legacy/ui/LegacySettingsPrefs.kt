@@ -118,6 +118,10 @@ object LegacySettingsPrefs {
     fun androidAutoOnScreen(c: Context): Boolean = p(c).getBoolean("aa_on_screen", false)
     fun setAndroidAutoOnScreen(c: Context, v: Boolean) { p(c).edit().putBoolean("aa_on_screen", v).apply() }
 
+    /** Stays as the driver left it, also when the screen turns or Settings opens again. */
+    fun showAdvanced(c: Context): Boolean = p(c).getBoolean("show_advanced", false)
+    fun setShowAdvanced(c: Context, v: Boolean) { p(c).edit().putBoolean("show_advanced", v).apply() }
+
     fun startOnBoot(c: Context): Boolean = AirPlayPersistence.loadAutoStartOnBoot(c)
     fun setStartOnBoot(c: Context, v: Boolean) = AirPlayPersistence.saveAutoStartOnBoot(c, v)
 
