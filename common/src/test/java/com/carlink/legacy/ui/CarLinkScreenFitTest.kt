@@ -145,7 +145,10 @@ class CarLinkScreenFitTest {
             val c = context(language, w, h, font)
             val view = CarLinkDiagnosticsLayout(c, CarLinkPalette.Dark, noop())
             view.setChecks(DiagnosticsSamples.checks(c, bad = !connected))
-            if (connected) view.setSession(DiagnosticsSamples.session(c))
+            if (connected) {
+                view.setSession(DiagnosticsSamples.session(c))
+                view.setPhones(DiagnosticsSamples.phones())
+            } else view.setCallTest(c.getString(com.shilapi.xcertplay.host.R.string.carlink_diag_call_test_result, 42), running = false)
             view.setLog(DiagnosticsSamples.log())
             found += problems(view, w, h, "diagnostics-${if (connected) "connected" else "idle"}-$language-${w}x$h-$font")
         }
@@ -170,5 +173,7 @@ class CarLinkScreenFitTest {
         assertEquals("\u202A30 FPS\u202C", ltrValue("30 FPS"))
         assertEquals("تلقائي", ltrValue("تلقائي"))
         assertEquals("›", ltrValue("›")) // left alone, so it still points the right way
+            // Unrolled, for looking at: the scrolled part is only in this picture.
+            if (language == "ar" && font == 1f && w in listOf(412, 1024)) problems(view, w, 2600, "diagnostics-long-$connected-$w")
     }
 }

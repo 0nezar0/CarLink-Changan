@@ -41,4 +41,5 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `CarPlayHostActivity.hostGestures`, `AapProjectionActivity.showExitDialog` / `exitMenu` (new) | - | The menu gesture and Back open CarLink's panel instead of the engines' menus. |
 | `raw/ic_car_home.png` (was a car maker's logo), `ic_stat_aa`, `ic_diplay_notification`, `ic_launcher_round` | - | CarLink Box's icon in the notifications and as the round icon. |
 | `AutomaticDensity.sizeFactor`, `HeadUnitScreenConfig.automaticDensityDpi`, `CarPlayHostActivity.reconnectWithSavedSize` (new) | - | The interface size chosen in CarLink's Settings or floating panel. |
-| `CarPlayBackgroundSession.active` (setter) | - | Tells CarLink when the CarPlay session begins and ends, for "Connected for" in Diagnostics. |
+| `CarPlayBackgroundSession.active` (setter) | - | Tells CarLink when the CarPlay session begins and ends, for "Connected for" and the phones' records in Diagnostics. |
+| `CarPlayHostActivity.reconnectAfterLoss` | - | Tells CarLink why a CarPlay attempt failed, for the phones' records in Diagnostics. |

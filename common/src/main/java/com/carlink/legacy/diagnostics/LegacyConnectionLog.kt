@@ -37,6 +37,11 @@ data class LinkFigures(
     companion object { const val FRESH_MILLIS = 13_000L }
 }
 
+enum class AudioKind { MEDIA, NAVIGATION, VOICE, CALL }
+
+/** The sounds playing now, and the rate and buffer of the main one. */
+data class AudioFigures(val playing: List<AudioKind>, val sampleRate: Int?, val bufferMillis: Int?)
+
 /**
  * The connection log of modern CarLink's Diagnostics (`ConnectionLog`): the Android Auto receiver's
  * journal, the CarPlay engine's session log and CarLink's own events, merged. The engines have
@@ -138,6 +143,50 @@ object LegacyConnectionLog {
             value(newest.text, "decode p50=(\\d+)ms")?.toIntOrNull(), value(newest.text, "kbps=(\\d+)")?.toIntOrNull())
     }
 
+    /** The sounds now playing and their rate; null when the engine has not said anything about sound yet. */
+    fun audio(newestFirst: List<LogLine>, androidAuto: Boolean, since: Long?, now: Long = System.currentTimeMillis()): AudioFigures? {
+        val from = since ?: (now - HOUR_MILLIS)
+        val lines = newestFirst.filter {
+            it.source == (if (androidAuto) LogSource.ANDROID_AUTO else LogSource.CARPLAY) && it.timeMillis >= from
+        }
+        if (androidAuto) {
+            // The receiver notes each sound's start and end. Its three channels: media, speech (directions too) and system sounds.
+            val running = LinkedHashMap<AudioKind, Int>()
+            var known = false
+            for (line in lines.asReversed()) {
+                val start = AUDIO_START.find(line.text)
+                val stop = AUDIO_STOP.find(line.text)
+                if (start != null) {
+                    known = true
+                    val kind = when (start.groupValues[1]) { "6" -> AudioKind.MEDIA; "4" -> AudioKind.VOICE; "5" -> AudioKind.NAVIGATION; else -> continue }
+                    running[kind] = start.groupValues[2].toInt()
+                } else if (stop != null) when (stop.groupValues[1]) {
+                    "AUDIO" -> running.remove(AudioKind.MEDIA)
+                    "AUDIO1" -> running.remove(AudioKind.VOICE)
+                    "AUDIO2" -> running.remove(AudioKind.NAVIGATION)
+                }
+            }
+            return if (known) AudioFigures(running.keys.sorted(), running.values.firstOrNull(), null) else null
+        }
+        val stats = lines.filter { it.text.contains("audio stats audioType=") }
+        if (stats.isEmpty()) return null
+        val latest = stats.filter { now - it.timeMillis <= LinkFigures.FRESH_MILLIS && "ended=true" !in it.text }
+            .distinctBy { value(it.text, "audioType=(\\S+)") }.filter { "playing=true" in it.text }
+        val first = latest.firstOrNull { audioKind(value(it.text, "audioType=(\\S+)")) == AudioKind.MEDIA } ?: latest.firstOrNull()
+        val rate = first?.let { value(it.text, "sampleRate=(\\d+)") }?.toIntOrNull()?.takeIf { it > 0 }
+        val queued = first?.let { value(it.text, "estimatedQueuedFrames=(\\d+)") }?.toLongOrNull()
+        return AudioFigures(latest.mapNotNull { audioKind(value(it.text, "audioType=(\\S+)")) }.distinct().sorted(), rate,
+            if (rate != null && queued != null) (queued * 1000 / rate).toInt() else null)
+    }
+
+    private fun audioKind(type: String?): AudioKind? = when (type?.lowercase(Locale.ROOT)) {
+        "media", "music", "compatibility" -> AudioKind.MEDIA
+        "alert", "navigation", "guidance", "tts" -> AudioKind.NAVIGATION
+        "speechrecognition", "speech", "siri", "voice", "assistant" -> AudioKind.VOICE
+        "telephony", "call", "ringtone" -> AudioKind.CALL
+        else -> null
+    }
+
     private fun value(text: String, pattern: String) = Regex(pattern).find(text)?.groupValues?.get(1)
 
     private fun codecName(from: String?): String? = from?.lowercase(Locale.ROOT)?.let {
@@ -198,5 +247,7 @@ object LegacyConnectionLog {
     private val ANDROID_AUTO_LINE = Regex("(\\d{4,})\\s+\\[(\\d)]\\s?(?:\\[\\d+]\\s)?(.*)")
     private val CARPLAY_LINE = Regex("(\\d{2}):(\\d{2}):(\\d{2})\\.(\\d{3})\\s+(.*)")
     private val CARPLAY_HEADER = Regex("DiPlay log started (\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3})")
+    private val AUDIO_START = Regex("AudioDecoder\\.start: channel=(\\d+), .*sampleRate=(\\d+)")
+    private val AUDIO_STOP = Regex("Audio Stop: (\\w+)")
     private val DECODER = Regex("(?:^|\\s)decoder=(\\S+) mime=(\\S+) size=")
 }

@@ -1171,7 +1171,7 @@ class CarLinkSettingsLayout(
             }
             addRowIcon(title)
             addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(ionSwitchPill(checked))
+            addView(switchPill(context, palette, checked))
         }
 
     /** The icon tile modern CarLink shows before a setting's name. */
@@ -1187,29 +1187,5 @@ class CarLinkSettingsLayout(
                 setStroke(context.dpPx(1), palette.hairline)
             }
         }, LinearLayout.LayoutParams(tile, tile).apply { marginEnd = context.dpPx(12) })
-    }
-
-    private fun ionSwitchPill(checked: Boolean): FrameLayout {
-        val w = context.dpPx(46)
-        val h = context.dpPx(26)
-        val thumb = context.dpPx(20)
-        val pad = context.dpPx(3)
-        return FrameLayout(context).apply {
-            layoutParams = LinearLayout.LayoutParams(w, h).apply { marginStart = context.dpPx(12) }
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = context.dpF(999f)
-                setColor(if (checked) palette.primary else palette.surfaceHigh)
-            }
-            addView(View(context).apply {
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(if (checked) palette.onPrimary else palette.textSecondary)
-                }
-            }, LayoutParams(thumb, thumb, Gravity.CENTER_VERTICAL or if (checked) Gravity.END else Gravity.START).apply {
-                marginStart = pad
-                marginEnd = pad
-            })
-        }
     }
 }

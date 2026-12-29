@@ -169,6 +169,17 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
         dialog.show()
     }
 
+    /** A paragraph after what was added so far. */
+    fun note(value: String, centered: Boolean = false) = apply {
+        column.addView(label(value, 13f, palette.textSecondary, bold = centered).apply {
+            if (centered) { gravity = Gravity.CENTER; setTextIsSelectable(true) }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = context.dpPx(10) })
+    }
+
+    fun onClosed(action: () -> Unit) = apply { dialog.setOnDismissListener { action() } }
+
+    fun close() { if (dialog.isShowing) runCatching { dialog.dismiss() } }
+
     private fun label(value: String, size: Float, color: Int, bold: Boolean) = TextView(context).apply {
         text = value
         gravity = Gravity.START

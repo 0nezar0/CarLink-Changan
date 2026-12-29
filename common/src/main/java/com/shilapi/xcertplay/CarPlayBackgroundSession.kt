@@ -21,7 +21,7 @@ internal data class CarPlaySessionDisplay(
 internal object CarPlayBackgroundSession {
     @Volatile var active = false
         set(value) {
-            if (value != field) com.carlink.legacy.diagnostics.LinkClock.carPlay(value) // CarLink: "Connected for" in Diagnostics
+            if (value != field) com.carlink.legacy.diagnostics.LinkClock.carPlay(value, controller != null && !stopping) // CarLink: "Connected for" and the phone's record in Diagnostics
             field = value
         }
     private var stopAction: (((() -> Unit)) -> Unit)? = null

@@ -1,6 +1,9 @@
 package com.carlink.legacy.ui
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.SystemClock
@@ -24,8 +27,10 @@ import com.carlink.legacy.diagnostics.LegacyChecks
 import com.carlink.legacy.diagnostics.LinkStage
 import com.carlink.legacy.diagnostics.LogLine
 import com.carlink.legacy.diagnostics.LogSource
+import com.carlink.legacy.diagnostics.PhoneRecord
 import com.shilapi.xcertplay.host.R
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -46,6 +51,9 @@ class CarLinkDiagnosticsLayout(
         fun onReport()
         fun onShareLog()
         fun onCopyLog()
+        fun onFullLogQr()
+        fun onAdvanced(enabled: Boolean)
+        fun onCallTest()
     }
 
     /** The running or last session; [tiles] are the figures known for it. */
@@ -66,6 +74,10 @@ class CarLinkDiagnosticsLayout(
 
     private var checks: List<CheckResult>? = null
     private var log: List<LogLine>? = null
+    private var phones: List<PhoneRecord> = emptyList()
+    private var advanced = LegacySettingsPrefs.advancedDiagnostics(context)
+    private var callTestText: String? = null
+    private var callTestRunning = false
     private var session = Session()
     private var filter: LogSource? = null
     private var shown: List<LogLine> = emptyList()
@@ -73,6 +85,9 @@ class CarLinkDiagnosticsLayout(
     private val summary = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
     private val sessionCard = card()
     private val checksCard = card()
+    private val advancedCard = card()
+    private val phonesCard = card()
+    private val callTestCard = card()
     private val overview = column()
     private val pills = FlowRow(context, context.dpPx(8))
     private val logMessage = text("", 14f, palette.textSecondary).apply {
@@ -128,6 +143,9 @@ class CarLinkDiagnosticsLayout(
         renderSummary()
         renderSession()
         renderChecks()
+        renderAdvanced()
+        renderPhones()
+        renderCallTest()
         arrange()
         renderLog()
         followLanguageDirection()
@@ -147,10 +165,25 @@ class CarLinkDiagnosticsLayout(
             val moved = value.stage != session.stage
             session = value
             renderSession()
-            if (moved) arrange()
+            if (moved) { arrange(); renderCallTest(); callTestCard.followLanguageDirection() }
             sessionCard.followLanguageDirection()
         }
         showElapsed()
+    }
+
+    fun setPhones(records: List<PhoneRecord>) {
+        if (records == phones) return
+        phones = records
+        renderPhones()
+        phonesCard.followLanguageDirection()
+    }
+
+    /** What the call audio test is doing or found; [running] hides its button. */
+    fun setCallTest(text: String?, running: Boolean) {
+        callTestText = text
+        callTestRunning = running
+        renderCallTest()
+        callTestCard.followLanguageDirection()
     }
 
     fun setLog(newestFirst: List<LogLine>) {
@@ -203,7 +236,10 @@ class CarLinkDiagnosticsLayout(
     private fun arrange() {
         val idle = session.stage == LinkStage.IDLE
         val first = if (widthDp < 600f || idle && (checks?.let(LegacyChecks::problems) ?: 0) > 0) checksCard else sessionCard
-        val wanted = listOf(summary, first, if (first === checksCard) sessionCard else checksCard)
+        val wanted = when {
+            first !== checksCard -> listOf(summary, advancedCard, sessionCard, phonesCard, checksCard, callTestCard)
+            else -> listOf(summary, advancedCard, checksCard, sessionCard, phonesCard, callTestCard)
+        }
         if ((0 until overview.childCount).map(overview::getChildAt) == wanted) return
         overview.removeAllViews()
         for (view in wanted) overview.addView(view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = context.dpPx(14) })
@@ -329,12 +365,140 @@ class CarLinkDiagnosticsLayout(
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = context.dpPx(14) })
     }
 
+    // ---------------------------------------------------------------- advanced, phones, call audio
+
+    private fun renderAdvanced() {
+        val label = context.getString(R.string.carlink_advanced_diagnostics)
+        advancedCard.removeAllViews()
+        advancedCard.addView(heading(R.string.carlink_advanced_diagnostics, R.drawable.carlink_ic_monitor_heart))
+        advancedCard.addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = context.dpPx(48)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "$label, " + context.getString(if (advanced) R.string.carlink_home_bt_chip_on else R.string.carlink_home_bt_chip_off)
+            setOnClickListener {
+                advanced = !advanced
+                callbacks.onAdvanced(advanced)
+                renderAdvanced()
+                advancedCard.followLanguageDirection()
+            }
+            addView(text(context.getString(R.string.carlink_advanced_diagnostics_description), 13f, palette.textSecondary),
+                LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(switchPill(context, palette, advanced))
+        }, spaced(6))
+    }
+
+    private fun renderPhones() {
+        phonesCard.removeAllViews()
+        phonesCard.addView(heading(R.string.carlink_diag_phones, R.drawable.carlink_ic_smartphone))
+        if (phones.isEmpty()) {
+            phonesCard.addView(noteRow(R.drawable.carlink_ic_schedule, context.getString(R.string.carlink_diag_phones_empty_title),
+                context.getString(R.string.carlink_diag_phones_empty_body)), spaced(10))
+            return
+        }
+        phones.take(MAX_PHONES).forEachIndexed { i, phone ->
+            if (i > 0) phonesCard.addView(hairline(), LinearLayout.LayoutParams(MATCH_PARENT, maxOf(1, context.dpPx(1))).apply { topMargin = context.dpPx(14) })
+            phonesCard.addView(phoneBlock(phone), spaced(12))
+        }
+    }
+
+    private fun phoneBlock(phone: PhoneRecord) = column().apply {
+        val percent = if (phone.attempts == 0) null else Math.round(phone.successes * 100f / phone.attempts)
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(RateGauge(context, palette, percent, percent?.let { context.getString(R.string.carlink_diag_phone_rate, it) }
+                ?: context.getString(R.string.carlink_diag_phone_rate_none)).apply {
+                contentDescription = percent?.let { context.getString(R.string.carlink_diag_phone_rate_description, it) }
+            }, LinearLayout.LayoutParams(context.dpPx(64), context.dpPx(64)))
+            addView(column().apply {
+                addView(text(phone.name ?: context.getString(R.string.carlink_diag_phone_unnamed), 17f, palette.textPrimary, bold = true))
+                addView(text(context.getString(R.string.carlink_diag_phone_attempts, if (phone.androidAuto) "Android Auto" else "CarPlay",
+                    phone.successes, phone.attempts), 13f, palette.textSecondary).gap(3))
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = context.dpPx(14) })
+        })
+        val notYet = context.getString(R.string.carlink_diag_phone_not_yet)
+        addView(LinearLayout(context).apply {
+            addView(tile(context.getString(R.string.carlink_diag_phone_typical),
+                phone.usualMillis?.let { seconds(it) } ?: notYet), LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
+            addView(tile(context.getString(R.string.carlink_diag_phone_best), phone.bestPath?.let(::pathName) ?: notYet),
+                LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginStart = context.dpPx(8) })
+        }, spaced(10))
+        addView(text(context.getString(R.string.carlink_diag_phone_problems), 12f, palette.textTertiary, bold = true), spaced(12))
+        if (phone.problems.isEmpty()) addView(problemRow(palette.success, context.getString(R.string.carlink_diag_phone_no_problems)), spaced(6))
+        for (problem in phone.problems.take(MAX_PROBLEMS)) addView(problemRow(
+            if (problem.kind == PhoneRecord.Kind.DROPPED) palette.warning else palette.error,
+            context.getString(R.string.carlink_diag_phone_problem_on, context.getString(problemName(problem.kind)), pathName(problem.path)) +
+                "\n" + problemTime(problem.atMillis)), spaced(6))
+    }
+
+    private fun seconds(millis: Long): String = context.getString(R.string.carlink_seconds_short, String.format(Locale.US, "%.1f", millis / 1000f))
+
+    private fun problemRow(color: Int, value: String) = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(dot(color, 7))
+        addView(text(value, 13f, palette.textPrimary), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = context.dpPx(12) })
+    }
+
+    private fun problemName(kind: PhoneRecord.Kind): Int = when (kind) {
+        PhoneRecord.Kind.NO_ANSWER -> R.string.carlink_diag_problem_no_answer
+        PhoneRecord.Kind.WIFI_SETUP -> R.string.carlink_diag_problem_wifi_setup
+        PhoneRecord.Kind.UNREACHED -> R.string.carlink_diag_problem_unreached
+        PhoneRecord.Kind.USB -> R.string.carlink_diag_problem_usb
+        PhoneRecord.Kind.BLOCKED -> R.string.carlink_diag_problem_blocked
+        PhoneRecord.Kind.DROPPED -> R.string.carlink_diag_problem_dropped
+        PhoneRecord.Kind.OTHER -> R.string.carlink_diag_problem_other
+    }
+
+    private fun pathName(path: String): String = context.getString(when (path) {
+        "WIFI_DIRECT" -> R.string.carlink_home_net_direct
+        "CAR_HOTSPOT" -> R.string.carlink_home_net_hotspot
+        "SAME_WIFI" -> R.string.carlink_settings_method_same_wifi
+        else -> R.string.carlink_diag_phone_cable
+    })
+
+    /** "14:02" today, "Yesterday 09:15", else "12 Oct 14:02" (24-hour, as everywhere in the car). */
+    private fun problemTime(at: Long): String {
+        val locale = @Suppress("DEPRECATION") resources.configuration.locale
+        val clock = ltrValue(SimpleDateFormat("HH:mm", Locale.US).format(Date(at)))
+        val day = SimpleDateFormat("yyyyMMdd", Locale.US)
+        val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+        return when (day.format(Date(at))) {
+            day.format(Date()) -> clock
+            day.format(yesterday.time) -> context.getString(R.string.carlink_diag_time_yesterday, clock)
+            else -> SimpleDateFormat("d MMM", locale).format(Date(at)) + " " + clock
+        }
+    }
+
+    private fun renderCallTest() {
+        val busy = session.stage != LinkStage.IDLE && session.stage != LinkStage.FAILED
+        callTestCard.removeAllViews()
+        callTestCard.addView(heading(R.string.carlink_diag_call_test, R.drawable.carlink_ic_mic))
+        callTestCard.addView(noteRow(R.drawable.carlink_ic_graphic_eq, null, context.getString(R.string.carlink_diag_call_test_detail)), spaced(10))
+        val shown = if (busy && !callTestRunning) context.getString(R.string.carlink_diag_call_test_busy) else callTestText
+        if (shown != null) callTestCard.addView(text(shown, 14f, palette.textPrimary, bold = true), spaced(8))
+        if (!busy && !callTestRunning) callTestCard.addView(pill(context.getString(R.string.carlink_diag_call_test_start), R.drawable.carlink_ic_mic,
+            onClick = callbacks::onCallTest), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = context.dpPx(10) })
+    }
+
+    private fun noteRow(icon: Int, title: String?, body: String) = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(glyph(icon, palette.textSecondary, 40))
+        addView(column().apply {
+            title?.let { addView(text(it, 15f, palette.textPrimary, bold = true)) }
+            addView(text(body, 13f, palette.textSecondary).gap(if (title == null) 0 else 3))
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = context.dpPx(14) })
+    }
+
+    private fun hairline() = View(context).apply { setBackgroundColor(palette.hairline) }
+
     // ---------------------------------------------------------------- log
 
     private fun logHead() = column().apply {
         addView(heading(R.string.carlink_diag_log_title, R.drawable.carlink_ic_terminal))
         addView(text(context.getString(R.string.carlink_diag_log_body), 12f, palette.textSecondary), spaced(4))
         addView(FlowRow(context, context.dpPx(8)).apply {
+            addView(pill(context.getString(R.string.carlink_diag_log_qr), R.drawable.carlink_ic_qr_code_2, onClick = callbacks::onFullLogQr))
             addView(pill(context.getString(R.string.carlink_report_action), R.drawable.carlink_ic_bug_report, onClick = callbacks::onReport))
             addView(pill(context.getString(R.string.carlink_diag_log_share), R.drawable.carlink_ic_ios_share, onClick = callbacks::onShareLog))
             addView(pill(context.getString(R.string.carlink_diag_log_copy), R.drawable.carlink_ic_content_copy, onClick = callbacks::onCopyLog))
@@ -429,6 +593,11 @@ class CarLinkDiagnosticsLayout(
         }
     }
 
+    private companion object {
+        const val MAX_PHONES = 4
+        const val MAX_PROBLEMS = 3
+    }
+
     // ---------------------------------------------------------------- parts
 
     private fun column() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -488,6 +657,41 @@ class CarLinkDiagnosticsLayout(
         if (icon != null) addView(context.carLinkIcon(icon, color), LinearLayout.LayoutParams(context.dpPx(18), context.dpPx(18))
             .apply { marginEnd = context.dpPx(8) })
         addView(text(label, 13f, color, bold = true))
+    }
+}
+
+/** How often a phone connects: a ring open at the bottom, lit up to the rate, with the percentage inside. */
+private class RateGauge(context: Context, palette: CarLinkPalette, private val percent: Int?, private val label: String) : View(context) {
+    private val lit = when {
+        percent == null -> palette.textSecondary
+        percent >= 80 -> palette.success
+        percent >= 50 -> palette.warning
+        else -> palette.error
+    }
+    private val track = withAlpha(palette.textPrimary, 0.12f)
+    private val ink = palette.textPrimary
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val box = RectF()
+
+    override fun onDraw(canvas: Canvas) {
+        val size = minOf(width, height).toFloat()
+        val stroke = size * 0.085f
+        box.set(stroke / 2, stroke / 2, size - stroke / 2, size - stroke / 2)
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.strokeWidth = stroke
+        paint.color = track
+        canvas.drawArc(box, 135f, 270f, false, paint)
+        if (percent != null && percent > 0) {
+            paint.color = lit
+            canvas.drawArc(box, 135f, 270f * percent.coerceAtMost(100) / 100f, false, paint)
+        }
+        paint.style = Paint.Style.FILL
+        paint.color = ink
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.DEFAULT_BOLD
+        paint.textSize = size * 0.24f // from the ring, so "100%" fits it at any font size
+        canvas.drawText(label, size / 2, size / 2 - (paint.ascent() + paint.descent()) / 2, paint)
     }
 }
 

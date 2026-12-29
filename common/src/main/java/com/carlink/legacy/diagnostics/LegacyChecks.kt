@@ -52,7 +52,7 @@ object LegacyChecks {
 
     /** [c] gives the texts, so it must be in CarLink's language. */
     fun evaluate(c: Context): List<CheckResult> {
-        val checks = listOf<(Context) -> CheckResult?>(::carPlayFiles, ::bluetooth, ::bluetoothPermission, ::pairedPhones, ::autoConnect,
+        val checks = listOf<(Context) -> CheckResult?>(::carPlayFiles, ::bluetooth, ::stereoBluetooth, ::bluetoothPermission, ::pairedPhones, ::autoConnect,
             ::location, ::nearbyWifi, ::microphone, ::notifications, ::overlay, ::battery, ::usbHost, ::wifiDirect, ::h264, ::hevc,
             ::otherApps, ::clock, ::storage, ::otherVpn, ::unisocUsb, ::phoneHotspot)
         // A vendor's own service can throw where Android's does not; the other checks still count.
@@ -85,6 +85,18 @@ object LegacyChecks {
             ?: return CheckResult(CheckStatus.INFO, c.getString(R.string.carlink_diag_bt_absent), c.getString(R.string.carlink_diag_bt_absent_body))
         return result(adapter.isEnabled, CheckStatus.FAIL, c.getString(R.string.carlink_diag_bt_on), c.getString(R.string.carlink_diag_bt_off),
             null, c.getString(R.string.carlink_diag_bt_off_body), CheckFix.Screen(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
+    }
+
+    private fun stereoBluetooth(c: Context): CheckResult {
+        val stereo = StereoBluetooth.probe(c)
+        val found = stereo.signals.joinToString(c.getString(R.string.carlink_diag_stereo_signal_separator)) { c.getString(it.text) }
+        return when (stereo.kind) {
+            StereoBluetooth.Kind.BUILT_IN -> CheckResult(CheckStatus.PASS, c.getString(R.string.carlink_diag_stereo_bt_ok), c.getString(R.string.carlink_diag_stereo_bt_ok_body))
+            StereoBluetooth.Kind.MAYBE_MODULE -> CheckResult(CheckStatus.WARN, c.getString(R.string.carlink_diag_stereo_bt_maybe),
+                c.getString(R.string.carlink_diag_stereo_bt_maybe_body, found))
+            StereoBluetooth.Kind.MODULE -> CheckResult(CheckStatus.WARN, c.getString(R.string.carlink_diag_stereo_bt_external),
+                c.getString(R.string.carlink_diag_stereo_bt_external_body, found))
+        }
     }
 
     private fun bluetoothPermission(c: Context) = if (Build.VERSION.SDK_INT < 31) null else permission(c, CheckStatus.FAIL,

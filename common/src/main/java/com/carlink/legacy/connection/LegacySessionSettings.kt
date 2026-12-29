@@ -12,6 +12,7 @@ import com.andrerinas.openheadunit.utils.AutomaticDensity
 import com.andrerinas.openheadunit.utils.Settings
 import com.carlink.legacy.aibox.LegacyAiBoxSettings
 import com.carlink.legacy.ui.LegacySettingsPrefs
+import com.carlink.legacy.diagnostics.AdvancedDiagnostics
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.media.CarLinkMicrophone
 import com.shilapi.xcertplay.network.CarHotspotStatus
@@ -191,6 +192,7 @@ object LegacySessionSettings {
             LegacyWirelessPath.SAME_WIFI -> AirPlayPersistence.loadExistingWifiPassphrase(c)
         }
         s.autoEnableHotspot = false
+        AdvancedDiagnostics.applyAndroidAuto(c, s)
         applyMicrophone(c)
     }
 

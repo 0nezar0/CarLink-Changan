@@ -2598,6 +2598,7 @@ class CarPlayHostActivity : ComponentActivity() {
                     setConnectionStage(getString(decision.prompt))
                 } else {
                     setConnectionStage(if (decision.slowRetry) "$reason\n${getString(R.string.wireless_startup_retries_exhausted)}" else reason)
+        com.carlink.legacy.diagnostics.PhoneHistory.carPlayLost(reason, startupFailure?.name) // CarLink: the phone's record in Diagnostics
                     appendLog("wireless startup recovery stopped generation=$restartGeneration reason=$startupFailure detail=$reason retries=${startupRetryBudget.retries}")
                     if (decision.slowRetry) armSlowRetryAfterExhaustion(restartGeneration)
                 }

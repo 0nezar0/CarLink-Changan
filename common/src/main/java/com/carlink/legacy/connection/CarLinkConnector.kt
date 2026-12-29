@@ -24,7 +24,9 @@ import com.carlink.legacy.aibox.LegacyAiBoxMode
 import com.carlink.legacy.autokit.LegacyBoxLog
 import com.carlink.legacy.ui.CarLinkSheet
 import com.carlink.legacy.ui.LegacySettingsPrefs
+import com.carlink.legacy.diagnostics.AdvancedDiagnostics
 import com.carlink.legacy.diagnostics.LinkClock
+import com.carlink.legacy.diagnostics.PhoneHistory
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.CarPlayBackgroundSession
 import com.shilapi.xcertplay.CarPlayHostActivity
@@ -71,7 +73,13 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         LegacySettingsPrefs.setSelectedEngine(activity, LegacySettingsPrefs.ENGINE_CARPLAY)
         LegacySessionSettings.applyCarPlay(activity, wireless, path)
         stopAndroidAuto()
-        stopCarPlay { openCarPlay() }
+        stopCarPlay {
+            val phone = if (wireless) DiPlayPreferences.phoneAddress(activity) else null
+            PhoneHistory.begin(activity, androidAuto = false, id = phone, name = if (phone == null) "iPhone" else DiPlayPreferences.phoneName(activity),
+                path = path?.name ?: PhoneHistory.USB, byDriver = mayAsk)
+            AdvancedDiagnostics.logStart(activity)
+            openCarPlay()
+        }
     }
 
     /** CarPlay found the Wi-Fi Direct link taken: ends the old one after asking, then connects again. */
@@ -118,6 +126,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
     }
 
     private fun stopCarPlay(then: () -> Unit) {
+        PhoneHistory.leave()
         if (!CarPlayBackgroundSession.hasSession()) { then(); return }
         CarPlayBackgroundSession.stop { activity.runOnUiThread { if (!activity.isFinishing) then() } }
     }
@@ -168,6 +177,9 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         LegacyBoxLog.add("Connect", "android auto start wireless=$wireless path=$path usb=${target != null} aiBox=$aiBox")
         if (target != null) usbStartedAt = SystemClock.elapsedRealtime()
         stopCarPlay {
+            PhoneHistory.begin(activity, androidAuto = true, id = null, name = if (Build.VERSION.SDK_INT >= 21) target?.productName else null,
+                path = if (wireless) path.name else PhoneHistory.USB, byDriver = mayAsk)
+            AdvancedDiagnostics.logStart(activity)
             AapService.selfMode = false // a failed start on this screen leaves it set
             val started = DiAutoReceiver.start(activity, target)
             waitingForAndroidPhone = started && wireless
@@ -294,6 +306,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
     }
 
     fun disconnect() {
+        PhoneHistory.leave()
         disconnectedAt = SystemClock.elapsedRealtime()
         stopAndroidAuto()
         CarPlayBackgroundSession.stop { activity.runOnUiThread(onChanged) }

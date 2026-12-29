@@ -3,6 +3,7 @@ package com.carlink.legacy.diagnostics
 import android.content.Context
 import android.os.SystemClock
 import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.connection.CommManager
 import com.shilapi.xcertplay.DiagnosticRedactor
 import kotlinx.coroutines.CoroutineScope
@@ -26,8 +27,9 @@ object LinkClock {
 
     fun connectedSince(androidAuto: Boolean): Long? = if (androidAuto) androidAutoSince else carPlaySince
 
-    /** Told by the CarPlay engine when its session begins and ends. */
-    @JvmStatic fun carPlay(active: Boolean) {
+    /** Told by the CarPlay engine when its session begins and ends; [byItself] when neither the driver nor CarLink ended it. */
+    @JvmStatic fun carPlay(active: Boolean, byItself: Boolean) {
+        if (active) PhoneHistory.connected() else if (byItself) PhoneHistory.lost(PhoneRecord.Kind.DROPPED)
         carPlaySince = if (active) SystemClock.elapsedRealtime() else null
     }
 
@@ -44,9 +46,25 @@ object LinkClock {
                 else if (!first && androidAutoSince == null) androidAutoSince = SystemClock.elapsedRealtime()
                 if (state is CommManager.ConnectionState.Error) androidAutoError = DiagnosticRedactor.redact(state.message)
                 else if (state !is CommManager.ConnectionState.Disconnected) androidAutoError = null
+                if (!first && !AapService.selfMode) recordAndroidAuto(state)
                 first = false
             }
         }
+    }
+
+    private fun recordAndroidAuto(state: CommManager.ConnectionState) = when (state) {
+        is CommManager.ConnectionState.TransportStarted -> PhoneHistory.connected()
+        is CommManager.ConnectionState.Error -> PhoneHistory.lost(state.message.let {
+            when {
+                "permission" in it -> PhoneRecord.Kind.BLOCKED
+                "never responded" in it -> PhoneRecord.Kind.NO_ANSWER
+                else -> PhoneRecord.Kind.OTHER
+            }
+        })
+        // The phone says goodbye when its owner ends the session.
+        is CommManager.ConnectionState.Disconnected -> if (state.isClean || state.isUserExit) PhoneHistory.leave()
+            else PhoneHistory.dropped()
+        else -> Unit
     }
 
     /** When the attempt now under way was first seen; an idle, connected or failed link has none. */

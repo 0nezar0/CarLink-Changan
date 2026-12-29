@@ -195,6 +195,9 @@ object LegacySettingsPrefs {
     fun callAudioAsMedia(c: Context): Boolean = AirPlayPersistence.loadTelephonyDownlinkViaMusic(c)
     fun setCallAudioAsMedia(c: Context, v: Boolean) = AirPlayPersistence.saveTelephonyDownlinkViaMusic(c, v)
 
+    fun advancedDiagnostics(c: Context): Boolean = p(c).getBoolean("advanced_diagnostics", false)
+    fun setAdvancedDiagnostics(c: Context, on: Boolean) = p(c).edit().putBoolean("advanced_diagnostics", on).apply()
+
     fun micGainDb(c: Context): Int = p(c).getInt("mic_gain_db", 0).takeIf { it in AudioLevels.MIC_DB } ?: 0
     fun setMicGainDb(c: Context, v: Int) { p(c).edit().putInt("mic_gain_db", v).apply() }
 

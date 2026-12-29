@@ -9,6 +9,7 @@ import com.carlink.legacy.diagnostics.CheckStatus
 import com.carlink.legacy.diagnostics.LinkStage
 import com.carlink.legacy.diagnostics.LogLine
 import com.carlink.legacy.diagnostics.LogSource
+import com.carlink.legacy.diagnostics.PhoneRecord
 import com.shilapi.xcertplay.host.R
 
 internal object DiagnosticsSamples {
@@ -36,7 +37,23 @@ internal object DiagnosticsSamples {
             c.getString(R.string.carlink_status_incoming_fps) to c.getString(R.string.carlink_status_picture_background),
             c.getString(R.string.carlink_status_decoder) to c.getString(R.string.carlink_status_decoder_hardware, ltrValue("OMX.allwinner.video.decoder.avc")),
             c.getString(R.string.carlink_status_dropped) to "0",
+            c.getString(R.string.carlink_status_audio) to c.getString(R.string.carlink_status_audio_media) +
+                c.getString(R.string.carlink_status_list_separator) + c.getString(R.string.carlink_status_audio_nav),
+            c.getString(R.string.carlink_status_sample_rate) to c.getString(R.string.carlink_status_sample_rate_value, 48_000),
+            c.getString(R.string.carlink_status_audio_buffer) to c.getString(R.string.carlink_status_buffer_value, 200),
         ))
+
+    fun phones(): List<PhoneRecord> {
+        val now = System.currentTimeMillis()
+        val hour = 3_600_000L
+        return listOf(
+            PhoneRecord(false, "iPhone 15 Pro", 12, 11, 8_400, "WIFI_DIRECT",
+                listOf(PhoneRecord.Problem(now - 26 * hour, "WIFI_DIRECT", PhoneRecord.Kind.UNREACHED))),
+            PhoneRecord(true, null, 4, 2, null, "USB", PhoneRecord.Kind.values().take(3).mapIndexed { i, kind ->
+                PhoneRecord.Problem(now - i * 50 * hour, "CAR_HOTSPOT", kind) }),
+            PhoneRecord(false, "iPhone", 3, 0, null, null, listOf(PhoneRecord.Problem(now, "SAME_WIFI", PhoneRecord.Kind.DROPPED))),
+        )
+    }
 
     fun log(): List<LogLine> {
         val t = 1_798_500_000_000L

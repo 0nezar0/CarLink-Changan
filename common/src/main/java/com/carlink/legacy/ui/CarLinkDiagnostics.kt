@@ -1,10 +1,12 @@
 package com.carlink.legacy.ui
 
+import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -14,19 +16,24 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AapService
 import com.carlink.legacy.connection.CarLinkConnector
 import com.carlink.legacy.connection.LegacySessionSettings
 import com.carlink.legacy.connection.LegacyWirelessPath
+import com.carlink.legacy.diagnostics.AudioKind
+import com.carlink.legacy.diagnostics.CallAudioTest
 import com.carlink.legacy.diagnostics.CheckFix
 import com.carlink.legacy.diagnostics.CheckResult
+import com.carlink.legacy.diagnostics.FullLogPage
 import com.carlink.legacy.diagnostics.LegacyChecks
 import com.carlink.legacy.diagnostics.LegacyConnectionLog
 import com.carlink.legacy.diagnostics.LinkClock
 import com.carlink.legacy.diagnostics.LinkFigures
 import com.carlink.legacy.diagnostics.LinkStage
 import com.carlink.legacy.diagnostics.LogLine
+import com.carlink.legacy.diagnostics.PhoneHistory
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
@@ -63,7 +70,9 @@ internal class CarLinkDiagnostics(
     private var lastRead = 0L
     private var log: List<LogLine> = emptyList()
     private var checks: List<CheckResult> = emptyList()
-    private var closed = false
+    @Volatile private var closed = false
+    private var page: FullLogPage? = null
+    private var pageSheet: CarLinkSheet? = null
 
     val view: CarLinkDiagnosticsLayout = CarLinkDiagnosticsLayout(activity, CarLinkPalette.of(activity), object : CarLinkDiagnosticsLayout.Callbacks {
         override fun onBack() = callbacks.onBack()
@@ -71,10 +80,15 @@ internal class CarLinkDiagnostics(
         override fun onReport() = report()
         override fun onShareLog() = share()
         override fun onCopyLog() = copy()
+        override fun onFullLogQr() = showLogPage()
+        override fun onAdvanced(enabled: Boolean) = LegacySettingsPrefs.setAdvancedDiagnostics(activity, enabled)
+        override fun onCallTest() = testCallAudio()
     })
 
     fun close() {
         closed = true
+        pageSheet?.close()
+        page?.stop()
         worker.shutdown()
     }
 
@@ -93,6 +107,7 @@ internal class CarLinkDiagnostics(
     /** Once a second. */
     fun tick() {
         view.setSession(session())
+        view.setPhones(PhoneHistory.records(activity))
         val now = SystemClock.elapsedRealtime()
         if (now - lastRead < LOG_MILLIS && lastRead != 0L) return
         lastRead = now
@@ -140,6 +155,7 @@ internal class CarLinkDiagnostics(
             },
         )
         if (stage == LinkStage.CONNECTED) tiles += pictureTiles(androidAuto, since)
+        if (stage == LinkStage.CONNECTED) tiles += audioTiles(androidAuto, since)
         if (wireless) tiles += wifiTiles()
         return CarLinkDiagnosticsLayout.Session(
             stage = stage,
@@ -159,7 +175,7 @@ internal class CarLinkDiagnostics(
     private fun pictureTiles(androidAuto: Boolean, since: Long?): List<Pair<String, String>> {
         val missing = text(R.string.carlink_status_unavailable)
         val now = System.currentTimeMillis()
-        val figures: LinkFigures? = LegacyConnectionLog.figures(log, androidAuto, since?.let { now - (SystemClock.elapsedRealtime() - it) }, now)
+        val figures: LinkFigures? = LegacyConnectionLog.figures(log, androidAuto, wallClock(since), now)
         val stopped = figures?.stopped(now) == true
         fun rate(value: Int?, unit: Int) = if (stopped) text(R.string.carlink_status_picture_background) else value?.let { text(unit, it) } ?: missing
         val size = if (androidAuto) runCatching { App.provide(activity).videoDecoder.let { it.videoWidth to it.videoHeight } }.getOrNull()
@@ -180,6 +196,28 @@ internal class CarLinkDiagnostics(
                 add(text(R.string.carlink_status_decode_latency) to (figures?.decodeMs?.let { text(R.string.carlink_status_latency_value, it) } ?: missing))
                 add(text(R.string.carlink_status_bitrate) to rate(figures?.bitrateKbps, R.string.carlink_status_bitrate_value))
             }
+        }
+    }
+
+    private fun wallClock(since: Long?) = since?.let { System.currentTimeMillis() - (SystemClock.elapsedRealtime() - it) }
+
+    private fun audioTiles(androidAuto: Boolean, since: Long?): List<Pair<String, String>> {
+        val missing = text(R.string.carlink_status_unavailable)
+        val audio = LegacyConnectionLog.audio(log, androidAuto, wallClock(since))
+        val playing = audio?.playing.orEmpty().joinToString(text(R.string.carlink_status_list_separator)) {
+            text(when (it) {
+                AudioKind.MEDIA -> R.string.carlink_status_audio_media
+                AudioKind.NAVIGATION -> R.string.carlink_status_audio_nav
+                AudioKind.VOICE -> R.string.carlink_status_audio_voice
+                AudioKind.CALL -> R.string.carlink_status_audio_call
+            })
+        }
+        return buildList {
+            add(text(R.string.carlink_status_audio) to playing.ifEmpty { missing })
+            add(text(R.string.carlink_status_sample_rate) to (audio?.sampleRate?.let { text(R.string.carlink_status_sample_rate_value, it) } ?: missing))
+            // The Android Auto receiver does not measure its buffer.
+            if (!androidAuto) add(text(R.string.carlink_status_audio_buffer) to
+                (audio?.bufferMillis?.let { text(R.string.carlink_status_buffer_value, it) } ?: missing))
         }
     }
 
@@ -246,6 +284,76 @@ internal class CarLinkDiagnostics(
         }
     }
 
+    private fun testCallAudio() {
+        if (ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            view.setCallTest(text(R.string.carlink_diag_call_test_permission), running = false)
+            return
+        }
+        view.setCallTest(null, running = true)
+        val gain = LegacySettingsPrefs.micGainDb(activity)
+        val asMedia = LegacySettingsPrefs.callAudioAsMedia(activity)
+        // Its own thread: the log and the checks go on during the ten seconds.
+        Thread({
+            val result = runCatching {
+                CallAudioTest.run(gain, asMedia, { closed }) { phase ->
+                    main.post {
+                        if (!closed) view.setCallTest(text(if (phase == CallAudioTest.Phase.RECORDING) R.string.carlink_diag_call_test_recording
+                            else R.string.carlink_diag_call_test_playing), running = true)
+                    }
+                }
+            }.getOrDefault(CallAudioTest.Result(CallAudioTest.Outcome.FAILED))
+            main.post {
+                if (!closed) view.setCallTest(when (result.outcome) {
+                    CallAudioTest.Outcome.DONE -> text(R.string.carlink_diag_call_test_result, result.peakPercent)
+                    CallAudioTest.Outcome.CLIPPED -> text(R.string.carlink_diag_call_test_clipped)
+                    CallAudioTest.Outcome.SILENT -> text(R.string.carlink_diag_call_test_silent)
+                    CallAudioTest.Outcome.FAILED -> text(R.string.carlink_diag_call_test_failed)
+                }, running = false)
+            }
+        }, "carlink-call-test").start()
+    }
+
+    /** The whole log on a phone that shares a network with this screen, through a page this screen serves. */
+    private fun showLogPage() {
+        val config = activity.resources.configuration
+        val texts = FullLogPage.Texts(
+            language = @Suppress("DEPRECATION") config.locale.language.ifEmpty { "en" },
+            rtl = config.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL,
+            title = text(R.string.carlink_fulllog_title), hint = text(R.string.carlink_fulllog_page_hint),
+            copy = text(R.string.carlink_fulllog_page_copy), copied = text(R.string.carlink_fulllog_page_copied),
+            copyFailed = text(R.string.carlink_fulllog_page_copy_failed), download = text(R.string.carlink_fulllog_page_download),
+            loading = text(R.string.carlink_fulllog_page_loading), loadFailed = text(R.string.carlink_fulllog_page_load_failed))
+        page?.stop()
+        background({
+            val addresses = FullLogPage.addresses()
+            val fresh = if (addresses.isEmpty()) null else FullLogPage(FullLogPage.page(texts), onIdle = { main.post { pageSheet?.close() } })
+            val urls = if (fresh?.start() != null) addresses.map(fresh::url) else emptyList()
+            // Left meanwhile: nobody else would stop it.
+            if (closed) fresh?.stop()
+            Triple(addresses.isEmpty(), fresh, urls)
+        }) { (noNetwork, fresh, urls) ->
+            if (fresh == null || urls.isEmpty()) {
+                CarLinkSheet(activity, text(R.string.carlink_fulllog_title), text(if (noNetwork) R.string.carlink_fulllog_no_network else R.string.carlink_fulllog_failed))
+                    .button(text(R.string.carlink_fulllog_retry)) { showLogPage(); true }
+                    .button(text(R.string.carlink_report_action)) { showCode(issueLink(session(), "")); true }
+                    .button(text(R.string.carlink_diag_log_copy)) { copy(); true }
+                    .show()
+                return@background
+            }
+            page = fresh
+            pageSheet = CarLinkSheet(activity, text(R.string.carlink_fulllog_title), text(R.string.carlink_fulllog_body))
+                .picture(qrCode(urls.first()), text(R.string.carlink_fulllog_qr_a11y))
+                .note(ltrValue(urls.first()), centered = true)
+                .apply { if (urls.size > 1) note(text(R.string.carlink_fulllog_other, urls.drop(1).joinToString("  ·  ", transform = ::ltrValue))) }
+                .note(text(R.string.carlink_fulllog_privacy) + "\n" + text(R.string.carlink_fulllog_stops))
+                .button(text(R.string.carlink_report_done))
+                .button(text(R.string.carlink_diag_log_copy)) { copy(); false }
+                .onClosed { fresh.stop(); if (page === fresh) { page = null; pageSheet = null } }
+            pageSheet?.show()
+            background({ fresh.complete(fullReport()) }) {}
+        }
+    }
+
     private fun copy() = background({ LegacyConnectionLog.clip(fullReport()) }) { report ->
         // Some Android 4.4 head units have a clipboard that throws.
         val copied = runCatching {
@@ -291,15 +399,19 @@ internal class CarLinkDiagnostics(
 
     /** No browser on this screen: the phone opens the report instead. */
     private fun showCode(link: String) {
+        CarLinkSheet(activity, text(R.string.carlink_report_qr_title), text(R.string.carlink_report_qr_body))
+            .picture(qrCode(link), text(R.string.carlink_report_qr_a11y))
+            .button(text(R.string.carlink_report_done))
+            .show()
+    }
+
+    private fun qrCode(link: String): Bitmap {
         val matrix = QRCodeWriter().encode(link, BarcodeFormat.QR_CODE, 0, 0,
             mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.L, EncodeHintType.MARGIN to 3))
         val scale = (activity.dpPx(260) / matrix.width).coerceAtLeast(2)
         val size = matrix.width * scale
         val pixels = IntArray(size * size) { if (matrix[it % size / scale, it / size / scale]) Color.BLACK else Color.WHITE }
-        CarLinkSheet(activity, text(R.string.carlink_report_qr_title), text(R.string.carlink_report_qr_body))
-            .picture(Bitmap.createBitmap(pixels, size, size, Bitmap.Config.RGB_565), text(R.string.carlink_report_qr_a11y))
-            .button(text(R.string.carlink_report_done))
-            .show()
+        return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.RGB_565)
     }
 
     private fun toast(message: String) = Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
