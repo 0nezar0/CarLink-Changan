@@ -3,7 +3,8 @@ package com.carlink.core.entry
 /**
  * When [UsbWatcher] looks at the USB list again after start-up, a wake or Home. A head unit's USB
  * controller can list a phone left plugged in across ignition seconds after CarLink starts, so
- * one scan missed it (from buckydajunior's fork, da52e22). Bounded: never a permanent poll.
+ * one scan missed it (from buckydajunior's fork, da52e22). Bounded; [UsbWatcher]'s
+ * own inventory poll (CarLink, 10216) covers what changes later.
  */
 internal object UsbRescanPolicy {
     /** Gaps between scans: at 0.5, 1.5, 3, 5, 10, 20 and 30 s after the first one. */

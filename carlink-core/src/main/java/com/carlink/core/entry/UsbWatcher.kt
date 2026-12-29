@@ -26,6 +26,10 @@ import com.carlink.core.connection.Connection
  * On FYT units the system sends an iPhone's attach broadcast only to FYT's own app, so there it
  * also re-scans for Apple devices every [APPLE_SCAN_MS]. After each [start] it looks again for a
  * while ([UsbRescanPolicy]): after boot or ignition the controller can list a phone seconds late.
+ *
+ * CarLink, restored from 10216: the list is also compared every [INVENTORY_POLL_MS] for as long as
+ * CarLink runs, as some head units send no attach or detach broadcast at all. Every change goes to
+ * [Connection.onUsbInventoryChanged], so the USB priority hold starts its grace when the device leaves.
  */
 class UsbWatcher private constructor(context: Context) {
     private val app = context.applicationContext
@@ -37,6 +41,15 @@ class UsbWatcher private constructor(context: Context) {
     /** One retry of an already-routed iPhone per [start] ([SessionManager.onUsbPhoneStillPlugged]). */
     private var recoverPending = false
     private val rescan = Runnable { scan() }
+    /** The devices at the last look; null before the first. */
+    private var lastInventory: Set<String>? = null
+    private val inventoryPoll = object : Runnable {
+        override fun run() {
+            // A list that cannot be read says nothing about what is plugged in: look again next time.
+            runCatching { usb?.deviceList?.values?.toList()?.let(::onInventory) }
+            handler.postDelayed(this, INVENTORY_POLL_MS)
+        }
+    }
     private val appleScan = object : Runnable {
         override fun run() {
             // Guarded like scan(): the list can throw while the controller comes up after boot (#141).
@@ -51,6 +64,7 @@ class UsbWatcher private constructor(context: Context) {
             val device = UsbRouterActivity.usbDevice(intent) ?: return
             when (intent.action) {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                    Connection.onUsbInventoryChanged(app) // CarLink, restored from 10216
                     // A rescan must not route this phone before the system's own dispatch (the chooser, ce3d99283).
                     if (PhoneClassifier.classifyUsb(UsbRouterActivity.describe(device)) != PhoneKind.UNKNOWN) handler.removeCallbacks(rescan)
                     routeAfterSystemDispatch(device)
@@ -58,6 +72,7 @@ class UsbWatcher private constructor(context: Context) {
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     AiBoxUsbTrace.record(app, device, "detach", AiBoxUsbTrace.classify(app, device))
                     handled -= device.deviceName
+                    Connection.onUsbInventoryChanged(app) // CarLink, restored from 10216
                     if (aiBox(device)) com.carlink.core.autokit.BoxLink.detached(com.carlink.core.autokit.BoxKind.AI_BOX)
                     if (!com.carlink.core.autokit.AutoKitRoute.detached(app, device)) Connection.get(app).onUsbDetached()
                 }
@@ -79,11 +94,27 @@ class UsbWatcher private constructor(context: Context) {
             }
             ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
             if (HeadUnitDetector.isFyt) handler.postDelayed(appleScan, APPLE_SCAN_MS)
+            handler.postDelayed(inventoryPoll, INVENTORY_POLL_MS)
         }
         handler.removeCallbacks(rescan)
         rescanStep = 0
         recoverPending = true
+        Connection.onUsbInventoryChanged(app) // CarLink, restored from 10216: before anything is routed
         scan()
+    }
+
+    /**
+     * CarLink, restored from 10216. A device no broadcast announced takes the same way as an announced
+     * one, so the system's "Open with" chooser still comes first; [handled] keeps it to one route.
+     */
+    private fun onInventory(present: List<UsbDevice>) {
+        val inventory = present.map { "${it.deviceName}:${it.vendorId}:${it.productId}" }.toSet()
+        if (inventory == lastInventory) return
+        lastInventory = inventory
+        com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "inventory changed count=${present.size}")
+        handled.retainAll(present.map { it.deviceName }.toSet())
+        Connection.onUsbInventoryChanged(app)
+        present.filter { it.deviceName !in handled }.forEach { routeAfterSystemDispatch(it) }
     }
 
     private fun scan() {
@@ -110,6 +141,8 @@ class UsbWatcher private constructor(context: Context) {
         registered = false
         handler.removeCallbacks(appleScan)
         handler.removeCallbacks(rescan)
+        handler.removeCallbacks(inventoryPoll)
+        lastInventory = null
         runCatching { app.unregisterReceiver(receiver) }
     }
 
@@ -191,6 +224,7 @@ class UsbWatcher private constructor(context: Context) {
     companion object {
         private const val TAG = "CarLink-USB"
         private const val APPLE_SCAN_MS = 2_000L
+        private const val INVENTORY_POLL_MS = 2_000L
         private const val POLL_MS = 500L
         private const val SYSTEM_DISPATCH_MS = 1_000L
         private const val COVERED_WAIT_MS = 8_000L
