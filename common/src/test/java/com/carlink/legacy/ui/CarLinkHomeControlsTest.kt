@@ -44,6 +44,8 @@ class CarLinkHomeControlsTest {
 
     @After fun close() {
         controller?.let {
+            val field = CarLinkLegacyActivity::class.java.getDeclaredField("connector").apply { isAccessible = true }
+            (field.get(it.get()) as com.carlink.legacy.connection.CarLinkConnector).disconnect()
             if (ShadowDialog.getLatestDialog()?.isShowing == true) ShadowDialog.getLatestDialog().dismiss()
             it.pause().stop().destroy()
         }
