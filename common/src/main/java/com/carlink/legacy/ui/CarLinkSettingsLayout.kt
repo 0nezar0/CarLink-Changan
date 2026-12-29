@@ -179,8 +179,9 @@ class CarLinkSettingsLayout(
                     setTextColor(palette.textPrimary)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 13f else 15f)
                     typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                    isSingleLine = true
+                    maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
+                    gravity = Gravity.START or Gravity.CENTER_VERTICAL
                     setPadding(context.dpPx(10), 0, context.dpPx(10), 0)
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }

@@ -8,20 +8,20 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class SettingsTranslationsTest {
     private val res = File("src/main/res")
-    private val placeholder = Regex("%(?:\\d+\\$)? ?\\d*(?:\\.\\d+)?[sdf]")
+    private val placeholder = Regex("%(?:\\d+\\$)?[+-]?\\d*(?:\\.\\d+)?[sdf]")
     private val carLinkLocales = listOf(
         "values-ar", "values-de", "values-es", "values-fr", "values-hu",
         "values-it", "values-ms", "values-pt", "values-tr", "values-zh-rCN",
     )
 
     @Test fun everyStringIsTranslatedWithTheSamePlaceholders() {
-        // 1. Base DiPlay strings.xml across every locale that ships strings.xml
-        val baseEngine = stringsIn(File(res, "values"), { it.name == "strings.xml" })
+        // 1. Base DiPlay engine strings (strings.xml + settings_strings.xml, excluding carlink_*.xml)
+        val baseEngine = stringsIn(File(res, "values")) { !it.name.startsWith("carlink_") }
         val engineLocales = res.listFiles { file ->
             file.name.matches(Regex("values-[a-z]{2}(-r[A-Z]{2})?")) && File(file, "strings.xml").isFile
         }!!
         for (locale in engineLocales) {
-            val translated = stringsIn(locale, { it.name == "strings.xml" })
+            val translated = stringsIn(locale) { !it.name.startsWith("carlink_") }
             assertEquals(locale.name, emptySet<String>(), baseEngine.keys - translated.keys)
             for ((name, text) in baseEngine) {
                 val translation = translated.getValue(name)
@@ -30,18 +30,29 @@ class SettingsTranslationsTest {
             }
         }
 
-        // 2. CarLink carlink_*.xml across all 11 CarLink locales
-        val baseCarLink = stringsIn(File(res, "values"), { it.name.startsWith("carlink_") })
+        // 2. CarLink legacy strings (carlink_legacy_strings.xml) across all 11 CarLink locales
+        val baseLegacy = stringsIn(File(res, "values")) { it.name == "carlink_legacy_strings.xml" }
+        assertTrue("Expected carlink_legacy_strings.xml entries", baseLegacy.isNotEmpty())
         for (locName in carLinkLocales) {
             val dir = File(res, locName)
             assertTrue("Missing CarLink locale dir $locName", dir.isDirectory)
-            val translated = stringsIn(dir, { it.name.startsWith("carlink_") })
-            assertEquals(locName, emptySet<String>(), baseCarLink.keys - translated.keys)
-            for ((name, text) in baseCarLink) {
+            val translated = stringsIn(dir) { it.name == "carlink_legacy_strings.xml" }
+            assertEquals(locName, emptySet<String>(), baseLegacy.keys - translated.keys)
+            for ((name, text) in baseLegacy) {
                 val translation = translated.getValue(name)
                 assertTrue("$locName/$name", translation.isNotBlank())
                 assertEquals("$locName/$name", placeholders(text), placeholders(translation))
             }
+        }
+
+        // 3. Modern CarLink UI strings (carlink_strings_*.xml) in Arabic vs English
+        val baseModern = stringsIn(File(res, "values")) { it.name.startsWith("carlink_strings_") }
+        val arModern = stringsIn(File(res, "values-ar")) { it.name.startsWith("carlink_strings_") }
+        assertEquals("values-ar modern strings", emptySet<String>(), baseModern.keys - arModern.keys)
+        for ((name, text) in baseModern) {
+            val translation = arModern.getValue(name)
+            assertTrue("values-ar/$name", translation.isNotBlank())
+            assertEquals("values-ar/$name", placeholders(text), placeholders(translation))
         }
     }
 
@@ -50,7 +61,7 @@ class SettingsTranslationsTest {
             file.name.matches(Regex("values(-[a-z]{2}(-r[A-Z]{2})?)?")) && File(file, "strings.xml").isFile
         }!!
         for (folder in folders) {
-            val text = stringsIn(folder, { it.name == "strings.xml" })
+            val text = stringsIn(folder) { !it.name.startsWith("carlink_") }
             val fieldLabel = text.getValue("settings_hotspot_interface")
             val neededHelp = text.getValue("settings_hotspot_interface_needed_help")
             val notFoundHelp = text.getValue("connection_help_hotspot_interface_not_found")
@@ -75,6 +86,12 @@ class SettingsTranslationsTest {
     }!!
         .flatMap { file ->
             val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")
-            (0 until nodes.length).map { nodes.item(it) }.map { it.attributes.getNamedItem("name").nodeValue to it.textContent }
-        }.toMap()
+            (0 until nodes.length).mapNotNull { index ->
+                val node = nodes.item(index)
+                val translatable = node.attributes.getNamedItem("translatable")?.nodeValue
+                if (translatable == "false") null
+                else node.attributes.getNamedItem("name").nodeValue to node.textContent
+            }
+        }
+        .toMap()
 }

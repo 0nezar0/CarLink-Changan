@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.shilapi.xcertplay.host.R
+import java.util.Locale
 import kotlin.math.min
 
 /**
@@ -104,8 +105,9 @@ class CarLinkHomeLayout(
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 15f else 18f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            isSingleLine = true
+            maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
             setPadding(context.dpPx(10), 0, context.dpPx(10), 0)
         }
         brandRow.addView(brandTitle, LinearLayout.LayoutParams(
@@ -171,6 +173,7 @@ class CarLinkHomeLayout(
         }
 
         headlineView = TextView(context).apply {
+            gravity = Gravity.START
             text = context.getString(R.string.carlink_home_ready_title)
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 20f else 26f)
@@ -181,6 +184,7 @@ class CarLinkHomeLayout(
         }
 
         subtitleView = TextView(context).apply {
+            gravity = Gravity.START
             text = context.getString(R.string.carlink_home_ready_body)
             setTextColor(palette.textSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 13f else 15f)
@@ -398,8 +402,9 @@ class CarLinkHomeLayout(
             text = title
             setTextColor(palette.textTertiary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 11f else 12f)
-            isSingleLine = true
+            maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
         }
         titleRow.addView(titleTv)
         if (dot != null) {
@@ -412,8 +417,9 @@ class CarLinkHomeLayout(
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 13f else 15f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            isSingleLine = true
+            maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
             setPadding(0, context.dpPx(2), 0, 0)
         }
         cell.addView(titleRow)
