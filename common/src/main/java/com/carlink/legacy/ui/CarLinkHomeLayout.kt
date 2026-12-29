@@ -11,6 +11,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
+import androidx.appcompat.content.res.AppCompatResources
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -389,10 +390,34 @@ class CarLinkHomeLayout(
         title: String,
         value: String,
         compact: Boolean,
+        icon: Int,
         dot: View? = null,
         onClick: () -> Unit,
     ): Pair<LinearLayout, TextView> {
+        // Modern status cell: icon tile, then label and value, then a chevron.
         val cell = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val h = context.dpPx(if (compact) 6 else 10)
+            setPadding(h, context.dpPx(2), h, context.dpPx(2))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+        }
+        val tile = context.dpPx(if (compact) 30 else 38)
+        cell.addView(ImageView(context).apply {
+            setImageDrawable(AppCompatResources.getDrawable(context, icon)?.mutate()?.apply {
+                setColorFilter(palette.primary, android.graphics.PorterDuff.Mode.SRC_IN)
+            })
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            val p = context.dpPx(if (compact) 6 else 8)
+            setPadding(p, p, p, p)
+            background = GradientDrawable().apply {
+                cornerRadius = context.dpF(12f)
+                setColor(palette.glassFill)
+            }
+        }, LinearLayout.LayoutParams(tile, tile).apply { marginEnd = context.dpPx(if (compact) 8 else 12) })
+        val texts = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
             val h = context.dpPx(if (compact) 10 else 16)
@@ -429,8 +454,16 @@ class CarLinkHomeLayout(
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             setPadding(0, context.dpPx(2), 0, 0)
         }
-        cell.addView(titleRow)
-        cell.addView(valTv)
+        texts.addView(titleRow)
+        texts.addView(valTv)
+        cell.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val chev = context.dpPx(if (compact) 14 else 18)
+        cell.addView(ImageView(context).apply {
+            setImageDrawable(AppCompatResources.getDrawable(context, R.drawable.carlink_ic_chevron_right)?.mutate()?.apply {
+                setColorFilter(palette.textTertiary, android.graphics.PorterDuff.Mode.SRC_IN)
+            })
+            if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) scaleX = -1f
+        }, LinearLayout.LayoutParams(chev, chev))
         return cell to valTv
     }
 
