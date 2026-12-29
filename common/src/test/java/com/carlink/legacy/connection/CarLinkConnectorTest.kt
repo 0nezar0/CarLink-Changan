@@ -94,6 +94,33 @@ class CarLinkConnectorTest {
         assertFalse(LegacySettingsPrefs.autoConnectPaused(app))
     }
 
+    @Test fun `phone ByeBye clears the wait without pausing automatic starts`() {
+        connector.connectAndroidAuto(wireless = true)
+        service()
+        CarLinkConnector.onAndroidAutoDisconnected(app, isUserExit = false, isClean = true)
+        assertFalse(connector.androidAutoWaiting())
+        assertFalse(CarLinkConnector.busy(app, PhoneKind.ANDROID))
+        assertFalse(LegacySettingsPrefs.autoConnectPaused(app))
+
+        connector.connectAndroidAuto(wireless = true)
+        assertEquals(AapService.ACTION_START_WIRELESS, service())
+        assertTrue(connector.androidAutoWaiting())
+    }
+
+    @Test fun `broken link or error clears the wait without pausing automatic starts`() {
+        connector.connectAndroidAuto(wireless = true)
+        service()
+        CarLinkConnector.onAndroidAutoDisconnected(app, isUserExit = false, isClean = false)
+        assertFalse(connector.androidAutoWaiting())
+        assertFalse(LegacySettingsPrefs.autoConnectPaused(app))
+
+        connector.connectAndroidAuto(wireless = true)
+        service()
+        CarLinkConnector.onAndroidAutoError()
+        assertFalse(connector.androidAutoWaiting())
+        assertFalse(LegacySettingsPrefs.autoConnectPaused(app))
+    }
+
     @Test fun `CarLink's own stop is not taken for the phone's`() {
         connector.connectAndroidAuto(wireless = true)
         service()

@@ -55,8 +55,11 @@ object LinkClock {
                 if (state is CommManager.ConnectionState.Error) androidAutoError = DiagnosticRedactor.redact(state.message)
                 else if (state !is CommManager.ConnectionState.Disconnected) androidAutoError = null
                 if (!first && !AapService.selfMode) recordAndroidAuto(state)
-                if (!first && state is CommManager.ConnectionState.Disconnected && state.isUserExit) {
-                    CarLinkConnector.onEndedOnPhone(app)
+                if (!first) when (state) {
+                    is CommManager.ConnectionState.Disconnected ->
+                        CarLinkConnector.onAndroidAutoDisconnected(app, state.isUserExit, state.isClean)
+                    is CommManager.ConnectionState.Error -> CarLinkConnector.onAndroidAutoError()
+                    else -> Unit
                 }
                 first = false
             }

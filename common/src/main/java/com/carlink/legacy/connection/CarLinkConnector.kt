@@ -497,15 +497,28 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         @Volatile private var phoneEnded = false
 
         /**
-         * Android Auto was ended on the phone. A link that merely broke does not come here: the receiver then
-         * listens again by itself, and Home goes on waiting. CarLink's own stop has already cleared the wait.
+         * Android Auto disconnected. Always clears the waiting flag so Home never hangs on a ByeBye or broken
+         * link. Only a driver-initiated exit from the car pauses automatic starts (matching modern CarLink's
+         * SessionManager) and marks the receiver's listeners stopped so the next start wakes them.
          */
-        fun onEndedOnPhone(context: Context) {
+        fun onAndroidAutoDisconnected(context: Context, isUserExit: Boolean, isClean: Boolean) {
             if (!waitingForAndroidPhone) return
             waitingForAndroidPhone = false
-            phoneEnded = true
-            LegacySettingsPrefs.setAutoConnectPaused(context, true)
+            if (isUserExit) {
+                phoneEnded = true
+                LegacySettingsPrefs.setAutoConnectPaused(context, true)
+            } else {
+                phoneEnded = false
+            }
         }
+
+        /** A connection error ends the current wait without pausing automatic starts. */
+        fun onAndroidAutoError() {
+            waitingForAndroidPhone = false
+        }
+
+        /** Kept for callers/tests representing a driver exit from Android Auto. */
+        fun onEndedOnPhone(context: Context) = onAndroidAutoDisconnected(context, isUserExit = true, isClean = true)
 
         /** The last automatic wireless start. */
         private var startedAt = Long.MIN_VALUE / 2
