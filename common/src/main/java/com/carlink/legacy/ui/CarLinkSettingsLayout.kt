@@ -1592,7 +1592,7 @@ class CarLinkSettingsLayout(
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 // A long network name must not push the setting's own name away.
                 maxWidth = valueMaxWidthPx
-                maxLines = 2
+                maxLines = 3
                 ellipsize = TextUtils.TruncateAt.END
                 typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 setPadding(context.dpPx(12), 0, context.dpPx(4), 0)
