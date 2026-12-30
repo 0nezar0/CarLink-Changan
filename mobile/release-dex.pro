@@ -24,6 +24,13 @@
 -keep class com.andrerinas.openheadunit.connection.UsbNative { *; }
 -keep class com.andrerinas.openheadunit.connection.LegacyHotspotRadio { *; }
 
+# Called or created only from C, so R8 sees no caller: without onTxFrame wired CarPlay cannot start
+# (lwip_ncm_relay.c), and without the exception an I2C error is lost (linux_i2c_jni.c).
+-keepclassmembers class com.shilapi.xcertplay.network.LwipNcmNative { void onTxFrame(byte[]); }
+-keep class com.shilapi.xcertplay.transport.LinuxI2cNativeException { <init>(int, java.lang.String); }
+# Started by name through app_process, outside the app.
+-keepclasseswithmembers class com.shilapi.xcertplay.** { public static void main(java.lang.String[]); }
+
 # Keep Conscrypt reflection entry point & native TLS provider classes used by AirPlay/AA on API 19
 -keep class org.conscrypt.Conscrypt { *; }
 -keep class org.conscrypt.OpenSSLProvider { *; }
