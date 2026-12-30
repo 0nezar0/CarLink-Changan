@@ -101,23 +101,43 @@ class LegacySettingsPrefsTest {
     fun backupAndRestoreRoundTripsSettings() {
         LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_BYD)
         LegacySettingsPrefs.setLiteMode(ctx, LegacySettingsPrefs.LITE_ON)
-        LegacySettingsPrefs.setScreenType(ctx, LegacySettingsPrefs.SCREEN_CAR)
         LegacySettingsPrefs.setInterfaceScale(ctx, 115)
         LegacySettingsPrefs.setHideAppStatusBar(ctx, true)
         val json = LegacySettingsPrefs.exportBackupJson(ctx)
 
         LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_OTHER)
         LegacySettingsPrefs.setLiteMode(ctx, LegacySettingsPrefs.LITE_OFF)
-        LegacySettingsPrefs.setScreenType(ctx, LegacySettingsPrefs.SCREEN_HANDHELD)
         LegacySettingsPrefs.setInterfaceScale(ctx, 85)
         LegacySettingsPrefs.setHideAppStatusBar(ctx, false)
 
         assertTrue(LegacySettingsPrefs.importBackupJson(ctx, json))
         assertEquals(LegacySettingsPrefs.BRAND_BYD, LegacySettingsPrefs.carBrand(ctx))
         assertEquals(LegacySettingsPrefs.LITE_ON, LegacySettingsPrefs.liteMode(ctx))
-        assertEquals(LegacySettingsPrefs.SCREEN_CAR, LegacySettingsPrefs.screenType(ctx))
         assertEquals(115, LegacySettingsPrefs.interfaceScale(ctx))
         assertTrue(LegacySettingsPrefs.hideAppStatusBar(ctx))
         assertFalse(LegacySettingsPrefs.importBackupJson(ctx, "{not-valid"))
+    }
+
+    @Test
+    fun anAlteredBackupChangesNothing() {
+        LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_BYD)
+        assertFalse(LegacySettingsPrefs.importBackupJson(ctx, """{"schema":1,"car_brand":"changan","media_db":999}"""))
+        assertEquals(LegacySettingsPrefs.BRAND_BYD, LegacySettingsPrefs.carBrand(ctx))
+        assertTrue("a key this version no longer has is skipped",
+            LegacySettingsPrefs.importBackupJson(ctx, """{"schema":1,"car_brand":"changan","screen_type":"car"}"""))
+        assertEquals(LegacySettingsPrefs.BRAND_CHANGAN, LegacySettingsPrefs.carBrand(ctx))
+    }
+
+    @Test
+    fun carLinkSizeNeverLeavesASmallScreenWithoutRoom() {
+        assertEquals(1.3f, CarLinkScale.factor(130, 480f), 0.001f)
+        assertEquals(1.125f, CarLinkScale.factor(130, 360f), 0.001f)
+        assertEquals(1f, CarLinkScale.factor(130, 300f), 0.001f)
+        assertEquals(0.85f, CarLinkScale.factor(85, 300f), 0.001f)
+        LegacySettingsPrefs.setInterfaceScale(ctx, 85)
+        val density = ctx.resources.displayMetrics.density
+        assertEquals(density * 0.85f, CarLinkScale.wrap(ctx).resources.displayMetrics.density, 0.01f)
+        assertEquals(density * 0.85f, CarLinkScale.themed(ctx).resources.displayMetrics.density, 0.01f)
+        assertEquals("the projection keeps its own", density, ctx.resources.displayMetrics.density, 0f)
     }
 }

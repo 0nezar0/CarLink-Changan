@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.decoder.MicRecorder
 import com.andrerinas.openheadunit.utils.AutomaticDensity
 import com.andrerinas.openheadunit.utils.Settings
+import com.andrerinas.openheadunit.view.ProjectionRendererPolicy
 import com.carlink.legacy.aibox.LegacyAiBoxSettings
 import com.carlink.legacy.ui.LegacySettingsPrefs
 import com.carlink.legacy.diagnostics.AdvancedDiagnostics
@@ -95,6 +96,7 @@ object LegacySessionSettings {
     /** Before every CarPlay start, and at app start for a session the car itself brings up. */
     fun applyCarPlay(c: Context, wireless: Boolean, path: LegacyWirelessPath?) {
         startedPath = path
+        aiBoxSession = false
         // A root hotspot chosen on the engine's old page stays with Automatic; any other method replaces it.
         val rootHotspot = LegacySettingsPrefs.connectionMethod(c) == LegacySettingsPrefs.METHOD_AUTOMATIC &&
             AirPlayPersistence.loadWirelessHotspotMode(c) == WirelessHotspotMode.HOSTAPD
@@ -111,9 +113,14 @@ object LegacySessionSettings {
         applyMicrophone(c)
     }
 
+    /** The Android Auto session last started runs through an AI Box, which has its own levels and floating button. */
+    @Volatile var aiBoxSession = false
+        private set
+
     /** Both engines read the level live, so a change also reaches a running session. */
     fun applyMicrophone(c: Context) {
-        val gain = AudioLevels.pcmGain(LegacySettingsPrefs.micGainDb(c))
+        val own = LegacySettingsPrefs.aiBoxAaMicDb(c).takeIf { aiBoxSession && it != LegacySettingsPrefs.AI_BOX_AS_DIRECT }
+        val gain = AudioLevels.pcmGain(own ?: LegacySettingsPrefs.micGainDb(c))
         CarLinkMicrophone.pcm = gain
         MicRecorder.microphonePcm = gain
     }
@@ -121,10 +128,11 @@ object LegacySessionSettings {
     /**
      * The Android Auto receiver's settings for one session. Every value is written each time, so no
      * session inherits another's wireless way or an AI Box's picture. [aiBox] uses the box's own frame
-     * rate and codec.
+     * rate, codec, size, resolution and levels.
      */
     fun applyAndroidAuto(c: Context, wireless: Boolean, path: LegacyWirelessPath, aiBox: Boolean) {
         startedPath = path
+        aiBoxSession = aiBox
         val s = Settings(c.applicationContext)
         s.wifiConnectionMode = 3 // native wireless Android Auto, no companion app
         // CarLink owns every entry point; the receiver never starts by itself.
@@ -145,6 +153,10 @@ object LegacySessionSettings {
             LegacySettingsPrefs.PICTURE_LIGHT -> 1
             else -> 0
         }
+        if (aiBox && LegacySettingsPrefs.aiBoxAaResolution(c) in 1..3) s.resolutionId = LegacySettingsPrefs.aiBoxAaResolution(c)
+        s.dpiPixelDensity = if (aiBox) LegacySettingsPrefs.aiBoxAaSize(c) else 0
+        s.viewMode = if (LiteMode.inEffect(c)) Settings.ViewMode.SURFACE
+            else Settings.ViewMode.fromInt(ProjectionRendererPolicy.resolve(null, Build.MODEL)) ?: Settings.ViewMode.TEXTURE
         s.fpsLimit = when {
             aiBox -> LegacyAiBoxSettings.fps(c)
             // Android 4.4 screens: 30 unless the driver asks for more, as CarPlay does here.
@@ -168,10 +180,13 @@ object LegacySessionSettings {
         s.rightHandDrive = LegacySettingsPrefs.rightHandDrive(c)
         s.useGpsForNavigation = LegacySettingsPrefs.sendCarLocation(c) && locationGranted(c)
         s.musicViaBluetooth = LegacySettingsPrefs.soundThroughCarBluetooth(c)
-        s.mediaVolumeOffset = AudioLevels.aaOffsetPercent(LegacySettingsPrefs.mediaLevelDb(c))
+        fun level(own: Int, direct: Int) = AudioLevels.aaOffsetPercent(
+            if (aiBox && own != LegacySettingsPrefs.AI_BOX_AS_DIRECT) own else direct)
+        val directions = level(LegacySettingsPrefs.aiBoxAaNavDb(c), LegacySettingsPrefs.navigationLevelDb(c))
+        s.mediaVolumeOffset = level(LegacySettingsPrefs.aiBoxAaMediaDb(c), LegacySettingsPrefs.mediaLevelDb(c))
         // Android Auto's speech stream carries the spoken directions as well as the assistant.
-        s.assistantVolumeOffset = AudioLevels.aaOffsetPercent(LegacySettingsPrefs.navigationLevelDb(c))
-        s.navigationVolumeOffset = AudioLevels.aaOffsetPercent(LegacySettingsPrefs.navigationLevelDb(c))
+        s.assistantVolumeOffset = directions
+        s.navigationVolumeOffset = directions
         // Back mapped to itself goes to the phone; without it the receiver opens its own exit menu.
         s.keyCodes = s.keyCodes.apply {
             remove(KeyEvent.KEYCODE_BACK)

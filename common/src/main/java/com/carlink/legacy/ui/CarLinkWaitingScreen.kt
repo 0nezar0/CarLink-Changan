@@ -100,7 +100,7 @@ internal class CarLinkWaitingScreen(private val activity: Activity, private val 
     private fun render() {
         if (home == null || shownNight != source.night) {
             shownNight = source.night
-            home = CarLinkHomeLayout(activity, CarLinkPalette.of(source.night, LegacySettingsPrefs.liteRendering(activity)), callbacks).also {
+            home = CarLinkHomeLayout(CarLinkScale.themed(activity), CarLinkPalette.of(source.night, LegacySettingsPrefs.liteRendering(activity)), callbacks).also {
                 view.removeAllViews()
                 view.addView(it, FrameLayout.LayoutParams(-1, -1))
             }

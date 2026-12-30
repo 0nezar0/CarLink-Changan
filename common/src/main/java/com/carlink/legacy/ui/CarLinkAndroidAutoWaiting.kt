@@ -81,7 +81,7 @@ internal object CarLinkAndroidAutoWaiting : AapProjectionActivity.Companion.Wait
                 runCatching { activity.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
             }
         }
-        private val home = CarLinkHomeLayout(activity, CarLinkPalette.of(activity), callbacks)
+        private val home = CarLinkHomeLayout(CarLinkScale.themed(activity), CarLinkPalette.of(activity), callbacks)
 
         init {
             isClickable = true // nothing below it can be touched

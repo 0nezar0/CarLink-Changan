@@ -111,7 +111,7 @@ class CarLinkLegacyActivity : Activity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(AppLocale.wrap(newBase))
+        super.attachBaseContext(CarLinkScale.wrap(AppLocale.wrap(newBase)))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -139,6 +139,7 @@ class CarLinkLegacyActivity : Activity() {
             IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED), ContextCompat.RECEIVER_EXPORTED)
         alive = true
         renderScreen()
+        savedInstanceState?.getString("tab")?.let { settingsLayout?.openTab(CarLinkSettingsLayout.Tab.valueOf(it)) }
         if (savedInstanceState == null) panelRequest(intent)
         if (fresh) { // plugged in while CarLink was closed
             IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java)?.let(connector::onUsbAttached)
@@ -183,6 +184,7 @@ class CarLinkLegacyActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("screen", screen)
+        settingsLayout?.takeIf { screen == "settings" }?.let { outState.putString("tab", it.selectedTab.name) }
         super.onSaveInstanceState(outState)
     }
 
@@ -389,6 +391,9 @@ class CarLinkLegacyActivity : Activity() {
                 override fun onPickIphone() = connector.pickIphone()
                 override fun onEditNetwork(sameWifi: Boolean) = connector.editNetwork(sameWifi)
                 override fun onChooseLanguage() = showLanguagePicker()
+                override fun onScaleChanged() = recreate()
+                override fun onBackup() = saveBackup()
+                override fun onRestore() = openBackup()
                 override fun onAppearanceChanged() { applyAppStatusBarVisibility(); renderScreen() }
                 override fun onLocationWanted() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !LegacySessionSettings.locationGranted(this@CarLinkLegacyActivity)) {
@@ -763,11 +768,85 @@ class CarLinkLegacyActivity : Activity() {
         appendLine("AutoKit enabled: ${LegacyAutoKitActivity.isEnabled(this@CarLinkLegacyActivity)}")
         appendLine("AutoKit call/mic dB: ${AutoKitBoxAudio.callLevelDb(this@CarLinkLegacyActivity)} / ${AutoKitBoxAudio.micGainDb(this@CarLinkLegacyActivity)}")
         appendLine("AI Box enabled: ${LegacyAiBoxMode.isEnabled(this@CarLinkLegacyActivity)}")
-        appendLine("AI Box fps/codec/guard: ${LegacyAiBoxSettings.fps(this@CarLinkLegacyActivity)} / ${LegacyAiBoxSettings.codec(this@CarLinkLegacyActivity)} / ${LegacyAiBoxSettings.videoGuard(this@CarLinkLegacyActivity)}")
+        appendLine("AI Box fps/codec: ${LegacyAiBoxSettings.fps(this@CarLinkLegacyActivity)} / ${LegacyAiBoxSettings.codec(this@CarLinkLegacyActivity)}")
+    }
+
+    // ------------------------------------------------------------------ backup
+
+    /** Head units without Android's file picker keep the backup inside CarLink. */
+    private fun ownBackup() = java.io.File(filesDir, "carlink-legacy-backup.json")
+
+    private fun saveBackup() {
+        val pick = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json").putExtra(Intent.EXTRA_TITLE, "carlink-box-settings.json")
+        if (runCatching { startActivityForResult(pick, SAVE_BACKUP) }.isFailure) writeBackup(null)
+    }
+
+    private fun openBackup() {
+        val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        if (runCatching { startActivityForResult(pick, OPEN_BACKUP) }.isFailure) readBackup(null)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data?.takeIf { resultCode == RESULT_OK } ?: return
+        if (requestCode == SAVE_BACKUP) writeBackup(uri) else if (requestCode == OPEN_BACKUP) readBackup(uri)
+    }
+
+    private fun writeBackup(uri: android.net.Uri?) {
+        val text = LegacySettingsPrefs.exportBackupJson(this)
+        worker.execute {
+            val saved = runCatching {
+                val out = if (uri == null) ownBackup().outputStream() else checkNotNull(contentResolver.openOutputStream(uri, "wt"))
+                out.use { it.write(text.toByteArray()) }
+            }.isSuccess
+            main.post { Toast.makeText(this, if (saved) R.string.carlink_backup_done else R.string.carlink_backup_failed, Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    private fun readBackup(uri: android.net.Uri?) {
+        worker.execute {
+            val changes = runCatching {
+                val input = if (uri == null) ownBackup().inputStream() else checkNotNull(contentResolver.openInputStream(uri))
+                // A settings file is a few hundred bytes; a wrong pick may be a film.
+                val bytes = input.use { stream ->
+                    val buffer = ByteArray(MAX_BACKUP_BYTES)
+                    var size = 0
+                    while (size < buffer.size) { val n = stream.read(buffer, size, buffer.size - size); if (n < 0) break; size += n }
+                    buffer.copyOf(size)
+                }
+                LegacySettingsPrefs.parseBackup(String(bytes, Charsets.UTF_8))
+            }.getOrNull()
+            main.post { if (!isFinishing) confirmRestore(changes) }
+        }
+    }
+
+    private fun confirmRestore(changes: List<(Context) -> Unit>?) {
+        if (changes == null) {
+            CarLinkSheet(this, getString(R.string.carlink_restore_error_title), getString(R.string.carlink_restore_error_body, "?"))
+                .button(getString(R.string.carlink_restore_error_ok)) { true }
+                .show()
+            return
+        }
+        val count = resources.getQuantityString(R.plurals.carlink_restore_count, changes.size, changes.size)
+        CarLinkSheet(this, getString(R.string.carlink_restore_title), getString(R.string.carlink_restore_body, count))
+            .button(getString(R.string.carlink_restore_confirm)) {
+                changes.forEach { it(this) }
+                Toast.makeText(this, R.string.carlink_restore_done, Toast.LENGTH_LONG).show()
+                recreate()
+                true
+            }
+            .button(getString(R.string.carlink_home_cancel))
+            .show()
     }
 
     companion object {
         private const val PERMISSIONS_FROM_HOME = 4404
+        private const val SAVE_BACKUP = 4410
+        private const val OPEN_BACKUP = 4411
+        private const val MAX_BACKUP_BYTES = 64 * 1024
 
         /** While this screen exists it handles a plugged-in phone itself (see UsbDeviceAutoLaunchReceiver). */
         @Volatile var alive = false

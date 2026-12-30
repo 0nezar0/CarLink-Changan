@@ -18,16 +18,16 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
-import java.io.File
 import com.carlink.legacy.connection.CarLinkConnector
 import com.carlink.legacy.aibox.LegacyAiBoxMode
 import com.carlink.legacy.aibox.LegacyAiBoxSettings
 import com.carlink.legacy.autokit.AutoKitAndroidAutoDpi
 import com.carlink.legacy.autokit.AutoKitBoxAudio
+import com.carlink.legacy.autokit.AutoKitCarPlaySize
 import com.carlink.legacy.autokit.AutoKitNightMode
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.carlink.legacy.connection.AudioLevels
+import com.carlink.legacy.connection.LiteMode
 import com.carlink.legacy.connection.LegacySessionSettings
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.AppLocale
@@ -79,6 +79,10 @@ class CarLinkSettingsLayout(
         fun onChooseLanguage()
         fun onAppearanceChanged()
         fun onLocationWanted()
+        /** The size of CarLink's own screens changed. */
+        fun onScaleChanged()
+        fun onBackup()
+        fun onRestore()
     }
 
     var selectedTab: Tab = Tab.CONNECTION
@@ -164,7 +168,6 @@ class CarLinkSettingsLayout(
             R.string.carlink_settings_duck_directions to R.drawable.carlink_ic_navigation,
             R.string.carlink_settings_byd to R.drawable.carlink_ic_directions_car,
             R.string.carlink_settings_car_brand to R.drawable.carlink_ic_directions_car,
-            R.string.carlink_settings_layout to R.drawable.carlink_ic_display_settings,
             R.string.carlink_settings_carlink_size to R.drawable.carlink_ic_text_fields,
             R.string.carlink_settings_setup_again to R.drawable.carlink_ic_settings,
             R.string.carlink_backup_action to R.drawable.carlink_ic_ios_share,
@@ -709,11 +712,17 @@ class CarLinkSettingsLayout(
         card.addView(hairline())
         card.addView(choiceRow(
             title = context.getString(R.string.carlink_settings_lite_mode),
-            subtitle = context.getString(R.string.carlink_settings_lite_mode_detail),
+            subtitle = context.getString(when {
+                LegacySettingsPrefs.liteMode(context) != LegacySettingsPrefs.LITE_OFF &&
+                    LegacySettingsPrefs.picture(context) != LegacySettingsPrefs.PICTURE_AUTO -> R.string.carlink_settings_lite_mode_needs_automatic
+                LegacySettingsPrefs.liteMode(context) == LegacySettingsPrefs.LITE_AUTO && LiteMode.inEffect(context) ->
+                    R.string.carlink_settings_lite_mode_engaged
+                else -> R.string.carlink_settings_lite_mode_detail
+            }),
             choices = listOf(
-                choice(LegacySettingsPrefs.LITE_AUTO, R.string.carlink_settings_daynight_auto),
-                choice(LegacySettingsPrefs.LITE_OFF, R.string.carlink_settings_hide_bar_off),
-                choice(LegacySettingsPrefs.LITE_ON, R.string.carlink_settings_lite_mode_always),
+                choice(LegacySettingsPrefs.LITE_OFF, R.string.carlink_settings_hide_bar_off, R.string.carlink_settings_lite_mode_off_detail),
+                choice(LegacySettingsPrefs.LITE_AUTO, R.string.carlink_settings_daynight_auto, R.string.carlink_settings_lite_mode_auto_detail),
+                choice(LegacySettingsPrefs.LITE_ON, R.string.carlink_settings_lite_mode_always, R.string.carlink_settings_lite_mode_always_detail),
             ),
             current = LegacySettingsPrefs.liteMode(context),
             onPick = { LegacySettingsPrefs.setLiteMode(context, it) },
@@ -1046,18 +1055,6 @@ class CarLinkSettingsLayout(
         ))
         appCard.addView(hairline())
         appCard.addView(choiceRow(
-            title = context.getString(R.string.carlink_settings_layout),
-            subtitle = context.getString(R.string.carlink_settings_layout_detail),
-            choices = listOf(
-                choice(LegacySettingsPrefs.SCREEN_AUTO, R.string.carlink_settings_layout_auto),
-                choice(LegacySettingsPrefs.SCREEN_CAR, R.string.carlink_settings_layout_car),
-                choice(LegacySettingsPrefs.SCREEN_HANDHELD, R.string.carlink_settings_layout_handheld),
-            ),
-            current = LegacySettingsPrefs.screenType(context),
-            onPick = { LegacySettingsPrefs.setScreenType(context, it) },
-        ))
-        appCard.addView(hairline())
-        appCard.addView(choiceRow(
             title = context.getString(R.string.carlink_settings_carlink_size),
             subtitle = context.getString(R.string.carlink_settings_carlink_size_detail),
             choices = listOf(
@@ -1067,7 +1064,7 @@ class CarLinkSettingsLayout(
                 Choice(130, context.getString(R.string.carlink_settings_size_extra_large) + " · 130%"),
             ),
             current = LegacySettingsPrefs.interfaceScale(context),
-            onPick = { LegacySettingsPrefs.setInterfaceScale(context, it) },
+            onPick = { LegacySettingsPrefs.setInterfaceScale(context, it); callbacks.onScaleChanged() },
         ))
         appCard.addView(hairline())
         // Modern order: Visual effects goes before Floating switcher.
@@ -1110,14 +1107,14 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_backup_action),
             subtitle = context.getString(R.string.carlink_backup_detail),
             value = "›",
-            onClick = { exportSettingsBackup() },
+            onClick = { callbacks.onBackup() },
         ))
         helpCard.addView(hairline())
         helpCard.addView(actionRow(
             title = context.getString(R.string.carlink_restore_action),
             subtitle = context.getString(R.string.carlink_restore_detail),
             value = "›",
-            onClick = { confirmRestoreSettingsBackup() },
+            onClick = { callbacks.onRestore() },
         ))
         addCard(helpCard)
 
@@ -1180,6 +1177,7 @@ class CarLinkSettingsLayout(
         ))
         addCard(barCard)
 
+        if (LegacySettingsPrefs.carBrand(context) != LegacySettingsPrefs.BRAND_CHANGAN_CS75) return
         val navCard = glassCard()
         navCard.addView(disabledRow(
             title = context.getString(R.string.carlink_cs75_nav_title),
@@ -1220,48 +1218,6 @@ class CarLinkSettingsLayout(
             onPick = { LegacyAiBoxSettings.setCodec(context, it) },
         ))
         aiCard.addView(hairline())
-        aiCard.addView(choiceRow(
-            title = context.getString(R.string.carlink_box_carplay_size),
-            subtitle = ownDetail,
-            choices = listOf(
-                Choice(0, sameAsDirect),
-                choice(220, R.string.carlink_settings_size_small),
-                choice(180, R.string.carlink_settings_size_medium),
-                choice(150, R.string.carlink_settings_size_large),
-                choice(120, R.string.carlink_settings_size_extra_large),
-            ),
-            current = LegacySettingsPrefs.aiBoxCarPlaySize(context),
-            onPick = { LegacySettingsPrefs.setAiBoxCarPlaySize(context, it) },
-        ))
-        aiCard.addView(hairline())
-        aiCard.addView(choiceRow(
-            title = "CarPlay · " + context.getString(R.string.carlink_settings_level_calls),
-            subtitle = ownDetail,
-            choices = listOf(Choice(Int.MIN_VALUE, sameAsDirect)) + AudioLevels.PLAYBACK_DB.map { Choice(it, dbLabel(it)) },
-            current = LegacySettingsPrefs.aiBoxCarPlayCallDb(context),
-            onPick = { LegacySettingsPrefs.setAiBoxCarPlayCallDb(context, it) },
-        ))
-        aiCard.addView(hairline())
-        aiCard.addView(choiceRow(
-            title = "CarPlay · " + context.getString(R.string.carlink_settings_mic_gain),
-            subtitle = ownDetail,
-            choices = listOf(Choice(Int.MIN_VALUE, sameAsDirect)) + AudioLevels.MIC_DB.map { Choice(it, dbLabel(it)) },
-            current = LegacySettingsPrefs.aiBoxCarPlayMicDb(context),
-            onPick = { LegacySettingsPrefs.setAiBoxCarPlayMicDb(context, it) },
-        ))
-        aiCard.addView(hairline())
-        aiCard.addView(choiceRow(
-            title = context.getString(R.string.carlink_settings_audio_delay),
-            subtitle = context.getString(R.string.carlink_settings_audio_delay_detail),
-            choices = listOf(
-                choice(LegacySettingsPrefs.DELAY_LOW, R.string.carlink_settings_audio_delay_low),
-                choice(LegacySettingsPrefs.DELAY_NORMAL, R.string.carlink_settings_audio_delay_normal),
-                choice(LegacySettingsPrefs.DELAY_HIGH, R.string.carlink_settings_audio_delay_high),
-            ),
-            current = LegacySettingsPrefs.audioDelay(context),
-            onPick = { LegacySettingsPrefs.setAudioDelay(context, it) },
-        ))
-        aiCard.addView(hairline())
         aiCard.addView(disabledRow(
             title = context.getString(R.string.carlink_box_adb),
             subtitle = context.getString(R.string.carlink_legacy_unavailable_engine),
@@ -1271,7 +1227,7 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_box_aibox_aa_size),
             subtitle = ownDetail,
             choices = AutoKitAndroidAutoDpi.CHOICES.map {
-                Choice(it, if (it == 0) context.getString(R.string.carlink_box_codec_auto) else "$it dpi")
+                Choice(it, if (it == 0) sameAsDirect else "$it dpi")
             },
             current = LegacySettingsPrefs.aiBoxAaSize(context),
             onPick = { LegacySettingsPrefs.setAiBoxAaSize(context, it) },
@@ -1281,7 +1237,7 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_box_aibox_aa_resolution),
             subtitle = ownDetail,
             choices = listOf(
-                choice(0, R.string.carlink_box_codec_auto),
+                Choice(0, sameAsDirect),
                 Choice(1, "480p"),
                 Choice(2, "720p"),
                 Choice(3, "1080p"),
@@ -1290,14 +1246,29 @@ class CarLinkSettingsLayout(
             onPick = { LegacySettingsPrefs.setAiBoxAaResolution(context, it) },
         ))
         aiCard.addView(hairline())
-        aiCard.addView(levelRow(R.string.carlink_box_aibox_media_level, R.string.carlink_box_aibox_own_detail,
-            AudioLevels.PLAYBACK_DB, LegacySettingsPrefs.aiBoxAaMediaDb(context)) { LegacySettingsPrefs.setAiBoxAaMediaDb(context, it) })
+        aiCard.addView(choiceRow(
+            title = context.getString(R.string.carlink_box_aibox_media_level),
+            subtitle = ownDetail,
+            choices = listOf(Choice(LegacySettingsPrefs.AI_BOX_AS_DIRECT, sameAsDirect)) + AudioLevels.PLAYBACK_DB.map { Choice(it, dbLabel(it)) },
+            current = LegacySettingsPrefs.aiBoxAaMediaDb(context),
+            onPick = { LegacySettingsPrefs.setAiBoxAaMediaDb(context, it) },
+        ))
         aiCard.addView(hairline())
-        aiCard.addView(levelRow(R.string.carlink_box_aibox_navigation_level, R.string.carlink_box_aibox_own_detail,
-            AudioLevels.PLAYBACK_DB, LegacySettingsPrefs.aiBoxAaNavDb(context)) { LegacySettingsPrefs.setAiBoxAaNavDb(context, it) })
+        aiCard.addView(choiceRow(
+            title = context.getString(R.string.carlink_box_aibox_navigation_level),
+            subtitle = ownDetail,
+            choices = listOf(Choice(LegacySettingsPrefs.AI_BOX_AS_DIRECT, sameAsDirect)) + AudioLevels.PLAYBACK_DB.map { Choice(it, dbLabel(it)) },
+            current = LegacySettingsPrefs.aiBoxAaNavDb(context),
+            onPick = { LegacySettingsPrefs.setAiBoxAaNavDb(context, it) },
+        ))
         aiCard.addView(hairline())
-        aiCard.addView(levelRow(R.string.carlink_box_aibox_mic_gain, R.string.carlink_box_aibox_own_detail,
-            AudioLevels.MIC_DB, LegacySettingsPrefs.aiBoxAaMicDb(context)) { LegacySettingsPrefs.setAiBoxAaMicDb(context, it) })
+        aiCard.addView(choiceRow(
+            title = context.getString(R.string.carlink_box_aibox_mic_gain),
+            subtitle = ownDetail,
+            choices = listOf(Choice(LegacySettingsPrefs.AI_BOX_AS_DIRECT, sameAsDirect)) + AudioLevels.MIC_DB.map { Choice(it, dbLabel(it)) },
+            current = LegacySettingsPrefs.aiBoxAaMicDb(context),
+            onPick = { LegacySettingsPrefs.setAiBoxAaMicDb(context, it); LegacySessionSettings.applyMicrophone(context) },
+        ))
         aiCard.addView(hairline())
         val remembered = LegacyAiBoxMode.rememberedCount(context)
         aiCard.addView(actionRow(
@@ -1312,13 +1283,6 @@ class CarLinkSettingsLayout(
             subtitle = context.getString(R.string.carlink_box_floating_detail),
             checked = LegacySettingsPrefs.aiBoxFloating(context),
             onToggle = { LegacySettingsPrefs.setAiBoxFloating(context, it); renderContent() },
-        ))
-        aiCard.addView(hairline())
-        aiCard.addView(toggleRow(
-            title = context.getString(R.string.carlink_box_guard),
-            subtitle = context.getString(R.string.carlink_box_guard_detail),
-            checked = LegacySettingsPrefs.aiBoxGuard(context),
-            onToggle = { LegacySettingsPrefs.setAiBoxGuard(context, it); renderContent() },
         ))
         aiCard.addView(hairline())
         aiCard.addView(actionRow(
@@ -1350,9 +1314,9 @@ class CarLinkSettingsLayout(
         akCard.addView(choiceRow(
             title = context.getString(R.string.carlink_box_fps),
             subtitle = context.getString(R.string.carlink_box_next_connection),
-            choices = LegacyAiBoxSettings.FPS_CHOICES.map { Choice(it, "$it FPS") },
-            current = LegacyAiBoxSettings.fps(context),
-            onPick = { LegacyAiBoxSettings.setFps(context, it) },
+            choices = LegacyAutoKitActivity.FPS_CHOICES.map { Choice(it, "$it FPS") },
+            current = LegacyAutoKitActivity.savedFps(context),
+            onPick = { LegacyAutoKitActivity.setSavedFps(context, it) },
         ))
         akCard.addView(hairline())
         akCard.addView(actionRow(
@@ -1366,13 +1330,13 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_box_carplay_size),
             subtitle = context.getString(R.string.carlink_box_next_connection),
             choices = listOf(
-                choice("auto", R.string.carlink_box_size_auto_direct),
-                choice("large", R.string.carlink_box_size_large),
-                choice("medium", R.string.carlink_box_size_medium),
-                choice("small", R.string.carlink_box_size_small),
+                choice(AutoKitCarPlaySize.AUTO, R.string.carlink_box_size_auto_direct),
+                choice(AutoKitCarPlaySize.LARGE, R.string.carlink_box_size_large),
+                choice(AutoKitCarPlaySize.MEDIUM, R.string.carlink_box_size_medium),
+                choice(AutoKitCarPlaySize.SMALL, R.string.carlink_box_size_small),
             ),
-            current = LegacySettingsPrefs.autoKitCarPlaySize(context),
-            onPick = { LegacySettingsPrefs.setAutoKitCarPlaySize(context, it) },
+            current = AutoKitCarPlaySize.widthMm(context),
+            onPick = { AutoKitCarPlaySize.setWidthMm(context, it) },
         ))
         akCard.addView(hairline())
         akCard.addView(choiceRow(
@@ -1461,30 +1425,6 @@ class CarLinkSettingsLayout(
             openSystemSettings(listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Settings.ACTION_SETTINGS))
         }
         sheet.button(context.getString(R.string.carlink_home_cancel)).show()
-    }
-
-    private fun backupFile(): File = File(context.filesDir, "carlink-legacy-backup.json")
-
-    private fun exportSettingsBackup() {
-        val ok = runCatching { backupFile().writeText(LegacySettingsPrefs.exportBackupJson(context)) }.isSuccess
-        Toast.makeText(context, if (ok) R.string.carlink_backup_done else R.string.carlink_backup_failed, Toast.LENGTH_LONG).show()
-    }
-
-    private fun confirmRestoreSettingsBackup() {
-        val file = backupFile()
-        if (!file.isFile) {
-            CarLinkSheet.message(context, R.string.carlink_restore_error_title, R.string.carlink_restore_error_body)
-            return
-        }
-        CarLinkSheet(context, context.getString(R.string.carlink_restore_title), context.getString(R.string.carlink_restore_body))
-            .button(context.getString(R.string.carlink_restore_confirm)) {
-                val ok = runCatching { LegacySettingsPrefs.importBackupJson(context, file.readText()) }.getOrDefault(false)
-                Toast.makeText(context, if (ok) R.string.carlink_restore_done else R.string.carlink_restore_error_body, Toast.LENGTH_LONG).show()
-                if (ok) { callbacks.onAppearanceChanged(); renderContent() }
-                true
-            }
-            .button(context.getString(R.string.carlink_home_cancel))
-            .show()
     }
 
     private fun disabledRow(title: String, subtitle: String, value: String = ""): LinearLayout =

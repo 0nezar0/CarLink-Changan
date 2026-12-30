@@ -37,6 +37,9 @@ class VideoDecoder(
     ),
 ) {
     companion object {
+        /** CarLink: hears once per session that the codec is losing the frames (Lite mode). */
+        @Volatile var onStrain: (() -> Unit)? = null
+
         private const val TIMEOUT_US = 10000L
         private const val MAX_RESTARTS_WITHOUT_FRAME = 3
 
@@ -1755,6 +1758,7 @@ class VideoDecoder(
         backpressureWindows++
         if (!VideoBackpressurePolicy.shouldReport(backpressureWindows, reportedBackpressure)) return
         reportedBackpressure = true
+        onStrain?.invoke() // CarLink: Lite mode
         val claim = decoderCapability?.let {
             if (it.adequate) " It claimed it could: $it" else " It said it might not: $it"
         } ?: ""

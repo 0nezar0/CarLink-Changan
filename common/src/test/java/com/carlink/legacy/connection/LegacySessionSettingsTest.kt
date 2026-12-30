@@ -92,6 +92,64 @@ class LegacySessionSettingsTest {
     }
 
     @Test
+    fun anAiBoxUsesItsOwnSettingsAndADirectPhoneKeepsIts() {
+        LegacySettingsPrefs.setMediaLevelDb(ctx, 0)
+        LegacySettingsPrefs.setNavigationLevelDb(ctx, 0)
+        LegacySettingsPrefs.setMicGainDb(ctx, 0)
+        LegacySessionSettings.applyAndroidAuto(ctx, wireless = false, path = LegacyWirelessPath.WIFI_DIRECT, aiBox = true)
+        assertEquals("as direct until chosen", 0, Settings(ctx).mediaVolumeOffset)
+
+        LegacySettingsPrefs.setAiBoxAaSize(ctx, 200)
+        LegacySettingsPrefs.setAiBoxAaResolution(ctx, 2)
+        val quieter = AudioLevels.PLAYBACK_DB.first { it < 0 }
+        LegacySettingsPrefs.setAiBoxAaMediaDb(ctx, quieter)
+        LegacySettingsPrefs.setAiBoxAaNavDb(ctx, quieter)
+        LegacySettingsPrefs.setAiBoxAaMicDb(ctx, 6)
+        LegacySessionSettings.applyAndroidAuto(ctx, wireless = false, path = LegacyWirelessPath.WIFI_DIRECT, aiBox = true)
+        var s = Settings(ctx)
+        assertEquals(200, s.dpiPixelDensity)
+        assertEquals(2, s.resolutionId)
+        assertEquals(AudioLevels.aaOffsetPercent(quieter), s.mediaVolumeOffset)
+        assertEquals(AudioLevels.aaOffsetPercent(quieter), s.navigationVolumeOffset)
+        assertNotNull(CarLinkMicrophone.pcm)
+
+        LegacySessionSettings.applyAndroidAuto(ctx, wireless = false, path = LegacyWirelessPath.WIFI_DIRECT, aiBox = false)
+        s = Settings(ctx)
+        assertEquals(0, s.dpiPixelDensity)
+        assertEquals(0, s.resolutionId)
+        assertEquals(0, s.mediaVolumeOffset)
+        assertNull(CarLinkMicrophone.pcm)
+    }
+
+    @Test
+    fun liteModeDrawsStraightToTheScreenAndOnlyShapesTheAutomaticPicture() {
+        LegacySettingsPrefs.setPicture(ctx, LegacySettingsPrefs.PICTURE_AUTO)
+        fun view(): Settings.ViewMode {
+            LegacySessionSettings.applyAndroidAuto(ctx, wireless = false, path = LegacyWirelessPath.WIFI_DIRECT, aiBox = false)
+            return Settings(ctx).viewMode
+        }
+        assertEquals("off by default", Settings.ViewMode.TEXTURE, view())
+        LegacySettingsPrefs.setLiteMode(ctx, LegacySettingsPrefs.LITE_ON)
+        assertEquals(Settings.ViewMode.SURFACE, view())
+        assertTrue(AirPlayPersistence.loadDirectSurfaceView(ctx))
+        assertTrue(LegacySettingsPrefs.liteRendering(ctx))
+        LegacySettingsPrefs.setPicture(ctx, LegacySettingsPrefs.PICTURE_BEST)
+        assertEquals(Settings.ViewMode.TEXTURE, view())
+        assertFalse(AirPlayPersistence.loadDirectSurfaceView(ctx))
+        LegacySettingsPrefs.setPicture(ctx, LegacySettingsPrefs.PICTURE_AUTO)
+
+        LegacySettingsPrefs.setLiteMode(ctx, LegacySettingsPrefs.LITE_AUTO)
+        assertFalse(LiteMode.inEffect(ctx))
+        LiteMode.engage(ctx, "CarPlay")
+        assertTrue("from the next connection", LiteMode.inEffect(ctx))
+        LegacySettingsPrefs.setLiteMode(ctx, LegacySettingsPrefs.LITE_AUTO)
+        assertFalse("choosing again starts afresh", LiteMode.inEffect(ctx))
+        assertFalse(LiteMode.carPlayStall(0))
+        assertFalse("too far apart", LiteMode.carPlayStall(200_000))
+        assertTrue(LiteMode.carPlayStall(230_000))
+    }
+
+    @Test
     fun microphoneLevelScalesAndNormalLeavesTheEngineAlone() {
         LegacySettingsPrefs.setMicGainDb(ctx, 0)
         LegacySessionSettings.applyMicrophone(ctx)

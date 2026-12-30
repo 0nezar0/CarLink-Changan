@@ -125,6 +125,9 @@ class CarLinkLegacyUiScreenshotTest {
             override fun onChooseLanguage() {}
             override fun onAppearanceChanged() {}
             override fun onLocationWanted() {}
+            override fun onScaleChanged() = Unit
+            override fun onBackup() = Unit
+            override fun onRestore() = Unit
         }
         for ((tag, w, h) in sizes) {
             val ctx = rtlContext(w, h)
@@ -205,6 +208,9 @@ class CarLinkLegacyUiScreenshotTest {
             override fun onChooseLanguage() {}
             override fun onAppearanceChanged() {}
             override fun onLocationWanted() {}
+            override fun onScaleChanged() = Unit
+            override fun onBackup() = Unit
+            override fun onRestore() = Unit
         }
         val w = 1080
         val h = 2340

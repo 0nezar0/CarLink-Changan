@@ -885,7 +885,8 @@ object AirPlayPersistence {
     fun loadDirectSurfaceView(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val defaultMode = realSdkInt() <= android.os.Build.VERSION_CODES.M
-        return prefs.getBoolean(KEY_DIRECT_SURFACE_VIEW, defaultMode)
+        return prefs.getBoolean(KEY_DIRECT_SURFACE_VIEW, defaultMode) ||
+            com.carlink.legacy.connection.LiteMode.inEffect(context) // CarLink: Lite mode
     }
 
     fun saveDirectSurfaceView(context: Context, enabled: Boolean) {

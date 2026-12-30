@@ -39,6 +39,7 @@ object CarLinkFloatingPanel : Application.ActivityLifecycleCallbacks {
 
     fun install(app: Application) {
         app.registerActivityLifecycleCallbacks(this)
+        com.carlink.legacy.connection.LiteMode.install(app)
         AapProjectionActivity.exitMenu = ::toggle
         AapProjectionActivity.waiting = CarLinkAndroidAutoWaiting
     }
@@ -166,7 +167,14 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
         bubble.visibility = restingVisibility()
     }
 
-    private fun restingVisibility() = if (LegacySettingsPrefs.floatingButton(activity)) View.VISIBLE else View.GONE
+    private fun restingVisibility() = if (buttonWanted()) View.VISIBLE else View.GONE
+
+    /** A box has its own switch, apart from the floating switcher. */
+    private fun buttonWanted() = when {
+        activity is LegacyAutoKitActivity -> LegacySettingsPrefs.autoKitFloating(activity)
+        activity is AapProjectionActivity && com.carlink.legacy.connection.LegacySessionSettings.aiBoxSession -> LegacySettingsPrefs.aiBoxFloating(activity)
+        else -> LegacySettingsPrefs.floatingButton(activity)
+    }
 
     fun toggle() = if (panel == null) open() else close()
 

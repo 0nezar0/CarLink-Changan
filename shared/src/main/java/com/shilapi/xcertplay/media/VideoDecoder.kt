@@ -632,7 +632,11 @@ internal class VideoDecoder(
             running = { running }, drain = { drainOutput(codec) },
             dequeue = { codec.dequeueInputBuffer(INPUT_TIMEOUT_US) },
         )
-        if (index < 0) { recover("video decoder input stalled", allowRebuild = false); return }
+        if (index < 0) {
+            CarLinkVideoStrain.listener?.invoke() // CarLink: Lite mode
+            recover("video decoder input stalled", allowRebuild = false)
+            return
+        }
         @Suppress("DEPRECATION")
         val input = if (isRealSdkAtLeast(Build.VERSION_CODES.LOLLIPOP)) codec.getInputBuffer(index) else codec.inputBuffers[index]
         checkNotNull(input) { "Decoder input buffer unavailable" }

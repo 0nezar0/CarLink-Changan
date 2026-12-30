@@ -303,7 +303,7 @@ object LegacySettingsPrefs {
 
     /** On by default before Android 5: those head units are the slowest, with the weakest panels. */
     fun liteRendering(c: Context): Boolean =
-        p(c).getBoolean("lite_rendering", android.os.Build.VERSION.SDK_INT < 21)
+        p(c).getBoolean("lite_rendering", android.os.Build.VERSION.SDK_INT < 21 || com.carlink.legacy.connection.LiteMode.inEffect(c))
     fun setLiteRendering(c: Context, v: Boolean) { p(c).edit().putBoolean("lite_rendering", v).apply() }
 
     const val BRAND_CHANGAN_CS75 = "changan_cs75"
@@ -315,20 +315,19 @@ object LegacySettingsPrefs {
     const val LITE_OFF = "off"
     const val LITE_ON = "on"
 
-    const val SCREEN_AUTO = "auto"
-    const val SCREEN_CAR = "car"
-    const val SCREEN_HANDHELD = "handheld"
-
     fun carBrand(c: Context): String = p(c).getString("car_brand", BRAND_CHANGAN_CS75) ?: BRAND_CHANGAN_CS75
     fun setCarBrand(c: Context, v: String) { p(c).edit().putString("car_brand", v).apply() }
 
-    fun liteMode(c: Context): String = p(c).getString("lite_mode", LITE_AUTO) ?: LITE_AUTO
-    fun setLiteMode(c: Context, v: String) { p(c).edit().putString("lite_mode", v).apply() }
+    fun liteMode(c: Context): String = p(c).getString("lite_mode", LITE_OFF) ?: LITE_OFF
+    /** Choosing any mode starts Automatic afresh, as in modern CarLink. */
+    fun setLiteMode(c: Context, v: String) { p(c).edit().putString("lite_mode", v).remove("lite_engaged").apply() }
 
-    fun screenType(c: Context): String = p(c).getString("screen_type", SCREEN_AUTO) ?: SCREEN_AUTO
-    fun setScreenType(c: Context, v: String) { p(c).edit().putString("screen_type", v).apply() }
+    /** Lite mode's Automatic saw a decoder fall behind, so the next connections are lite. */
+    fun liteEngaged(c: Context): Boolean = p(c).getBoolean("lite_engaged", false)
+    fun setLiteEngaged(c: Context) { p(c).edit().putBoolean("lite_engaged", true).apply() }
 
-    fun interfaceScale(c: Context): Int = p(c).getInt("interface_scale", 100)
+    val INTERFACE_SCALES = listOf(85, 100, 115, 130)
+    fun interfaceScale(c: Context): Int = p(c).getInt("interface_scale", 100).takeIf { it in INTERFACE_SCALES } ?: 100
     fun setInterfaceScale(c: Context, v: Int) { p(c).edit().putInt("interface_scale", v).apply() }
 
     fun labUnlocked(c: Context): Boolean = p(c).getBoolean("lab_unlocked", false)
@@ -340,23 +339,8 @@ object LegacySettingsPrefs {
     fun autoKitFloating(c: Context): Boolean = p(c).getBoolean("autokit_floating", true)
     fun setAutoKitFloating(c: Context, v: Boolean) { p(c).edit().putBoolean("autokit_floating", v).apply() }
 
-    fun autoKitCarPlaySize(c: Context): String = p(c).getString("autokit_cp_size", "auto") ?: "auto"
-    fun setAutoKitCarPlaySize(c: Context, v: String) { p(c).edit().putString("autokit_cp_size", v).apply() }
-
     fun aiBoxFloating(c: Context): Boolean = p(c).getBoolean("aibox_floating", true)
     fun setAiBoxFloating(c: Context, v: Boolean) { p(c).edit().putBoolean("aibox_floating", v).apply() }
-
-    fun aiBoxGuard(c: Context): Boolean = p(c).getBoolean("aibox_guard", true)
-    fun setAiBoxGuard(c: Context, v: Boolean) { p(c).edit().putBoolean("aibox_guard", v).apply() }
-
-    fun aiBoxCarPlaySize(c: Context): Int = p(c).getInt("aibox_cp_size", 0)
-    fun setAiBoxCarPlaySize(c: Context, v: Int) { p(c).edit().putInt("aibox_cp_size", v).apply() }
-
-    fun aiBoxCarPlayCallDb(c: Context): Int = p(c).getInt("aibox_cp_call_db", Int.MIN_VALUE)
-    fun setAiBoxCarPlayCallDb(c: Context, v: Int) { p(c).edit().putInt("aibox_cp_call_db", v).apply() }
-
-    fun aiBoxCarPlayMicDb(c: Context): Int = p(c).getInt("aibox_cp_mic_db", Int.MIN_VALUE)
-    fun setAiBoxCarPlayMicDb(c: Context, v: Int) { p(c).edit().putInt("aibox_cp_mic_db", v).apply() }
 
     fun aiBoxAaSize(c: Context): Int = p(c).getInt("aibox_aa_size", 0)
     fun setAiBoxAaSize(c: Context, v: Int) { p(c).edit().putInt("aibox_aa_size", v).apply() }
@@ -364,13 +348,16 @@ object LegacySettingsPrefs {
     fun aiBoxAaResolution(c: Context): Int = p(c).getInt("aibox_aa_res", 0)
     fun setAiBoxAaResolution(c: Context, v: Int) { p(c).edit().putInt("aibox_aa_res", v).apply() }
 
-    fun aiBoxAaMediaDb(c: Context): Int = p(c).getInt("aibox_aa_media_db", 0)
+    /** An AI Box level that follows the direct phone's own setting. */
+    const val AI_BOX_AS_DIRECT = Int.MIN_VALUE
+
+    fun aiBoxAaMediaDb(c: Context): Int = p(c).getInt("aibox_aa_media_db", AI_BOX_AS_DIRECT)
     fun setAiBoxAaMediaDb(c: Context, v: Int) { p(c).edit().putInt("aibox_aa_media_db", v).apply() }
 
-    fun aiBoxAaNavDb(c: Context): Int = p(c).getInt("aibox_aa_nav_db", 0)
+    fun aiBoxAaNavDb(c: Context): Int = p(c).getInt("aibox_aa_nav_db", AI_BOX_AS_DIRECT)
     fun setAiBoxAaNavDb(c: Context, v: Int) { p(c).edit().putInt("aibox_aa_nav_db", v).apply() }
 
-    fun aiBoxAaMicDb(c: Context): Int = p(c).getInt("aibox_aa_mic_db", 0)
+    fun aiBoxAaMicDb(c: Context): Int = p(c).getInt("aibox_aa_mic_db", AI_BOX_AS_DIRECT)
     fun setAiBoxAaMicDb(c: Context, v: Int) { p(c).edit().putInt("aibox_aa_mic_db", v).apply() }
 
     /** Exports CarLink legacy settings as JSON without Wi-Fi passwords or device identifiers. */
@@ -395,7 +382,6 @@ object LegacySettingsPrefs {
         obj.put("rhd", rightHandDrive(c))
         obj.put("aa_back", androidAutoBack(c))
         obj.put("theme", AirPlayPersistence.loadAppThemeMode(c).name)
-        obj.put("screen_type", screenType(c))
         obj.put("interface_scale", interfaceScale(c))
         obj.put("lite_rendering", liteRendering(c))
         obj.put("floating_switcher", floatingButton(c))
@@ -403,33 +389,57 @@ object LegacySettingsPrefs {
         return obj.toString(2)
     }
 
-    /** Restores settings exported by [exportBackupJson]; returns false on invalid JSON. */
-    fun importBackupJson(c: Context, json: String): Boolean = runCatching {
+    /** The changes a backup holds, each checked first; null when it is no backup or a value was altered. */
+    fun parseBackup(json: String): List<(Context) -> Unit>? = runCatching {
         val obj = org.json.JSONObject(json)
-        if (obj.optInt("schema", 0) != 1) return false
-        obj.optString("car_brand", "").takeIf { it.isNotEmpty() }?.let { setCarBrand(c, it) }
-        obj.optString("method", "").takeIf { it.isNotEmpty() }?.let { setConnectionMethod(c, it) }
-        if (obj.has("auto_bt")) setAutoConnectBluetooth(c, obj.getBoolean("auto_bt"))
-        if (obj.has("auto_usb")) setAutoConnectUsb(c, obj.getBoolean("auto_usb"))
-        if (obj.has("start_boot")) setStartOnBoot(c, obj.getBoolean("start_boot"))
-        obj.optString("picture", "").takeIf { it.isNotEmpty() }?.let { setPicture(c, it) }
-        obj.optString("lite_mode", "").takeIf { it.isNotEmpty() }?.let { setLiteMode(c, it) }
-        obj.optString("interface_size", "").takeIf { it.isNotEmpty() }?.let { setInterfaceSize(c, it) }
-        obj.optString("day_night", "").takeIf { it.isNotEmpty() }?.let { setDayNight(c, it) }
-        obj.optString("audio_delay", "").takeIf { it.isNotEmpty() }?.let { setAudioDelay(c, it) }
-        if (obj.has("media_db")) setMediaLevelDb(c, obj.getInt("media_db"))
-        if (obj.has("nav_db")) setNavigationLevelDb(c, obj.getInt("nav_db"))
-        if (obj.has("call_db")) setCallLevelDb(c, obj.getInt("call_db"))
-        if (obj.has("mic_db")) setMicGainDb(c, obj.getInt("mic_db"))
-        if (obj.has("location")) setSendCarLocation(c, obj.getBoolean("location"))
-        if (obj.has("rhd")) setRightHandDrive(c, obj.getBoolean("rhd"))
-        if (obj.has("aa_back")) setAndroidAutoBack(c, obj.getBoolean("aa_back"))
-        obj.optString("theme", "").takeIf { it.isNotEmpty() }?.let { name -> runCatching { AppThemeMode.valueOf(name) }.getOrNull()?.let { AirPlayPersistence.saveAppThemeMode(c, it) } }
-        obj.optString("screen_type", "").takeIf { it.isNotEmpty() }?.let { setScreenType(c, it) }
-        if (obj.has("interface_scale")) setInterfaceScale(c, obj.getInt("interface_scale"))
-        if (obj.has("lite_rendering")) setLiteRendering(c, obj.getBoolean("lite_rendering"))
-        if (obj.has("floating_switcher")) setFloatingButton(c, obj.getBoolean("floating_switcher"))
-        if (obj.has("hide_app_status_bar")) setHideAppStatusBar(c, obj.getBoolean("hide_app_status_bar"))
-        true
-    }.getOrDefault(false)
+        require(obj.optInt("schema", 0) == 1)
+        val changes = ArrayList<(Context) -> Unit>()
+        fun text(key: String, allowed: Collection<String>, set: (Context, String) -> Unit) {
+            if (!obj.has(key)) return
+            val value = obj.getString(key)
+            require(value in allowed) { key }
+            changes += { c -> set(c, value) }
+        }
+        fun number(key: String, allowed: Collection<Int>, set: (Context, Int) -> Unit) {
+            if (!obj.has(key)) return
+            val value = obj.getInt(key)
+            require(value in allowed) { key }
+            changes += { c -> set(c, value) }
+        }
+        fun switch(key: String, set: (Context, Boolean) -> Unit) {
+            if (!obj.has(key)) return
+            val value = obj.getBoolean(key)
+            changes += { c -> set(c, value) }
+        }
+        text("car_brand", listOf(BRAND_CHANGAN_CS75, BRAND_CHANGAN, BRAND_BYD, BRAND_OTHER), ::setCarBrand)
+        text("method", listOf(METHOD_AUTOMATIC, METHOD_WIFI_DIRECT, METHOD_CAR_HOTSPOT, METHOD_SAME_WIFI), ::setConnectionMethod)
+        switch("auto_bt", ::setAutoConnectBluetooth)
+        switch("auto_usb", ::setAutoConnectUsb)
+        switch("start_boot", ::setStartOnBoot)
+        text("picture", listOf(PICTURE_AUTO, PICTURE_BEST, PICTURE_BALANCED, PICTURE_LIGHT), ::setPicture)
+        text("lite_mode", listOf(LITE_AUTO, LITE_OFF, LITE_ON), ::setLiteMode)
+        text("interface_size", WIDTH_MM.keys, ::setInterfaceSize)
+        text("day_night", listOf(DAY_NIGHT_AUTO, DAY_NIGHT_DAY, DAY_NIGHT_NIGHT, DAY_NIGHT_SCHEDULE), ::setDayNight)
+        text("audio_delay", listOf(DELAY_LOW, DELAY_NORMAL, DELAY_HIGH), ::setAudioDelay)
+        number("media_db", AudioLevels.PLAYBACK_DB, ::setMediaLevelDb)
+        number("nav_db", AudioLevels.PLAYBACK_DB, ::setNavigationLevelDb)
+        number("call_db", AudioLevels.PLAYBACK_DB, ::setCallLevelDb)
+        number("mic_db", AudioLevels.MIC_DB, ::setMicGainDb)
+        switch("location", ::setSendCarLocation)
+        switch("rhd", ::setRightHandDrive)
+        switch("aa_back", ::setAndroidAutoBack)
+        text("theme", AppThemeMode.values().map { it.name }) { c, v -> AirPlayPersistence.saveAppThemeMode(c, AppThemeMode.valueOf(v)) }
+        number("interface_scale", INTERFACE_SCALES, ::setInterfaceScale)
+        switch("lite_rendering", ::setLiteRendering)
+        switch("floating_switcher", ::setFloatingButton)
+        switch("hide_app_status_bar", ::setHideAppStatusBar)
+        changes.takeIf { it.isNotEmpty() }
+    }.getOrNull()
+
+    /** Restores settings exported by [exportBackupJson]; false, with nothing changed, when it cannot be read. */
+    fun importBackupJson(c: Context, json: String): Boolean {
+        val changes = parseBackup(json) ?: return false
+        changes.forEach { it(c) }
+        return true
+    }
 }

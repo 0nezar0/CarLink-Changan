@@ -40,7 +40,7 @@ class LegacyAutoKitActivity : Activity() {
         private const val PREFS = "carlink_boxes"
         private const val KEY_AUTOKIT_ENABLED = "autokit_enabled"
         private const val KEY_AUTOKIT_NIGHT = "autokit_night_mode"
-        private const val KEY_AUTOKIT_SIZE_MM = "autokit_carplay_width_mm"
+        private const val KEY_AUTOKIT_FPS = "autokit_fps"
 
         fun isEnabled(context: Context): Boolean =
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -60,13 +60,15 @@ class LegacyAutoKitActivity : Activity() {
                 .edit().putInt(KEY_AUTOKIT_NIGHT, mode).apply()
         }
 
-        fun savedCarPlayWidthMm(context: Context): Int? =
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getInt(KEY_AUTOKIT_SIZE_MM, 0).takeIf { it > 0 }
+        val FPS_CHOICES = listOf(30, 60)
 
-        fun setSavedCarPlayWidthMm(context: Context, mm: Int) {
+        fun savedFps(context: Context): Int =
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putInt(KEY_AUTOKIT_SIZE_MM, mm.coerceAtLeast(0)).apply()
+                .getInt(KEY_AUTOKIT_FPS, 30).takeIf { it in FPS_CHOICES } ?: 30
+
+        fun setSavedFps(context: Context, fps: Int) {
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putInt(KEY_AUTOKIT_FPS, fps).apply()
         }
 
         fun findAttachedBox(context: Context): UsbDevice? {
@@ -302,9 +304,10 @@ class LegacyAutoKitActivity : Activity() {
             },
             onVideoSizeChanged = { (w, h) -> videoWidth = w; videoHeight = h },
             onHostUiRequested = { main.post { manager?.stop("user exit"); finish() } },
+            requestedFps = savedFps(this),
             callLevelDb = { AutoKitBoxAudio.callLevelDb(this) },
             micGainDb = { AutoKitBoxAudio.micGainDb(this) },
-            carPlayWidthMm = { savedCarPlayWidthMm(this) },
+            carPlayWidthMm = { AutoKitCarPlaySize.takeForSession(this) },
             nightModeChosen = { AutoKitNightMode.command(savedNightMode(this)) },
         )
         manager = mgr

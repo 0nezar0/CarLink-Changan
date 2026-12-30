@@ -22,7 +22,8 @@ marked `CarLink` in the source.
 session uses. `LegacySessionSettings` writes the per-connection values (wireless way, sound buffer,
 location, microphone, and the Android Auto receiver's settings) before each start.
 
-Not offered, because this engine has nothing behind them: "Resume music", the AI Box picture guard,
+Not offered, because this engine has nothing behind them: "Resume music", the AI Box picture guard, the AI
+Box's CarPlay size and levels (a box runs Android Auto here), a screen type (the layout follows the size),
 and a +6 dB playback level (stream volume stops at 150 %).
 
 ## App name, colours and icon
@@ -46,4 +47,5 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `CarPlayHostActivity.buildContentView`, `CarPlayHostConnectionPanel` (`carLink` hook) | - | The wait for CarPlay looks like CarLink's Home; the engine's panel is covered, its Retry and Wi-Fi reset are pressed from CarLink's buttons. |
 | `CarPlayHostActivity.reconnectAfterLoss` | - | Tells CarLink why a CarPlay attempt failed, for the phones' records in Diagnostics. |
 | `PhoneClassifier.classify` (`hasFileTransferInterface`, new) | - | An Android phone of a maker missing from the list is recognised by its MTP or PTP interface, as in modern CarLink. |
+| `CarLinkVideoStrain` (new), `media/VideoDecoder.kt` (one call), `decoder/VideoDecoder.onStrain` (new), `AirPlayPersistence.loadDirectSurfaceView` | - | Lite mode: CarLink hears that a video decoder fell behind, and draws CarPlay straight to the screen while Lite mode is in effect. |
 | `DiAutoReceiver.startAgain` (new) | - | Wireless Android Auto can start again after it was ended on the phone, without restarting the receiver's service. |

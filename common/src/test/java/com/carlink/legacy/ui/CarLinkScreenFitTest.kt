@@ -181,6 +181,25 @@ class CarLinkScreenFitTest {
         assertEquals(found.joinToString("\n"), 0, found.size)
     }
 
+    /** "CarLink size" at its largest leaves these rooms on 800x480, 1024x600 and 360x640 screens. */
+    @Test
+    fun nothingIsCutOffAtTheLargestCarLinkSize() {
+        val found = ArrayList<String>()
+        for (language in listOf("ar", "en")) for ((w, h) in listOf(615 to 369, 788 to 462, 320 to 569)) {
+            val c = context(language, w, h, 1f)
+            val home = CarLinkHomeLayout(c, CarLinkPalette.Dark, noop())
+            home.render(CarLinkHomeLayout.State(phoneName = "iPhone", engineLabel = "CarPlay",
+                networkLabel = c.getString(com.shilapi.xcertplay.host.R.string.carlink_home_net_direct), bluetoothOn = true))
+            found += problems(home, w, h, "large-home-$language-${w}x$h")
+            val settings = CarLinkSettingsLayout(c, CarLinkPalette.Dark, noop())
+            for (tab in CarLinkSettingsLayout.Tab.values()) {
+                settings.openTab(tab)
+                found += problems(settings, w, h, "large-settings-${tab.name.lowercase()}-$language-${w}x$h")
+            }
+        }
+        assertEquals(found.joinToString("\n"), 0, found.size)
+    }
+
     @Test
     fun nothingIsCutOffInDiagnostics() {
         val found = ArrayList<String>()
