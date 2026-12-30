@@ -36,6 +36,8 @@ class ExistingWifiManager(
         const val LOST_GRACE_MILLIS = 3_000L
         /** Poll interval while waiting for the lost network to come back. */
         const val LOST_POLL_MILLIS = 200L
+        /** CarLink: the wired network goes first when there is one, although Wi-Fi is on too. */
+        @Volatile var preferWired = false
     }
     private val connectivity = if (isRealSdkAtLeast(Build.VERSION_CODES.M)) {
         context.applicationContext.getSystemService(ConnectivityManager::class.java)
@@ -106,7 +108,11 @@ class ExistingWifiManager(
         while (!closed) {
             // INTERNET/VALIDATED and the default route do not identify the CarPlay LAN.
             val allNetworks = connectivity.allNetworks
-            val wifiNetworks = allNetworks.filter { network ->
+            val wired = preferWired && allNetworks.any { network -> // CarLink
+                connectivity.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true &&
+                    linkDetails(network) != null
+            }
+            val wifiNetworks = if (wired) emptyList() else allNetworks.filter { network ->
                 connectivity.getNetworkCapabilities(network)?.let {
                     it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
                         !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN)

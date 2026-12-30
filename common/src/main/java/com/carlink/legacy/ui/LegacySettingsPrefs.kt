@@ -256,6 +256,10 @@ object LegacySettingsPrefs {
     fun audioDelay(c: Context): String = p(c).getString("audio_delay", DELAY_NORMAL) ?: DELAY_NORMAL
     fun setAudioDelay(c: Context, v: String) { p(c).edit().putString("audio_delay", v).apply() }
 
+    /** CarPlay's Same Wi-Fi over this screen's Ethernet cable, although its Wi-Fi is on too. */
+    fun sameWifiWired(c: Context): Boolean = p(c).getBoolean("same_wifi_wired", false)
+    fun setSameWifiWired(c: Context, v: Boolean) { p(c).edit().putBoolean("same_wifi_wired", v).apply() }
+
     /** Press play when the phone is back and was playing as it left ([com.carlink.legacy.connection.ResumeMusic]). */
     fun resumeMusic(c: Context): Boolean = p(c).getBoolean("resume_music", false)
     fun setResumeMusic(c: Context, v: Boolean) { p(c).edit().putBoolean("resume_music", v).apply() }
@@ -389,6 +393,7 @@ object LegacySettingsPrefs {
         obj.put("interface_size", interfaceSize(c))
         obj.put("day_night", dayNight(c))
         obj.put("audio_delay", audioDelay(c))
+        obj.put("same_wifi_wired", sameWifiWired(c))
         obj.put("resume_music", resumeMusic(c))
         obj.put("resume_after_assistant", resumeAfterAssistant(c))
         obj.put("duck_directions", duckMusicForDirections(c))
@@ -439,6 +444,7 @@ object LegacySettingsPrefs {
         text("interface_size", WIDTH_MM.keys, ::setInterfaceSize)
         text("day_night", listOf(DAY_NIGHT_AUTO, DAY_NIGHT_DAY, DAY_NIGHT_NIGHT, DAY_NIGHT_SCHEDULE), ::setDayNight)
         text("audio_delay", listOf(DELAY_LOW, DELAY_NORMAL, DELAY_HIGH), ::setAudioDelay)
+        switch("same_wifi_wired", ::setSameWifiWired)
         switch("resume_music", ::setResumeMusic)
         switch("resume_after_assistant", ::setResumeAfterAssistant)
         switch("duck_directions", ::setDuckMusicForDirections)

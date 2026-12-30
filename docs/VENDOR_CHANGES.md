@@ -53,3 +53,4 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `DiAutoReceiver.startAgain` (new) | - | Wireless Android Auto can start again after it was ended on the phone, without restarting the receiver's service. |
 | `media/CarLinkPhoneMusic` (new), `CarPlayController` (two calls), `CarPlayHostSessionListener.onVideoFrameRendered` | - | "Resume music after reconnecting" for the iPhone: its play state and the session's first picture. |
 | `aap/PhoneMusic` (new), `AapMediaPlayback`, `AapControl.voiceSessionNotification`, `decoder/VideoDecoder` (one call each path) | - | The same for Android Auto, and "Resume music after Google Assistant". |
+| `ExistingWifiManager.preferWired` (new), `LegacyExistingWifi.stationLink` | A wired network only while Wi-Fi is off | "Over a wired network (Ethernet)": the wired network goes first although Wi-Fi is on. |

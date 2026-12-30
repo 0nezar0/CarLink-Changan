@@ -25,6 +25,7 @@ internal class LegacyExistingWifi(
     private var monitor: Thread? = null
 
     private fun stationLink(): StationLink? {
+        if (ExistingWifiManager.preferWired) usbSharedAddress()?.let { return StationLink(it, viaUsbNetwork = true) } // CarLink
         if (connectivity.getNetworkInfo(ConnectivityManager.TYPE_WIFI)?.isConnected == true) {
             val info = wifi.connectionInfo ?: return null
             val live = info.ssid?.removeSurrounding("\"")

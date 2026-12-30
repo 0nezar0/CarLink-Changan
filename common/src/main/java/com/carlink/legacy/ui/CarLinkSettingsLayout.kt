@@ -643,11 +643,16 @@ class CarLinkSettingsLayout(
             onClick = { callbacks.onEditNetwork(sameWifi = true) },
         ))
         wirelessCard.addView(hairline())
-        wirelessCard.addView(disabledRow(
-            title = context.getString(R.string.carlink_settings_same_wifi_wired),
-            subtitle = context.getString(R.string.carlink_legacy_unavailable_engine),
-        ))
-        wirelessCard.addView(hairline())
+        // As in modern CarLink: only beside the explicit choice.
+        if (showAdvanced && method == LegacySettingsPrefs.METHOD_SAME_WIFI) {
+            wirelessCard.addView(toggleRow(
+                title = context.getString(R.string.carlink_settings_same_wifi_wired),
+                subtitle = context.getString(R.string.carlink_settings_same_wifi_wired_detail),
+                checked = LegacySettingsPrefs.sameWifiWired(context),
+                onToggle = { LegacySettingsPrefs.setSameWifiWired(context, it); renderContent() },
+            ))
+            wirelessCard.addView(hairline())
+        }
         wirelessCard.addView(actionRow(
             title = context.getString(R.string.carlink_settings_car_hotspot_button),
             subtitle = context.getString(R.string.carlink_settings_hotspot_notice),

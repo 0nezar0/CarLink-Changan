@@ -107,6 +107,8 @@ object LegacySessionSettings {
                 LegacyWirelessPath.SAME_WIFI -> WirelessHotspotMode.EXISTING_WIFI
             })
         }
+        com.shilapi.xcertplay.network.ExistingWifiManager.preferWired =
+            path == LegacyWirelessPath.SAME_WIFI && LegacySettingsPrefs.sameWifiWired(c)
         AirPlayPersistence.saveWirelessEnabled(c, wireless)
         AirPlayPersistence.saveMediaBufferMillis(c, mediaBufferMillis(LegacySettingsPrefs.audioDelay(c), wireless))
         AirPlayPersistence.saveLocationReportingEnabled(c, LegacySettingsPrefs.sendCarLocation(c) && locationGranted(c))
