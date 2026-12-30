@@ -9,7 +9,8 @@ Checks:
 5. Multidex safety: if more than one classes*.dex exists, primary classes.dex must
    contain MultiDex, ZipUtil, DiPlayApplication, and autoreceiver App (prevents the
    KitKat startup ClassNotFoundException).
-6. Delegates ELF alignment and ABI checks to scripts/check_apk_layout.py.
+6. Release builds: methods that only C code or app_process calls survived R8.
+7. Delegates ELF alignment and ABI checks to scripts/check_apk_layout.py.
 """
 
 import argparse
@@ -139,6 +140,50 @@ def check_dex_and_zip(apk: Path, require_single_dex: bool = False) -> list[str]:
     return problems
 
 
+# Nothing in Java or Kotlin calls these, so R8 removes them unless mobile/release-dex.pro keeps them.
+CALLED_FROM_OUTSIDE = {
+    "Lcom/shilapi/xcertplay/network/LwipNcmNative;": "onTxFrame",
+    "Lcom/shilapi/xcertplay/transport/LinuxI2cNativeException;": "<init>",
+    "Lcom/shilapi/xcertplay/network/WifiRadioHelperMain;": "main",
+    "Lcom/shilapi/xcertplay/network/HotspotJoinRepairMain;": "main",
+    "Lcom/shilapi/xcertplay/usbbt/UsbDefaultGrantMain;": "main",
+    "Lcom/shilapi/xcertplay/hud/Byd13CatalogProbeMain;": "main",
+    "Lcom/shilapi/xcertplay/hud/BydCarPlayCallTool;": "main",
+    "Lcom/shilapi/xcertplay/hud/BydClusterSongTool;": "main",
+}
+
+
+def missing_outside_calls(dump_lines) -> list[str]:
+    """The entries of CALLED_FROM_OUTSIDE that a dexdump listing does not define."""
+    left = dict(CALLED_FROM_OUTSIDE)
+    current = None
+    for line in dump_lines:
+        m = re.match(r"\s*Class descriptor\s*:\s*'(.*)'", line)
+        if m:
+            current = m.group(1)
+            continue
+        if current in left and re.match(r"\s*name\s*:\s*'" + re.escape(left[current]) + "'", line):
+            del left[current]
+    return [f"{cls}{name}" for cls, name in left.items()]
+
+
+def check_outside_calls(apk: Path) -> list[str]:
+    dexdump = find_build_tool("dexdump")
+    if not dexdump:
+        return ["dexdump not found on PATH/ANDROID_HOME; cannot verify methods called from C and app_process"]
+    with tempfile.TemporaryDirectory() as td, zipfile.ZipFile(apk) as zf:
+        dex = Path(td) / "classes.dex"
+        dex.write_bytes(zf.read("classes.dex"))
+        with subprocess.Popen([dexdump, str(dex)], stdout=subprocess.PIPE, text=True, errors="replace") as p:
+            missing = missing_outside_calls(p.stdout)
+        if p.returncode != 0:
+            return [f"dexdump failed ({p.returncode}) on classes.dex"]
+    if missing:
+        return ["R8 removed methods called only from C or app_process: " + ", ".join(missing)]
+    print("Methods called from C and app_process verified in classes.dex")
+    return []
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
@@ -148,6 +193,9 @@ def main() -> int:
     problems = []
     problems.extend(check_min_sdk(args.apk))
     problems.extend(check_dex_and_zip(args.apk, require_single_dex=args.release))
+
+    if args.release:
+        problems.extend(check_outside_calls(args.apk))
 
     layout_script = Path(__file__).with_name("check_apk_layout.py")
     if layout_script.is_file():
