@@ -15,7 +15,7 @@
 [![Android](https://img.shields.io/badge/Android-4.4%2B-3DDC84?logo=android&logoColor=white)](#المتطلبات)
 [![Languages](https://img.shields.io/badge/languages-11-8A2BE2)](#الميزات)
 
-[الميزات](#الميزات) · [المتطلبات](#المتطلبات) · [التثبيت](#التثبيت) · [التواصل](#التواصل) · [شكر وتقدير](#شكر-وتقدير) · [English](#english)
+[الميزات](#الميزات) · [المتطلبات](#المتطلبات) · [التثبيت](#التثبيت) · [التواصل](#التواصل) · [شكر وتقدير](#شكر-وتقدير) · [English](#english) · [简体中文](README.zh-CN.md)
 
 </div>
 
