@@ -312,7 +312,13 @@ class LegacyAutoKitActivity : Activity() {
         )
         manager = mgr
         val transport = AutoKitUsbTransport(usb, device)
-        mgr.start(device.deviceName, transport)
+        if (!mgr.start(device.deviceName, transport)) return
+        // A box plugged in again finds this screen already drawn: Android reports no new surface, and the
+        // session ended after 16 seconds with "no screen" (car log 2026-12-30 20:15:09).
+        val drawn = surfaceView.holder
+        if (drawn.surface?.isValid == true && surfaceView.width > 0) {
+            drawn.surfaceFrame.let { mgr.onSurfaceReady(it.width(), it.height()) }
+        }
     }
 
     private fun handleTouch(view: View, event: MotionEvent): Boolean {

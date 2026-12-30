@@ -96,6 +96,8 @@ object CarPlayBoxLinkSession {
 
     fun reduce(state: State, event: Event, nowMs: Long): Result {
         if (state.phase is Phase.Ended) return Result(state, emptyList())
+        // The screen is often there before the box is open; forgetting it ended the session with "no screen".
+        if (state.phase is Phase.Idle && event == Event.SurfaceReady) return Result(state.copy(surfaceReady = true), emptyList())
         if (state.phase is Phase.Idle && event != Event.Started) return Result(state, emptyList())
         return when (event) {
             Event.Started -> Result(
