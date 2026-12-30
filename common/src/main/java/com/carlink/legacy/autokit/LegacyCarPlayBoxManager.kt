@@ -193,8 +193,19 @@ class LegacyCarPlayBoxManager(
     fun setNightMode(mode: Int) {
         if (!live) return
         val n = AutoKitNightMode.command(mode)
+        LegacyBoxLog.add("AutoKit", "TX night mode " + (n?.let { "command $it" } ?: "automatic"))
         if (n != null) send(CarPlayBoxMessages.command(n))
         else send(CarPlayBoxMessages.sendFileInt("/tmp/night_mode", CarPlayBoxMessages.NIGHT_MODE_AUTO))
+    }
+
+    /**
+     * The driver's "Apply now" for the size, as in official CarLink Box: the box gives the phone its size only
+     * when its own session starts, so it restarts and comes back on USB some 10 to 15 seconds later.
+     */
+    fun restartBox(): Boolean {
+        if (!live) return false
+        LegacyBoxLog.add("AutoKit", "box restart asked by the driver (new size)")
+        return send(CarPlayBoxMessages.reboot())
     }
 
     fun requestKeyframe(reason: String) {

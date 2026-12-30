@@ -19,7 +19,7 @@ class AutoKitLinkTest {
         AutoKitLink.phoneType(5)
         AutoKitLink.phase(Phase.Linked(phoneConnected = true))
         assertEquals(AutoKitLink.State(3, engine = "Android Auto", boxName = "AutoBox-1"), AutoKitLink.state)
-        AutoKitLink.picture()
+        AutoKitLink.picture(5_000)
         AutoKitLink.phase(Phase.Linked(phoneConnected = true)) // told late
         assertTrue(AutoKitLink.state.connected)
         AutoKitLink.phase(Phase.Linked(phoneConnected = false)) // the phone left, the box stays
@@ -30,7 +30,7 @@ class AutoKitLinkTest {
     @Test fun aLatePictureDoesNotReviveAnEndedSession() {
         AutoKitLink.step(1)
         AutoKitLink.ended()
-        AutoKitLink.picture()
+        AutoKitLink.picture(5_000)
         AutoKitLink.phoneType(3)
         assertFalse(AutoKitLink.inSession)
     }

@@ -24,6 +24,10 @@ import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.utils.HeadUnitScreenConfig
 import com.andrerinas.openheadunit.utils.Settings
 import com.carlink.legacy.aibox.AiBoxUsbGrant
+import com.carlink.legacy.autokit.AutoKitAndroidAutoDpi
+import com.carlink.legacy.autokit.AutoKitCarPlaySize
+import com.carlink.legacy.autokit.AutoKitLink
+import com.carlink.legacy.autokit.AutoKitNightMode
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.carlink.legacy.car.ProjectionFront
 import com.shilapi.xcertplay.CarPlayHostActivity
@@ -226,12 +230,15 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             layoutDirection = resources.configuration.layoutDirection
             customPercent?.let { customSizePage(this, it); return@apply }
             addView(header())
-            sessionInfo()?.let { addView(transportBadge(it), wide(10).apply { width = LinearLayout.LayoutParams.WRAP_CONTENT }) }
+            sessionInfo()?.takeIf { !it.box }?.let { addView(transportBadge(it), wide(10).apply { width = LinearLayout.LayoutParams.WRAP_CONTENT }) }
             addView(tiles())
             sizes()?.let { addView(it, wide(12)) }
+            if (activity is LegacyAutoKitActivity && sizePending) addView(
+                row(R.string.carlink_box_size_apply_now, R.drawable.carlink_ic_sync, palette.primary) { applyBoxSize() }, wide(10))
             // Two in a line: on a 480 dp high car screen every button is there without scrolling.
             val home = row(R.string.carlink_switcher_home, R.drawable.carlink_ic_home) { home("home") }
-            if (activity is LegacyAutoKitActivity) addView(home, wide(10))
+            if (activity is LegacyAutoKitActivity) addView(pair(row(R.string.carlink_box_panel_home, R.drawable.carlink_ic_home) { home("home") },
+                row(R.string.carlink_settings_title, R.drawable.carlink_ic_settings) { home("settings") }), wide(10))
             else {
                 addView(pair(row(R.string.carlink_switcher_switch_title, R.drawable.carlink_ic_sync) { home("phones") }, home), wide(10))
                 // A phone held upright has no room for three in a line.
@@ -250,8 +257,8 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
                         LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = c.dpPx(10) })
                 }, wide(10))
             }
-            if (activity is LegacyAutoKitActivity) addView(pair(row(R.string.carlink_settings_title, R.drawable.carlink_ic_settings) { home("settings") },
-                row(R.string.carlink_home_disconnect, R.drawable.carlink_ic_link_off, palette.error) { disconnect() }), wide(10))
+            if (activity is LegacyAutoKitActivity)
+                addView(row(R.string.carlink_home_disconnect, R.drawable.carlink_ic_link_off, palette.error) { disconnect() }, wide(10))
         }
         card.followLanguageDirection()
         val scroll = ScrollView(c).apply {
@@ -294,7 +301,7 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             addView(label(activity.getString(R.string.carlink_box_app_name), 18f, palette.textPrimary),
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         } else {
-            addView(ui.carLinkIcon(if (session.androidAuto) R.drawable.carlink_ic_android else R.drawable.carlink_ic_phone_iphone,
+            addView(ui.carLinkIcon(if (session.box) R.drawable.carlink_ic_box else if (session.androidAuto) R.drawable.carlink_ic_android else R.drawable.carlink_ic_phone_iphone,
                 palette.success).apply {
                 background = glassCardDrawable(ui, palette, radiusDp = 12f, fill = palette.surfaceHigh)
                 val q = ui.dpPx(9)
@@ -333,8 +340,24 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
     private fun tiles() = LinearLayout(ui).apply {
         setPadding(0, ui.dpPx(12), 0, 0)
         val cells = ArrayList<View>()
-        // The box keeps its own day and night, in its settings.
-        if (activity !is LegacyAutoKitActivity) cells += tile(R.string.carlink_switcher_night, dayNightIcon(), activity.getString(dayNightName())) {
+        // The box has its own day and night, size and restart, as in official CarLink Box's panel.
+        if (activity is LegacyAutoKitActivity) {
+            val night = LegacyAutoKitActivity.savedNightMode(activity)
+            val (nightName, nightIcon) = when (night) {
+                AutoKitNightMode.DAY -> R.string.carlink_settings_daynight_day to R.drawable.carlink_ic_light_mode
+                AutoKitNightMode.NIGHT -> R.string.carlink_settings_daynight_night to R.drawable.carlink_ic_dark_mode
+                else -> R.string.carlink_settings_daynight_auto to R.drawable.carlink_ic_brightness_auto
+            }
+            cells += tile(R.string.carlink_switcher_night, nightIcon, activity.getString(nightName)) {
+                activity.changeNightMode(AutoKitNightMode.next(night))
+                open()
+            }
+            cells += tile(R.string.carlink_box_floating_size, R.drawable.carlink_ic_display_settings, boxSizeName()) {
+                nextBoxSize()
+                sizePending = true
+                open()
+            }
+        } else cells += tile(R.string.carlink_switcher_night, dayNightIcon(), activity.getString(dayNightName())) {
             LegacySettingsPrefs.setDayNight(activity, when (LegacySettingsPrefs.dayNight(activity)) {
                 LegacySettingsPrefs.DAY_NIGHT_DAY -> LegacySettingsPrefs.DAY_NIGHT_NIGHT
                 LegacySettingsPrefs.DAY_NIGHT_NIGHT -> LegacySettingsPrefs.DAY_NIGHT_AUTO
@@ -363,7 +386,33 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
         })
     }
 
-    /** The box keeps its own size, in its settings. */
+    private fun boxShowsAndroidAuto() = AutoKitLink.state.engine == "Android Auto"
+
+    private fun boxSizeName(): String {
+        val automatic = activity.getString(R.string.carlink_box_size_auto_direct)
+        if (boxShowsAndroidAuto()) return AutoKitAndroidAutoDpi.savedDpi(activity).let { if (it == 0) automatic else "$it dpi" }
+        return when (AutoKitCarPlaySize.widthMm(activity)) {
+            AutoKitCarPlaySize.LARGE -> activity.getString(R.string.carlink_box_size_large)
+            AutoKitCarPlaySize.MEDIUM -> activity.getString(R.string.carlink_box_size_medium)
+            AutoKitCarPlaySize.SMALL -> activity.getString(R.string.carlink_box_size_small)
+            else -> automatic
+        }
+    }
+
+    private fun nextBoxSize() {
+        fun after(all: List<Int>, now: Int) = all[(all.indexOf(now) + 1) % all.size]
+        if (boxShowsAndroidAuto()) AutoKitAndroidAutoDpi.setSavedDpi(activity,
+            after(AutoKitAndroidAutoDpi.CHOICES, AutoKitAndroidAutoDpi.savedDpi(activity)))
+        else AutoKitCarPlaySize.setWidthMm(activity, after(AutoKitCarPlaySize.CHOICES, AutoKitCarPlaySize.widthMm(activity)))
+    }
+
+    private fun applyBoxSize() {
+        if ((activity as? LegacyAutoKitActivity)?.applySize() != true) return
+        sizePending = false
+        close()
+    }
+
+    /** The box's size is a tile of its own. */
     private fun sizes(): View? {
         val carPlay = activity !is AapProjectionActivity
         if (activity is LegacyAutoKitActivity) return null
@@ -493,26 +542,33 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
     }
 
     private class SessionInfo(val androidAuto: Boolean, val engine: String, val phoneName: String?, val connectedFor: String?,
-        val wireless: Boolean)
+        val wireless: Boolean, val box: Boolean = false)
 
-    /** The running CarPlay or Android Auto session; null on a box, which keeps its own panel. */
+    /** The running CarPlay or Android Auto session, or the box and what it shows. */
     private fun sessionInfo(): SessionInfo? {
+        if (activity is LegacyAutoKitActivity) {
+            val link = AutoKitLink.state
+            return SessionInfo(boxShowsAndroidAuto(), link.engine ?: AutoKitLink.NAME, AutoKitLink.NAME.takeIf { link.engine != null },
+                link.connectedAt?.let(::elapsedSince), wireless = false, box = true)
+        }
         val androidAuto = activity is AapProjectionActivity
         if (!androidAuto && activity !is CarPlayHostActivity) return null
         val name = if (androidAuto) LegacySettingsPrefs.androidPhoneName(activity)
             else if (com.shilapi.xcertplay.DiPlayPreferences.phoneAddress(activity) == null) null
             else com.shilapi.xcertplay.DiPlayPreferences.phoneName(activity)
         val since = com.carlink.legacy.diagnostics.LinkClock.connectedSince(androidAuto)
-        val elapsed = since?.let {
-            val seconds = ((android.os.SystemClock.elapsedRealtime() - it) / 1000).coerceAtLeast(0)
-            val h = seconds / 3600
-            val m = (seconds % 3600) / 60
-            val sec = seconds % 60
-            if (h > 0) String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, sec) else String.format(java.util.Locale.US, "%d:%02d", m, sec)
-        }
+        val elapsed = since?.let(::elapsedSince)
         val wireless = if (androidAuto) LegacySettingsPrefs.lastAndroidAutoWireless(activity)
             else com.shilapi.xcertplay.AirPlayPersistence.loadWirelessEnabled(activity)
         return SessionInfo(androidAuto, if (androidAuto) "Android Auto" else "CarPlay", name?.takeIf { it.isNotBlank() }, elapsed, wireless)
+    }
+
+    private fun elapsedSince(since: Long): String {
+        val seconds = ((android.os.SystemClock.elapsedRealtime() - since) / 1000).coerceAtLeast(0)
+        val h = seconds / 3600
+        val m = (seconds % 3600) / 60
+        val sec = seconds % 60
+        return if (h > 0) String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, sec) else String.format(java.util.Locale.US, "%d:%02d", m, sec)
     }
 
     /** Cable, or wireless with its way, as a badge on its own row. */

@@ -379,7 +379,7 @@ class LegacyAutoKitActivity : Activity() {
     private fun onPicture(from: AutoKitVideo) {
         if (videoSink !== from || manager?.isLive != true) return
         AutoKitLink.phoneType(AutoKitRecovery.phoneTypeOrRemembered(manager?.phoneType))
-        AutoKitLink.picture()
+        AutoKitLink.picture(SystemClock.elapsedRealtime())
         recoverUntil = 0L
         attempts = 0
         waiting.show(false)
@@ -419,6 +419,22 @@ class LegacyAutoKitActivity : Activity() {
             }
             main.postDelayed(this, AutoKitRecovery.RETRY_MS)
         }
+    }
+
+    /** Day or night from the floating panel: in the running session at once, and kept for the next ones. */
+    fun changeNightMode(mode: Int) {
+        setSavedNightMode(this, mode)
+        // A write to the box can take a second. The last choice is read there, so quick taps end on it.
+        toBox { it.setNightMode(savedNightMode(this)) }
+    }
+
+    /** The size chosen in the floating panel, now: the box restarts and its session starts anew. */
+    fun applySize(): Boolean = toBox { it.restartBox() }
+
+    private fun toBox(send: (LegacyCarPlayBoxManager) -> Unit): Boolean {
+        val box = manager?.takeIf { it.isLive } ?: return false
+        Thread({ runCatching { send(box) } }, "autokit-panel").apply { isDaemon = true }.start()
+        return true
     }
 
     /** The driver ends the box session: Back, Cancel, the floating panel, or the box's own "back to the car". */

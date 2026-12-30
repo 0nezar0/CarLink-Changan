@@ -16,6 +16,8 @@ internal object AutoKitLink {
         /** The box's own Bluetooth name, which the phone pairs with. */
         val boxName: String? = null,
         val permissionRefused: Boolean = false,
+        /** elapsedRealtime of the first picture, for the floating panel. */
+        val connectedAt: Long? = null,
     ) {
         val inSession: Boolean get() = step > 0
     }
@@ -31,7 +33,8 @@ internal object AutoKitLink {
     val pairAgain: Boolean get() = AutoKitRefusals.refusals() >= AutoKitRefusals.HINT_AFTER
 
     @Synchronized fun step(step: Int) {
-        state = if (step <= 1) State(1) else state.copy(step = step.coerceAtMost(4), connected = false, permissionRefused = false)
+        state = if (step <= 1) State(1) else state.copy(step = step.coerceAtMost(4), connected = false, permissionRefused = false,
+            connectedAt = null)
     }
 
     @Synchronized fun phase(phase: CarPlayBoxLinkSession.Phase) {
@@ -48,7 +51,9 @@ internal object AutoKitLink {
     }
 
     @Synchronized fun boxName(name: String?) { if (inSession && name != state.boxName) state = state.copy(boxName = name) }
-    @Synchronized fun picture() { if (inSession) state = state.copy(step = 4, connected = true) }
+    @Synchronized fun picture(now: Long) {
+        if (inSession) state = state.copy(step = 4, connected = true, connectedAt = state.connectedAt ?: now)
+    }
     @Synchronized fun permissionRefused() { state = State(1, permissionRefused = true) }
     @Synchronized fun ended() { state = State() }
 

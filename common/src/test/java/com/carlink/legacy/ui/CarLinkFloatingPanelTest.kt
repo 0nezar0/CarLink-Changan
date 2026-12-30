@@ -239,4 +239,39 @@ class CarLinkFloatingPanelTest {
         assertEquals(1, both.getValue(WheelZoomSettings.Role.SELECT).size)
         assertFalse(WheelZoomSettings.Role.SIRI in both)
     }
+
+    /** The box's CarPlay had a panel with only the dimmer and the way out (owner, 2026-12-30). */
+    @Test fun theBoxHasItsOwnDayNightSizeAndSession() {
+        val box = Robolectric.buildActivity(com.carlink.legacy.autokit.LegacyAutoKitActivity::class.java).get()
+        val link = com.carlink.legacy.autokit.AutoKitLink
+        link.step(3)
+        link.phoneType(3)
+        link.picture(android.os.SystemClock.elapsedRealtime())
+        try {
+            box.setTheme(R.style.Theme_Xcertplay)
+            activity = box
+            window = box.window.decorView as ViewGroup
+            CarLinkFloatingPanel.attach(box)
+            layout()
+            CarLinkFloatingPanel.toggle(box)
+            layout()
+            assertNotNull(views().filterIsInstance<TextView>().firstOrNull { it.text == "AutoKit" })
+            assertNotNull(views().filterIsInstance<TextView>().firstOrNull { it.text == "CarPlay" })
+            assertNull("nothing to apply yet", row(R.string.carlink_box_size_apply_now))
+            (row(R.string.carlink_switcher_night)!!.parent as View).performClick()
+            assertEquals(com.carlink.legacy.autokit.AutoKitNightMode.DAY,
+                com.carlink.legacy.autokit.LegacyAutoKitActivity.savedNightMode(box))
+            (row(R.string.carlink_box_floating_size)!!.parent as View).performClick()
+            assertEquals(com.carlink.legacy.autokit.AutoKitCarPlaySize.LARGE,
+                com.carlink.legacy.autokit.AutoKitCarPlaySize.widthMm(box))
+            layout()
+            assertNotNull(row(R.string.carlink_box_size_apply_now))
+            val disconnect = row(R.string.carlink_home_disconnect)!!
+            val at = IntArray(2).also(disconnect::getLocationInWindow)
+            assertTrue("disconnect ends at ${at[1] + disconnect.height}", at[1] + disconnect.height <= 480)
+            save(Bitmap.createBitmap(800, 480, Bitmap.Config.ARGB_8888).also { window.draw(Canvas(it)) }, "floating-box-ar")
+        } finally {
+            link.ended()
+        }
+    }
 }
