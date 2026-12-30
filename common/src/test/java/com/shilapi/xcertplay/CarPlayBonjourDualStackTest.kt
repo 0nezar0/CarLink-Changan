@@ -73,6 +73,28 @@ class CarPlayBonjourDualStackTest {
         }
     }
 
+    /** Car log 2026-12-30: Android 9 never answers the registration. */
+    @Test @Config(sdk = [28], manifest = Config.NONE) fun aSilentSystemServiceIsReplacedByTheBundledOne() {
+        setup()
+        val nsd = mock(android.net.nsd.NsdManager::class.java)
+        `when`(context.getSystemService(Context.NSD_SERVICE)).thenReturn(nsd)
+        val dns = mock(JmDNS::class.java)
+        `when`(dns.inetAddress).thenReturn(ipv4)
+        mockStatic(JmDNS::class.java).use { factory ->
+            factory.`when`<JmDNS> { JmDNS.create(ipv4, "carplay-020000000002") }.thenReturn(dns)
+            repeat(2) {
+                val bonjour = CarPlayBonjour(context, config, identity, ipv4.hostAddress, false)
+                bonjour.start()
+                assertTrue(bonjour.diagnosticSnapshot().contains("mdnsFamilies=IPv4"))
+                bonjour.close()
+            }
+            verify(dns, times(2)).registerService(any(ServiceInfo::class.java))
+            // The second try does not wait for the silent service again.
+            verify(nsd, times(1)).registerService(any(), anyInt(), any(android.net.nsd.NsdManager.RegistrationListener::class.java))
+            verify(nsd, times(1)).unregisterService(any())
+        }
+    }
+
     // DiPlay #1400: an Android VM without a Wi-Fi service has no multicast lock to take, and mDNS still starts.
     @Test fun publishesWithoutAWifiService() {
         `when`(context.applicationContext).thenReturn(context)

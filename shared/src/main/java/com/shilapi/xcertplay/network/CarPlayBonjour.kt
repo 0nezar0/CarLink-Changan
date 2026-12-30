@@ -323,31 +323,7 @@ class CarPlayBonjour(
                     requireNotNull(localAdvertisedAddress) {
                         "Interface mDNS requires a local advertised address"
                     }
-                    // Some Android 4.x MulticastSocket implementations bind port 5353
-                    // before enabling SO_REUSEADDR, so the second address family can
-                    // fail with EADDRINUSE even if no other process owns the port.
-                    val boundFamilies = mutableListOf<String>()
-                    val bindings = bindAvailableMdnsFamilies(
-                        advertisedAddresses,
-                        bind = { address -> JmDNS.create(address, "carplay-${config.deviceId.replace(":", "")}") },
-                        onFailure = { address, failure ->
-                            Log.w(TAG, "mDNS bind failed for " +
-                                (if (address is Inet4Address) "IPv4" else "IPv6") +
-                                "; preserving other advertised families", failure)
-                        },
-                    )
-                    // Take ownership of every successfully created socket before registering
-                    // the first service: if registration throws, cleanup must close all sockets.
-                    interfaceMdns.addAll(bindings.map { it.second })
-                    for ((address, dns) in bindings) {
-                        dns.addServiceListener("$CARPLAY_CONTROL_SERVICE_TYPE.local.", interfaceListener)
-                        dns.registerService(ServiceInfo.create(
-                            "$AIRPLAY_SERVICE_TYPE.local.", config.deviceName, config.port,
-                            0, 0, CarPlayBonjourProtocol.airPlayTxtRecords(config, identity),
-                        ))
-                        boundFamilies += if (address is Inet4Address) "IPv4" else "IPv6"
-                    }
-                    if (boundFamilies.isEmpty()) {
+                    if (!startInterfaceMdns()) {
                         // Issue #156: bundled mDNS cannot bind anywhere on this unit
                         // (port 5353 unavailable to the app). Fall back to system NSD
                         // instead of failing wireless bring-up outright.
@@ -358,26 +334,25 @@ class CarPlayBonjour(
                         )
                         interfaceMdnsActive = false
                         publishedFamilies = "nsd-fallback"
-                    } else {
-                        publishedFamilies = boundFamilies.joinToString(",")
                     }
+                } else if (systemNsdSilent && startInterfaceMdns()) {
+                    interfaceMdnsActive = true // CarLink: it did not answer the last time either
                 }
                 if (!interfaceMdnsActive) {
-                    registerAirPlay()
-                    registrationRequested = true
-                    if (!registrationLatch.await(NSD_REGISTRATION_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
-                        throw IOException("AirPlay NSD registration timed out")
+                    try {
+                        startSystemNsd()
+                    } catch (error: IOException) {
+                        // CarLink: an Android 9 car screen never answered the registration, so the iPhone
+                        // looked for CarPlay and nothing replied. The bundled mDNS announces it instead.
+                        if (useInterfaceMdns || !startInterfaceMdns()) throw error
+                        Log.w(TAG, "${error.message}; using the bundled mDNS")
+                        if (registrationRequested) {
+                            registrationRequested = false
+                            runCatching { nsdManager.unregisterService(registrationListener) }
+                        }
+                        systemNsdSilent = true
+                        interfaceMdnsActive = true
                     }
-                    val registration = registrationResult.get()
-                    if (registration != REGISTRATION_OK) {
-                        throw IOException("AirPlay NSD registration failed code=$registration")
-                    }
-                    nsdManager.discoverServices(
-                        CARPLAY_CONTROL_SERVICE_TYPE,
-                        NsdManager.PROTOCOL_DNS_SD,
-                        discoveryListener,
-                    )
-                    discoveryRequested = true
                 }
                 worker = Thread(::runWorker, WORKER_NAME).apply {
                     isDaemon = true
@@ -402,6 +377,55 @@ class CarPlayBonjour(
                 throw error
             }
         }
+    }
+
+    /** Announces and browses with the bundled mDNS on every advertised address it can bind; false when none. */
+    private fun startInterfaceMdns(): Boolean {
+        // Some Android 4.x MulticastSocket implementations bind port 5353
+        // before enabling SO_REUSEADDR, so the second address family can
+        // fail with EADDRINUSE even if no other process owns the port.
+        val boundFamilies = mutableListOf<String>()
+        val bindings = bindAvailableMdnsFamilies(
+            advertisedAddresses,
+            bind = { address -> JmDNS.create(address, "carplay-${config.deviceId.replace(":", "")}") },
+            onFailure = { address, failure ->
+                Log.w(TAG, "mDNS bind failed for " +
+                    (if (address is Inet4Address) "IPv4" else "IPv6") +
+                    "; preserving other advertised families", failure)
+            },
+        )
+        // Take ownership of every successfully created socket before registering
+        // the first service: if registration throws, cleanup must close all sockets.
+        interfaceMdns.addAll(bindings.map { it.second })
+        for ((address, dns) in bindings) {
+            dns.addServiceListener("$CARPLAY_CONTROL_SERVICE_TYPE.local.", interfaceListener)
+            dns.registerService(ServiceInfo.create(
+                "$AIRPLAY_SERVICE_TYPE.local.", config.deviceName, config.port,
+                0, 0, CarPlayBonjourProtocol.airPlayTxtRecords(config, identity),
+            ))
+            boundFamilies += if (address is Inet4Address) "IPv4" else "IPv6"
+        }
+        if (boundFamilies.isEmpty()) return false
+        publishedFamilies = boundFamilies.joinToString(",")
+        return true
+    }
+
+    private fun startSystemNsd() {
+        registerAirPlay()
+        registrationRequested = true
+        if (!registrationLatch.await(NSD_REGISTRATION_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
+            throw IOException("AirPlay NSD registration timed out")
+        }
+        val registration = registrationResult.get()
+        if (registration != REGISTRATION_OK) {
+            throw IOException("AirPlay NSD registration failed code=$registration")
+        }
+        nsdManager.discoverServices(
+            CARPLAY_CONTROL_SERVICE_TYPE,
+            NsdManager.PROTOCOL_DNS_SD,
+            discoveryListener,
+        )
+        discoveryRequested = true
     }
 
     override fun close() {
@@ -724,6 +748,8 @@ class CarPlayBonjour(
     }
 
     private companion object {
+        /** Android's own service did not register here; later tries go straight to the bundled one. */
+        @Volatile var systemNsdSilent = false
         const val TAG = "xcertplay-bonjour"
         const val WORKER_NAME = "carplay-bonjour"
         const val AIRPLAY_SERVICE_TYPE = "_airplay._tcp"
