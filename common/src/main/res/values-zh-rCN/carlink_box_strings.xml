@@ -93,6 +93,6 @@
     <string name="carlink_box_pair_again_title">iPhone 拒绝了盒子</string>
     <string name="carlink_box_pair_again_body">iPhone 多次中断了通过 %1$s 盒子的 CarPlay。请在 iPhone 的 CarPlay 与蓝牙设置中忽略该盒子后重新配对。</string>
     <string name="carlink_box_floating_size">大小</string>
-    <string name="carlink_box_app_name">CarLink Box</string>
+    <string name="carlink_box_app_name">CarLink Box Lite</string>
     <string name="carlink_box_panel_home">主页</string>
 </resources>

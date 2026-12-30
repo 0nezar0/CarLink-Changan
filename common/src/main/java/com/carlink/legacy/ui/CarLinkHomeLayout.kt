@@ -152,7 +152,7 @@ class CarLinkHomeLayout(
         val brandTitle = TextView(context).apply {
             text = context.getString(R.string.carlink_box_app_name)
             setTextColor(palette.textPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight) 15f else 18f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compactHeight || widthDp < 400f) 15f else 18f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END

@@ -93,6 +93,6 @@
     <string name="carlink_box_pair_again_title">Az iPhone elutasítja a boxot</string>
     <string name="carlink_box_pair_again_body">Az iPhone többször megszakította a CarPlay-t a(z) %1$s boxon. Felejtse el a boxot az iPhone CarPlay és Bluetooth beállításaiban, majd párosítsa újra.</string>
     <string name="carlink_box_floating_size">Méret</string>
-    <string name="carlink_box_app_name">CarLink Box</string>
+    <string name="carlink_box_app_name">CarLink Box Lite</string>
     <string name="carlink_box_panel_home">Kezdőlap</string>
 </resources>

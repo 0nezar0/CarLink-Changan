@@ -93,6 +93,6 @@
     <string name="carlink_box_pair_again_title">iPhone menolak kotak</string>
     <string name="carlink_box_pair_again_body">iPhone menghentikan CarPlay melalui kotak %1$s beberapa kali. Lupakan kotak dalam CarPlay dan Bluetooth pada iPhone kemudian gandingkan semula.</string>
     <string name="carlink_box_floating_size">Saiz</string>
-    <string name="carlink_box_app_name">CarLink Box</string>
+    <string name="carlink_box_app_name">CarLink Box Lite</string>
     <string name="carlink_box_panel_home">Utama</string>
 </resources>

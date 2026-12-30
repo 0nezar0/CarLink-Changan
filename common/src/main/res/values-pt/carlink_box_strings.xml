@@ -93,6 +93,6 @@
     <string name="carlink_box_pair_again_title">O iPhone recusa a caixa</string>
     <string name="carlink_box_pair_again_body">O iPhone encerrou o CarPlay pela caixa %1$s várias vezes. Esqueça a caixa em CarPlay e Bluetooth no iPhone e emparelhe novamente.</string>
     <string name="carlink_box_floating_size">Tamanho</string>
-    <string name="carlink_box_app_name">CarLink Box</string>
+    <string name="carlink_box_app_name">CarLink Box Lite</string>
     <string name="carlink_box_panel_home">Início</string>
 </resources>

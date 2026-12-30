@@ -93,6 +93,6 @@
     <string name="carlink_box_pair_again_title">iPhone kutuyu reddediyor</string>
     <string name="carlink_box_pair_again_body">iPhone, %1$s kutusu üzerinden CarPlay\'i birkaç kez durdurdu. iPhone\'da CarPlay ve Bluetooth\'ta kutuyu unutun ve yeniden eşleştirin.</string>
     <string name="carlink_box_floating_size">Boyut</string>
-    <string name="carlink_box_app_name">CarLink Box</string>
+    <string name="carlink_box_app_name">CarLink Box Lite</string>
     <string name="carlink_box_panel_home">Ana ekran</string>
 </resources>

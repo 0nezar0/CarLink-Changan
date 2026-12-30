@@ -70,7 +70,7 @@
     <string name="carlink_box_floating_detail">زر صغير فوق CarPlay وAndroid Auto عبر القطعة: الوضع الليلي والنهاري، والحجم، والتعتيم، وفتح CarLink Box أو شاشة السيارة، وقطع اتصال القطعة. منفصل عن المبدّل العائم. يحتاج إذن العرض فوق التطبيقات الأخرى.</string>
     <string name="carlink_box_floating_size">الحجم</string>
     <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->
-    <string name="carlink_box_app_name">CarLink Box</string>
+    <string name="carlink_box_app_name">CarLink Box Lite</string>
     <string name="carlink_box_panel_home">الرئيسية</string>
     <string name="carlink_box_aibox_aa_size">حجم Android Auto</string>
     <string name="carlink_box_aibox_aa_size_detail">لقطعة AI Box في وضع أندرويد فقط. الاتصال المباشر يحتفظ بحجمه. النسبة الأصغر تصغّر الأيقونات. يُطبّق في الاتصال الجاي.</string>

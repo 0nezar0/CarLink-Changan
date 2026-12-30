@@ -93,6 +93,6 @@
     <string name="carlink_box_pair_again_title">El iPhone rechaza la caja</string>
     <string name="carlink_box_pair_again_body">El iPhone detuvo CarPlay a través de la caja %1$s varias veces. Olvida la caja en CarPlay y Bluetooth del iPhone y vuelve a emparejarla.</string>
     <string name="carlink_box_floating_size">Tamaño</string>
-    <string name="carlink_box_app_name">CarLink Box</string>
+    <string name="carlink_box_app_name">CarLink Box Lite</string>
     <string name="carlink_box_panel_home">Inicio</string>
 </resources>

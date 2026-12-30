@@ -93,6 +93,6 @@
     <string name="carlink_box_pair_again_title">L\'iPhone refuse le boîtier</string>
     <string name="carlink_box_pair_again_body">L\'iPhone a interrompu CarPlay via le boîtier %1$s plusieurs fois. Oubliez le boîtier dans CarPlay et Bluetooth sur l\'iPhone puis réassociez-le.</string>
     <string name="carlink_box_floating_size">Taille</string>
-    <string name="carlink_box_app_name">CarLink Box</string>
+    <string name="carlink_box_app_name">CarLink Box Lite</string>
     <string name="carlink_box_panel_home">Accueil</string>
 </resources>

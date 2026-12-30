@@ -93,6 +93,6 @@
     <string name="carlink_box_pair_again_title">L\'iPhone rifiuta il box</string>
     <string name="carlink_box_pair_again_body">L\'iPhone ha interrotto CarPlay tramite il box %1$s più volte. Dissocia il box in CarPlay e Bluetooth sull\'iPhone e riassocialo.</string>
     <string name="carlink_box_floating_size">Dimensione</string>
-    <string name="carlink_box_app_name">CarLink Box</string>
+    <string name="carlink_box_app_name">CarLink Box Lite</string>
     <string name="carlink_box_panel_home">Home</string>
 </resources>

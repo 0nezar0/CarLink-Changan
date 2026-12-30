@@ -93,6 +93,6 @@
     <string name="carlink_box_pair_again_title">Das iPhone lehnt die Box ab</string>
     <string name="carlink_box_pair_again_body">Das iPhone hat CarPlay über die %1$s-Box mehrfach beendet. Vergessen Sie die Box auf dem iPhone unter CarPlay und Bluetooth und koppeln Sie sie neu.</string>
     <string name="carlink_box_floating_size">Größe</string>
-    <string name="carlink_box_app_name">CarLink Box</string>
+    <string name="carlink_box_app_name">CarLink Box Lite</string>
     <string name="carlink_box_panel_home">Start</string>
 </resources>
