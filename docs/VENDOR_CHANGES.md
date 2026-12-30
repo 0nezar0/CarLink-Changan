@@ -61,3 +61,4 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `AapService.running` (new) | - | CarLink ends a receiver that is up without a phone before CarPlay or a box starts. |
 | `AapUsbConnection.watchForPermission` (new) | - | A USB permission that comes without an answer to the question is used. |
 | `UsbDeviceAutoLaunchReceiver.openCarLinkForPhone` | - | Shared with `UsbPhoneAttachedActivity`; one phone opens CarLink once. |
+| `connection/ListenerReopen` (new), `NativeAaHandshakeManager.start` | One Bluetooth listener; its loss was only logged | The Android Auto listener is opened again when the head unit drops it. |

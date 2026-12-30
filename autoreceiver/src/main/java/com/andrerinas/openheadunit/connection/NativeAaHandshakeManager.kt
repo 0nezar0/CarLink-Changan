@@ -314,27 +314,37 @@ class NativeAaHandshakeManager(
 
         // Start AA RFCOMM Server
         scope.launch(Dispatchers.IO + CoroutineName("NativeAa-RfcommServer")) {
-            try {
-                aaServerSocket = adapter.listenUsingRfcommWithServiceRecord("AA BT Listener", AA_UUID)
-                AppLog.i("NativeAA: ACTIVELY LISTENING on Android Auto UUID ($AA_UUID) on radio [$localRadioName]... Waiting for phone to connect back!")
-                while (isRunning && isActive) {
-                    val socket = aaServerSocket?.accept()
-                    if (socket != null) {
-                        AppLog.i("NativeAA: Connection accepted from ${socket.remoteDevice.name} (${socket.remoteDevice.address}) on local radio [$localRadioName]")
-                        if (refuseWhileBackedOff(socket)) continue
-                        // [FIX] Launch handshake in a separate coroutine so the server can accept the next connection!
-                        scope.launch(Dispatchers.IO + CoroutineName("NativeAa-Handshake-${socket.remoteDevice.address}")) {
-                            handleHandshake(socket, localRadioName)
+            // CarLink: a car screen dropped this listener milliseconds after each start, and nothing answered the
+            // phone from then on. It is opened again, as in modern CarLink's AaListenerRecoveryPolicy.
+            ListenerReopen.serve({ isRunning && isActive && !aaListenersClosedForSession }, { attempt ->
+                AppLog.i("NativeAA: reopening the Android Auto listener (attempt $attempt).")
+            }) {
+                var server: BluetoothServerSocket? = null
+                try {
+                    server = adapter.listenUsingRfcommWithServiceRecord("AA BT Listener", AA_UUID)
+                    aaServerSocket = server
+                    AppLog.i("NativeAA: ACTIVELY LISTENING on Android Auto UUID ($AA_UUID) on radio [$localRadioName]... Waiting for phone to connect back!")
+                    while (isRunning && isActive) {
+                        val socket = server?.accept()
+                        if (socket != null) {
+                            AppLog.i("NativeAA: Connection accepted from ${socket.remoteDevice.name} (${socket.remoteDevice.address}) on local radio [$localRadioName]")
+                            if (refuseWhileBackedOff(socket)) continue
+                            // [FIX] Launch handshake in a separate coroutine so the server can accept the next connection!
+                            scope.launch(Dispatchers.IO + CoroutineName("NativeAa-Handshake-${socket.remoteDevice.address}")) {
+                                handleHandshake(socket, localRadioName)
+                            }
                         }
                     }
-                }
-            } catch (e: Exception) {
-                if (aaListenersClosedForSession) {
-                    AppLog.d("NativeAA: AA Server socket closed after successful handoff.")
-                } else if (isRunning) {
-                    AppLog.e("NativeAA: AA Server socket error: ${e.message}", e)
-                } else {
-                    AppLog.d("NativeAA: AA Server socket closed cleanly.")
+                } catch (e: Exception) {
+                    if (aaListenersClosedForSession) {
+                        AppLog.d("NativeAA: AA Server socket closed after successful handoff.")
+                    } else if (isRunning) {
+                        AppLog.e("NativeAA: AA Server socket error: ${e.message}", e)
+                    } else {
+                        AppLog.d("NativeAA: AA Server socket closed cleanly.")
+                    }
+                    // The dead socket holds its channel and service record until it is closed.
+                    try { server?.close() } catch (e: Exception) {}
                 }
             }
         }
