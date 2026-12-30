@@ -31,6 +31,7 @@
     <string name="carlink_box_aa_dpi_wide">100 (susun atur lebar)</string>
     <string name="carlink_box_adb">Kebenaran USB AI Box</string>
     <string name="carlink_box_adb_checking">Menyemak…</string>
+    <string name="carlink_box_adb_needed">Skrin belum memberi kebenaran USB. Jika tiada soalan muncul, buka Tetapan, AI Box, “Kebenaran USB AI Box”.</string>
     <string name="carlink_box_adb_detail">Untuk unit kepala yang tidak memaparkan dialog kebenaran USB. Ketik sekali, benarkan nyahpepijat USB dan tandakan Sentiasa benarkan.</string>
     <string name="carlink_box_adb_not_approved">Menunggu kelulusan</string>
     <string name="carlink_box_adb_ready">Sedia</string>

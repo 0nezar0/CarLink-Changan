@@ -21,6 +21,7 @@ import com.andrerinas.openheadunit.aap.protocol.messages.NightModeEvent
 import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.UsbReceiver
 import com.andrerinas.openheadunit.location.GpsLocationService
+import com.andrerinas.openheadunit.utils.DeviceIntent
 import com.andrerinas.openheadunit.utils.LocaleHelper
 import com.andrerinas.openheadunit.utils.LogExporter
 import com.andrerinas.openheadunit.utils.NightModeManager
@@ -688,7 +689,10 @@ class AapService : Service(), UsbReceiver.Listener {
                 // Caller already invoked commManager.connect(socket); the connectionState
                 // observer in protocol.observeConnectionState() handles the rest — nothing to do here.
             }
-            ACTION_CHECK_USB             -> usb.checkAlreadyConnectedUsb(force = true)
+            ACTION_CHECK_USB             -> {
+                val chosen = DeviceIntent(intent).device // CarLink: the one the driver started, still without permission
+                if (chosen != null) usb.startChosen(chosen) else usb.checkAlreadyConnectedUsb(force = true)
+            }
             else                         -> {
                 if (intent?.action == null || intent.action == Intent.ACTION_MAIN) {
                     usb.checkAlreadyConnectedUsb()

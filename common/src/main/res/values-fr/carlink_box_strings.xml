@@ -31,6 +31,7 @@
     <string name="carlink_box_aa_dpi_wide">100 (affichage large)</string>
     <string name="carlink_box_adb">Autorisation USB AI Box</string>
     <string name="carlink_box_adb_checking">Vérification…</string>
+    <string name="carlink_box_adb_needed">L’écran n’a pas donné l’autorisation USB. Si aucune question ne s’est affichée, ouvrez Réglages, AI Box, « Autorisation USB AI Box ».</string>
     <string name="carlink_box_adb_detail">Pour les écrans qui n\'affichent jamais la boîte de dialogue USB. Touchez une fois, autorisez le débogage USB et cochez Toujours autoriser.</string>
     <string name="carlink_box_adb_not_approved">En attente d\'approbation</string>
     <string name="carlink_box_adb_ready">Prêt</string>

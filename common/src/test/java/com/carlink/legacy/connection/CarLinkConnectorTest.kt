@@ -161,6 +161,19 @@ class CarLinkConnectorTest {
         assertEquals(LegacyAiBoxSettings.fps(app), Settings(app).fpsLimit)
     }
 
+    @Test fun `without USB permission the service is told which box to ask for`() {
+        connector.startSelf() // turns the receiver on
+        service()
+        val box = usb(LegacyAiBoxMode.GOOGLE_VENDOR_ID, LegacyAiBoxMode.BOX_PRODUCT_ID)
+        shadowOf(app.getSystemService(Context.USB_SERVICE) as UsbManager).addOrUpdateUsbDevice(box, false)
+        val screen = Robolectric.buildActivity(UsbAttachedActivity::class.java,
+            android.content.Intent().putExtra(UsbManager.EXTRA_DEVICE, box)).create().get()
+        val asked = shadowOf(app).nextStartedService
+        assertEquals(AapService.ACTION_CHECK_USB, asked?.action)
+        assertNotNull(asked?.extras?.get(UsbManager.EXTRA_DEVICE))
+        assertTrue(screen.isFinishing)
+    }
+
     @Test fun `Android Auto on this screen starts without a phone`() {
         connector.startSelf()
         assertTrue(App.androidModeEnabled)

@@ -31,6 +31,7 @@
     <string name="carlink_box_aa_dpi_wide">100 (layout ampio)</string>
     <string name="carlink_box_adb">Permesso USB AI Box</string>
     <string name="carlink_box_adb_checking">Controllo…</string>
+    <string name="carlink_box_adb_needed">Lo schermo non ha dato il permesso USB. Se non è apparsa alcuna domanda, apri Impostazioni, AI Box, «Permesso USB AI Box».</string>
     <string name="carlink_box_adb_detail">Per unità che non mostrano la finestra di permesso USB. Tocca una volta, consenti il debug USB e spunta Consenti sempre.</string>
     <string name="carlink_box_adb_not_approved">In attesa di approvazione</string>
     <string name="carlink_box_adb_ready">Pronto</string>

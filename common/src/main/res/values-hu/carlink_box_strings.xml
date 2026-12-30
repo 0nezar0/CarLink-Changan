@@ -31,6 +31,7 @@
     <string name="carlink_box_aa_dpi_wide">100 (széles elrendezés)</string>
     <string name="carlink_box_adb">AI Box USB-engedély</string>
     <string name="carlink_box_adb_checking">Ellenőrzés…</string>
+    <string name="carlink_box_adb_needed">A képernyő nem adott USB-engedélyt. Ha nem jelent meg kérdés, nyisd meg: Beállítások, AI Box, „AI Box USB-engedély”.</string>
     <string name="carlink_box_adb_detail">Olyan fejegységekhez, amelyek nem jelenítik meg az USB-engedély ablakot. Érintse meg egyszer, engedélyezze az USB-hibakeresést, és jelölje be a Mindig engedélyezés opciót.</string>
     <string name="carlink_box_adb_not_approved">Jóváhagyásra vár</string>
     <string name="carlink_box_adb_ready">Kész</string>

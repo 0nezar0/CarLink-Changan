@@ -17,6 +17,7 @@
     <string name="carlink_box_adb_not_approved">بانتظار الموافقة</string>
     <string name="carlink_box_adb_unavailable">غير متاحة في هذه الشاشة</string>
     <string name="carlink_box_adb_checking">جارٍ التحقق…</string>
+    <string name="carlink_box_adb_needed">الشاشة ما أعطت صلاحية USB. إذا لم تظهر رسالة السماح، افتح الإعدادات ثم AI Box ثم «صلاحية USB لقطعة AI Box».</string>
     <string name="carlink_box_autokit_open">فتح AutoKit</string>
     <string name="carlink_box_autokit_open_detail">يرجعك لشاشة AutoKit وهي شغالة في الخلفية، أو يفتحها إذا كانت القطعة موصلة. الخروج بزر الرئيسية يبقيها شغالة، وزر الرجوع يقفلها.</string>
     <string name="carlink_box_autokit_not_attached">قطعة AutoKit غير موصلة.</string>

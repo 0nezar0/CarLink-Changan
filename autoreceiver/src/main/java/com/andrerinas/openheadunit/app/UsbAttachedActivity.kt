@@ -16,7 +16,6 @@ import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.UsbAccessoryMode
 import com.andrerinas.openheadunit.connection.UsbDeviceCompat
-import com.andrerinas.openheadunit.connection.UsbReceiver
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.DeviceIntent
 import com.andrerinas.openheadunit.utils.LocaleHelper
@@ -99,10 +98,7 @@ class UsbAttachedActivity : Activity() {
         if (UsbDeviceCompat.isInAccessoryMode(device)) {
             val usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
             if (!usbManager.hasPermission(device)) {
-                AppLog.i("Usb in accessory mode but no permission. Requesting...")
-                val permissionIntent = UsbReceiver.createPermissionPendingIntent(this)
-                usbManager.requestPermission(device, permissionIntent)
-                finish()
+                askThroughService(device)
                 return
             }
             AppLog.i("Usb in accessory mode and has permission. Starting AapService.")
@@ -149,6 +145,12 @@ class UsbAttachedActivity : Activity() {
         }
 
         val usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
+        // CarLink: this screen is opened by CarLink, not by Android's attach intent, which grants the
+        // permission. The service asks for it and goes on once it is there.
+        if (!usbManager.hasPermission(device)) {
+            askThroughService(device)
+            return
+        }
         val usbMode = UsbAccessoryMode(usbManager)
         AppLog.i("Switching USB device to accessory mode " + deviceCompat.uniqueName)
         ToastUtils.showToast(this, getString(R.string.switching_usb_accessory_mode, deviceCompat.uniqueName), Toast.LENGTH_SHORT)
@@ -164,6 +166,14 @@ class UsbAttachedActivity : Activity() {
                 finish()
             }
         }.start()
+    }
+
+    // CarLink: the answer to a question asked here was lost when the service was not running yet.
+    private fun askThroughService(device: UsbDevice) {
+        AppLog.i("No USB permission for ${UsbDeviceCompat(device).uniqueName} yet, the service asks for it")
+        ContextCompat.startForegroundService(this, Intent(this, AapService::class.java)
+            .setAction(AapService.ACTION_CHECK_USB).putExtra(UsbManager.EXTRA_DEVICE, device))
+        finish()
     }
 
     override fun onNewIntent(intent: Intent) {

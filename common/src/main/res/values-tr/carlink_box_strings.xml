@@ -31,6 +31,7 @@
     <string name="carlink_box_aa_dpi_wide">100 (geniş düzen)</string>
     <string name="carlink_box_adb">AI Box USB izni</string>
     <string name="carlink_box_adb_checking">Kontrol ediliyor…</string>
+    <string name="carlink_box_adb_needed">Ekran USB izni vermedi. Soru görünmediyse Ayarlar, AI Box, “AI Box USB izni” bölümünü açın.</string>
     <string name="carlink_box_adb_detail">USB izin penceresini hiç göstermeyen üniteler için. Bir kez dokunun, USB hata ayıklamaya izin verin ve Her zaman izin ver\'i işaretleyin.</string>
     <string name="carlink_box_adb_not_approved">Onay bekleniyor</string>
     <string name="carlink_box_adb_ready">Hazır</string>

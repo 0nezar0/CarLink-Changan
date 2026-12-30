@@ -9,9 +9,11 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.Process
+import android.widget.Toast
 import com.carlink.legacy.autokit.LegacyBoxLog
 import com.shilapi.xcertplay.adb.AdbKeys
 import com.shilapi.xcertplay.adb.LocalAdb
+import com.shilapi.xcertplay.host.R
 import kotlin.system.exitProcess
 
 /**
@@ -26,6 +28,7 @@ object AiBoxUsbGrant {
     internal const val HEADER = "CARLINK_AIBOX_GRANT"
     enum class Access { READY, NOT_APPROVED, UNAVAILABLE }
 
+    private const val QUESTION_WAIT_MILLIS = 10_000L
     private val running = HashSet<String>()
 
     internal fun supported(sdk: Int = Build.VERSION.SDK_INT): Boolean = sdk <= Build.VERSION_CODES.P
@@ -53,7 +56,13 @@ object AiBoxUsbGrant {
             LegacyBoxLog.add("AiBox", "USB permission through ADB granted=$granted")
             synchronized(running) { running.remove(device.deviceName) }
             // Not a field: the tool below runs this class where there is no main thread yet.
-            Handler(Looper.getMainLooper()).post { done(granted) }
+            val main = Handler(Looper.getMainLooper())
+            main.post { done(granted) }
+            // Android's own question comes next. Where it never shows, only the driver can go on.
+            if (!granted) main.postDelayed({ if (stillWithoutPermission(app, device.deviceName)) {
+                LegacyBoxLog.add("AiBox", "no USB permission, Android's question had no answer")
+                Toast.makeText(app, R.string.carlink_box_adb_needed, Toast.LENGTH_LONG).show()
+            } }, QUESTION_WAIT_MILLIS)
         }, "carlink-aibox-grant").start()
         return true
     }
@@ -63,10 +72,19 @@ object AiBoxUsbGrant {
         // The exact box: with two alike it is not clear which one is meant.
         if (usb.deviceList.values.count { it.vendorId == device.vendorId && it.productId == device.productId } != 1) return false
         LocalAdb(AdbKeys.load(app)).use { adb ->
-            if (adb.connect(mayAsk = false) != LocalAdb.Access.READY) return false
+            val access = adb.connect(mayAsk = false)
+            if (access != LocalAdb.Access.READY) {
+                LegacyBoxLog.add("AiBox", "ADB here: $access")
+                return false
+            }
             adb.shell(command(app.applicationInfo.sourceDir, app.packageName, app.applicationInfo.uid, device.vendorId, device.productId), 10_000)
         }
         return usb.hasPermission(device)
+    }
+
+    internal fun stillWithoutPermission(app: Context, name: String): Boolean {
+        val usb = app.getSystemService(Context.USB_SERVICE) as UsbManager
+        return usb.deviceList[name]?.let { !usb.hasPermission(it) } ?: false
     }
 
     internal fun command(apk: String, packageName: String, uid: Int, vendorId: Int, productId: Int): String {

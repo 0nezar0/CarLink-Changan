@@ -31,6 +31,7 @@
     <string name="carlink_box_aa_dpi_wide">100（宽屏布局）</string>
     <string name="carlink_box_adb">AI Box USB 权限</string>
     <string name="carlink_box_adb_checking">正在检查…</string>
+    <string name="carlink_box_adb_needed">屏幕尚未授予 USB 权限。如果没有出现询问，请打开“设置”>“AI Box”>“AI Box USB 权限”。</string>
     <string name="carlink_box_adb_detail">适用于从不弹出 USB 权限框的车机。点击一次后允许 USB 调试并勾选“始终允许”。</string>
     <string name="carlink_box_adb_not_approved">等待授权</string>
     <string name="carlink_box_adb_ready">已就绪</string>

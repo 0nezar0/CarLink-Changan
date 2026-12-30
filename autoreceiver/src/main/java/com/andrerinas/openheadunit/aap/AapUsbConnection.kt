@@ -132,6 +132,14 @@ internal class AapUsbConnection(
         }
     }
 
+    /** CarLink: [device] was chosen on Home. [onUsbPermission] switches it once Android allows it. */
+    fun startChosen(device: UsbDevice) {
+        if (commManager.isConnected || isSwitchingToAccessory.get()) return
+        val usbManager = service.getSystemService(Context.USB_SERVICE) as UsbManager
+        if (usbManager.hasPermission(device)) onUsbPermission(granted = true, connect = true, device = device)
+        else requestUsbPermission(device)
+    }
+
     private fun requestUsbPermission(device: UsbDevice) {
         // CarLink: an AI Box on a head unit that never shows Android's question.
         val handled = com.shilapi.xcertplay.autoreceiver.DiAutoReceiver.quietPermission?.invoke(service, device) { granted ->

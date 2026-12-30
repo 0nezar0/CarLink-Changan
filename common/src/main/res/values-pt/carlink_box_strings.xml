@@ -31,6 +31,7 @@
     <string name="carlink_box_aa_dpi_wide">100 (layout amplo)</string>
     <string name="carlink_box_adb">Permissão USB do AI Box</string>
     <string name="carlink_box_adb_checking">Verificando…</string>
+    <string name="carlink_box_adb_needed">O ecrã não deu permissão USB. Se não apareceu nenhuma pergunta, abra Definições, AI Box, «Permissão USB do AI Box».</string>
     <string name="carlink_box_adb_detail">Para centrais que nunca mostram a janela de permissão USB. Toque uma vez, permita a depuração USB e marque Sempre permitir.</string>
     <string name="carlink_box_adb_not_approved">Aguardando aprovação</string>
     <string name="carlink_box_adb_ready">Pronto</string>

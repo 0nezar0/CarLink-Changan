@@ -31,6 +31,7 @@
     <string name="carlink_box_aa_dpi_wide">100 (Breitbild-Layout)</string>
     <string name="carlink_box_adb">AI-Box-USB-Berechtigung</string>
     <string name="carlink_box_adb_checking">Prüfe…</string>
+    <string name="carlink_box_adb_needed">Der Bildschirm hat keine USB-Berechtigung erteilt. Falls keine Frage erschien: Einstellungen, AI Box, „AI-Box-USB-Berechtigung“ öffnen.</string>
     <string name="carlink_box_adb_detail">Für Geräte, die keinen USB-Berechtigungsdialog anzeigen. Einmal tippen, dann USB-Debugging erlauben und „Immer erlauben“ aktivieren.</string>
     <string name="carlink_box_adb_not_approved">Wartet auf Genehmigung</string>
     <string name="carlink_box_adb_ready">Bereit</string>
