@@ -44,6 +44,7 @@ class PhoneLinkReceiver : BroadcastReceiver() {
     /** Nothing says yet which phone it is: its services do, once it has answered. */
     @SuppressLint("MissingPermission")
     private fun askServices(app: Context, device: BluetoothDevice) {
+        if (!PhoneLink.maybePhone(device) || !mayAsk(device.address, SystemClock.elapsedRealtime())) return
         val pending = goAsync()
         val main = Handler(Looper.getMainLooper())
         var done = false
@@ -90,6 +91,20 @@ class PhoneLinkReceiver : BroadcastReceiver() {
         private const val REPEAT_MILLIS = 15_000L
         /** Below the ten seconds Android gives a receiver. */
         private const val SERVICES_WAIT_MILLIS = 8_000L
+        private const val ASK_AGAIN_MILLIS = 60_000L
+        private val asked = HashMap<String, Long>()
+
+        /**
+         * Asking for the services connects the phone for a moment, which Android reports as one more phone
+         * arriving. Answering that with the next question went on every 8 seconds (car log 2026-12-30).
+         */
+        internal fun mayAsk(address: String, now: Long): Boolean {
+            val last = asked[address]
+            if (last != null && now - last < ASK_AGAIN_MILLIS) return false
+            asked[address] = now
+            return true
+        }
+
         private var lastAddress: String? = null
         private var lastAt = 0L
 

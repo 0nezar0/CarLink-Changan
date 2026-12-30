@@ -47,6 +47,13 @@ class PhoneLinkTest {
         assertNull(PhoneLink.choose(emptyList(), PhoneKind.IPHONE, "AA"))
     }
 
+    @Test fun `asking a phone for its services does not answer itself`() {
+        assertEquals(true, PhoneLinkReceiver.mayAsk("00:11:22:33:44:77", 100_000))
+        assertEquals(false, PhoneLinkReceiver.mayAsk("00:11:22:33:44:77", 108_030))
+        assertEquals(true, PhoneLinkReceiver.mayAsk("00:11:22:33:44:78", 108_030))
+        assertEquals(true, PhoneLinkReceiver.mayAsk("00:11:22:33:44:77", 170_000))
+    }
+
     private fun link(address: String): Intent? {
         val device: BluetoothDevice = BluetoothAdapter.getDefaultAdapter().getRemoteDevice(address)
         PhoneLinkReceiver().onReceive(app, Intent(BluetoothDevice.ACTION_ACL_CONNECTED).putExtra(BluetoothDevice.EXTRA_DEVICE, device))

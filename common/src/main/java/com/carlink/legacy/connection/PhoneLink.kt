@@ -57,9 +57,15 @@ object PhoneLink {
 
     @SuppressLint("MissingPermission") // Callers check; a refusal reads as "not known".
     fun kindOf(context: Context, device: BluetoothDevice, services: Set<UUID> = servicesOf(device)): PhoneKind? {
-        val type = runCatching { device.bluetoothClass?.majorDeviceClass }.getOrNull()
-        if (type != null && type != BluetoothClass.Device.Major.PHONE && type != BluetoothClass.Device.Major.UNCATEGORIZED) return null
+        if (!maybePhone(device)) return null
         return kindOf(nameOf(device), services, isSavedIphone(context, device.address))
+    }
+
+    /** False only when Android says it is something else, such as a headset. */
+    @SuppressLint("MissingPermission")
+    fun maybePhone(device: BluetoothDevice): Boolean = when (runCatching { device.bluetoothClass?.majorDeviceClass }.getOrNull()) {
+        null, BluetoothClass.Device.Major.PHONE, BluetoothClass.Device.Major.UNCATEGORIZED -> true
+        else -> false
     }
 
     @SuppressLint("MissingPermission")
