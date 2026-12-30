@@ -1,5 +1,8 @@
 package com.carlink.legacy.autokit
 
+import com.andrerinas.openheadunit.aap.AapService
+import com.carlink.legacy.connection.CarLinkConnector
+import com.shilapi.xcertplay.autoreceiver.DiAutoReceiver
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -267,6 +270,8 @@ class LegacyAutoKitActivity : Activity() {
     private fun startBoxSession(device: UsbDevice) {
         val usb = getSystemService(Context.USB_SERVICE) as? UsbManager ?: return
         activeDevice = device
+        // A receiver that only waits for a phone would keep restarting Wi-Fi Direct next to the box.
+        if (AapService.running && !CarLinkConnector.androidAutoRunning(this)) DiAutoReceiver.stop(this)
         AutoKitLink.step(1)
         waiting.show(true)
 

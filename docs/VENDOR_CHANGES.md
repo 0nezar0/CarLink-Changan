@@ -58,3 +58,4 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `ExistingWifiManager.preferWired` (new), `LegacyExistingWifi.stationLink` | A wired network only while Wi-Fi is off | "Over a wired network (Ethernet)": the wired network goes first although Wi-Fi is on. |
 | `DiAutoReceiver.quietPermission` (new), `aap/AapUsbConnection.requestUsbPermission` | Always Android's USB question | An AI Box can get its permission through the head unit's ADB, once the driver allowed that in Settings; otherwise Android's question as before. |
 | `CarPlayBonjour.startSystemNsd` / `startInterfaceMdns` (split out of `start`), `systemNsdSilent` (new) | Only Android's own NSD on Android 5 to 9 | Where Android never registers the service, the bundled mDNS announces CarPlay. |
+| `AapService.running` (new) | - | CarLink ends a receiver that is up without a phone before CarPlay or a box starts. |

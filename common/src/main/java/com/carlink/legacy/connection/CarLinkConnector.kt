@@ -390,7 +390,8 @@ class CarLinkConnector(
     }
 
     private fun stopAndroidAuto() {
-        if (androidAutoRunning() || waitingForAndroidPhone || phoneEnded) DiAutoReceiver.stop(activity)
+        // A cable start that never got its phone leaves the service up, restarting Wi-Fi Direct all the time.
+        if (androidAutoRunning() || waitingForAndroidPhone || phoneEnded || AapService.running) DiAutoReceiver.stop(activity)
         waitingForAndroidPhone = false
         phoneEnded = false
     }
@@ -594,7 +595,7 @@ class CarLinkConnector(
         private fun androidAutoConnection(context: Context): CommManager.ConnectionState? =
             if (App.androidModeEnabled) runCatching { App.provide(context).commManager.connectionState.value }.getOrNull() else null
 
-        private fun androidAutoRunning(context: Context): Boolean = when (androidAutoConnection(context)) {
+        internal fun androidAutoRunning(context: Context): Boolean = when (androidAutoConnection(context)) {
             null, is CommManager.ConnectionState.Disconnected, is CommManager.ConnectionState.Error -> false
             else -> true
         }

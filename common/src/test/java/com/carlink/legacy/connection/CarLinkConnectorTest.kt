@@ -225,4 +225,16 @@ class CarLinkConnectorTest {
         connector.onCable(listOf(firstPhone, secondPhone))
         assertNull(opened())
     }
+
+    @Test fun `a receiver left up by a failed cable start is stopped`() {
+        connector.disconnect()
+        assertNull(service())
+        AapService.running = true
+        try {
+            connector.disconnect()
+            assertEquals(AapService.ACTION_STOP_SERVICE, service())
+        } finally {
+            AapService.running = false
+        }
+    }
 }

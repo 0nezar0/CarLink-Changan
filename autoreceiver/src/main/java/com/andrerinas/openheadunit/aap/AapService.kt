@@ -375,6 +375,7 @@ class AapService : Service(), UsbReceiver.Listener {
     override fun onCreate() {
         super.onCreate()
         AppLog.i("AapService creating...")
+        running = true
 
         try {
             foreground.start()
@@ -574,6 +575,7 @@ class AapService : Service(), UsbReceiver.Listener {
         com.andrerinas.openheadunit.hud.BydNavigationOutputs.stop()
         AppLog.i("AapService destroying... (wakeLock held=${bootWakeLock?.isHeld == true})")
         isDestroying = true
+        running = false
         media.stopMetadata()
         settingsPrefs?.unregisterOnSharedPreferenceChangeListener(settingsPreferenceListener)
         settingsPrefs = null
@@ -724,6 +726,9 @@ class AapService : Service(), UsbReceiver.Listener {
          * before the process dies.
          */
         var killProcessOnDestroy: Boolean = false
+
+        /** CarLink: the service is up, with or without a phone; it then also hosts Wi-Fi Direct. */
+        @Volatile var running = false
 
         /** `true` while a Self Mode session is active. */
         var selfMode = false
