@@ -219,6 +219,24 @@ class CarLinkLegacyActivity : Activity() {
         return wanted.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
     }
 
+    /** Those a connection cannot start without; without the microphone or notifications it still can. */
+    private fun missingConnectionPermissions() = missingRuntimePermissions() -
+        setOf(Manifest.permission.RECORD_AUDIO, "android.permission.POST_NOTIFICATIONS")
+
+    private fun askConnectionPermissions() {
+        val missing = missingConnectionPermissions()
+        if (missing.isEmpty()) return refreshHomeState()
+        askingPermissions = true
+        requestPermissions(missing.toTypedArray(), PERMISSIONS_FROM_HOME)
+    }
+
+    private fun openAppSettings() {
+        runCatching {
+            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.fromParts("package", packageName, null)))
+        }.onFailure { runCatching { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } }
+    }
+
     private fun requestRuntimePermissionsIfNeeded() {
         val missing = missingRuntimePermissions()
         if (missing.isNotEmpty()) {
@@ -265,7 +283,13 @@ class CarLinkLegacyActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 4401) askingPermissions = false
+        if (requestCode == 4401 || requestCode == PERMISSIONS_FROM_HOME) askingPermissions = false
+        // Android no longer shows its question after "don't ask again": only its settings page helps then.
+        if (requestCode == PERMISSIONS_FROM_HOME && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val refused = missingConnectionPermissions()
+            if (permissions.isNotEmpty() && refused.isNotEmpty() && refused.none(::shouldShowRequestPermissionRationale)) openAppSettings()
+            refreshHomeState()
+        }
         settingsLayout?.refresh()
         diagnostics?.refreshChecks()
     }
@@ -380,7 +404,7 @@ class CarLinkLegacyActivity : Activity() {
             val view = CarLinkHomeLayout(this, pal, object : CarLinkHomeLayout.Callbacks {
                 override fun onPrimaryConnect() {
                     when (homeLayout?.mainAction) {
-                        CarLinkHomeLayout.MainAction.PERMISSION -> requestRuntimePermissionsIfNeeded()
+                        CarLinkHomeLayout.MainAction.PERMISSION -> askConnectionPermissions()
                         CarLinkHomeLayout.MainAction.BLUETOOTH_OFF -> openBluetoothSettings()
                         CarLinkHomeLayout.MainAction.BOX -> connectBox()
                         CarLinkHomeLayout.MainAction.PAIR -> connector.pickIphone()
@@ -489,7 +513,7 @@ class CarLinkLegacyActivity : Activity() {
             phoneOnCable = false,
             bluetoothOn = null,
             still = LegacySettingsPrefs.liteRendering(this),
-            permissionsNeeded = missingRuntimePermissions().isNotEmpty(),
+            permissionsNeeded = missingConnectionPermissions().isNotEmpty(),
         )
     }
 
@@ -534,7 +558,7 @@ class CarLinkLegacyActivity : Activity() {
                 CarLinkConnector.attachedAndroidPhone(this) != null,
             bluetoothOn = bluetoothState(),
             still = LegacySettingsPrefs.liteRendering(this),
-            permissionsNeeded = missingRuntimePermissions().isNotEmpty(),
+            permissionsNeeded = missingConnectionPermissions().isNotEmpty(),
         )
     }
 
@@ -743,6 +767,8 @@ class CarLinkLegacyActivity : Activity() {
     }
 
     companion object {
+        private const val PERMISSIONS_FROM_HOME = 4404
+
         /** While this screen exists it handles a plugged-in phone itself (see UsbDeviceAutoLaunchReceiver). */
         @Volatile var alive = false
             private set
