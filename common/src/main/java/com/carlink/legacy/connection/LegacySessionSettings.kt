@@ -137,6 +137,7 @@ object LegacySessionSettings {
         aiBoxSession = aiBox
         val s = Settings(c.applicationContext)
         s.wifiConnectionMode = 3 // native wireless Android Auto, no companion app
+        s.carlinkHeadUnitServerProbe = wireless // and through the phone's head unit server, when it is on
         // CarLink owns every entry point; the receiver never starts by itself.
         s.autoStartOnBoot = false
         s.autoStartOnScreenOn = false

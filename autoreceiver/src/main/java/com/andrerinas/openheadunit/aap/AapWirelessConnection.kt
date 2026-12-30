@@ -121,7 +121,10 @@ internal class AapWirelessConnection(
                 serviceScope.launch {
                     delay(500)
                     val discovery = networkDiscovery ?: return@launch
-                    if (!discovery.startScan()) {
+                    // CarLink: in Native AA this is only the head unit server probe: one sweep, never during a session.
+                    val nativeProbe = activeWifiMode == 3
+                    if (nativeProbe && commManager.isBusy) return@launch
+                    if (!discovery.startScan(oneShot = nativeProbe)) {
                         // Folded into a sweep that was already running — which was started for the
                         // network we have just left. Do not cancel it; just do not make the next
                         // one wait ten seconds either.
@@ -356,6 +359,9 @@ internal class AapWirelessConnection(
         activeWifiMode = mode
         activeHelperStrategy = strategy
         activeNativeTransport = nativeTransport()
+        // CarLink: a server that took a connection and stayed silent is not dialled again by itself,
+        // so the Bluetooth way is left alone; the driver's next start tries it again.
+        if (commManager.silentPeerFailures == 0) probeHeadUnitServer()
     }
 
     fun acquireWifiLock() {
@@ -606,12 +612,26 @@ internal class AapWirelessConnection(
      * @param oneShot if `true`, does not reschedule after the scan finishes —
      *                used for the "auto WiFi" reconnect case.
      */
-    fun startDiscovery(oneShot: Boolean = false) {
+    fun startDiscovery(oneShot: Boolean = false) = startDiscovery(oneShot, headUnitServerProbe = false)
+
+    /**
+     * CarLink: one sweep for the phone's head unit server (5277) beside an armed Native AA, when CarLink
+     * asked for it. Needs no Bluetooth. Whichever of the two reaches the car first carries the session.
+     */
+    fun probeHeadUnitServer() {
+        val settings = App.provide(service).settings
+        if (activeWifiMode == 3 && HeadUnitServerProbePolicy.probesAlongsideNative(
+                settings.wifiConnectionMode, settings.carlinkHeadUnitServerProbe)) {
+            startDiscovery(oneShot = true, headUnitServerProbe = true)
+        }
+    }
+
+    private fun startDiscovery(oneShot: Boolean, headUnitServerProbe: Boolean) {
         val settings = App.provide(service).settings
         val mode = settings.wifiConnectionMode
         val strategy = settings.helperConnectionStrategy
 
-        if (!DiscoveryModePolicy.usesNetworkDiscovery(mode, strategy)) return
+        if (!headUnitServerProbe && !DiscoveryModePolicy.usesNetworkDiscovery(mode, strategy)) return // CarLink
         // [BUG_FIX] isBusy, not isConnected. isConnected excludes Connecting, so a rescan landing
         // inside the connect-and-handshake window -- up to twelve seconds -- opened a second socket
         // to the head unit server, which connect() then refused at its own Connecting guard and
@@ -649,6 +669,7 @@ internal class AapWirelessConnection(
                         // Headunit Server detected — reuse the pre-opened socket when possible
                         AppLog.i("Auto-connecting to Headunit Server at $ip:$port (reusing socket)")
                         serviceScope.launch {
+                            nativeAaHandshakeManager?.stop() // CarLink: the Bluetooth way is not needed any more
                             if (socket != null && socket.isConnected)
                                 commManager.connect(socket)
                             else
@@ -701,7 +722,7 @@ internal class AapWirelessConnection(
                     }
                 }
             }
-        })
+        }, headUnitServerOnly = headUnitServerProbe)
         networkDiscovery = discovery
         discovery.startScan(oneShot)
     }

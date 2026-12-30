@@ -111,6 +111,11 @@ class Settings(private val context: Context) {
             prefs.edit().putBoolean("gps-navigation", value).apply()
         }
 
+    // CarLink: native wireless also looks for the phone's own head unit server (HeadUnitServerProbePolicy).
+    var carlinkHeadUnitServerProbe: Boolean
+        get() = prefs.getBoolean(com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.SETTING_KEY, false)
+        set(value) { prefs.edit().putBoolean(com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.SETTING_KEY, value).apply() }
+
     var bydNavigationEnabled: Boolean
         get() = prefs.getBoolean("byd-navigation-enabled", false)
         set(value) { prefs.edit().putBoolean("byd-navigation-enabled", value).apply() }

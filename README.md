@@ -39,6 +39,7 @@ The pictures come from the app's tests on a computer, not from a car.
 - **CarPlay and Android Auto in one app**, by cable or wirelessly, with automatic phone detection.
 - **Adapters:** AutoKit (such as the Carlinkit CPC200) without its own app, and AI Box.
 - **Wireless ways:** the same Wi-Fi (or a wired network), the car hotspot and Wi-Fi Direct. Automatic picks between them.
+- **Android Auto head unit server:** when “Start head unit server” is on in the phone's Android Auto developer settings and both are on the same network, CarLink Box Lite also connects through it, without Bluetooth.
 - **Floating panel:** change phone, dimmer and interface size, with a custom size in percent.
 - **Music:** can start again when the phone returns or after the voice assistant (optional), and is lowered during directions.
 - **Changan and similar cars:** hides the floating status bar on systems that support it, and a navigation bar opens with a swipe from the screen's edge on any car. Both need the Accessibility permission.
@@ -111,6 +112,7 @@ CarPlay is a trademark of Apple Inc. and Android Auto is a trademark of Google L
 - **CarPlay و Android Auto في تطبيق واحد:** بالسلك أو لاسلكياً، والتطبيق يعرف نوع الجوال لحاله.
 - **القطع:** AutoKit (مثل Carlinkit CPC200) بدون تطبيقها، و AI Box.
 - **طرق الاتصال اللاسلكي:** نفس الواي فاي (أو الشبكة السلكية)، ونقطة اتصال السيارة، و Wi-Fi Direct، والتلقائي يختار بينها.
+- **خادم الوحدة الرئيسية لـ Android Auto:** إذا كان «Start head unit server» شغّال في الجوال والاثنين على نفس الشبكة، يتصل عن طريقه أيضًا بدون بلوتوث.
 - **النافذة العائمة:** تبديل الجوال، والتعتيم، وحجم الواجهة مع حجم مخصص بالنسبة المئوية.
 - **الموسيقى:** ترجع تشتغل إذا رجع الجوال أو بعد المساعد الصوتي (اختياري)، وتنخفض وقت إرشادات الطريق.
 - **شانجان ومثيلاتها:** إخفاء شريط الحالة العائم في الأنظمة اللي تدعمه، وشريط تنقّل يفتح بالسحب من حافة الشاشة على أي سيارة. الاثنين يحتاجون إذن إمكانية الوصول.

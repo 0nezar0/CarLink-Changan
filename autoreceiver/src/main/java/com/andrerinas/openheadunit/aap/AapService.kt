@@ -665,6 +665,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 // rather than silently ignoring them.
                 Settings.clearBootLoopState(this)
                 wireless.initWifiMode()
+                wireless.probeHeadUnitServer() // CarLink: also when the mode was already up; joins a running sweep
             }
             ACTION_START_WIRELESS_SCAN   -> {
                 wireless.startManualScan()

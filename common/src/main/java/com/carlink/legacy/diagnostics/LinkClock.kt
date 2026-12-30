@@ -60,7 +60,15 @@ object LinkClock {
                 if (!first) when (state) {
                     is CommManager.ConnectionState.Disconnected ->
                         CarLinkConnector.onAndroidAutoDisconnected(app, state.isUserExit, state.isClean)
-                    is CommManager.ConnectionState.Error -> CarLinkConnector.onAndroidAutoError()
+                    is CommManager.ConnectionState.Error -> {
+                        CarLinkConnector.onAndroidAutoError()
+                        // It took the connection and stays silent: only the driver can restart it, on the phone.
+                        if (state.message == CommManager.ERROR_HANDSHAKE_PEER_SILENT && !AapService.selfMode &&
+                            App.provide(app).commManager.lastAttemptedEndpoint?.endsWith(":5277") == true) {
+                            android.widget.Toast.makeText(app, com.shilapi.xcertplay.host.R.string.carlink_home_error_hu_server_stuck_title,
+                                android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
                     else -> Unit
                 }
                 first = false

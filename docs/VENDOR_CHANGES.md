@@ -62,5 +62,6 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `AapUsbConnection.watchForPermission` (new) | - | A USB permission that comes without an answer to the question is used. |
 | `UsbDeviceAutoLaunchReceiver.openCarLinkForPhone` | - | Shared with `UsbPhoneAttachedActivity`; one phone opens CarLink once. |
 | `connection/ListenerReopen` (new), `NativeAaHandshakeManager.start` | One Bluetooth listener; its loss was only logged | The Android Auto listener is opened again when the head unit drops it. |
-| `CommManager.destroy` | Cancelled its scope for good | Only the work in flight ends, so a later session still closes its socket and says goodbye. |
+| `aap/HeadUnitServerProbePolicy` (new, from the official app), `AapWirelessConnection.probeHeadUnitServer`, `NetworkDiscovery` (`headUnitServerOnly`), `Settings.carlinkHeadUnitServerProbe`, `AapService` (`ACTION_START_WIRELESS`) | Native Android Auto never looks for a server | Native wireless also makes one sweep for the phone's head unit server (5277); whichever arrives first carries the session. |
 | `AapTransport.handshake` (version request) | Three requests on every link | One over the network, waiting the whole time: the phone's head unit server stops answering after a duplicate. USB keeps three. |
+| `CommManager.destroy` | Cancelled its scope for good | Only the work in flight ends, so a later session still closes its socket and says goodbye. |

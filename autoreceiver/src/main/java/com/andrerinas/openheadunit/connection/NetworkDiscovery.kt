@@ -24,7 +24,12 @@ import java.net.NetworkInterface
 import java.net.Socket
 import java.util.Collections
 
-class NetworkDiscovery(private val context: Context, private val listener: Listener) {
+class NetworkDiscovery(
+    private val context: Context,
+    private val listener: Listener,
+    /** CarLink: the probe beside Native AA (HeadUnitServerProbePolicy): port 5277 only, own addresses skipped. */
+    private val headUnitServerOnly: Boolean = false,
+) {
 
     companion object {
         /**
@@ -188,7 +193,17 @@ class NetworkDiscovery(private val context: Context, private val listener: Liste
                 }
             }
             // Always try heuristics (X.X.X.1) for all interfaces
-            collectInterfaceSuspects(suspects)
+            if (headUnitServerOnly) {
+                // CarLink: only a private network the car is on; its own addresses are not the phone.
+                val policy = com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy
+                val own = localIpv4Addresses()
+                val ownIps = own.map { it.second }.toSet()
+                val subnets = policy.subnets(own).toSet()
+                suspects.retainAll { it !in ownIps && it.substringBeforeLast('.') in subnets }
+                suspects.addAll(policy.gatewaySuspects(own))
+            } else {
+                collectInterfaceSuspects(suspects)
+            }
 
             // Special case for emulators: 10.0.2.2 is the host machine
             if (isEmulator()) {
@@ -214,14 +229,40 @@ class NetworkDiscovery(private val context: Context, private val listener: Liste
         return foundAny
     }
 
-    private suspend fun scanSubnet(): Unit = coroutineScope {
+    private suspend fun scanSubnet() {
+        if (headUnitServerOnly) {
+            // CarLink: every private network the car is on. On the car's own hotspot the phone is on the
+            // access-point interface, often not the first one listed and never the default route.
+            val own = localIpv4Addresses()
+            val ownIps = own.map { it.second }.toSet()
+            for (subnet in com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.subnets(own)) {
+                if (scanOneSubnet(subnet, ownIps)) return
+            }
+            return
+        }
         val subnet = getSubnet()
         if (subnet == null) {
             AppLog.e("NetworkDiscovery: Could not determine subnet for deep scan")
-            return@coroutineScope
+            return
         }
+        scanOneSubnet(subnet, setOfNotNull(getLocalIpAddress()))
+    }
 
-        val myIp = getLocalIpAddress()
+    /** CarLink: (interface name, IPv4 address) for every interface that is up, loopback excluded. */
+    private fun localIpv4Addresses(): List<Pair<String?, String>> = try {
+        NetworkInterface.getNetworkInterfaces()?.let { Collections.list(it) }.orEmpty()
+            .filter { it.isUp && !it.isLoopback }
+            .flatMap { iface ->
+                Collections.list(iface.inetAddresses).filterIsInstance<Inet4Address>()
+                    .mapNotNull { addr -> addr.hostAddress?.let { iface.name to it } }
+            }
+    } catch (e: Exception) {
+        AppLog.e("NetworkDiscovery: Interface listing failed", e)
+        emptyList()
+    }
+
+    /** True when this subnet answered. */
+    private suspend fun scanOneSubnet(subnet: String, ownIps: Set<String>): Boolean = coroutineScope {
         AppLog.i("NetworkDiscovery: Scanning subnet: $subnet.*")
 
         val tasks = mutableListOf<Deferred<Boolean>>()
@@ -229,7 +270,7 @@ class NetworkDiscovery(private val context: Context, private val listener: Liste
         // Scan range 1..254
         for (i in 1..254) {
             val ip = "$subnet.$i"
-            if (ip == myIp) continue // Skip self
+            if (ip in ownIps) continue // Skip self
 
             // Children of the scan job, not of a detached scope: stop() has to be able to
             // reach these. Detached, they outlived the scan that started them and kept
@@ -239,7 +280,7 @@ class NetworkDiscovery(private val context: Context, private val listener: Liste
             })
         }
 
-        tasks.awaitAll()
+        tasks.awaitAll().any { it }
     }
 
     private fun getLocalIpAddress(): String? {
@@ -272,7 +313,8 @@ class NetworkDiscovery(private val context: Context, private val listener: Liste
         coroutineContext.ensureActive()
 
         // Check Port 5289 (Wifi Launcher) - prioritizing this
-        val launcherSocket = checkPort(ip, 5289, timeout = 300)
+        // CarLink: not beside Native AA, which has no helper to wake.
+        val launcherSocket = if (headUnitServerOnly) null else checkPort(ip, 5289, timeout = 300)
         if (launcherSocket != null) {
             // The phone-side Wireless Helper watches for this inbound probe to auto-launch
             // itself. Hold the socket open briefly before closing so it has time to react;
