@@ -37,6 +37,8 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
     }
     private var buttons: LinearLayout? = null
     private var error: TextView? = null
+    private var grid: ViewGroup? = null
+    private val tiles = ArrayList<View>()
 
     init {
         column.addView(View(context).apply { background = rounded(palette.hairline, 999f) },
@@ -81,6 +83,99 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
         }, LinearLayout.LayoutParams(context.dpPx(16), context.dpPx(16)).apply { marginStart = context.dpPx(12) })
         column.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { bottomMargin = context.dpPx(8) })
+    }
+
+
+    /**
+     * A preset tile of modern CarLink's `PresetGrid`: the icon on top, then the title with the check
+     * when selected, then the description. Tiles are laid out in a grid, as many columns as fit.
+     */
+    fun preset(name: String, detail: String?, icon: Int?, selected: Boolean, enabled: Boolean = true, onPick: () -> Unit) = apply {
+        val tile = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = glassCardDrawable(context, palette, radiusDp = 18f,
+                fill = if (selected) palette.primaryContainer else palette.glassInner)
+            val pad = context.dpPx(16)
+            setPadding(pad, pad, pad, pad)
+            minimumHeight = context.dpPx(48)
+            isClickable = enabled
+            isFocusable = enabled
+            isEnabled = enabled
+            if (!enabled) alpha = 0.5f
+            // A disabled tile keeps no listener, so a click on it does nothing and leaves the sheet open.
+            if (enabled) setOnClickListener { dialog.dismiss(); onPick() }
+        }
+        if (icon != null) tile.addView(context.carLinkIcon(icon, if (selected) palette.primary else palette.textPrimary),
+            LinearLayout.LayoutParams(context.dpPx(24), context.dpPx(24)).apply { bottomMargin = context.dpPx(12) })
+        val titleRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        titleRow.addView(label(name, 16f, palette.textPrimary, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (selected) titleRow.addView(context.carLinkIcon(R.drawable.carlink_ic_check_circle_filled, palette.primary),
+            LinearLayout.LayoutParams(context.dpPx(24), context.dpPx(24)).apply { marginStart = context.dpPx(6) })
+        tile.addView(titleRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        if (!detail.isNullOrEmpty()) tile.addView(label(detail, 13f, palette.textSecondary, bold = false).apply {
+            setPadding(0, context.dpPx(4), 0, 0)
+        })
+        val g = grid ?: PresetGrid(context).also {
+            grid = it
+            column.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        tiles.add(tile)
+        g.addView(tile)
+    }
+
+    /** Modern CarLink's preset grid: tiles at least 250dp wide on a car screen, 150dp on a phone, at most four across. */
+    private class PresetGrid(context: Context) : ViewGroup(context) {
+        private val gap = context.dpPx(12)
+        private var columns = 1
+        private var tileHeight = 0
+
+        private fun columnsFor(width: Int): Int {
+            val dm = resources.displayMetrics
+            val screenDp = dm.widthPixels / dm.density
+            val minTile = context.dpPx(if (screenDp >= 580f) 250 else 150)
+            val n = size()
+            val fit = maxOf(1, (width + gap) / (minTile + gap))
+            return minOf(minOf(fit, n), 4).let { if (n == 4 && it == 3) 2 else it }
+        }
+
+        private fun size() = (0 until childCount).count { getChildAt(it).visibility != View.GONE }
+
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            val width = MeasureSpec.getSize(widthSpec)
+            columns = columnsFor(width)
+            val tileWidth = (width - gap * (columns - 1)) / columns
+            tileHeight = 0
+            for (i in 0 until childCount) {
+                val child = getChildAt(i)
+                child.measure(MeasureSpec.makeMeasureSpec(tileWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+                tileHeight = maxOf(tileHeight, child.measuredHeight)
+            }
+            // Every tile as tall as the tallest, as modern's rows of equal height.
+            for (i in 0 until childCount) getChildAt(i).measure(
+                MeasureSpec.makeMeasureSpec(tileWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(tileHeight, MeasureSpec.EXACTLY))
+            val rows = (size() + columns - 1) / columns
+            setMeasuredDimension(width, if (rows == 0) 0 else rows * tileHeight + (rows - 1) * gap)
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            val tileWidth = (width - gap * (columns - 1)) / columns
+            val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+            var index = 0
+            for (i in 0 until childCount) {
+                val child = getChildAt(i)
+                if (child.visibility == View.GONE) continue
+                val col = index % columns
+                val row = index / columns
+                val start = col * (tileWidth + gap)
+                val left = if (rtl) width - start - tileWidth else start
+                val top = row * (tileHeight + gap)
+                child.layout(left, top, left + tileWidth, top + tileHeight)
+                index++
+            }
+        }
     }
 
     /** A choice this screen cannot use; [reason] says why. */

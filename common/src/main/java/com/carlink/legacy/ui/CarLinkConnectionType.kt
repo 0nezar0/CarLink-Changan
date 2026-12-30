@@ -27,9 +27,9 @@ internal fun connectionTypeSheet(c: Context, path: LegacyWirelessPath, changed: 
     fun add(method: String, title: Int, detail: Int, icon: Int) {
         if (method == LegacySettingsPrefs.METHOD_WIFI_DIRECT &&
             !c.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT)) {
-            sheet.disabledChoice(c.getString(title), c.getString(R.string.carlink_diag_p2p_missing), icon, current == method)
+            sheet.preset(c.getString(title), c.getString(R.string.carlink_diag_p2p_missing), icon, current == method, enabled = false) {}
         } else {
-            sheet.choice(c.getString(title), c.getString(detail), icon, current == method) {
+            sheet.preset(c.getString(title), c.getString(detail), icon, current == method) {
                 LegacySettingsPrefs.setConnectionMethod(c, method)
                 changed(method)
             }
