@@ -24,7 +24,6 @@
     <string name="carlink_aibox_no_box">Tiada AI Box atau telefon Android ditemui pada USB. Periksa kabel dan port.</string>
     <string name="carlink_legacy_base_note">Dibina atas DiPlay-Legacy-Android 0.4.25, dengan antara muka CarLink oleh F-e-n-y-x.</string>
     <string name="carlink_legacy_brand_other">Kereta lain / umum</string>
-    <string name="carlink_legacy_setup_body">Pilih kereta anda dan cara telefon disambungkan.</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
     <string name="carlink_transport_wireless">Wayarles</string>
     <string name="carlink_transport_plugged_in">Tersambung (USB)</string>

@@ -152,6 +152,27 @@ class CarLinkScreenFitTest {
     }
 
     @Test
+    fun nothingIsCutOffInTheSetup() {
+        val found = ArrayList<String>()
+        val permissions = CarLinkSetup.items(33).mapIndexed { i, (item, names) -> SetupPermission(item, names, i % 3 == 0) }
+        val base = SetupState(permissions = permissions, carName = "Changan-T7", hotspot = "CAR-WIFI-5G",
+            known = listOf(SetupPhone("1", "Nezar", null), SetupPhone("2", "Sara's iPhone", com.shilapi.xcertplay.mirroring.PhoneKind.IPHONE)))
+        for (language in listOf("ar", "en")) for ((w, h, font) in screens) {
+            val c = context(language, w, h, font)
+            val states = SetupStep.values().associate { it.name.lowercase() to base.copy(step = it) } + mapOf(
+                "cable" to base.copy(step = SetupStep.PAIR, cable = true),
+                "btoff" to base.copy(step = SetupStep.PAIR, bluetoothOn = false, carName = null),
+            )
+            for ((name, state) in states) {
+                val view = CarLinkSetupLayout(c, CarLinkPalette.Dark, noop())
+                view.render(state)
+                found += problems(view, w, h, "setup-$name-$language-${w}x$h-$font")
+            }
+        }
+        assertEquals(found.joinToString("\n"), 0, found.size)
+    }
+
+    @Test
     fun nothingIsCutOffWhileWaitingForCarPlay() {
         val found = ArrayList<String>()
         for (language in listOf("ar", "en")) for ((w, h, font) in screens) {

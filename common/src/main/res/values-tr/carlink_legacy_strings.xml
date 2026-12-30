@@ -24,7 +24,6 @@
     <string name="carlink_aibox_no_box">USB’de AI Box veya Android telefon bulunamadı. Kabloyu ve bağlantı noktasını kontrol edin.</string>
     <string name="carlink_legacy_base_note">DiPlay-Legacy-Android 0.4.25 tabanlıdır; arayüz F-e-n-y-x’in CarLink uygulamasındandır.</string>
     <string name="carlink_legacy_brand_other">Diğer / genel araç</string>
-    <string name="carlink_legacy_setup_body">Aracınızı ve telefonun nasıl bağlanacağını seçin.</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
     <string name="carlink_transport_wireless">Kablosuz</string>
     <string name="carlink_transport_plugged_in">Takılı (USB)</string>

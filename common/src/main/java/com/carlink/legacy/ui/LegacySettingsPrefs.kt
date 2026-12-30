@@ -129,6 +129,13 @@ object LegacySettingsPrefs {
         p(c).edit().putString("aa_phone_address", address).putString("aa_phone_name", name).apply()
     }
 
+    /**
+     * The first-time setup was finished or skipped. An app updated with phones already saved is set up; null
+     * until this has been settled once.
+     */
+    fun setupDone(c: Context): Boolean? = if (p(c).contains("setup_done")) p(c).getBoolean("setup_done", false) else null
+    fun setSetupDone(c: Context, v: Boolean) { p(c).edit().putBoolean("setup_done", v).apply() }
+
     fun iphonesChecked(c: Context): Boolean = p(c).getBoolean("iphones_checked", false)
     fun setIphonesChecked(c: Context) { p(c).edit().putBoolean("iphones_checked", true).apply() }
 

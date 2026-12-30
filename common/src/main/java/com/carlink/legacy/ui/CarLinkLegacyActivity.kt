@@ -60,6 +60,8 @@ class CarLinkLegacyActivity : Activity() {
     private var homeLayout: CarLinkHomeLayout? = null
     private var settingsLayout: CarLinkSettingsLayout? = null
     private var diagnostics: CarLinkDiagnostics? = null
+    private var setup: CarLinkSetup? = null
+    private var setupStep = SetupStep.WELCOME
     /** The settings page About or Diagnostics was opened from. */
     private var openTab: CarLinkSettingsLayout.Tab? = null
     private lateinit var connector: CarLinkConnector
@@ -86,13 +88,14 @@ class CarLinkLegacyActivity : Activity() {
         override fun run() {
             refreshHomeState()
             diagnostics?.tick()
+            setup?.let { if (sessionRunning()) it.onSession(homePhoneName()) else it.refresh() }
             lookAtCable()
             main.postDelayed(this, 1_000L)
         }
     }
 
     private fun lookAtCable() {
-        if (askingPermissions || lookingAtCable || worker.isShutdown) return
+        if (askingPermissions || lookingAtCable || worker.isShutdown || setupHoldsPhones()) return
         lookingAtCable = true
         val scannedAt = android.os.SystemClock.elapsedRealtime()
         worker.execute {
@@ -109,9 +112,15 @@ class CarLinkLegacyActivity : Activity() {
     private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val device = IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java) ?: return
-            connector.onUsbAttached(device)
+            if (!setupHoldsPhones()) connector.onUsbAttached(device)
         }
     }
+
+    /** Before the setup's pairing step a phone does not start anything; that step finds it on the cable. */
+    private fun setupHoldsPhones() = screen == "setup" && setup?.step != SetupStep.PAIR
+
+    private fun homePhoneName(): String? = if (connector.androidAutoRunning()) LegacySettingsPrefs.androidPhoneName(this)
+        else DiPlayPreferences.phoneName(this).takeIf { DiPlayPreferences.phoneAddress(this) != null }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(CarLinkScale.wrap(AppLocale.wrap(newBase)))
@@ -124,6 +133,8 @@ class CarLinkLegacyActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         applyAppStatusBarVisibility()
         LegacySettingsPrefs.seedEngine(this)
+        if (LegacySettingsPrefs.setupDone(this) == null) LegacySettingsPrefs.setSetupDone(this,
+            DiPlayPreferences.knownPhones(this).isNotEmpty() || LegacySettingsPrefs.androidPhones(this).isNotEmpty())
         com.carlink.legacy.connection.PhoneLink.dropUnprovenIphones(this)
         LegacySessionSettings.applyMicrophone(this)
         connector = CarLinkConnector(this, ::useKnownPhone) { if (!isFinishing) { refreshHomeState(); settingsLayout?.refresh() } }
@@ -132,6 +143,9 @@ class CarLinkLegacyActivity : Activity() {
             connector.openRunningSession()
         }
         screen = savedInstanceState?.getString("screen") ?: requestedScreen(intent)
+        setupStep = savedInstanceState?.getString("setup")?.let(SetupStep::valueOf) ?: SetupStep.WELCOME
+        if (savedInstanceState == null && screen == "home" && !intent.hasExtra("page") && !sessionRunning() &&
+            LegacySettingsPrefs.setupDone(this) == false) screen = "setup"
         openedFromSession = intent.hasExtra("page")
         // Opened from the recent apps, the intent is an old one and its phone may be gone.
         val fresh = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
@@ -151,9 +165,9 @@ class CarLinkLegacyActivity : Activity() {
         savedInstanceState?.getString("tab")?.let { settingsLayout?.openTab(CarLinkSettingsLayout.Tab.valueOf(it)) }
         if (savedInstanceState == null) panelRequest(intent)
         if (fresh) { // plugged in while CarLink was closed
-            IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java)?.let(connector::onUsbAttached)
+            IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java)?.takeIf { !setupHoldsPhones() }?.let(connector::onUsbAttached)
         }
-        requestRuntimePermissionsIfNeeded()
+        if (screen != "setup") requestRuntimePermissionsIfNeeded()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -166,6 +180,11 @@ class CarLinkLegacyActivity : Activity() {
             return
         }
         linkedPhone = PhoneLinkReceiver.take(intent)
+        if (screen == "setup" && !explicit) { // the setup goes on; a phone that arrives belongs to its pairing step
+            linkedPhone?.takeIf { setup?.step == SetupStep.PAIR }?.let { useKnownPhone(it.address, it.name.orEmpty(), it.kind) }
+            linkedPhone = null
+            return
+        }
         screen = requestedScreen(intent)
         renderScreen()
         panelRequest(intent)
@@ -193,6 +212,7 @@ class CarLinkLegacyActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("screen", screen)
+        setup?.let { outState.putString("setup", it.step.name) }
         settingsLayout?.takeIf { screen == "settings" }?.let { outState.putString("tab", it.selectedTab.name) }
         super.onSaveInstanceState(outState)
     }
@@ -201,6 +221,7 @@ class CarLinkLegacyActivity : Activity() {
         alive = false
         worker.shutdown()
         diagnostics?.close()
+        setup?.close()
         wheelKeys.cancel()
         runCatching { unregisterReceiver(usbReceiver) }
         super.onDestroy()
@@ -265,6 +286,7 @@ class CarLinkLegacyActivity : Activity() {
         UsbBtPairingUiRouter.register(this)
         if (renderedNight != resolveAppNightForContext(this)) renderScreen()
         diagnostics?.refreshChecks()
+        setup?.onResume()
         settingsLayout?.refresh() // back from Android's own settings
         LinkClock.watchAndroidAuto(this)
         main.removeCallbacks(tick)
@@ -296,6 +318,7 @@ class CarLinkLegacyActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 4401 || requestCode == PERMISSIONS_FROM_HOME) askingPermissions = false
+        if (requestCode == CarLinkSetup.PERMISSIONS) setup?.onPermissionResult(permissions)
         // Android no longer shows its question after "don't ask again": only its settings page helps then.
         if (requestCode == PERMISSIONS_FROM_HOME && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val refused = missingConnectionPermissions()
@@ -314,7 +337,9 @@ class CarLinkLegacyActivity : Activity() {
 
     /** One step back inside CarLink; false on Home, where Back leaves the app. */
     private fun goBack(): Boolean {
-        if (screen == "about" || screen == "diagnostics") {
+        if (screen == "setup") {
+            setup?.back()
+        } else if (screen == "about" || screen == "diagnostics") {
             screen = "settings"
             renderScreen()
         } else if (screen == "settings") {
@@ -354,9 +379,22 @@ class CarLinkLegacyActivity : Activity() {
         if (screen != "settings" && settingsLayout != null) openTab = settingsLayout?.takeIf { it.categoryOpen }?.selectedTab
         diagnostics?.close()
         diagnostics = null
+        setup?.let { setupStep = it.step; it.close() }
+        setup = null
         val keepTab = settingsLayout?.takeIf { it.categoryOpen }?.selectedTab ?: openTab.takeIf { screen == "settings" }
         openTab = if (screen == "home" || screen == "settings") null else openTab
-        if (screen == "about") {
+        if (screen == "setup") {
+            homeLayout = null
+            settingsLayout = null
+            val shown = CarLinkSetup(this, pal, setupStep, object : CarLinkSetup.Host {
+                override fun finished() { screen = "home"; renderScreen() }
+                override fun editNetwork(sameWifi: Boolean) = connector.editNetwork(sameWifi) { setup?.refresh() }
+                override fun onPhone(phone: SetupPhone) = useKnownPhone(phone.address, phone.name, phone.kind)
+                override fun openAppSettings() = this@CarLinkLegacyActivity.openAppSettings()
+            })
+            setup = shown
+            setContentView(shown.view)
+        } else if (screen == "about") {
             homeLayout = null
             settingsLayout = null
             setContentView(CarLinkAboutLayout(this, pal) {
@@ -404,6 +442,7 @@ class CarLinkLegacyActivity : Activity() {
                 }
                 override fun onPickIphone() = connector.pickIphone()
                 override fun onEditNetwork(sameWifi: Boolean) = connector.editNetwork(sameWifi)
+                override fun onSetupAgain() { setupStep = SetupStep.WELCOME; screen = "setup"; renderScreen() }
                 override fun onChooseLanguage() = showLanguagePicker()
                 override fun onScaleChanged() = recreate()
                 override fun onBackup() = saveBackup()

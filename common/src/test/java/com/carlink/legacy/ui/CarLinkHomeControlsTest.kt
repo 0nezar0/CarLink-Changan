@@ -43,6 +43,7 @@ class CarLinkHomeControlsTest {
         // Home's ready states need the permissions granted and Bluetooth on, as on a set-up screen.
         grantPermissions()
         bluetooth(true)
+        LegacySettingsPrefs.setSetupDone(app, true)
     }
 
     private fun grantPermissions() {

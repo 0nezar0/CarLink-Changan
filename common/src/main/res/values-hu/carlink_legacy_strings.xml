@@ -24,7 +24,6 @@
     <string name="carlink_aibox_no_box">Nem található AI Box vagy Android-telefon USB-n. Ellenőrizd a kábelt és a portot.</string>
     <string name="carlink_legacy_base_note">Alapja a DiPlay-Legacy-Android 0.4.25, a felület a CarLinkből származik (F-e-n-y-x).</string>
     <string name="carlink_legacy_brand_other">Más / általános autó</string>
-    <string name="carlink_legacy_setup_body">Válassza ki autóját és a telefon csatlakozási módját.</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
     <string name="carlink_transport_wireless">Vezeték nélküli</string>
     <string name="carlink_transport_plugged_in">Csatlakoztatva (USB)</string>

@@ -23,7 +23,6 @@
     <string name="carlink_aibox_no_box">未在 USB 上找到 AI Box 或 Android 手机。请检查数据线和接口。</string>
     <string name="carlink_legacy_base_note">基于 DiPlay-Legacy-Android 0.4.25，界面来自 F-e-n-y-x 的 CarLink。</string>
     <string name="carlink_legacy_brand_other">其他 / 通用车型</string>
-    <string name="carlink_legacy_setup_body">选择您的车型和手机连接方式。</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
     <string name="carlink_transport_wireless">无线</string>
     <string name="carlink_transport_plugged_in">已插入（USB）</string>

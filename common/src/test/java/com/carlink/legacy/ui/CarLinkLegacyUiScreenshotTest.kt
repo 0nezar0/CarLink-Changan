@@ -122,6 +122,7 @@ class CarLinkLegacyUiScreenshotTest {
             override fun onOpenDiagnostics() {}
             override fun onPickIphone() {}
             override fun onEditNetwork(sameWifi: Boolean) {}
+            override fun onSetupAgain() {}
             override fun onChooseLanguage() {}
             override fun onAppearanceChanged() {}
             override fun onLocationWanted() {}
@@ -205,6 +206,7 @@ class CarLinkLegacyUiScreenshotTest {
             override fun onOpenDiagnostics() {}
             override fun onPickIphone() {}
             override fun onEditNetwork(sameWifi: Boolean) {}
+            override fun onSetupAgain() {}
             override fun onChooseLanguage() {}
             override fun onAppearanceChanged() {}
             override fun onLocationWanted() {}

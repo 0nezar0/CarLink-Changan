@@ -80,6 +80,7 @@ class CarLinkSettingsLayout(
         fun onOpenDiagnostics()
         fun onPickIphone()
         fun onEditNetwork(sameWifi: Boolean)
+        fun onSetupAgain()
         fun onChooseLanguage()
         fun onAppearanceChanged()
         fun onLocationWanted()
@@ -1145,7 +1146,7 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_settings_setup_again),
             subtitle = context.getString(R.string.carlink_settings_setup_again_detail),
             value = "›",
-            onClick = { showSetupAgainSheet() },
+            onClick = { callbacks.onSetupAgain() },
         ))
         helpCard.addView(hairline())
         helpCard.addView(actionRow(
@@ -1507,25 +1508,6 @@ class CarLinkSettingsLayout(
             openSystemSettings(listOf(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_SETTINGS))
             true
         }.button(context.getString(R.string.carlink_home_cancel)).show()
-    }
-
-    private fun showSetupAgainSheet() {
-        val sheet = CarLinkSheet(context, context.getString(R.string.carlink_settings_setup_again),
-            context.getString(R.string.carlink_legacy_setup_body))
-        sheet.choice(context.getString(R.string.carlink_settings_car_brand_changan), icon = R.drawable.carlink_ic_directions_car,
-            selected = LegacySettingsPrefs.carBrand(context) == LegacySettingsPrefs.BRAND_CHANGAN) {
-            LegacySettingsPrefs.setCarBrand(context, LegacySettingsPrefs.BRAND_CHANGAN)
-            renderContent()
-        }
-        sheet.choice(context.getString(R.string.carlink_legacy_brand_other), icon = R.drawable.carlink_ic_directions_car,
-            selected = LegacySettingsPrefs.carBrand(context) == LegacySettingsPrefs.BRAND_OTHER) {
-            LegacySettingsPrefs.setCarBrand(context, LegacySettingsPrefs.BRAND_OTHER)
-            renderContent()
-        }
-        sheet.choice(context.getString(R.string.carlink_settings_permissions), icon = R.drawable.carlink_ic_lock) {
-            openSystemSettings(listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Settings.ACTION_SETTINGS))
-        }
-        sheet.button(context.getString(R.string.carlink_home_cancel)).show()
     }
 
     private fun dbLabel(db: Int): String =

@@ -24,7 +24,6 @@
     <string name="carlink_aibox_no_box">Nenhuma AI Box ou telefone Android encontrado por USB. Verifique o cabo e a porta.</string>
     <string name="carlink_legacy_base_note">Baseado em DiPlay-Legacy-Android 0.4.25, com a interface do CarLink, de F-e-n-y-x.</string>
     <string name="carlink_legacy_brand_other">Outro carro / genérico</string>
-    <string name="carlink_legacy_setup_body">Escolha seu carro e como o telefone se conecta.</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
     <string name="carlink_transport_wireless">Sem fios</string>
     <string name="carlink_transport_plugged_in">Ligado (USB)</string>
