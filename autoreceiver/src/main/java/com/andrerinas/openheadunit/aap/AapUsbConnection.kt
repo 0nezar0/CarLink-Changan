@@ -155,11 +155,30 @@ internal class AapUsbConnection(
         try {
             ToastUtils.showToast(service, service.getString(R.string.requesting_usb_permission), Toast.LENGTH_SHORT)
             usbManager.requestPermission(device, permissionIntent)
+            watchForPermission(usbManager, device)
         } catch (e: Exception) {
             AppLog.e("Failed to request USB permission: ${e.message}. This device might not support USB permission dialogs.", e)
             ToastUtils.showToast(service, service.getString(R.string.error_usb_permission_failed), Toast.LENGTH_LONG)
         }
     }
+
+    // CarLink: some head units never answer the question, but grant the phone when they open CarLink for it.
+    private fun watchForPermission(usbManager: UsbManager, device: UsbDevice) {
+        permissionWatch?.cancel()
+        permissionWatch = serviceScope.launch {
+            repeat(PERMISSION_WATCH_SECONDS) {
+                delay(1000)
+                if (commManager.isConnected || isSwitchingToAccessory.get() ||
+                    commManager.connectionState.value is CommManager.ConnectionState.Connecting ||
+                    device.deviceName !in usbManager.deviceList) return@launch
+                if (usbManager.hasPermission(device)) {
+                    onUsbPermission(granted = true, connect = true, device = device)
+                    return@launch
+                }
+            }
+        }
+    }
+    private var permissionWatch: kotlinx.coroutines.Job? = null
 
     /**
      * Called when a handshake fails. If an accessory-mode device is still present,
@@ -379,6 +398,7 @@ internal class AapUsbConnection(
     }
 
     private companion object {
+        private const val PERMISSION_WATCH_SECONDS = 60
         /** Max handshake failures on a stale accessory device before forcing AOA re-enumeration. */
         private const val MAX_STALE_ACCESSORY_RETRIES = 1
         /** Delay before AapService tries to handle a normal-mode USB attach as a fallback

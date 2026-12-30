@@ -62,13 +62,18 @@ class UsbDeviceAutoLaunchReceiver : BroadcastReceiver() {
      * CarLink: "Connect when plugged in" while CarLink is closed. An open CarLink screen or a running
      * session handles the phone itself. Returns true when the device is a phone, whether or not it opened.
      */
-    private fun openCarLinkForPhone(context: Context, device: UsbDevice): Boolean {
+    internal fun openCarLinkForPhone(context: Context, device: UsbDevice): Boolean {
         val kind = com.shilapi.xcertplay.mirroring.PhoneClassifier.classify(MirrorUsbAttach.identity(device))
         if (!kind.isPhone) return false
         // A phone in accessory mode is one the running Android Auto receiver has just switched.
         if (com.andrerinas.openheadunit.connection.UsbDeviceCompat.isInAccessoryMode(device)) return true
         if (!com.carlink.legacy.ui.LegacySettingsPrefs.autoConnectUsb(context) ||
             com.carlink.legacy.ui.CarLinkLegacyActivity.alive || CarPlayBackgroundSession.hasSession()) return true
+        // Android's broadcast and its own launch ([UsbPhoneAttachedActivity]) report one phone.
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (openedFor != null && device.deviceName == openedFor && now - openedAt < 5_000) return true
+        openedFor = device.deviceName
+        openedAt = now
         runCatching {
             context.startActivity(Intent(context, com.carlink.legacy.ui.CarLinkLegacyActivity::class.java)
                 .putExtra(UsbManager.EXTRA_DEVICE, device).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -84,6 +89,8 @@ class UsbDeviceAutoLaunchReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        private var openedFor: String? = null
+        private var openedAt = 0L
         const val TAG = "UsbDeviceAutoLaunch"
         const val APPLE_VENDOR_ID = 0x05AC
 

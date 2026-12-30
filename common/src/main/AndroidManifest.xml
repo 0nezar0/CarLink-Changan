@@ -349,6 +349,22 @@
                 android:resource="@xml/usb_auto_confirm_service_config" />
         </service>
 
+        <!-- The USB permission for an Android phone or AI Box comes with this launch. -->
+        <activity
+            android:name="com.carlink.legacy.connection.UsbPhoneAttachedActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="${applicationId}.usb"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/carlink_usb_phone_filter" />
+        </activity>
+
         <activity
             android:name="com.carlink.legacy.autokit.LegacyAutoKitActivity"
             android:exported="true"

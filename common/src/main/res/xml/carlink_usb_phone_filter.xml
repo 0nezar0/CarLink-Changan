@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android phones and AI Boxes, as in modern CarLink's filter. No iPhone (the engine opens it itself, and a
+     filter for it froze some older kernels) and no class 6, which an iPhone also has. -->
+<resources>
+    <!-- Google: Pixel, the AI Box, and every phone once it is in accessory mode. -->
+    <usb-device vendor-id="6353" />
+    <!-- A phone with USB debugging on. -->
+    <usb-device class="255" subclass="66" protocol="1" />
+    <usb-device vendor-id="1256" />  <!-- Samsung -->
+    <usb-device vendor-id="10007" /> <!-- Xiaomi / Redmi / POCO -->
+    <usb-device vendor-id="10864" /> <!-- OnePlus -->
+    <usb-device vendor-id="8921" />  <!-- OPPO / realme -->
+    <usb-device vendor-id="11669" /> <!-- vivo -->
+    <usb-device vendor-id="8888" />  <!-- Motorola -->
+    <usb-device vendor-id="4046" />  <!-- Sony -->
+    <usb-device vendor-id="4817" />  <!-- Huawei / Honor -->
+</resources>

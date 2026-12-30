@@ -59,3 +59,5 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `DiAutoReceiver.quietPermission` (new), `aap/AapUsbConnection.requestUsbPermission` | Always Android's USB question | An AI Box can get its permission through the head unit's ADB, once the driver allowed that in Settings; otherwise Android's question as before. |
 | `CarPlayBonjour.startSystemNsd` / `startInterfaceMdns` (split out of `start`), `systemNsdSilent` (new) | Only Android's own NSD on Android 5 to 9 | Where Android never registers the service, the bundled mDNS announces CarPlay. |
 | `AapService.running` (new) | - | CarLink ends a receiver that is up without a phone before CarPlay or a box starts. |
+| `AapUsbConnection.watchForPermission` (new) | - | A USB permission that comes without an answer to the question is used. |
+| `UsbDeviceAutoLaunchReceiver.openCarLinkForPhone` | - | Shared with `UsbPhoneAttachedActivity`; one phone opens CarLink once. |

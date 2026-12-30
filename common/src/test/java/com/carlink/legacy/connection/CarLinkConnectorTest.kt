@@ -237,4 +237,16 @@ class CarLinkConnectorTest {
             AapService.running = false
         }
     }
+
+    @Test fun `Android's own launch for a phone opens a closed CarLink once`() {
+        val phone = usb(LegacyAiBoxMode.GOOGLE_VENDOR_ID, LegacyAiBoxMode.BOX_PRODUCT_ID)
+        val attach = android.content.Intent(UsbManager.ACTION_USB_DEVICE_ATTACHED).putExtra(UsbManager.EXTRA_DEVICE, phone)
+        repeat(2) {
+            assertTrue(Robolectric.buildActivity(UsbPhoneAttachedActivity::class.java, attach).create().get().isFinishing)
+        }
+        val home = shadowOf(app).nextStartedActivity
+        assertEquals(com.carlink.legacy.ui.CarLinkLegacyActivity::class.java.name, home?.component?.className)
+        assertNotNull(home?.extras?.get(UsbManager.EXTRA_DEVICE))
+        assertNull(shadowOf(app).nextStartedActivity)
+    }
 }
