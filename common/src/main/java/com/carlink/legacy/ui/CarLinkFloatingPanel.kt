@@ -23,9 +23,11 @@ import com.andrerinas.openheadunit.aap.AapProjectionActivity
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.utils.HeadUnitScreenConfig
 import com.andrerinas.openheadunit.utils.Settings
+import com.carlink.legacy.aibox.AiBoxUsbGrant
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.carlink.legacy.car.ProjectionFront
 import com.shilapi.xcertplay.CarPlayHostActivity
+import com.shilapi.xcertplay.autoreceiver.DiAutoReceiver
 import com.shilapi.xcertplay.host.R
 import kotlin.math.abs
 import kotlin.math.min
@@ -42,6 +44,7 @@ object CarLinkFloatingPanel : Application.ActivityLifecycleCallbacks {
         app.registerActivityLifecycleCallbacks(this)
         com.carlink.legacy.connection.LiteMode.install(app)
         com.carlink.legacy.connection.MusicResume.install(app)
+        DiAutoReceiver.quietPermission = AiBoxUsbGrant::request
         AapProjectionActivity.exitMenu = ::toggle
         AapProjectionActivity.waiting = CarLinkAndroidAutoWaiting
         AapProjectionActivity.turned = { activity ->

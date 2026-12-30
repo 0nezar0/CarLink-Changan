@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.carlink.legacy.connection.CarLinkConnector
+import com.carlink.legacy.aibox.AiBoxUsbGrant
 import com.carlink.legacy.aibox.LegacyAiBoxMode
 import com.carlink.legacy.aibox.LegacyAiBoxSettings
 import com.carlink.legacy.autokit.AutoKitAndroidAutoDpi
@@ -187,6 +188,7 @@ class CarLinkSettingsLayout(
             R.string.carlink_settings_hide_app_status_bar to R.drawable.carlink_ic_display_settings,
             R.string.carlink_box_floating to R.drawable.carlink_ic_open_in_new,
             R.string.carlink_box_guard to R.drawable.carlink_ic_check_circle,
+            R.string.carlink_box_adb to R.drawable.carlink_ic_terminal,
             R.string.carlink_box_aibox_aa_size to R.drawable.carlink_ic_text_fields,
             R.string.carlink_box_aibox_aa_resolution to R.drawable.carlink_ic_aspect_ratio,
             R.string.carlink_box_aibox_media_level to R.drawable.carlink_ic_volume_up,
@@ -1263,6 +1265,23 @@ class CarLinkSettingsLayout(
         addCard(barCard)
     }
 
+    private var boxAccess: AiBoxUsbGrant.Access? = null
+    private var checkingBoxAccess = false
+
+    /** Off the main thread: with [ask] it waits for the driver's answer. */
+    private fun checkBoxAccess(ask: Boolean) {
+        if (checkingBoxAccess) return
+        checkingBoxAccess = true
+        Thread({
+            val access = AiBoxUsbGrant.access(context, ask)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                checkingBoxAccess = false
+                boxAccess = access
+                if (selectedTab == Tab.AI_BOX) renderContent()
+            }
+        }, "carlink-aibox-adb").start()
+    }
+
     private fun buildAiBoxCards() {
         val sameAsDirect = context.getString(R.string.carlink_box_aibox_same_as_direct)
         val ownDetail = context.getString(R.string.carlink_box_aibox_own_detail)
@@ -1273,6 +1292,19 @@ class CarLinkSettingsLayout(
             subtitle = context.getString(R.string.carlink_box_aibox_enable_detail),
             checked = LegacyAiBoxMode.isEnabled(context),
             onToggle = { next -> LegacyAiBoxMode.setEnabled(context, next); renderContent() },
+        ))
+        aiCard.addView(hairline())
+        if (boxAccess == null) checkBoxAccess(ask = false)
+        aiCard.addView(actionRow(
+            title = context.getString(R.string.carlink_box_adb),
+            subtitle = context.getString(R.string.carlink_box_adb_detail),
+            value = context.getString(when (boxAccess) {
+                AiBoxUsbGrant.Access.READY -> R.string.carlink_box_adb_ready
+                AiBoxUsbGrant.Access.NOT_APPROVED -> R.string.carlink_box_adb_not_approved
+                AiBoxUsbGrant.Access.UNAVAILABLE -> R.string.carlink_box_adb_unavailable
+                null -> R.string.carlink_box_adb_checking
+            }),
+            onClick = { if (!checkingBoxAccess) { boxAccess = null; checkBoxAccess(ask = true); renderContent() } },
         ))
         aiCard.addView(hairline())
         aiCard.addView(choiceRow(

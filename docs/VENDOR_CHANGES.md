@@ -54,3 +54,4 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `media/CarLinkPhoneMusic` (new), `CarPlayController` (two calls), `CarPlayHostSessionListener.onVideoFrameRendered` | - | "Resume music after reconnecting" for the iPhone: its play state and the session's first picture. |
 | `aap/PhoneMusic` (new), `AapMediaPlayback`, `AapControl.voiceSessionNotification`, `decoder/VideoDecoder` (one call each path) | - | The same for Android Auto, and "Resume music after Google Assistant". |
 | `ExistingWifiManager.preferWired` (new), `LegacyExistingWifi.stationLink` | A wired network only while Wi-Fi is off | "Over a wired network (Ethernet)": the wired network goes first although Wi-Fi is on. |
+| `DiAutoReceiver.quietPermission` (new), `aap/AapUsbConnection.requestUsbPermission` | Always Android's USB question | An AI Box can get its permission through the head unit's ADB, once the driver allowed that in Settings; otherwise Android's question as before. |

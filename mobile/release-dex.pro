@@ -30,6 +30,7 @@
 -keep class com.shilapi.xcertplay.transport.LinuxI2cNativeException { <init>(int, java.lang.String); }
 # Started by name through app_process, outside the app.
 -keepclasseswithmembers class com.shilapi.xcertplay.** { public static void main(java.lang.String[]); }
+-keepclasseswithmembers class com.carlink.legacy.** { public static void main(java.lang.String[]); }
 
 # Keep Conscrypt reflection entry point & native TLS provider classes used by AirPlay/AA on API 19
 -keep class org.conscrypt.Conscrypt { *; }

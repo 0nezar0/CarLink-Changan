@@ -133,6 +133,14 @@ internal class AapUsbConnection(
     }
 
     private fun requestUsbPermission(device: UsbDevice) {
+        // CarLink: an AI Box on a head unit that never shows Android's question.
+        val handled = com.shilapi.xcertplay.autoreceiver.DiAutoReceiver.quietPermission?.invoke(service, device) { granted ->
+            if (granted) onUsbPermission(granted = true, connect = true, device = device) else askUsbPermission(device)
+        }
+        if (handled != true) askUsbPermission(device)
+    }
+
+    private fun askUsbPermission(device: UsbDevice) {
         val usbManager = service.getSystemService(Context.USB_SERVICE) as UsbManager
         val permissionIntent = UsbReceiver.createPermissionPendingIntent(service)
         AppLog.i("Requesting USB permission for ${UsbDeviceCompat(device).uniqueName}")

@@ -102,6 +102,9 @@ object DiAutoReceiver : AutoReceiver {
         }.onFailure { Log.w(TAG, "Could not start wireless again", it) }.isSuccess
     }
 
+    /** CarLink: may get USB permission without Android's question; false when it does not try, else it answers later. */
+    @Volatile var quietPermission: ((Context, android.hardware.usb.UsbDevice, (Boolean) -> Unit) -> Boolean)? = null
+
     // CarLink: Android Auto on this device itself, the receiver's own Self Mode, with the same checks as start().
     fun startSelf(context: Context): Boolean {
         ensureNotificationChannels(context)

@@ -147,6 +147,7 @@ CALLED_FROM_OUTSIDE = {
     "Lcom/shilapi/xcertplay/network/WifiRadioHelperMain;": "main",
     "Lcom/shilapi/xcertplay/network/HotspotJoinRepairMain;": "main",
     "Lcom/shilapi/xcertplay/usbbt/UsbDefaultGrantMain;": "main",
+    "Lcom/carlink/legacy/aibox/AiBoxUsbGrantTool;": "main",
     "Lcom/shilapi/xcertplay/hud/Byd13CatalogProbeMain;": "main",
     "Lcom/shilapi/xcertplay/hud/BydCarPlayCallTool;": "main",
     "Lcom/shilapi/xcertplay/hud/BydClusterSongTool;": "main",
