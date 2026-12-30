@@ -32,6 +32,8 @@
 
 هذه النسخة مبنية على مشروع [CarLink](https://github.com/F-e-n-y-x/CarLink) للمطوّر **F-e-n-y-x**، وتعمل على **عموم الشاشات العاملة بنظام أندرويد**، مع **دعم وتخصيص خاص لشاشة شانجان CS75 Plus 2023** (أندرويد 9 ومعالج Allwinner T7): شعار شانجان، والهامش العلوي حتى لا يختفي شيء تحت شريط حالة السيارة، وضبط الصورة بما يناسب هذه الشاشة.
 
+**للشاشات القديمة:** [CarLink Box Lite](https://github.com/0nezar0/CarLink-Changan/tree/legacy/android-4.4) نسخة من التطبيق للشاشات من أندرويد 4.4 إلى ما قبل 7.1.
+
 </div>
 
 <table>
@@ -195,6 +197,8 @@ bash .claude/skills/carlink-dev/scripts/dev.sh test
 Install CarLink Box on an **Android car head unit** and connect your phone by cable, wirelessly, or through an AutoKit or AI Box adapter: an **iPhone gets CarPlay**, an **Android phone gets Android Auto**, detected automatically.
 
 This build is based on [CarLink](https://github.com/F-e-n-y-x/CarLink) by **F-e-n-y-x**. It is meant for **Android car head units in general**, with **dedicated support and tuning for the Changan CS75 Plus 2023 head unit** (Android 9, Allwinner T7): the Changan logo, a top margin so nothing hides under the car's status bar, and picture defaults that suit this screen.
+
+**For older head units:** [CarLink Box Lite](https://github.com/0nezar0/CarLink-Changan/tree/legacy/android-4.4) is an edition of the app for Android 4.4 up to, but not including, 7.1.
 
 ### New in the v2.5.4 test version
 
