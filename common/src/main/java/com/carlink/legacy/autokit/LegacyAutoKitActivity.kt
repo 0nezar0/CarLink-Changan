@@ -78,6 +78,7 @@ class LegacyAutoKitActivity : Activity() {
     }
 
     private val main = Handler(Looper.getMainLooper())
+    private lateinit var root: FrameLayout
     private lateinit var surfaceView: SurfaceView
     private lateinit var waitingOverlay: LinearLayout
     private lateinit var statusText: TextView
@@ -85,8 +86,11 @@ class LegacyAutoKitActivity : Activity() {
     private var manager: LegacyCarPlayBoxManager? = null
     private var activeDevice: UsbDevice? = null
     private var receiverRegistered = false
-    @Volatile private var videoWidth = 0
-    @Volatile private var videoHeight = 0
+    private var videoSize: Pair<Int, Int>? = null
+    private var androidAutoFill = false
+    private var pictureLogged: String? = null
+    private var activePointer = -1
+    private var lastTouch = CarPlayBoxTouchScaler.BoxTouch(0, 0)
 
     private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -107,6 +111,7 @@ class LegacyAutoKitActivity : Activity() {
                     if (device != null && device.deviceName == activeDevice?.deviceName) {
                         manager?.stop("USB detached")
                         manager?.onBoxDetached()
+                        AutoKitRecovery.phoneLeft()
                         activeDevice = null
                         showWaiting(getString(R.string.carlink_autokit_waiting))
                     }
@@ -126,7 +131,13 @@ class LegacyAutoKitActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val theme = SettingsTheme.resolveForApp(this)
-        val root = FrameLayout(this).apply { setBackgroundColor(theme.background) }
+        fullScreen()
+        root = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK) // around a picture of another shape
+            addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+                if (r - l != or - ol || b - t != ob - ot) post { layoutPicture() }
+            }
+        }
 
         surfaceView = SurfaceView(this).apply {
             holder.addCallback(object : SurfaceHolder.Callback {
@@ -144,7 +155,7 @@ class LegacyAutoKitActivity : Activity() {
             setOnTouchListener { v, event -> handleTouch(v, event) }
         }
         root.addView(surfaceView, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER))
 
         waitingOverlay = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -267,6 +278,7 @@ class LegacyAutoKitActivity : Activity() {
 
         val sink = AutoKitVideo(
             surface = surfaceView.holder.surface?.takeIf { it.isValid },
+            holdUntilFullFrame = { AutoKitRecovery.phoneTypeOrRemembered(manager?.phoneType) == AutoKitCarPlayFrames.CARPLAY },
             onPicture = { main.post { waitingOverlay.visibility = View.GONE } },
         )
         videoSink = sink
@@ -277,13 +289,13 @@ class LegacyAutoKitActivity : Activity() {
             audioSink = audio,
             mic = mic,
             displaySize = {
-                val w = surfaceView.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-                val h = surfaceView.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+                val w = root.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+                val h = root.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
                 w to h
             },
             densityDpi = {
-                val w = surfaceView.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-                val h = surfaceView.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+                val w = root.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+                val h = root.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
                 AutoKitAndroidAutoDpi.effectiveDpi(
                     AutoKitAndroidAutoDpi.savedDpi(this),
                     resources.displayMetrics.densityDpi, w, h
@@ -302,7 +314,8 @@ class LegacyAutoKitActivity : Activity() {
                     }
                 }
             },
-            onVideoSizeChanged = { (w, h) -> videoWidth = w; videoHeight = h },
+            onVideoSizeChanged = { size -> main.post { videoSize = size; layoutPicture() } },
+            onPhoneTypeChanged = { main.post { layoutPicture() } },
             onHostUiRequested = { main.post { manager?.stop("user exit"); finish() } },
             requestedFps = savedFps(this),
             callLevelDb = { AutoKitBoxAudio.callLevelDb(this) },
@@ -321,19 +334,57 @@ class LegacyAutoKitActivity : Activity() {
         }
     }
 
+    /**
+     * The picture as official CarLink Box shows it: never stretched. Android Auto comes in a frame of its
+     * own shape with bars above and below; the view grows past the screen so that only the bars are lost.
+     */
+    private fun layoutPicture() {
+        val (vw, vh) = videoSize ?: return
+        val cw = root.width
+        val ch = root.height
+        if (cw <= 0 || ch <= 0) return
+        val type = AutoKitRecovery.phoneTypeOrRemembered(manager?.phoneType)
+        val (fw, fh) = AutoKitRecovery.layout(cw, ch, vw, vh, type)
+        androidAutoFill = AutoKitRecovery.cropsAndroidAutoBars(cw, ch, vw, vh, type)
+        val now = surfaceView.layoutParams
+        if (now.width != fw || now.height != fh) surfaceView.layoutParams = FrameLayout.LayoutParams(fw, fh, Gravity.CENTER)
+        val line = "${if (androidAutoFill) "android-auto-fill" else "aspect fit"} source=${vw}x$vh phoneType=$type screen=${cw}x$ch view=${fw}x$fh"
+        if (line != pictureLogged) { pictureLogged = line; LegacyBoxLog.add("AutoKit", line) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun fullScreen() {
+        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) fullScreen()
+    }
+
     private fun handleTouch(view: View, event: MotionEvent): Boolean {
         val mgr = manager ?: return false
         if (!mgr.isLive) return false
+        // The box knows one finger: the first one down, until that one is lifted.
         val action = when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> CarPlayBoxTouchScaler.ACTION_DOWN
-            MotionEvent.ACTION_MOVE -> CarPlayBoxTouchScaler.ACTION_MOVE
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> CarPlayBoxTouchScaler.ACTION_UP
-            else -> return false
+            MotionEvent.ACTION_DOWN -> {
+                activePointer = event.getPointerId(0)
+                CarPlayBoxTouchScaler.ACTION_DOWN
+            }
+            MotionEvent.ACTION_MOVE -> if (activePointer >= 0) CarPlayBoxTouchScaler.ACTION_MOVE else return true
+            MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP ->
+                if (activePointer == event.getPointerId(event.actionIndex)) CarPlayBoxTouchScaler.ACTION_UP else return true
+            MotionEvent.ACTION_CANCEL -> if (activePointer >= 0) CarPlayBoxTouchScaler.ACTION_UP else return true
+            else -> return true
         }
-        val vw = view.width.coerceAtLeast(1)
-        val vh = view.height.coerceAtLeast(1)
-        val touch = CarPlayBoxTouchScaler.scale(event.x, event.y, vw, vh)
-        mgr.sendTouch(action, touch)
+        val index = event.findPointerIndex(activePointer)
+        if (index >= 0) lastTouch = AutoKitRecovery.touch(event.getX(index), event.getY(index), view.left, view.top,
+            view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), root.width, root.height, androidAutoFill)
+        if (action == CarPlayBoxTouchScaler.ACTION_UP) activePointer = -1
+        mgr.sendTouch(action, lastTouch)
         return true
     }
 
