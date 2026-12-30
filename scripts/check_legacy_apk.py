@@ -150,6 +150,7 @@ CALLED_FROM_OUTSIDE = {
     "Lcom/shilapi/xcertplay/hud/Byd13CatalogProbeMain;": "main",
     "Lcom/shilapi/xcertplay/hud/BydCarPlayCallTool;": "main",
     "Lcom/shilapi/xcertplay/hud/BydClusterSongTool;": "main",
+    "Lio/github/gcbond/openhc/platform/media/AudioUsage;": "values",
 }
 
 

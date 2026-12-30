@@ -62,6 +62,11 @@
     *** dynamicMethod(...);
 }
 
+# EnumMap, EnumSet and Enum.valueOf(Class, String) find an enum's constants through values() by name.
+-keepclassmembers enum * { public static **[] values(); }
+# Called from a web page.
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+
 # Keep Parcelable and Serializable contracts
 -keepclassmembers class * implements android.os.Parcelable {
     public static final ** CREATOR;
