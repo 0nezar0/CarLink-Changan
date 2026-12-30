@@ -227,13 +227,30 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
 
 
 
+    // CarLink: see P2pRestartPolicy.
+    private val restartPolicy = P2pRestartPolicy()
+    private val quietHostRestart = Runnable {
+        val link = App.provide(context).commManager
+        if (isConnected || isGroupCreatingOrCreated || link.isConnected ||
+            link.connectionState.value is CommManager.ConnectionState.Connecting) return@Runnable
+        restartPolicy.restarted(SystemClock.elapsedRealtime())
+        AppLog.i("WifiDirectManager: P2P enabled, auto-starting Native AA quiet host")
+        startNativeAaQuietHost()
+    }
+
+    private fun restartQuietHost() {
+        val wait = restartPolicy.delayMs(SystemClock.elapsedRealtime())
+        handler.removeCallbacks(quietHostRestart)
+        if (wait == 0L) quietHostRestart.run() else handler.postDelayed(quietHostRestart, wait)
+    }
+
     private val receiver = object : BroadcastReceiver() {
         @SuppressLint("MissingPermission")
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION -> {
                     val state = intent.getIntExtra(WifiP2pManager.EXTRA_WIFI_STATE, -1)
-                    AppLog.i("WifiDirectManager: WIFI_P2P_STATE_CHANGED_ACTION state=$state")
+                    if (restartPolicy.shouldLog()) AppLog.i("WifiDirectManager: WIFI_P2P_STATE_CHANGED_ACTION state=$state") // CarLink
                     sessionOwnership.setEnabled(state == WifiP2pManager.WIFI_P2P_STATE_ENABLED)
                     if (state == WifiP2pManager.WIFI_P2P_STATE_ENABLED) {
                         val appSettings = com.andrerinas.openheadunit.App.provide(context).settings
@@ -246,8 +263,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                                 AppLog.i("WifiDirectManager: P2P enabled, auto-starting WiFi Direct visibility")
                                 makeVisible()
                             } else if (appSettings.wifiConnectionMode == 3) {
-                                AppLog.i("WifiDirectManager: P2P enabled, auto-starting Native AA quiet host")
-                                startNativeAaQuietHost()
+                                restartQuietHost()
                             }
                         }
                     } else {

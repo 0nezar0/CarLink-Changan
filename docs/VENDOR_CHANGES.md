@@ -12,6 +12,7 @@ marked `CarLink` in the source.
 | `autoreceiver` `App.ensureReceiver` | Starts the receiver in a running process | The first Android Auto start no longer needs an app restart |
 | `autoreceiver` `DiAutoReceiver.startSelf` | Starts the receiver's own Self Mode | Home's "Run Android Auto on this screen" |
 | `autoreceiver` `UsbAttachedActivity`, `AapService` (`ACTION_CHECK_USB`), `AapUsbConnection.startChosen` | Without USB permission the service asks for the chosen device and goes on after the answer | CarLink opens this screen itself, so Android has granted nothing, and "Cannot open device" was all that happened |
+| `autoreceiver` `WifiDirectManager`, `P2pRestartPolicy` | Wi-Fi Direct going off and on: longer waits between restarts, fewer log lines | 1026 restarts in four minutes in a car log |
 | `common` `CarPlayHostActivity` | Home and Settings, and missing CarPlay files, open CarLink; microphone level applied | The driver sees one app |
 | `common` `BootReceiver`, `UsbDeviceAutoLaunchReceiver`, `WifiForegroundTrigger`, `NavigationWidget`, `CarPlayHostVideoLayout`, `FloatingDotOverlay`, `CarPlayHostSessionListener` | Open `CarLinkLegacyActivity` instead of `DiPlayActivity` | Same |
 | `common` `UsbDeviceAutoLaunchReceiver` | A plugged-in phone opens CarLink while "Connect when plugged in" is on | That setting had no effect with CarLink closed |
