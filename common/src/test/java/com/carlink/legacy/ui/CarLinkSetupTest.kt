@@ -29,7 +29,7 @@ class CarLinkSetupTest {
     private fun open(): CarLinkLegacyActivity =
         Robolectric.buildActivity(CarLinkLegacyActivity::class.java, Intent()).also { controller = it }.setup().get()
 
-    private fun screen() = controller!!.get().findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+    private fun screen() = controller!!.get().findViewById<ViewGroup>(android.R.id.content).let { it.getChildAt(it.childCount - 1) } // the one fading in
     private fun all(view: View): List<View> =
         listOf(view) + if (view is ViewGroup) (0 until view.childCount).flatMap { all(view.getChildAt(it)) } else emptyList()
     private fun tap(id: Int) = assertTrue(all(screen()).first {

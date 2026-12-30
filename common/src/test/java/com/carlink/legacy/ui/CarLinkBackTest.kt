@@ -17,7 +17,7 @@ class CarLinkBackTest {
     @Test
     fun backFromSettingsReturnsToHomeInsteadOfLeavingTheApp() {
         val activity = Robolectric.buildActivity(CarLinkLegacyActivity::class.java, Intent().putExtra("page", "settings")).setup().get()
-        fun shown() = (activity.findViewById<ViewGroup>(android.R.id.content)).getChildAt(0)
+        fun shown() = activity.findViewById<ViewGroup>(android.R.id.content).let { it.getChildAt(it.childCount - 1) } // the one fading in
         assertTrue(shown() is CarLinkSettingsLayout)
         assertTrue(activity.back.handling)
         var steps = 0

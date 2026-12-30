@@ -17,6 +17,7 @@ import android.os.Looper
 import android.view.WindowManager
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
@@ -393,11 +394,11 @@ class CarLinkLegacyActivity : Activity() {
                 override fun openAppSettings() = this@CarLinkLegacyActivity.openAppSettings()
             })
             setup = shown
-            setContentView(shown.view)
+            showScreen(shown.view)
         } else if (screen == "about") {
             homeLayout = null
             settingsLayout = null
-            setContentView(CarLinkAboutLayout(this, pal) {
+            showScreen(CarLinkAboutLayout(this, pal) {
                 screen = "settings"
                 renderScreen()
             })
@@ -416,7 +417,7 @@ class CarLinkLegacyActivity : Activity() {
                 }
             })
             diagnostics = shown
-            setContentView(shown.view)
+            showScreen(shown.view)
             shown.refreshChecks()
             shown.tick()
         } else if (screen == "settings") {
@@ -457,7 +458,7 @@ class CarLinkLegacyActivity : Activity() {
             keepTab?.let(view::openTab)
             settingsLayout = view
             homeLayout = null
-            setContentView(view)
+            showScreen(view)
         } else {
             val view = CarLinkHomeLayout(this, pal, object : CarLinkHomeLayout.Callbacks {
                 override fun onPrimaryConnect() {
@@ -493,9 +494,29 @@ class CarLinkLegacyActivity : Activity() {
             })
             homeLayout = view
             settingsLayout = null
-            setContentView(view)
+            showScreen(view)
             refreshHomeState()
         }
+    }
+
+    private var shownScreen: String? = null
+
+    /** Another screen fades in over the one before it, as in modern CarLink; the same screen drawn anew does not. */
+    private fun showScreen(view: View) {
+        val content = findViewById<ViewGroup>(android.R.id.content)
+        val old = content.getChildAt(content.childCount - 1)
+        old?.animate()?.cancel()
+        val fades = shownScreen != null && shownScreen != screen && old != null && old.width > 0 &&
+            !LegacySettingsPrefs.liteRendering(this)
+        shownScreen = screen
+        if (!fades) return setContentView(view)
+        // One still fading in stays as the only one below.
+        while (content.childCount > 1) content.removeViewAt(0)
+        old.alpha = 1f
+        view.alpha = 0f
+        view.isClickable = true // a tap meanwhile must not reach a button of the screen below
+        addContentView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        view.animate().alpha(1f).setDuration(SCREEN_FADE_MILLIS).withLayer().withEndAction { content.removeView(old) }
     }
 
     @Suppress("DEPRECATION")
@@ -908,6 +929,7 @@ class CarLinkLegacyActivity : Activity() {
     }
 
     companion object {
+        private const val SCREEN_FADE_MILLIS = 250L
         private const val PERMISSIONS_FROM_HOME = 4404
         private const val SAVE_BACKUP = 4410
         private const val OPEN_BACKUP = 4411

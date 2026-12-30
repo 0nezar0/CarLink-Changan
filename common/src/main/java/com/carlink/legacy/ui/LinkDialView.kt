@@ -12,6 +12,7 @@ import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -38,6 +39,15 @@ class LinkDialView @JvmOverloads constructor(
     )
 
     companion object {
+        /** Modern CarLink's dial takes this long to reach the next step. */
+        internal const val FILL_MILLIS = 700L
+
+        /** How much of the dial is lit: the finished steps while connecting, the progress after that. */
+        internal fun lit(r: Reading): Float = when {
+            r.segments > 0 -> r.active.coerceAtLeast(0).toFloat() / r.segments
+            else -> r.progress
+        }
+
         private const val START = 135f
         private const val SWEEP = 270f
         private const val TICK_STEP = 5f
@@ -52,10 +62,38 @@ class LinkDialView @JvmOverloads constructor(
 
     var reading: Reading = Reading(color = CarLinkPalette.Dark.primary, armed = true, label = "CarPlay")
         set(value) {
+            val before = field
             field = value
+            fillFrom(before)
             updatePulseAnimator()
             invalidate()
         }
+
+    /** The lit share as drawn; it moves to [lit] of the reading instead of jumping there. */
+    internal var filled: Float = 0f
+        private set
+    private var fillAnimator: ValueAnimator? = null
+
+    private fun fillFrom(before: Reading) {
+        val target = lit(reading)
+        if (target == lit(before) && before.segments == reading.segments) return
+        // The step being charged goes on from where it is drawn.
+        val from = if (before.segments > 0) (before.active.coerceAtLeast(0) + pulse) / before.segments else filled
+        fillAnimator?.cancel()
+        fillAnimator = null
+        // Nothing to move on a dial not drawn yet, when the driver chose simple effects, or on the way back.
+        if (width == 0 || !isAttachedToWindow || reading.still || target <= filled) {
+            filled = target
+            return
+        }
+        filled = minOf(from, target)
+        fillAnimator = ValueAnimator.ofFloat(filled, target).apply {
+            duration = FILL_MILLIS
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { filled = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
 
     private var pulse: Float = 0.55f
     private var pulseAnimator: ValueAnimator? = null
@@ -115,6 +153,9 @@ class LinkDialView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         pulseAnimator?.cancel()
         pulseAnimator = null
+        fillAnimator?.cancel()
+        fillAnimator = null
+        filled = lit(reading)
         super.onDetachedFromWindow()
     }
 
@@ -156,10 +197,7 @@ class LinkDialView @JvmOverloads constructor(
         val dark = palette.dark
         val ink = palette.textPrimary
         val lit = withAlpha(reading.color, if (reading.dimmed) 0.5f else 1f)
-        val litFraction = when {
-            reading.segments > 0 -> reading.active.coerceAtLeast(0).toFloat() / reading.segments
-            else -> reading.progress
-        }
+        val litFraction = filled
 
         // 1. Tick bezel: fine tick every 5 deg, major every 45 deg
         val ticks = (SWEEP / TICK_STEP).toInt()
@@ -214,7 +252,7 @@ class LinkDialView @JvmOverloads constructor(
                 for (i in 0 until reading.segments) {
                     val start = START + i * (each + gap)
                     when {
-                        i < reading.active -> drawLitArc(start, each, 1f)
+                        i < reading.active -> drawLitArc(start, each * (filled * reading.segments - i).coerceIn(0f, 1f), 1f)
                         i == reading.active -> {
                             drawLitArc(start, each, 0.28f, bloom = false)
                             drawLitArc(start, each * pulse, 1f)
@@ -227,7 +265,7 @@ class LinkDialView @JvmOverloads constructor(
                 trackPaint.strokeWidth = trackW
                 canvas.drawArc(arcRect, START, SWEEP, false, trackPaint)
             }
-            else -> drawLitArc(START, SWEEP * reading.progress, 1f)
+            else -> drawLitArc(START, SWEEP * filled, 1f)
         }
 
         // 4. Core disc: top-lit radial gradient + glass stroke + machined inner ring
