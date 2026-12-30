@@ -72,7 +72,7 @@
 - **Android Auto بالسلك:** ينتظر رجوع جهاز USB حتى 20 ثانية وقت بدء الاتصال، بدل ما يفشل بعد 3.5 ثانية.
 
 **الخصوصية والتشخيص**
-- **خصوصية السجل:** الموقع وأسماء الشوارع والمتصلين والأغاني واسم الآيفون ما تنكتب في السجل أصلاً (من CarLink للمطوّر F-e-n-y-x).
+- **خصوصية السجل:** الموقع وأسماء الشوارع والمتصلين والأغاني واسم الآيفون ما تنكتب في السجل أصلاً. إخفاؤها وقت تصدير السجل من نزار، ومنع كتابتها من الأساس من CarLink للمطوّر F-e-n-y-x.
 - **أمان أكثر:** التطبيقات الثانية ما تقدر ترسل ضغطات أزرار لشاشة Android Auto (من CarLink للمطوّر F-e-n-y-x).
 - **حفظ أقل على ذاكرة الشاشة:** موقع السيارة ينحفظ كل 10 دقائق أو 10 كيلو بدل كل ثانية تقريباً، والموقع اللي يوصل للجوال ما تغيّر (من CarLink للمطوّر F-e-n-y-x).
 - **سجل أشمل للقطع:** ملخص لآخر جلسة CarPlay و Android Auto عبر كل قطعة، ومتوسط الصور في الثانية لجلسات AutoKit ولـ Android Auto عبر AI Box.
@@ -154,11 +154,25 @@
 | [CS75 Plus 2023 v1.5](https://github.com/0nezar0/carlink-releases/releases/tag/v1.5) (تجريبي) | إصدار تجريبي يشمل لغات التطبيق وصفحة حالة الاتصال، والتحديث من داخل التطبيق مع خيار النسخ التجريبية. |
 | [CS75 Plus 2023 v1.4](https://github.com/0nezar0/carlink-releases/releases/tag/v1.4) (تجريبي) | 11 لغة مع اختيار اللغة من الإعدادات › عام › اللغة · صفحة «حالة الاتصال» المباشرة في الإعدادات › الاتصال والتشخيص. |
 | [CS75 Plus 2023 v1.2](https://github.com/0nezar0/carlink-releases/releases/tag/v1.2) | إصدار لاختبار التحديث من داخل التطبيق من v1.1. |
-| [CS75 Plus 2023 v1.1](https://github.com/0nezar0/carlink-releases/releases/tag/v1.1) | تحديث من CarLink 1.0.17 للمطوّر F-e-n-y-x: طريقة اتصال «خادم الوحدة الرئيسية» · خفض الموسيقى وقت إرشادات CarPlay · أحجام واجهة أكبر · HEVC لـ CarPlay · زر الهامش العلوي لشانجان · شعار شانجان في CarPlay لشانجان فقط · تحسينات الوضع الخفيف وغيرها. |
+| [CS75 Plus 2023 v1.1](https://github.com/0nezar0/carlink-releases/releases/tag/v1.1) | تحديث من CarLink 1.0.17 للمطوّر F-e-n-y-x: طريقة اتصال «خادم الوحدة الرئيسية» (بطلب من نزار: [#70](https://github.com/F-e-n-y-x/CarLink/issues/70)) · خفض الموسيقى وقت إرشادات CarPlay · أحجام واجهة أكبر · HEVC لـ CarPlay · زر الهامش العلوي لشانجان · شعار شانجان في CarPlay لشانجان فقط · تحسينات الوضع الخفيف وغيرها. |
 
 ## التواصل
 
 للدعم أو الإبلاغ عن مشكلة: [مسائل GitHub](https://github.com/0nezar0/carlink-releases/issues) أو البريد [alhazmi.n.car@gmail.com](mailto:alhazmi.n.car@gmail.com). للمشاكل الأمنية راسل البريد نفسه، ولا تفتح مسألة عامة.
+
+## مساهمات نزار في CarLink
+
+النقل بين المشروعين في الاتجاهين. هذي تعديلات من نزار الحازمي دخلت في CarLink للمطوّر F-e-n-y-x، واسم 0nezar0 مذكور عليها في سجل مشروعه:
+
+- كشف تعليق «خادم الوحدة الرئيسية» وشرح حله، وإصلاح قائمة الخروج في Android Auto ([التعديل](https://github.com/F-e-n-y-x/CarLink/commit/9be975a0)، [#84](https://github.com/F-e-n-y-x/CarLink/issues/84)).
+- CarPlay عبر نقطة اتصال السيارة على IPv4 فقط: التشخيص والإصلاح الأول ([التعديل](https://github.com/F-e-n-y-x/CarLink/commit/a391617a)، [#93](https://github.com/F-e-n-y-x/CarLink/issues/93)).
+- زر «التثبيت اليدوي» إذا منعت الشاشة التحديث التلقائي ([التعديل](https://github.com/F-e-n-y-x/CarLink/commit/59ab85fb)).
+- إغلاق اتصال Android Auto المقطوع فوراً في كل الجلسات ([التعديل](https://github.com/F-e-n-y-x/CarLink/commit/884ccc77)).
+- إيقاف مفكّك صورة Android Auto مع إغلاق شاشته ([#145](https://github.com/F-e-n-y-x/CarLink/pull/145)).
+- منع انتهاء جلسة Android Auto اللاسلكية بعد 15 ثانية من سكوت الجوال ([التعديل](https://github.com/F-e-n-y-x/CarLink/commit/d6e62d19)).
+- بدء اتصال Android Auto مرة واحدة فقط لكل توصيل ([التعديل](https://github.com/F-e-n-y-x/CarLink/commit/4cc60f07)).
+
+وطريقة اتصال «خادم الوحدة الرئيسية» أضافها F-e-n-y-x بعد طلب نزار ([#70](https://github.com/F-e-n-y-x/CarLink/issues/70)).
 
 ## شكر وتقدير
 
@@ -217,7 +231,8 @@ The latest test version is [CarLink Box v2.5.4](https://github.com/0nezar0/carli
 - **Wired Android Auto** waits up to 20 seconds for the USB device to come back while starting, instead of failing after 3.5.
 
 **Privacy and diagnostics**
-- The log no longer records the car's position, street names, callers, songs or the iPhone's name; other apps can no longer send key presses to the Android Auto screen; and the car's position is saved to storage every 10 minutes or 10 km instead of about every second (all from F-e-n-y-x's CarLink).
+- The log no longer records the car's position, street names, callers, songs or the iPhone's name. Hiding them when a log is exported is Nezar's work; not writing them at all is from F-e-n-y-x's CarLink.
+- Other apps can no longer send key presses to the Android Auto screen, and the car's position is saved to storage every 10 minutes or 10 km instead of about every second (both from F-e-n-y-x's CarLink).
 - The full log summarizes the last CarPlay and Android Auto session through each box, with average pictures per second for AutoKit sessions and for Android Auto through AI Box.
 
 **Name:** the app is now **CarLink Box** with a new icon; phones still see CarLink.
@@ -264,6 +279,20 @@ The current official release is [v2.5.0](https://github.com/0nezar0/carlink-rele
 ### Contact
 
 For support or to report a problem, use [GitHub issues](https://github.com/0nezar0/carlink-releases/issues) or email [alhazmi.n.car@gmail.com](mailto:alhazmi.n.car@gmail.com). For a security problem, write to that address privately; do not open a public issue.
+
+### Nezar's contributions to CarLink
+
+Work goes both ways between the two projects. These changes by Nezar Alhazmi are in F-e-n-y-x's CarLink, which credits them to 0nezar0:
+
+- Noticing a stuck Android Auto head unit server and saying how to restart it, and a fix for Android Auto's exit menu ([commit](https://github.com/F-e-n-y-x/CarLink/commit/9be975a0), [#84](https://github.com/F-e-n-y-x/CarLink/issues/84)).
+- CarPlay over the car hotspot on IPv4 only: the diagnosis and the first fix ([commit](https://github.com/F-e-n-y-x/CarLink/commit/a391617a), [#93](https://github.com/F-e-n-y-x/CarLink/issues/93)).
+- The Install manually button for head units that block the automatic update ([commit](https://github.com/F-e-n-y-x/CarLink/commit/59ab85fb)).
+- Closing a dropped Android Auto connection at once in every session ([commit](https://github.com/F-e-n-y-x/CarLink/commit/884ccc77)).
+- Stopping the Android Auto video decoder when its screen closes ([#145](https://github.com/F-e-n-y-x/CarLink/pull/145)).
+- Keeping a wireless Android Auto session alive when the phone is silent for 15 seconds ([commit](https://github.com/F-e-n-y-x/CarLink/commit/d6e62d19)).
+- Starting Android Auto only once per connection ([commit](https://github.com/F-e-n-y-x/CarLink/commit/4cc60f07)).
+
+F-e-n-y-x added the Head unit server connection method after Nezar asked for it ([#70](https://github.com/F-e-n-y-x/CarLink/issues/70)).
 
 ### Credits
 
