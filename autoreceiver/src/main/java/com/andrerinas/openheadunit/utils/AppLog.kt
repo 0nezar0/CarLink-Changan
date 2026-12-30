@@ -10,7 +10,6 @@ import java.io.File as IoFile
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStreamWriter
-import java.util.IllegalFormatException
 import java.util.Locale
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.atomic.AtomicInteger
@@ -284,8 +283,9 @@ object AppLog {
             formatted = msg
         } else try {
             formatted = String.format(Locale.US, msg, *array)
-        } catch (_: IllegalFormatException) {
-            e("IllegalFormatException: formatString='%s' numArgs=%d", msg, array.size)
+        } catch (_: RuntimeException) {
+            // CarLink: also when a value cannot be printed; a log line must never end a connection.
+            e("Log line not formatted: formatString='%s' numArgs=%d", msg, array.size)
             formatted = "$msg (An error occurred while formatting the message.)"
         }
         // Caller stack walking allocates on every audio/video log. Reserve it for

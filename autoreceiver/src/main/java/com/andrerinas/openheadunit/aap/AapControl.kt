@@ -107,7 +107,8 @@ internal class AapControlMedia(
 
             addConfigurationIndices(0)
         }.build()
-        AppLog.i("Config response: %s (maxUnacked=%d)", configResponse, maxUnacked)
+        // CarLink: never print a whole message, a release build has no getters for protobuf to read it with.
+        AppLog.i("Config response: %s (maxUnacked=%d)", configResponse.status, maxUnacked)
         val msg = AapMessage(channel, Media.MsgType.MEDIA_MESSAGE_CONFIG_VALUE, configResponse)
         aapTransport.send(msg)
 
@@ -177,7 +178,7 @@ internal class AapControlMedia(
     }
 
     private fun micRequest(micRequest: Media.MicrophoneRequest): Int {
-        AppLog.d("Mic request: %s", micRequest)
+        AppLog.d("Mic request: open=%b", micRequest.open) // CarLink: as in mediaSinkSetupRequest
 
         if (micRequest.open) {
             micRecorder.start()
