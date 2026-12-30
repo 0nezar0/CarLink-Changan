@@ -9,6 +9,7 @@ import com.carlink.legacy.connection.LegacySessionSettings.WirelessInputs
 import com.carlink.legacy.ui.LegacySettingsPrefs
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.media.CarLinkMicrophone
+import com.shilapi.xcertplay.network.ExistingWifiManager
 import com.shilapi.xcertplay.orchestration.WirelessHotspotMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,6 +51,19 @@ class LegacySessionSettingsTest {
         assertTrue(AirPlayPersistence.loadWirelessEnabled(ctx))
         assertEquals(WirelessHotspotMode.WIFI_P2P, AirPlayPersistence.loadWirelessHotspotMode(ctx))
         assertEquals(300, AirPlayPersistence.loadMediaBufferMillis(ctx))
+    }
+
+    @Test
+    fun theWiredNetworkGoesFirstOnlyOverSameWifi() {
+        fun wired(path: LegacyWirelessPath?): Boolean {
+            LegacySessionSettings.applyCarPlay(ctx, wireless = path != null, path = path)
+            return ExistingWifiManager.preferWired
+        }
+        assertFalse(wired(LegacyWirelessPath.SAME_WIFI))
+        LegacySettingsPrefs.setSameWifiWired(ctx, true)
+        assertTrue(wired(LegacyWirelessPath.SAME_WIFI))
+        assertFalse(wired(LegacyWirelessPath.WIFI_DIRECT))
+        assertFalse(wired(null))
     }
 
     @Test
