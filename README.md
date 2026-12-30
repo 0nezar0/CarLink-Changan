@@ -1,181 +1,143 @@
 <div align="center">
-  <img src="site/assets/icon.png" width="72" height="72" alt="DiPlay icon" />
-  <h1>DiPlay Legacy Android</h1>
-  <p>
-    <a href="https://github.com/chery-coder/DiPlay-Legacy-Android/releases/latest"><img src="https://img.shields.io/github/v/release/chery-coder/DiPlay-Legacy-Android?label=release" alt="Latest release" /></a>
-    <a href="https://github.com/chery-coder/DiPlay-Legacy-Android/releases"><img src="https://img.shields.io/github/downloads/chery-coder/DiPlay-Legacy-Android/total" alt="Downloads" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0" /></a>
-  </p>
-  <p>
-    <!-- readme-languages-start -->
-    <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
-    <!-- readme-languages-end -->
-  </p>
-  <p>
-    <a href="https://chery-coder.github.io/DiPlay-Legacy-Android/">Download &amp; Website</a> ·
-    <a href="https://github.com/chery-coder/DiPlay-Legacy-Android/releases">GitHub Releases</a> ·
-    <a href="https://gitee.com/JingRuirui/DiPlay-Legacy-Android/releases">Gitee Releases</a> ·
-    <a href="https://github.com/chery-coder/DiPlay-Legacy-Android/issues/new/choose">Report a Problem</a> ·
-    <a href="https://t.me/+FQCcR9w17mJkM2Q0">Telegram Group</a>
-  </p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/carlink-box-mark-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/carlink-box-mark-light.svg">
+  <img alt="CarLink Box logo" src="docs/assets/carlink-box-mark-light.svg" width="130">
+</picture>
+
+# CarLink Box للشاشات القديمة
+
+**CarPlay و Android Auto في تطبيق واحد، لشاشات السيارات القديمة من أندرويد 4.4 وأحدث.**
+
+**CarPlay and Android Auto in one app, for older car head units with Android 4.4 and newer.**
+
+[![Android](https://img.shields.io/badge/Android-4.4%2B-3DDC84?logo=android&logoColor=white)](#المتطلبات)
+[![Languages](https://img.shields.io/badge/languages-11-8A2BE2)](#الميزات)
+
+[الميزات](#الميزات) · [المتطلبات](#المتطلبات) · [التثبيت](#التثبيت) · [التواصل](#التواصل) · [شكر وتقدير](#شكر-وتقدير) · [English](#english)
+
 </div>
 
-> This project is deeply refactored from [shihabal3amri/DiPlay](https://github.com/shihabal3amri/DiPlay) for legacy and aftermarket Android automotive head units.
->
-> **Positioning difference from upstream**:
-> - Upstream DiPlay requires **Android 7.0+ (API 24)** in recent releases and primarily targets modern 64-bit BYD platforms.
-> - This project lowers the installation floor to **Android 4.2+ (API 17)** with dedicated engineering for **Android 4.4 KitKat (API 19) through Android 6.0**, legacy 32-bit automotive SoCs (`armeabi-v7a`, `x86`, Allwinner T3, MediaTek MT3561 / AC8227L, Rockchip, Spreadtrum), Linux `usbfs` driver conflict recovery, external USB Bluetooth HCI dongles, and proprietary OEM Bluetooth stacks (such as Hangsheng HSAE on Dongfeng Nissan).
->
-> Upstream project: https://github.com/shihabal3amri/DiPlay
+<div dir="rtl">
 
-**Wired and wireless CarPlay plus multi-protocol Android phone integration (Android Auto, ICCOA CarLink, Huawei HiCar, and Baidu CarLife+) for legacy Android head units and compatible BYD vehicles.** Independent app package: `com.shihab.diplay`.
+هذا الفرع هو نسخة **CarLink Box** للشاشات القديمة: نفس شكل التطبيق الرسمي وخياراته قدر الإمكان، ويشتغل على أندرويد 4.4 وأحدث. إذا شاشتك أندرويد 7.1 أو أحدث، فالأنسب لك [النسخة الرسمية](https://github.com/0nezar0/carlink-releases/releases).
 
-**Verification boundary — minimum installable SDK is not a universal hardware guarantee:** Legacy adaptations (such as Allwinner T3 / Android 4.4) combine API-level compatibility guards, unit/emulator verification, and community field fixes across specific firmware builds. A locally signed challenge from the bundled experimental accessory identity does not guarantee acceptance on every iPhone or future iOS release. See [T3 Android 4.4 validation notes](docs/T3-ANDROID44-VALIDATION.md) and [validation records](docs/VALIDATION.md).
+</div>
 
-![DiPlay home](site/assets/home.png)
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/home-ar.png" alt="الشاشة الرئيسية"></td>
+    <td width="50%"><img src="docs/screenshots/settings-ar.png" alt="الإعدادات"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/changan-ar.png" alt="مزايا شانجان ومثيلاتها"></td>
+    <td><img src="docs/screenshots/android-auto-ar.png" alt="شاشة انتظار Android Auto"></td>
+  </tr>
+</table>
 
----
+<div dir="rtl">
 
-<!-- release-version-start -->
-## Current release — v0.4.25
+الصور من اختبارات التطبيق على الكمبيوتر، مو من السيارة.
 
-- **Package**: `DiPlay-v0.4.25-legacy-release.apk` (universal 4-ABI signed APK + `.sha256` checksum)
-- **Downloads & Notes**: [GitHub Release v0.4.25](https://github.com/chery-coder/DiPlay-Legacy-Android/releases/tag/v0.4.25) · [Gitee Release v0.4.25](https://gitee.com/JingRuirui/DiPlay-Legacy-Android/releases/tag/v0.4.25) · [v0.4.25 Release Notes](docs/RELEASE-NOTES-0.4.25.md) · [Full Changelog](CHANGELOG.md)
-<!-- release-version-end -->
+## الميزات
 
-Install on the **car head unit**, not on the phone. No jailbreak, external CarPlay dongle, Mac, user account, or remote authentication server is required. Core CarPlay and Android projection work without ADB; optional BYD dashboard, battery, wheel-speed, and parked-video integrations use ADB where supported.
+- **CarPlay و Android Auto في تطبيق واحد:** بالسلك أو لاسلكياً، والتطبيق يعرف نوع الجوال لحاله.
+- **القطع:** AutoKit (مثل Carlinkit CPC200) بدون تطبيقها، و AI Box.
+- **طرق الاتصال اللاسلكي:** نفس الواي فاي (أو الشبكة السلكية)، ونقطة اتصال السيارة، و Wi-Fi Direct، والتلقائي يختار بينها.
+- **النافذة العائمة:** تبديل الجوال، والتعتيم، وحجم الواجهة مع حجم مخصص بالنسبة المئوية.
+- **الموسيقى:** ترجع تشتغل إذا رجع الجوال أو بعد المساعد الصوتي (اختياري)، وتنخفض وقت إرشادات الطريق.
+- **شانجان ومثيلاتها:** إخفاء شريط الحالة العائم في الأنظمة اللي تدعمه، وشريط تنقّل يفتح بالسحب من حافة الشاشة على أي سيارة. الاثنين يحتاجون إذن إمكانية الوصول.
+- **أزرار المقود**، ووضع الليل والنهار، والنسخ الاحتياطي للإعدادات، وشاشة تشخيص وتقرير.
+- **Android Auto على الشاشة نفسها** بدون جوال، إذا كان تطبيق Android Auto مثبتاً عليها.
+- **11 لغة.**
 
-- **Broad Android & CPU coverage**: Installs on Android 4.2+ (API 17), actively targeting Android 4.4–6.0 legacy head units as well as Android 7.0–16 systems across `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`.
-- **Flexible wireless & wired transports**: Supports USB wired CarPlay, built-in Car Hotspot (with no-ADB auto-start across Android 4.2–16 where permitted), Wi-Fi Direct (including [Android 9 legacy Wi-Fi Direct](docs/ANDROID9_WIFI_DIRECT.md)), [Existing Wi-Fi / Same LAN](docs/EXISTING_WIFI.md), and an experimental root `hostapd` mode.
-- **Audio, display & clock hardening**: Independent 4-channel volume sliders (media, navigation, call/Siri, ducking attenuation ratio), `100 ms` low-latency wireless audio buffering, Android 4.2 LPCM / software-decode fallbacks, scheduled or Amap Auto / CarPlay-linked day-night themes with iAP2 `DeviceTimeUpdate` (`0x4E0B`) and GPS/NTP offline clock calibration, and legacy reverse-camera cold-start decoder recovery.
-- **Local privacy-first diagnostics**: Save diagnostic reports locally (automatically mirrored to `/mnt/sdcard/DiPlay/` and attached USB/SD storage); logs are never uploaded automatically.
+## المتطلبات
 
-This is **not an Apple-, Google-, or Huawei-certified product**. Release APKs bundle local runtime authentication assets (including an experimental CarPlay accessory identity recovered from public firmware) that are excluded from the public git tree; acceptance across future OS updates and all head-unit firmwares is not guaranteed. Android Auto support is built from the open-source DiAuto / Open Headunit receiver merged into this app.
+- **الشاشة:** أندرويد 4.4 أو أحدث بمعالج ARM (32 أو 64 بت). بعض الشاشات تعرض رقم أندرويد أحدث من الحقيقي.
+- **الجوال:** آيفون لـ CarPlay أو جوال أندرويد لـ Android Auto، بسلك ينقل البيانات، أو بالبلوتوث والواي فاي.
 
----
+بعض الميزات تعتمد على إصدار الشاشة وقطعها، فما كل شاشة قديمة يشتغل عليها كل شيء. **السلك أضمن بداية.**
 
-## Core Legacy Enhancements & Features
+## التثبيت
 
-Compared with upstream builds focused on Android 7.0+ and modern 64-bit platforms, this project adds deep system-level compatibility for older head units:
+1. انقل ملف APK إلى شاشة السيارة (مو الجوال) وثبّته، واسمح بالتثبيت من مصادر غير معروفة إذا طلبت الشاشة.
+2. افتح CarLink Box وجاوب على أسئلة أول تشغيل.
+3. وصّل الجوال بالسلك، أو اختره من بلوتوث الجوال للاتصال اللاسلكي.
 
-### 1. Deep Legacy Android Adaptation (Android 4.2 – Android 7.0)
-- **System floor lowered to Android 4.2 (API 17) / Android 4.4 (API 19)**:
-  - Fixes pre-Android 7.0 startup crashes (`NoSuchFieldError` on `Configuration.locales`).
-  - Fixes pre-Android 6.0 `NoSuchMethodError` crashes on `Context.getSystemService(Class)`.
-  - Fixes pre-Android 5.0 `Theme.Material` inflation failures with clean Holo theme fallbacks and readable light/dark dialogs across API 17–37.
-  - Supports legacy Bluetooth discovery without `BluetoothLeScanner`, plus manual Bluetooth MAC pairing.
-  - Automatically falls back from BYD custom audio streams (stream 14) to standard `STREAM_MUSIC` on AOSP head units, with `AudioTrack.getAudioAttributes()` guards and API 17 LPCM / software AAC fallbacks.
+اسم الحزمة `com.carlink.app.legacy`، فتقدر تثبّته بجانب النسخة الرسمية.
 
-### 2. Dual APK Signing (v1 JAR + v2 APK Signature)
-- Modern v2-only APKs fail on Android 4.4–6.0 with *"There was a problem parsing the package"*.
-- Every official release is signed with both **v1 (JAR)** and **v2 (APK Signature Scheme v2)** using a pinned release certificate (`v0.2.21+`), enabling direct in-place upgrades across releases.
+## تنبيه CarPlay
 
-### 3. Universal Multi-Architecture Native Libraries (Including 32-Bit SoCs)
-- Ships native binaries for all 4 Android ABIs in one APK: `armeabi-v7a` (32-bit ARM), `x86` (32-bit Intel), `arm64-v8a`, and `x86_64`, aligned for both 4 KiB legacy pages and 16 KiB modern kernels.
+التطبيق **غير معتمد من Apple أو Google**. نسخ APK الجاهزة فيها هوية ملحق تجريبية لـ CarPlay مستخرجة من برنامج ثابت منشور، وما فيه ضمان أن CarPlay يستمر بعد تحديثات iOS. الكود هنا ما يحتوي هذه الملفات، والبناء منه بدونها ما يشغّل مصادقة CarPlay.
 
-### 4. Built-in Offline Authentication & Media Pipeline
-- Official release builds bundle offline authentication assets so no external authentication server or hardware dongle is required.
-- Includes 4-stream independent volume & navigation-ducking sliders, `100 ms` low-latency wireless audio synchronization, and legacy reverse-camera SurfaceView/decoder cold-start recovery.
+## التواصل
 
-### 5. Low-Level USB Conflict Recovery (`usbfs`)
-- **Automatic kernel driver detach (`EBUSY` / errno 16)**: Detects busy USB interfaces when switching iPhone to Configuration 6, issues `USBDEVFS_DISCONNECT` to unbind competing kernel drivers, and retries cleanly.
-- **Single file-descriptor sharing for Allwinner T3**: Shares one authorized USB device descriptor across USBMUX and NCM channels to avoid `ENOENT` / `EBUSY` failures on second `openDevice` calls.
+للإبلاغ عن مشكلة: [مسائل GitHub](https://github.com/0nezar0/carlink-releases/issues). اذكر إصدار أندرويد ونوع الشاشة والجوال وطريقة الاتصال، وراجع تقرير التشخيص قبل إرفاقه.
 
-### 6. External USB Bluetooth HCI Driver & OEM Proprietary Bluetooth Stacks
-- **Userspace USB Bluetooth HCI stack**: Supports plug-and-play external USB Bluetooth adapters (CSR8510, Realtek, Actions ATS2851 / UGREEN CM591, etc.) on head units whose built-in IVT/BlueSoleil Bluetooth cannot establish standard CarPlay RFCOMM/IAP2 profiles.
-- **Dongfeng Nissan Hangsheng (HSAE P170/P660) hybrid adapter**: Dynamically binds Hangsheng AIDL services (`com.hsae.bluetoothservice` / `com.anwsdk.service`) on Nissan Qashqai, Sylphy, X-Trail, and Teana head units while falling back transparently to standard Android Bluetooth on all other devices, plus Linux 4.9 hotspot IPv6 blackhole routing fixes.
+## شكر وتقدير
 
-### 7. Multi-Protocol Phone Integration & Vehicle Features
-- Choose **iPhone (CarPlay)** or **Android** during first-run setup or anytime in **Settings → Connection**:
-  - **Apple CarPlay**: Wired USB and wireless (Car Hotspot, Wi-Fi Direct, Existing Wi-Fi / Same LAN).
-  - **Android Interconnect**: Merged **Android Auto** receiver (`:autoreceiver`), **ICCOA CarLink**, **Huawei HiCar** (OpenHC stack), wireless **Baidu CarLife+**, and zero-install browser screen mirroring.
-- **Vehicle integration**: BYD HUD turn-by-turn arrows, distance, and street names on verified DiLink firmware ([BYD navigation notes](docs/BYD_NAVIGATION.md)), steering-wheel key mapping, and CarPlay / Amap Auto synchronized day-night themes even on offline head units whose RTC resets on boot.
+- [CarLink](https://github.com/F-e-n-y-x/CarLink) للمطوّر **F-e-n-y-x**: أساس النسخة الرسمية، ومنه أجزاء من هذه النسخة.
+- [DiPlay Legacy](https://github.com/chery-coder/DiPlay-Legacy-Android) للمطوّر **chery-coder**: المحرّك اللي يخلّي التطبيق يشتغل على الأندرويد القديم.
+- [DiPlay](https://github.com/shihabal3amri/DiPlay) و[DiAuto](https://github.com/shihabal3amri/DiAuto) للمطوّر **shihabal3amri**، و[xcertplay](https://github.com/shilapi/xcertplay)، و[Open Headunit](https://github.com/michaelreid/OpenHeadunit).
+
+</div>
 
 ---
 
-## Important Installation & Upgrade Notes
+## English
 
-> [!IMPORTANT]
-> **Uninstall conflicting builds from other sources first!**
->
-> Android requires identical signing certificates for in-place APK upgrades:
-> 1. Upstream DiPlay, third-party forks, debug builds, and this project use **different signing keys**.
-> 2. If another DiPlay build is already installed, Android will report **"App not installed / Package conflicts with an existing package"**.
-> 3. **Solution**: Uninstall the old DiPlay build once in your head unit's **App Manager**, then install the latest release APK from this repository. All subsequent releases from this repository share the same signing certificate and upgrade directly in place.
+This branch is **CarLink Box for older head units**: the look and options of the official app, as far as the hardware allows, on Android 4.4 and newer. If your head unit has Android 7.1 or newer, the [official edition](https://github.com/0nezar0/carlink-releases/releases) suits it better.
 
-> [!TIP]
-> **Check your head unit's real Android OS version (if package parsing fails)**:
-> Many aftermarket head units display spoofed system versions in Settings (for example showing "Android 10 / 11 / 12" on top of real Android 4.4, 5.1, or 6.0).
-> If installation fails, inspect the genuine Android version and API level using [@493330227-wq](https://github.com/493330227-wq)'s tool:
-> 👉 **[headunit-version-inspector](https://github.com/493330227-wq/headunit-version-inspector)**
+The pictures above come from the app's tests on a computer, not from a car.
 
-### Universal Single-APK Package
-Every release ships **one universal APK** bundling `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86` native libraries. Android automatically selects the matching ABI at install time — Allwinner T3, AC8227L, Spreadtrum, MediaTek 32-bit units, and Intel x86 units all use the same APK without guessing chip variants. Per-ABI split packages are intentionally omitted unless a future device constraint requires them.
+### Features
 
----
+- **CarPlay and Android Auto in one app**, by cable or wirelessly, with automatic phone detection.
+- **Adapters:** AutoKit (such as the Carlinkit CPC200) without its own app, and AI Box.
+- **Wireless ways:** the same Wi-Fi (or a wired network), the car hotspot and Wi-Fi Direct. Automatic picks between them.
+- **Floating panel:** change phone, dimmer and interface size, with a custom size in percent.
+- **Music:** can start again when the phone returns or after the voice assistant (optional), and is lowered during directions.
+- **Changan and similar cars:** hides the floating status bar on systems that support it, and a navigation bar opens with a swipe from the screen's edge on any car. Both need the Accessibility permission.
+- **Steering-wheel keys**, day and night, settings backup, a diagnostics screen and a report.
+- **Android Auto on the screen itself**, without a phone, if the Android Auto app is installed there.
+- **11 languages.**
 
-## Connection & Troubleshooting Guide
+### Requirements
 
-### Wired (USB) Connection
-1. **Stop pre-installed projection daemons first**:
-   - Many legacy head units ship with background daemons such as **EasyConn (亿连)**, **CarLife**, or **Zlink** that immediately claim the iPhone's USB interface on boot.
-   - Open your head unit's **Settings → Apps**, **Force Stop** (or disable auto-start for) those built-in projection apps before using USB CarPlay.
-2. **Connection steps**:
-   - Unplug the phone cable first.
-   - Open DiPlay so it enters the waiting screen.
-   - Plug the phone into the head unit's **USB data/OTG port** (not a charge-only port).
-   - Tap **Trust** when prompted on the iPhone, and approve any USB permission dialog on the head unit.
+- **The display:** Android 4.4 or newer on an ARM processor, 32 or 64 bit. Some head units show a newer Android number than they really have.
+- **The phone:** an iPhone (CarPlay) or an Android phone (Android Auto), with a data cable, or Bluetooth and Wi-Fi.
 
-### Wireless Connection
-- Supports **Car Hotspot**, **Wi-Fi Direct**, and **Existing Wi-Fi / Same LAN** (plus experimental Root `hostapd` in **Settings → Advanced**).
-- On legacy head units without BLE scanning support, enter the head unit's Bluetooth MAC address manually in Settings, or plug in a supported external USB Bluetooth dongle.
+Some features depend on the head unit's Android version and hardware, so not everything works on every old unit. **The cable is the safest start.**
 
----
+### Install
 
-## Documentation & Supported Languages
+1. Copy the APK to the head unit, not the phone, and install it. Allow unknown sources if asked.
+2. Open CarLink Box and answer the first-run questions.
+3. Plug the phone in, or pick CarLink from the phone's Bluetooth list for wireless.
 
-- [Install and connect](docs/INSTALL.md)
-- [Compatibility and troubleshooting](docs/COMPATIBILITY.md)
-- [Existing Wi-Fi / Same LAN setup](docs/EXISTING_WIFI.md)
-- [Smooth wireless CarPlay](docs/SMOOTH_WIRELESS.md)
-- [Android 9 Wi-Fi Direct notes](docs/ANDROID9_WIFI_DIRECT.md)
-- [BYD HUD & cluster navigation](docs/BYD_NAVIGATION.md)
-- [Allwinner T3 / Android 4.4 validation](docs/T3-ANDROID44-VALIDATION.md)
-- [Android mode design](docs/ANDROID_MODE.md) · [DiAuto merge notes](docs/AA_MERGE_M0.md) · [Phone link protocols](docs/PHONE_LINK_PROTOCOLS.md)
-- [Hardware & emulator validation](docs/VALIDATION.md)
-- [Privacy and diagnostic reports](docs/PRIVACY.md)
-- [Build from source](docs/BUILD.md) — select `mobile` for the main DiPlay app (`maphost` and `home` are sample targets)
-- [Release changelog](CHANGELOG.md)
-- [Credits and third-party licenses](docs/THIRD_PARTY_NOTICES.md)
+The package is `com.carlink.app.legacy`, so it installs beside the official edition.
 
-### Supported Languages
-- **Repository README editions**: [English](README.md) · [简体中文](README.zh-CN.md)
-- **App UI & Release Website editions (7 languages)**:
-  [English](https://chery-coder.github.io/DiPlay-Legacy-Android/) ·
-  [简体中文](https://chery-coder.github.io/DiPlay-Legacy-Android/zh-Hans/) ·
-  [繁體中文（台灣）](https://chery-coder.github.io/DiPlay-Legacy-Android/zh-Hant/) ·
-  [العربية](https://chery-coder.github.io/DiPlay-Legacy-Android/ar/) ·
-  [Русский](https://chery-coder.github.io/DiPlay-Legacy-Android/ru/) ·
-  [Українська](https://chery-coder.github.io/DiPlay-Legacy-Android/uk/) ·
-  [Español](https://chery-coder.github.io/DiPlay-Legacy-Android/es/)
+### CarPlay notice
 
-Traditional Chinese uses Taiwan phrasing while recognizing Hong Kong, Macao, and explicit `Hant` selections. Choose the display language in DiPlay Settings; on Android 13+, it stays synchronized with Android's per-app language preference.
+This is **not an Apple- or Google-certified product**. Ready-made APKs carry an experimental CarPlay accessory identity recovered from public firmware, and there is no guarantee that CarPlay keeps working after an iOS update. This source does not contain those files; a build without them cannot authenticate CarPlay.
 
----
+### Contact
 
-## Community & Feedback
+Report a problem in [GitHub issues](https://github.com/0nezar0/carlink-releases/issues). Say which Android version, head unit, phone and way of connecting you use, and look through the diagnostic report before you attach it.
 
-- **Telegram Community**: Join our [Telegram group](https://t.me/+FQCcR9w17mJkM2Q0) for troubleshooting and discussion.
-- **Issues & Bug Reports**: Open or comment on issues via [GitHub Issues](https://github.com/chery-coder/DiPlay-Legacy-Android/issues) or [Gitee Issues](https://gitee.com/JingRuirui/DiPlay-Legacy-Android/issues).
-- **Attach Diagnostic Reports**: Reproduce the issue on the **current release**, then export logs via **Settings → Diagnostics → Save diagnostic report** (automatically copied to `/mnt/sdcard/DiPlay/` and attached USB/SD drives; Android 10+ also writes to `Downloads/DiPlay`). Review the `.txt` file, redact any hotspot password, and include your vehicle/head-unit SoC, real Android version, phone model, OS version, connection mode, and failure timestamp.
-- **Contributions Welcome**: Pull Requests improving compatibility across legacy automotive SoCs and custom ROMs are warmly welcomed!
-- ⭐ **Support**: If DiPlay breathes new life into your car head unit, please give the repository a **Star**!
+### Credits
 
----
+- [CarLink](https://github.com/F-e-n-y-x/CarLink) by **F-e-n-y-x**: the base of the official edition, and of parts of this one.
+- [DiPlay Legacy](https://github.com/chery-coder/DiPlay-Legacy-Android) by **chery-coder**: the engine that runs on old Android.
+- [DiPlay](https://github.com/shihabal3amri/DiPlay) and [DiAuto](https://github.com/shihabal3amri/DiAuto) by **shihabal3amri**, [xcertplay](https://github.com/shilapi/xcertplay) and [Open Headunit](https://github.com/michaelreid/OpenHeadunit).
 
-## Source, Credits & License
+### Licence
 
-- Based on [xcertplay](https://github.com/shilapi/xcertplay) and [shihabal3amri/DiPlay](https://github.com/shihabal3amri/DiPlay), licensed under [GNU GPL v3.0](LICENSE).
-- The home/settings UI and the merged `:autoreceiver` Android Auto module adapt [DiAuto](https://github.com/shihabal3amri/DiAuto) / Open Headunit under [GNU AGPL v3.0](docs/licenses/DiAuto-AGPL-3.0.txt); full attributions and dependency notices are maintained in [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md). Preserve these notices when redistributing modifications.
-- The public repository provides the complete source code corresponding to every release, with one explicit exception: local runtime authentication assets provisioned at release build time are excluded from the public git tree, so a clean source-only build does not reproduce offline accessory authentication without user-supplied material (see [docs/BUILD.md](docs/BUILD.md) and [docs/RELEASE_SIGNING.md](docs/RELEASE_SIGNING.md)).
-- CarPlay is a trademark of Apple Inc., Android Auto is a trademark of Google LLC, HiCar is a trademark of Huawei Technologies Co., Ltd., and CarLife is a trademark of Baidu, Inc. This is an independent research and compatibility project with no affiliation with or endorsement by Apple, Google, Huawei, Baidu, or BYD.
+The CarPlay engine is under the [GNU GPL-3.0](LICENSE). The Android Auto receiver and the code from CarLink are under the [GNU AGPL-3.0](docs/licenses/DiAuto-AGPL-3.0.txt). All notices are in [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md); keep them when you share changes.
+
+CarPlay is a trademark of Apple Inc. and Android Auto is a trademark of Google LLC. This project has no connection with either company.
+
+### For developers
+
+`:mobile` is the app. Run `./gradlew :mobile:assembleDebug` to build it, and `./gradlew :common:testDebugUnitTest :shared:testDebugUnitTest` for its tests. Changes to the engine are listed in [docs/VENDOR_CHANGES.md](docs/VENDOR_CHANGES.md).
