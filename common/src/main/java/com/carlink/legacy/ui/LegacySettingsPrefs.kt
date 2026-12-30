@@ -115,7 +115,69 @@ object LegacySettingsPrefs {
     fun androidPhoneName(c: Context): String? = p(c).getString("aa_phone_name", null)
     fun androidPhoneAddress(c: Context): String? = p(c).getString("aa_phone_address", null)
     fun setAndroidPhone(c: Context, address: String?, name: String?) {
+        // Every Android phone that connects is kept, not only the last one, so Home can list them all.
+        if (name != null || address != null) rememberAndroidPhone(c, address, name)
+        // Clearing the last Android phone (Settings' forget) forgets it from the list too.
+        else {
+            androidPhones(c).firstOrNull { it.address == androidPhoneAddress(c) && it.name == androidPhoneName(c) }
+                ?.let { forgetAndroidPhone(c, it) }
+            // The next remembered phone, if any, is now the last one used.
+            if (androidPhones(c).isNotEmpty()) return
+        }
         p(c).edit().putString("aa_phone_address", address).putString("aa_phone_name", name).apply()
+    }
+
+    /** An Android phone Home remembers: its Bluetooth address when known, and its name. */
+    data class AndroidPhone(val address: String?, val name: String?)
+
+    private const val SEP = "\n"
+    private const val TAB = "\t"
+
+    private fun androidKey(phone: AndroidPhone) = phone.address?.uppercase(java.util.Locale.ROOT) ?: "name:" + phone.name.orEmpty()
+
+    /**
+     * The Android phones that connected here, the one used last first. Before this list existed only the
+     * last phone was kept (aa_phone_address, aa_phone_name); it becomes the list's first entry.
+     */
+    fun androidPhones(c: Context): List<AndroidPhone> {
+        val saved = p(c).getString("aa_phones", null)
+        if (saved != null) return saved.split(SEP).filter { it.isNotBlank() }.map { line ->
+            val f = line.split(TAB)
+            AndroidPhone(f[0].ifEmpty { null }, f.getOrNull(1)?.ifEmpty { null })
+        }
+        val last = AndroidPhone(androidPhoneAddress(c), androidPhoneName(c))
+        return if (last.address == null && last.name == null) emptyList() else listOf(last)
+    }
+
+    private fun saveAndroidPhones(c: Context, phones: List<AndroidPhone>) {
+        val text = phones.joinToString(SEP) { it.address.orEmpty() + TAB + it.name.orEmpty().replace(Regex("\\s+"), " ") }
+        p(c).edit().putString("aa_phones", text).apply()
+    }
+
+    /** Adds [address]/[name], or moves it to the front when it is already remembered. */
+    fun rememberAndroidPhone(c: Context, address: String?, name: String?) {
+        if (address == null && name.isNullOrBlank()) return
+        val phones = androidPhones(c)
+        val known = phones.firstOrNull { sameAndroidPhone(it, AndroidPhone(address, name)) }
+            ?: phones.firstOrNull { it.address == null && address != null && it.name != null && it.name == name }
+        val phone = AndroidPhone(address ?: known?.address, name?.takeIf { it.isNotBlank() } ?: known?.name)
+        // A phone remembered by name only (from the cable) and later by address is the same phone.
+        val rest = phones.filterNot { sameAndroidPhone(it, phone) || (it.address == null && it.name != null && it.name == phone.name) }
+        saveAndroidPhones(c, listOf(phone) + rest)
+    }
+
+    private fun sameAndroidPhone(a: AndroidPhone, b: AndroidPhone) = androidKey(a) == androidKey(b)
+
+    /** Forgets one Android phone. When it was the last one used, the next one takes its place. */
+    fun forgetAndroidPhone(c: Context, phone: AndroidPhone) {
+        val before = androidPhones(c)
+        val rest = before.filterNot { sameAndroidPhone(it, phone) }
+        saveAndroidPhones(c, rest)
+        val last = AndroidPhone(androidPhoneAddress(c), androidPhoneName(c))
+        if (sameAndroidPhone(last, phone) || (last.address == null && last.name != null && last.name == phone.name)) {
+            val next = rest.firstOrNull()
+            p(c).edit().putString("aa_phone_address", next?.address).putString("aa_phone_name", next?.name).apply()
+        }
     }
 
     /** Set when the driver disconnects, so the phone still in the car does not start again at once; ends by itself. */

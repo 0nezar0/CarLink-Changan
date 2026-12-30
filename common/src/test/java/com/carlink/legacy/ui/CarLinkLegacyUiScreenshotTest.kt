@@ -224,4 +224,41 @@ class CarLinkLegacyUiScreenshotTest {
         val about = CarLinkAboutLayout(rtlContext(w, h, 3f), CarLinkPalette.Dark) {}
         renderToPng(about, w, h, "about-ar-portrait-1080x2340.png")
     }
+
+    @Test
+    fun phoneSheetRendersOnHeadUnitAndPhonePortrait() {
+        val noop = object : CarLinkHomeLayout.Callbacks {
+            override fun onPrimaryConnect() {}
+            override fun onUsbConnect() {}
+            override fun onStartSelf() {}
+            override fun onOpenSettings() {}
+            override fun onSelectPhoneOrMode() {}
+            override fun onOpenNetwork() {}
+            override fun onOpenBluetooth() {}
+        }
+        val cases = listOf(Triple("1024x600", 1024 to 600, 1f), Triple("portrait-1080x2340", 1080 to 2340, 3f))
+        for ((tag, size, density) in cases) {
+            val (w, h) = size
+            val app = RuntimeEnvironment.getApplication()
+            com.shilapi.xcertplay.DiPlayPreferences.savePhone(app, "AA:BB:CC:DD:EE:01", "Nizar iPhone")
+            com.shilapi.xcertplay.DiPlayPreferences.savePhone(app, "AA:BB:CC:DD:EE:02", "Family iPhone")
+            LegacySettingsPrefs.setAndroidPhone(app, "AA:BB:CC:DD:EE:03", "Pixel")
+            LegacySettingsPrefs.setAndroidPhone(app, "AA:BB:CC:DD:EE:04", "Galaxy S24")
+            val ctx = rtlContext(w, h, density)
+            ctx.applicationInfo.flags = ctx.applicationInfo.flags or android.content.pm.ApplicationInfo.FLAG_SUPPORTS_RTL
+            val home = CarLinkHomeLayout(ctx, CarLinkPalette.Dark, noop)
+            home.render(CarLinkHomeLayout.State(phoneName = "Family iPhone", engineLabel = "CarPlay", bluetoothOn = true,
+                networkLabel = ctx.getString(com.shilapi.xcertplay.host.R.string.carlink_home_net_direct)))
+            val panel = phonesSheet(ctx, SavedPhones.list(ctx), {}, {}, {}).buildPanel()
+            val sheetW = minOf(w, (760 * density).toInt())
+            val holder = android.widget.FrameLayout(ctx).apply {
+                addView(home, android.widget.FrameLayout.LayoutParams(-1, -1))
+                addView(View(ctx).apply { setBackgroundColor(0x8C000000.toInt()) }, android.widget.FrameLayout.LayoutParams(-1, -1))
+                addView(panel, android.widget.FrameLayout.LayoutParams(sheetW, -2,
+                    android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL))
+            }
+            renderToPng(holder, w, h, "phones-ar-$tag.png")
+            assertTrue(panel.height in 1..h)
+        }
+    }
 }

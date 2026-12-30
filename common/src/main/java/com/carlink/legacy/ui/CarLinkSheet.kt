@@ -282,6 +282,11 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
         dialog.show()
     }
 
+    /** A view of its own after what was added so far. */
+    fun content(view: View) = apply {
+        column.addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
     /** A paragraph after what was added so far. */
     fun note(value: String, centered: Boolean = false) = apply {
         column.addView(label(value, 13f, palette.textSecondary, bold = centered).apply {

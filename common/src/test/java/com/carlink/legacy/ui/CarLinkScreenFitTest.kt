@@ -270,6 +270,11 @@ class CarLinkScreenFitTest {
             val panel = sheet.buildPanel()
             val sheetW = minOf(w, 760)
             found += problems(panel, sheetW, h, "sheet-$language-${w}x$h-$font-mdpi")
+            val app = RuntimeEnvironment.getApplication()
+            com.shilapi.xcertplay.DiPlayPreferences.savePhone(app, "AA:BB:CC:DD:EE:02", "Family iPhone")
+            LegacySettingsPrefs.setAndroidPhone(app, "AA:BB:CC:DD:EE:04", "Galaxy S24 Ultra")
+            val phones = phonesSheet(c, SavedPhones.list(c), {}, {}, {}).buildPanel()
+            found += problems(phones, sheetW, h, "phones-$language-${w}x$h-$font-mdpi")
         }
         // Low-dpi (mdpi 1.0f) head unit check for Home, Settings Extra features, and About
         for (language in listOf("ar", "en")) for ((w, h) in listOf(800 to 480, 1024 to 600, 1280 to 480)) {

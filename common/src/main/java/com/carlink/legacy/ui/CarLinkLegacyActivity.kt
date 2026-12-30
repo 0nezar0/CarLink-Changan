@@ -201,8 +201,9 @@ class CarLinkLegacyActivity : Activity() {
         renderScreen()
     }
 
-    private fun requestRuntimePermissionsIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+    /** The runtime permissions the connection needs; none before Android 6, where they are granted at install. */
+    private fun missingRuntimePermissions(): List<String> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return emptyList()
         val wanted = ArrayList<String>().apply {
             add(Manifest.permission.ACCESS_FINE_LOCATION)
             add(Manifest.permission.RECORD_AUDIO)
@@ -215,7 +216,11 @@ class CarLinkLegacyActivity : Activity() {
                 add(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
-        val missing = wanted.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        return wanted.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+    }
+
+    private fun requestRuntimePermissionsIfNeeded() {
+        val missing = missingRuntimePermissions()
         if (missing.isNotEmpty()) {
             askingPermissions = true
             requestPermissions(missing.toTypedArray(), 4401)
@@ -374,9 +379,14 @@ class CarLinkLegacyActivity : Activity() {
         } else {
             val view = CarLinkHomeLayout(this, pal, object : CarLinkHomeLayout.Callbacks {
                 override fun onPrimaryConnect() {
-                    if (sessionRunning()) connector.openRunningSession()
-                    else if (homeLayout?.offersPairing == true) connector.pickIphone()
-                    else connect(wireless = true)
+                    when (homeLayout?.mainAction) {
+                        CarLinkHomeLayout.MainAction.PERMISSION -> requestRuntimePermissionsIfNeeded()
+                        CarLinkHomeLayout.MainAction.BLUETOOTH_OFF -> openBluetoothSettings()
+                        CarLinkHomeLayout.MainAction.BOX -> connectBox()
+                        CarLinkHomeLayout.MainAction.PAIR -> connector.pickIphone()
+                        CarLinkHomeLayout.MainAction.SESSION -> if (sessionRunning()) connector.openRunningSession()
+                        else -> connect(wireless = true)
+                    }
                 }
                 override fun onUsbConnect() {
                     if (sessionRunning() || connector.androidAutoWaiting()) connector.disconnect() else connect(wireless = false)
@@ -479,6 +489,7 @@ class CarLinkLegacyActivity : Activity() {
             phoneOnCable = false,
             bluetoothOn = null,
             still = LegacySettingsPrefs.liteRendering(this),
+            permissionsNeeded = missingRuntimePermissions().isNotEmpty(),
         )
     }
 
@@ -523,6 +534,7 @@ class CarLinkLegacyActivity : Activity() {
                 CarLinkConnector.attachedAndroidPhone(this) != null,
             bluetoothOn = bluetoothState(),
             still = LegacySettingsPrefs.liteRendering(this),
+            permissionsNeeded = missingRuntimePermissions().isNotEmpty(),
         )
     }
 
@@ -575,6 +587,19 @@ class CarLinkLegacyActivity : Activity() {
         }
     }
 
+    private fun openBluetoothSettings() {
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+        } catch (_: Exception) {
+            startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+        }
+    }
+
+    /** As in modern CarLink: with a box plugged in, Home's main button connects it. */
+    private fun connectBox() {
+        if (LegacyAutoKitActivity.findAttachedBox(this) != null) launchAutoKit() else connector.connectAiBox()
+    }
+
     private fun launchAutoKit() {
         if (!LegacyAutoKitActivity.isEnabled(this)) {
             Toast.makeText(this, R.string.carlink_box_autokit_not_attached, Toast.LENGTH_SHORT).show()
@@ -585,33 +610,56 @@ class CarLinkLegacyActivity : Activity() {
     }
 
     private fun showPhonePicker() {
-        val androidAuto = LegacySettingsPrefs.selectedEngine(this) == LegacySettingsPrefs.ENGINE_ANDROID_AUTO
-        val sheet = CarLinkSheet(this, getString(R.string.carlink_home_phones_title), getString(R.string.carlink_home_phones_hint))
-        val phones = DiPlayPreferences.knownPhones(this)
-        for ((index, phone) in phones.withIndex()) {
-            val name = phone.displayName()
-            sheet.choice(name, "CarPlay", R.drawable.carlink_ic_phone_iphone, !androidAuto && index == 0) {
-                choosePhone(name, android = false, address = phone.address)
+        phonesSheet(this, SavedPhones.list(this),
+            onPhone = { phone ->
+                when (phone.kind) {
+                    PhoneKind.ANDROID -> choosePhone(phone.name, android = true, address = phone.address)
+                    PhoneKind.IPHONE -> choosePhone(phone.name, android = false, address = phone.address)
+                    else -> askPhoneKind(phone)
+                }
+            },
+            onForget = ::confirmForgetPhone,
+            onAdd = { connector.pickIphone() },
+        ).show()
+    }
+
+    /** As in modern CarLink, a phone whose kind is not known is asked about first. */
+    private fun askPhoneKind(phone: SavedPhone) {
+        CarLinkSheet(this, getString(R.string.carlink_home_kind_title), phone.name)
+            .choice(getString(R.string.carlink_home_kind_iphone), icon = R.drawable.carlink_ic_phone_iphone) {
+                phone.address?.let { DiPlayPreferences.savePhone(this, it, phone.name) }
+                choosePhone(phone.name, android = false, address = phone.address)
             }
-        }
-        if (phones.isEmpty()) {
-            val name = getString(R.string.carlink_home_kind_iphone)
-            sheet.choice(name, "CarPlay", R.drawable.carlink_ic_phone_iphone, !androidAuto) {
-                choosePhone(name, android = false, address = null)
+            .choice(getString(R.string.carlink_home_kind_android), icon = R.drawable.carlink_ic_android) {
+                LegacySettingsPrefs.rememberAndroidPhone(this, phone.address, phone.name)
+                choosePhone(phone.name, android = true, address = phone.address)
             }
+            .show()
+    }
+
+    /** Forgets one phone, after asking: CarLink drops it and asks Android to unpair it, as modern CarLink does. */
+    private fun confirmForgetPhone(phone: SavedPhone) {
+        CarLinkSheet(this, getString(R.string.carlink_home_forget_title, phone.name), getString(R.string.carlink_home_forget_body))
+            .button(getString(R.string.carlink_home_forget_action)) { forgetPhone(phone); true }
+            .button(getString(R.string.carlink_home_cancel))
+            .show()
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun forgetPhone(phone: SavedPhone) {
+        if (phone.kind == PhoneKind.ANDROID || phone.android != null) {
+            LegacySettingsPrefs.forgetAndroidPhone(this, phone.android ?: LegacySettingsPrefs.AndroidPhone(phone.address, phone.name))
         }
-        val androidName = LegacySettingsPrefs.androidPhoneName(this) ?: getString(R.string.carlink_home_kind_android)
-        sheet.choice(androidName, "Android Auto", R.drawable.carlink_ic_android, androidAuto) {
-            choosePhone(androidName, android = true, address = null)
+        if (phone.kind != PhoneKind.ANDROID && phone.address != null) DiPlayPreferences.removeKnownPhone(this, phone.address)
+        val device = phone.address?.let { address ->
+            runCatching { com.shilapi.xcertplay.compat.BluetoothCompat.getAdapter(this)?.getRemoteDevice(address) }.getOrNull()
         }
-        // The iPhone list also shows paired devices and leads to Android's Bluetooth settings.
-        sheet.choice(getString(R.string.carlink_home_add_phone), icon = R.drawable.carlink_ic_bluetooth_searching) {
-            connector.pickIphone()
-        }
-        // This Home has no separate box tile, so the boxes stay reachable here.
-        .choice("AutoKit", icon = R.drawable.carlink_ic_box) { launchAutoKit() }
-        .choice("AI Box", icon = R.drawable.carlink_ic_box) { connector.connectAiBox() }
-        .show()
+        val bonded = device != null && runCatching { device.bondState == android.bluetooth.BluetoothDevice.BOND_BONDED }.getOrDefault(false)
+        val unpaired = !bonded || runCatching {
+            android.bluetooth.BluetoothDevice::class.java.getMethod("removeBond").invoke(device) as? Boolean == true
+        }.getOrDefault(false)
+        if (!unpaired) runCatching { startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }
+        refreshHomeState()
     }
 
     /** As in modern CarLink, a phone in the list connects; another running phone is stopped only after asking. */

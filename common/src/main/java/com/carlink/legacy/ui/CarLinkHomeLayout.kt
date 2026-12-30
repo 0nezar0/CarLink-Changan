@@ -64,6 +64,8 @@ class CarLinkHomeLayout(
         val still: Boolean = false,
         /** The attempt's details, on the screen that waits for CarPlay's picture. */
         val attempt: Attempt? = null,
+        /** A runtime permission the connection needs is missing (Android 6 and later only). */
+        val permissionsNeeded: Boolean = false,
     )
 
     data class Attempt(
@@ -85,6 +87,10 @@ class CarLinkHomeLayout(
     val dialView: LinkDialView
     /** The main button offers pairing, because no phone or engine has been chosen yet. */
     internal var offersPairing = false
+        private set
+    /** What the main button does now, as in modern CarLink. */
+    internal enum class MainAction { PERMISSION, BLUETOOTH_OFF, BOX, PAIR, CONNECT, SESSION }
+    internal var mainAction = MainAction.CONNECT
         private set
     private val eyebrowDot: View
     private val eyebrowText: TextView
@@ -181,9 +187,9 @@ class CarLinkHomeLayout(
         val dialPx = context.dpPx(dialSizeDp.toInt())
         dialView = LinkDialView(context).apply {
             this.palette = this@CarLinkHomeLayout.palette
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { callbacks.onPrimaryConnect() }
+            // Display only, as in modern CarLink: connecting is the button's job.
+            isClickable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
 
         // Status eyebrow pill
@@ -414,6 +420,18 @@ class CarLinkHomeLayout(
 
     fun render(state: State) {
         val attempt = state.attempt
+        val running = state.connected || state.connecting
+        offersPairing = !running && attempt == null && state.phoneName == null && !state.engineChosen
+        // Same order as modern CarLink's Home modes: permissions, then Bluetooth off, then a plugged-in box.
+        val idle = !running && !state.waitingForPhone && attempt == null
+        mainAction = when {
+            !idle -> MainAction.SESSION
+            state.permissionsNeeded -> MainAction.PERMISSION
+            state.bluetoothOn == false -> MainAction.BLUETOOTH_OFF
+            state.boxAttachedName != null -> MainAction.BOX
+            offersPairing -> MainAction.PAIR
+            else -> MainAction.CONNECT
+        }
         val accentColor = when {
             state.connected -> palette.success
             attempt?.problem != null -> palette.error
@@ -423,12 +441,16 @@ class CarLinkHomeLayout(
         (eyebrowDot.background as? GradientDrawable)?.setColor(accentColor)
         eyebrowText.text = when {
             state.connected -> context.getString(R.string.carlink_home_eyebrow_connected)
+            mainAction == MainAction.PERMISSION -> context.getString(R.string.carlink_home_eyebrow_setup)
+            mainAction == MainAction.BLUETOOTH_OFF -> context.getString(R.string.carlink_home_eyebrow_problem)
             attempt?.problem != null -> context.getString(R.string.carlink_home_eyebrow_problem)
             attempt?.notAnswering == true -> context.getString(R.string.carlink_home_eyebrow_not_answering)
             state.connecting || state.waitingForPhone -> context.getString(R.string.carlink_home_eyebrow_connecting)
             else -> context.getString(R.string.carlink_home_eyebrow_ready)
         }
         headlineView.text = when {
+            mainAction == MainAction.PERMISSION -> context.getString(R.string.carlink_home_permission_title)
+            mainAction == MainAction.BLUETOOTH_OFF -> context.getString(R.string.carlink_home_bt_off_title)
             state.connected -> context.getString(R.string.carlink_home_connected_title, state.engineLabel)
             attempt?.problem != null && attempt.action != null -> context.getString(R.string.carlink_home_error_engine_title)
             attempt?.notAnswering == true && attempt.problem == null -> context.getString(
@@ -440,6 +462,8 @@ class CarLinkHomeLayout(
         subtitleView.maxLines = if (attempt == null) 4 else 12 // the advice must be readable to its end; the screen scrolls
         subtitleView.text = when {
             attempt != null -> attemptText(state, attempt)
+            mainAction == MainAction.PERMISSION -> context.getString(R.string.carlink_home_permission_body)
+            mainAction == MainAction.BLUETOOTH_OFF -> context.getString(R.string.carlink_home_bt_off_body)
             state.connected -> listOfNotNull(state.phoneName, state.networkLabel).joinToString(" · ")
             state.waitingForPhone -> context.getString(R.string.carlink_home_connecting_connect_bluetooth,
                 context.getString(R.string.carlink_home_error_pairing_lost_phone))
@@ -449,21 +473,25 @@ class CarLinkHomeLayout(
             state.engineChosen -> state.engineLabel + " · " + state.networkLabel
             else -> context.getString(R.string.carlink_home_ready_body)
         }
-        val running = state.connected || state.connecting
-        offersPairing = !running && attempt == null && state.phoneName == null && !state.engineChosen
         // Nothing to return to yet: only Cancel, as in modern CarLink.
         primaryButton.visibility = if (state.waitingForPhone || attempt != null && attempt.action == null) View.GONE else View.VISIBLE
-        primaryButton.text = if (attempt != null) attempt.action else if (running) context.getString(R.string.carlink_home_return, state.engineLabel)
-            else context.getString(if (state.phoneName == null && !state.engineChosen) R.string.carlink_home_pair_action
-                else R.string.carlink_home_connect)
-        setButtonIcon(primaryButton, palette.onPrimary, when {
-            attempt != null -> R.drawable.carlink_ic_refresh
-            running -> R.drawable.carlink_ic_play_arrow_filled
-            state.phoneName == null && !state.engineChosen -> R.drawable.carlink_ic_bluetooth
-            else -> R.drawable.carlink_ic_link
+        primaryButton.text = when (mainAction) {
+            MainAction.PERMISSION -> context.getString(R.string.carlink_home_permission_action)
+            MainAction.BLUETOOTH_OFF -> context.getString(R.string.carlink_home_bt_off_action)
+            MainAction.BOX -> context.getString(R.string.carlink_box_connect)
+            MainAction.PAIR -> context.getString(R.string.carlink_home_pair_action)
+            MainAction.CONNECT -> context.getString(R.string.carlink_home_connect)
+            MainAction.SESSION -> if (attempt != null) attempt.action else context.getString(R.string.carlink_home_return, state.engineLabel)
+        }
+        setButtonIcon(primaryButton, palette.onPrimary, when (mainAction) {
+            MainAction.PERMISSION -> R.drawable.carlink_ic_check
+            MainAction.BLUETOOTH_OFF, MainAction.PAIR -> R.drawable.carlink_ic_bluetooth
+            MainAction.BOX -> R.drawable.carlink_ic_box
+            MainAction.CONNECT -> R.drawable.carlink_ic_link
+            MainAction.SESSION -> if (attempt != null) R.drawable.carlink_ic_refresh else R.drawable.carlink_ic_play_arrow_filled
         })
         // Modern CarLink has one button here; a cable normally starts by itself.
-        selfButton.visibility = if (state.offersSelf) View.VISIBLE else View.GONE
+        selfButton.visibility = if (state.offersSelf && mainAction != MainAction.BOX) View.VISIBLE else View.GONE
         secondaryButton.visibility = if (running || state.waitingForPhone || state.phoneOnCable) View.VISIBLE else View.GONE
         setButtonIcon(secondaryButton, palette.textPrimary, when {
             state.connected -> R.drawable.carlink_ic_link_off

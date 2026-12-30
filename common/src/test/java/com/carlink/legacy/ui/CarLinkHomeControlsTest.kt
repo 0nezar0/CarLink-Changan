@@ -40,6 +40,18 @@ class CarLinkHomeControlsTest {
     @Before fun prepare() {
         shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_WIFI_DIRECT, true)
         LegacySettingsPrefs.setConnectionMethod(app, LegacySettingsPrefs.METHOD_WIFI_DIRECT)
+        // Home's ready states need the permissions granted and Bluetooth on, as on a set-up screen.
+        grantPermissions()
+        bluetooth(true)
+    }
+
+    private fun grantPermissions() {
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.RECORD_AUDIO)
+    }
+
+    private fun bluetooth(on: Boolean) {
+        val adapter = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
+        if (on) shadowOf(adapter).setEnabled(true) else shadowOf(adapter).setEnabled(false)
     }
 
     @After fun close() {
@@ -268,7 +280,7 @@ class CarLinkHomeControlsTest {
         tap(screen(), R.string.carlink_home_chip_phone)
         assertSheet(R.string.carlink_home_phones_title)
         val shown = texts(sheet())
-        val order = listOf("Family iPhone", "Nizar iPhone", "Pixel", s(R.string.carlink_home_add_phone), "AutoKit", "AI Box")
+        val order = listOf("Family iPhone", "Nizar iPhone", "Pixel", s(R.string.carlink_home_add_phone))
         assertEquals(shown.toString(), order, shown.filter { it in order })
         var pixel: View = all(sheet()).filterIsInstance<TextView>().first { it.text.toString() == "Pixel" }
         while (!pixel.isClickable) pixel = pixel.parent as View
@@ -287,5 +299,78 @@ class CarLinkHomeControlsTest {
         while (ShadowDialog.getLatestDialog()?.isShowing != true && tries++ < 30) settle()
         assertSheet(R.string.choose_your_iphone)
     }
+
+
+    private fun forgetButton(name: String): View =
+        all(sheet()).first { it.contentDescription?.toString() == activity.getString(R.string.carlink_home_forget_title, name) }
+
+    @Test fun eachPhoneInThePhoneSheetHasItsOwnForgetButton() {
+        com.shilapi.xcertplay.DiPlayPreferences.savePhone(app, "AA:BB:CC:DD:EE:01", "Nizar iPhone")
+        com.shilapi.xcertplay.DiPlayPreferences.savePhone(app, "AA:BB:CC:DD:EE:02", "Family iPhone")
+        LegacySettingsPrefs.setAndroidPhone(app, "AA:BB:CC:DD:EE:03", "Pixel")
+        LegacySettingsPrefs.setAndroidPhone(app, "AA:BB:CC:DD:EE:04", "Galaxy")
+        open()
+        tap(screen(), R.string.carlink_home_chip_phone)
+        // Both Android phones are remembered, not only the last one.
+        assertTrue(texts(sheet()).toString(), texts(sheet()).containsAll(listOf("Pixel", "Galaxy")))
+        assertTrue(forgetButton("Pixel").performClick())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertSheet(R.string.carlink_home_forget_action)
+        assertTrue(texts(sheet()).contains(activity.getString(R.string.carlink_home_forget_title, "Pixel")))
+        tap(sheet(), R.string.carlink_home_forget_action)
+        settle()
+        assertEquals(listOf("Galaxy"), LegacySettingsPrefs.androidPhones(app).map { it.name })
+        assertEquals("Galaxy", LegacySettingsPrefs.androidPhoneName(app))
+        assertEquals(2, com.shilapi.xcertplay.DiPlayPreferences.knownPhones(app).size)
+
+        tap(screen(), R.string.carlink_home_chip_phone)
+        assertFalse(texts(sheet()).contains("Pixel"))
+        assertTrue(forgetButton("Nizar iPhone").performClick())
+        shadowOf(Looper.getMainLooper()).idle()
+        tap(sheet(), R.string.carlink_home_cancel)
+        settle()
+        assertEquals(2, com.shilapi.xcertplay.DiPlayPreferences.knownPhones(app).size)
+        tap(screen(), R.string.carlink_home_chip_phone)
+        assertTrue(forgetButton("Nizar iPhone").performClick())
+        shadowOf(Looper.getMainLooper()).idle()
+        tap(sheet(), R.string.carlink_home_forget_action)
+        settle()
+        assertEquals(listOf("Family iPhone"), com.shilapi.xcertplay.DiPlayPreferences.knownPhones(app).map { it.displayName() })
+    }
+
+    @Test fun theDialOnlyShowsTheStateAndDoesNotConnect() {
+        LegacySettingsPrefs.setSelectedEngine(app, LegacySettingsPrefs.ENGINE_ANDROID_AUTO)
+        open()
+        val dial = (screen() as CarLinkHomeLayout).dialView
+        assertFalse(dial.isClickable)
+        dial.performClick()
+        settle()
+        assertNull(shadowOf(app).nextStartedService)
+        assertNoSheet()
+    }
+
+    @Test fun mainButtonAsksForMissingPermissionsFirst() {
+        shadowOf(app).denyPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        LegacySettingsPrefs.setSelectedEngine(app, LegacySettingsPrefs.ENGINE_ANDROID_AUTO)
+        open()
+        val home = screen()
+        assertTrue(texts(home).toString(), texts(home).contains(s(R.string.carlink_home_permission_title)))
+        tap(home, R.string.carlink_home_permission_action)
+        val request = shadowOf(activity).lastRequestedPermission
+        assertTrue(request != null && request.requestedPermissions.contains(android.Manifest.permission.ACCESS_FINE_LOCATION))
+        assertNull(shadowOf(app).nextStartedService)
+    }
+
+    @Test fun mainButtonTurnsBluetoothOnWhenItIsOff() {
+        bluetooth(false)
+        LegacySettingsPrefs.setSelectedEngine(app, LegacySettingsPrefs.ENGINE_ANDROID_AUTO)
+        open()
+        val home = screen()
+        assertTrue(texts(home).toString(), texts(home).contains(s(R.string.carlink_home_bt_off_title)))
+        tap(home, R.string.carlink_home_bt_off_action)
+        assertEquals(Settings.ACTION_BLUETOOTH_SETTINGS, shadowOf(activity).nextStartedActivity?.action)
+        assertNull(shadowOf(app).nextStartedService)
+    }
+
 
 }
