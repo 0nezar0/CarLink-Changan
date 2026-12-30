@@ -19,21 +19,9 @@
     <string name="carlink_aibox_yes">إيه، AI Box</string>
     <string name="carlink_aibox_no">لا، جوال</string>
     <string name="carlink_legacy_about_version">الإصدار %1$s (%2$d)</string>
-    <string name="carlink_legacy_about_base_heading">مبني على</string>
-    <string name="carlink_legacy_about_base_body">مبني على %1$s إصدار %2$s لدعم كاربلاي وأندرويد أوتو على أندرويد 4.4.2 وما فوق.</string>
-    <string name="carlink_legacy_about_base_license">الرخصة: %1$s</string>
-    <string name="carlink_legacy_about_port_heading">الواجهة ودعم القطع</string>
-    <string name="carlink_legacy_about_port_body">يحمل واجهة ودعم القطع (AutoKit وAI Box) من %1$s إصدار v%2$s (%3$d).</string>
-    <string name="carlink_legacy_about_source_link">المشروع: %1$s</string>
     <string name="carlink_legacy_carplay_size_detail">حجم الأيقونات والنصوص في CarPlay.</string>
     <string name="carlink_aibox_no_box">لم يُعثر على قطعة AI Box أو جوال أندرويد على USB. تأكد من الكيبل والمنفذ.</string>
-    <string name="carlink_legacy_about_developer_heading">المطوّر</string>
-    <string name="carlink_legacy_about_developer_name">نزار الحازمي</string>
-    <string name="carlink_legacy_about_repository">المستودع: %1$s</string>
-    <string name="carlink_about_updates">التحديثات</string>
-    <string name="carlink_legacy_updates_body">نسخ الشاشات القديمة (Android 4.4) منفصلة عن تحديثات CarLink الحديثة ولا تثبّت حزم النسخة الحديثة (Android 7.1 فأحدث).</string>
-    <string name="carlink_legacy_updates_open">فتح صفحة الإصدارات القديمة</string>
-    <string name="carlink_legacy_base_note">مبني على DiPlay-Legacy-Android 0.4.25 (برخصة GPL-3.0) مع واجهة ودعم الصناديق من CarLink 2.5.4 (10217).</string>
+    <string name="carlink_legacy_base_note">مبني على DiPlay-Legacy-Android 0.4.25، والواجهة من تطبيق CarLink للمطوّر F-e-n-y-x.</string>
     <string name="carlink_legacy_brand_other">سيارة أخرى / عامة</string>
     <string name="carlink_legacy_setup_body">اختر نوع سيارتك وطريقة اتصال الجوال.</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
@@ -44,4 +32,7 @@
     <!-- The floating panel over the projection, as in modern CarLink. -->
     <string name="carlink_switcher_stereo_home_value">المشغّل</string>
     <string name="carlink_switcher_connected_for">متصل · %1$s</string>
+    <string name="carlink_legacy_about_developer_heading">المطوّر</string>
+    <string name="carlink_legacy_about_developer_name">نزار الحازمي</string>
+    <string name="carlink_legacy_about_developer_work">دعم قطع AutoKit وAI Box، ومزايا شانجان ومثيلاتها، وتكييف التطبيق للشاشات القديمة.</string>
 </resources>

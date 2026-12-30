@@ -20,21 +20,9 @@
     <string name="carlink_aibox_yes">Evet, AI Box</string>
     <string name="carlink_aibox_no">Hayır, telefon</string>
     <string name="carlink_legacy_about_version">Sürüm %1$s (%2$d)</string>
-    <string name="carlink_legacy_about_base_heading">Temel</string>
-    <string name="carlink_legacy_about_base_body">Android 4.4.2+ üzerinde CarPlay ve Android Auto için %1$s %2$s tabanlıdır.</string>
-    <string name="carlink_legacy_about_base_license">Lisans: %1$s</string>
-    <string name="carlink_legacy_about_port_heading">Arayüz ve USB kutu desteği</string>
-    <string name="carlink_legacy_about_port_body">%1$s v%2$s (%3$d) arayüzünü ve USB kutu desteğini (AutoKit ve AI Box) taşır.</string>
-    <string name="carlink_legacy_about_source_link">Proje: %1$s</string>
     <string name="carlink_legacy_carplay_size_detail">CarPlay’deki simge ve yazı boyutu.</string>
     <string name="carlink_aibox_no_box">USB’de AI Box veya Android telefon bulunamadı. Kabloyu ve bağlantı noktasını kontrol edin.</string>
-    <string name="carlink_legacy_about_developer_heading">Geliştirici</string>
-    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_legacy_about_repository">Depo: %1$s</string>
-    <string name="carlink_about_updates">Güncellemeler</string>
-    <string name="carlink_legacy_updates_body">Android 4.4 eski sürümleri modern CarLink sürümlerinden ayrıdır ve modern APK\'ları (Android 7.1+) yüklemez.</string>
-    <string name="carlink_legacy_updates_open">Eski sürümleri aç</string>
-    <string name="carlink_legacy_base_note">DiPlay-Legacy-Android 0.4.25 (GPL-3.0) tabanlıdır; arayüz ve USB kutu desteği CarLink 2.5.4 (10217) sürümündendir.</string>
+    <string name="carlink_legacy_base_note">DiPlay-Legacy-Android 0.4.25 tabanlıdır; arayüz F-e-n-y-x’in CarLink uygulamasındandır.</string>
     <string name="carlink_legacy_brand_other">Diğer / genel araç</string>
     <string name="carlink_legacy_setup_body">Aracınızı ve telefonun nasıl bağlanacağını seçin.</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
@@ -45,4 +33,7 @@
     <!-- The floating panel over the projection, as in modern CarLink. -->
     <string name="carlink_switcher_stereo_home_value">Başlatıcı</string>
     <string name="carlink_switcher_connected_for">Bağlı · %1$s</string>
+    <string name="carlink_legacy_about_developer_heading">Geliştirici</string>
+    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
+    <string name="carlink_legacy_about_developer_work">AutoKit ve AI Box desteği, Changan ve benzeri araçlara özel özellikler ve eski ekranlara uyarlama.</string>
 </resources>

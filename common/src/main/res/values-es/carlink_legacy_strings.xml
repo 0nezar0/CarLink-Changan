@@ -19,21 +19,9 @@
     <string name="carlink_aibox_yes">Sí, AI Box</string>
     <string name="carlink_aibox_no">No, teléfono</string>
     <string name="carlink_legacy_about_version">Versión %1$s (%2$d)</string>
-    <string name="carlink_legacy_about_base_heading">Basado en</string>
-    <string name="carlink_legacy_about_base_body">Basado en %1$s %2$s para CarPlay y Android Auto en Android 4.4.2 o superior.</string>
-    <string name="carlink_legacy_about_base_license">Licencia: %1$s</string>
-    <string name="carlink_legacy_about_port_heading">Interfaz y soporte de cajas USB</string>
-    <string name="carlink_legacy_about_port_body">Incluye la interfaz y el soporte de cajas USB (AutoKit y AI Box) de %1$s v%2$s (%3$d).</string>
-    <string name="carlink_legacy_about_source_link">Proyecto: %1$s</string>
     <string name="carlink_legacy_carplay_size_detail">Tamaño de los iconos y el texto en CarPlay.</string>
     <string name="carlink_aibox_no_box">No se encontró ninguna AI Box ni teléfono Android por USB. Comprueba el cable y el puerto.</string>
-    <string name="carlink_legacy_about_developer_heading">Desarrollador</string>
-    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_legacy_about_repository">Repositorio: %1$s</string>
-    <string name="carlink_about_updates">Actualizaciones</string>
-    <string name="carlink_legacy_updates_body">Las versiones para Android 4.4 son independientes de CarLink moderno y no instalan APK modernas (Android 7.1+).</string>
-    <string name="carlink_legacy_updates_open">Abrir versiones antiguas</string>
-    <string name="carlink_legacy_base_note">Basado en DiPlay-Legacy-Android 0.4.25 (GPL-3.0) con interfaz y soporte de cajas USB de CarLink 2.5.4 (10217).</string>
+    <string name="carlink_legacy_base_note">Basado en DiPlay-Legacy-Android 0.4.25, con la interfaz de CarLink, de F-e-n-y-x.</string>
     <string name="carlink_legacy_brand_other">Otro coche / genérico</string>
     <string name="carlink_legacy_setup_body">Elige tu coche y cómo se conecta el teléfono.</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
@@ -44,4 +32,7 @@
     <!-- The floating panel over the projection, as in modern CarLink. -->
     <string name="carlink_switcher_stereo_home_value">Lanzador</string>
     <string name="carlink_switcher_connected_for">Conectado · %1$s</string>
+    <string name="carlink_legacy_about_developer_heading">Desarrollador</string>
+    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
+    <string name="carlink_legacy_about_developer_work">Compatibilidad con AutoKit y AI Box, funciones para Changan y coches similares, y adaptación a pantallas antiguas.</string>
 </resources>

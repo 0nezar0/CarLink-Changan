@@ -19,21 +19,9 @@
     <string name="carlink_aibox_yes">是，AI Box</string>
     <string name="carlink_aibox_no">否，手机</string>
     <string name="carlink_legacy_about_version">版本 %1$s (%2$d)</string>
-    <string name="carlink_legacy_about_base_heading">基于</string>
-    <string name="carlink_legacy_about_base_body">基于 %1$s %2$s，支持 Android 4.4.2+ 上的 CarPlay 与 Android Auto。</string>
-    <string name="carlink_legacy_about_base_license">许可证：%1$s</string>
-    <string name="carlink_legacy_about_port_heading">界面与 USB 盒子支持</string>
-    <string name="carlink_legacy_about_port_body">搭载来自 %1$s v%2$s (%3$d) 的界面与 USB 盒子支持（AutoKit 与 AI Box）。</string>
-    <string name="carlink_legacy_about_source_link">项目：%1$s</string>
     <string name="carlink_legacy_carplay_size_detail">CarPlay 中图标和文字的大小。</string>
     <string name="carlink_aibox_no_box">未在 USB 上找到 AI Box 或 Android 手机。请检查数据线和接口。</string>
-    <string name="carlink_legacy_about_developer_heading">开发者</string>
-    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_legacy_about_repository">仓库：%1$s</string>
-    <string name="carlink_about_updates">更新</string>
-    <string name="carlink_legacy_updates_body">Android 4.4 旧屏版本与新版 CarLink 独立发布，不会安装新版 APK（Android 7.1+）。</string>
-    <string name="carlink_legacy_updates_open">打开旧屏版本页面</string>
-    <string name="carlink_legacy_base_note">基于 DiPlay-Legacy-Android 0.4.25（GPL-3.0），界面与 USB 盒子支持来自 CarLink 2.5.4（10217）。</string>
+    <string name="carlink_legacy_base_note">基于 DiPlay-Legacy-Android 0.4.25，界面来自 F-e-n-y-x 的 CarLink。</string>
     <string name="carlink_legacy_brand_other">其他 / 通用车型</string>
     <string name="carlink_legacy_setup_body">选择您的车型和手机连接方式。</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
@@ -44,4 +32,7 @@
     <!-- The floating panel over the projection, as in modern CarLink. -->
     <string name="carlink_switcher_stereo_home_value">启动器</string>
     <string name="carlink_switcher_connected_for">已连接 · %1$s</string>
+    <string name="carlink_legacy_about_developer_heading">开发者</string>
+    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
+    <string name="carlink_legacy_about_developer_work">AutoKit 和 AI Box 支持、长安及类似车型的功能，以及对旧车机的适配。</string>
 </resources>
