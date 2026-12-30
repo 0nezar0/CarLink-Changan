@@ -36,6 +36,8 @@ class CarLinkScreenFitTest {
         // Head units (800x480, 1024x600, 1280x480, 1280x720, 1920x720 at mdpi/hdpi)
         Triple(533, 320, 1f), Triple(740, 312, 1f), Triple(800, 336, 1f), Triple(853, 320, 1f), Triple(860, 360, 1.3f),
         Triple(800, 480, 1f), Triple(1024, 600, 1f), Triple(1280, 480, 1f), Triple(1280, 720, 1f),
+        // 1920x720 or 1280x480, 1024x600 and 800x480 as CarLinkScale.fit draws them
+        Triple(1156, 433, 1f), Triple(741, 434, 1f), Triple(723, 434, 1f),
         // Tablets (portrait & landscape)
         Triple(600, 960, 1f), Triple(768, 1024, 1f), Triple(1024, 768, 1f),
     )

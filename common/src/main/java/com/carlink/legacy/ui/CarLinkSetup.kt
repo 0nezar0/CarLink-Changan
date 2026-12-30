@@ -46,7 +46,7 @@ internal class CarLinkSetup(
 
     var step = start
         private set
-    val view = CarLinkSetupLayout(CarLinkScale.themed(activity), palette, this)
+    val view = CarLinkSetupLayout(activity, palette, this) // its activity already has CarLink's size
 
     private val main = Handler(Looper.getMainLooper())
     private var cable = false

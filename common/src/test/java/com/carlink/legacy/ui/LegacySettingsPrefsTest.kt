@@ -172,8 +172,18 @@ class LegacySettingsPrefsTest {
     }
 
     @Test
+    fun carLinkFillsALargeScreenAsModernCarLinkDoes() {
+        fun rowTitlePx(shortSide: Float) = 15 * CarLinkScale.factor(100, shortSide)
+        for (short in listOf(480f, 600f, 720f)) assertEquals("$short", 28 * short / 810, rowTitlePx(short), 0.1f)
+        assertEquals("a phone stays as it is", 1f, CarLinkScale.fit(412f), 0f)
+        assertEquals("a sharp screen of the same pixels", 1.106f, CarLinkScale.fit(480f), 0.001f)
+        assertEquals("a large tablet", 1.7f, CarLinkScale.fit(1600f), 0f)
+    }
+
+    @Test
     fun carLinkSizeNeverLeavesASmallScreenWithoutRoom() {
-        assertEquals(1.3f, CarLinkScale.factor(130, 480f), 0.001f)
+        assertEquals(1.3f, CarLinkScale.factor(130, 430f), 0.001f)
+        assertEquals("800x480 keeps 320 dp", 1.438f, CarLinkScale.factor(130, 480f), 0.001f)
         assertEquals(1.125f, CarLinkScale.factor(130, 360f), 0.001f)
         assertEquals(1f, CarLinkScale.factor(130, 300f), 0.001f)
         assertEquals(0.85f, CarLinkScale.factor(85, 300f), 0.001f)

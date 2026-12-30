@@ -10,9 +10,22 @@ internal object CarLinkScale {
     /** Below this the screens have no room for their buttons, so a small screen grows less than asked. */
     private const val SHORTEST_SIDE_DP = 320f
 
+    /**
+     * The shortest side these screens are drawn on. Modern CarLink fits every car screen to one canvas, so its
+     * text is the same share of a large screen as of a small one: a setting's name (28 of 810 there, 15 here)
+     * is that share at 434 dp. A 1920x720 head unit that calls itself 160 dpi showed it at 60 % of that.
+     */
+    private const val CANVAS_SHORT_SIDE_DP = 434f
+    private const val LARGEST_FIT = 1.7f
+
+    /** How much a large screen draws CarLink larger by itself. Phones and small screens stay as they are. */
+    fun fit(shortestSideDp: Float): Float = (shortestSideDp / CANVAS_SHORT_SIDE_DP).coerceIn(1f, LARGEST_FIT)
+
+    /** The driver's [percent] on top of [fit]. */
     fun factor(percent: Int, shortestSideDp: Float): Float {
+        val fit = fit(shortestSideDp)
         val asked = percent / 100f
-        return if (asked <= 1f) asked else minOf(asked, maxOf(1f, shortestSideDp / SHORTEST_SIDE_DP))
+        return if (asked <= 1f) fit * asked else minOf(fit * asked, maxOf(fit, shortestSideDp / SHORTEST_SIDE_DP))
     }
 
     private fun configuration(c: Context): Configuration? {
