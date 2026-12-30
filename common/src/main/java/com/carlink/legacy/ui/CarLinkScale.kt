@@ -22,6 +22,18 @@ internal object CarLinkScale {
         return Configuration().apply { densityDpi = (dm.densityDpi * factor).roundToInt() }
     }
 
+    /** The floating panel: the same share of a phone or a small car screen as of a large one, never above full size. */
+    fun compactFactor(shortestSideDp: Float): Float = (shortestSideDp / 640f).coerceIn(0.75f, 1f)
+
+    fun compact(activity: Context): Context {
+        val dm = activity.resources.displayMetrics
+        val factor = compactFactor(minOf(dm.widthPixels, dm.heightPixels) / dm.density)
+        if (factor == 1f) return activity
+        return ContextThemeWrapper(activity, 0).apply {
+            applyOverrideConfiguration(Configuration().apply { densityDpi = (dm.densityDpi * factor).roundToInt() })
+        }
+    }
+
     /** For an activity's base context. */
     fun wrap(base: Context): Context = configuration(base)?.let(base::createConfigurationContext) ?: base
 

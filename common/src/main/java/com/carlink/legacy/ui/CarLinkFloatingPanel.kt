@@ -84,7 +84,9 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
     private var panel: View? = null
     /** A size was picked that the running session does not show yet. */
     private var sizePending = false
-    private val bubbleSize = activity.dpPx(52)
+    /** The panel is drawn with this one: smaller where the screen is small. */
+    private var ui: Context = activity
+    private val bubbleSize = maxOf(activity.dpPx(40), CarLinkScale.compact(activity).dpPx(52))
     private val slop = ViewConfiguration.get(activity).scaledTouchSlop
 
     init {
@@ -114,6 +116,12 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
         super.onLayout(changed, left, top, right, bottom)
         val (x, y) = LegacySettingsPrefs.floatingPosition(activity)
         place(x * (width - bubbleSize), y * (height - bubbleSize))
+    }
+
+    /** A turned screen: an open panel is laid out again for the new shape. */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (panel != null && oldw > 0) post { if (panel != null) open() }
     }
 
     private fun place(x: Float, y: Float) {
@@ -181,7 +189,10 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
     fun open() {
         close()
         bubble.visibility = View.GONE
-        val c = activity
+        ui = CarLinkScale.compact(activity)
+        val c = ui
+        val room = width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val upright = room < c.dpPx(520)
         val card = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             isClickable = true // a tap between the buttons does not close the panel
@@ -197,9 +208,15 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             if (activity is LegacyAutoKitActivity) addView(home, wide(10))
             else {
                 addView(pair(row(R.string.carlink_switcher_switch_title, R.drawable.carlink_ic_sync) { home("phones") }, home), wide(10))
+                // A phone held upright has no room for three in a line.
+                if (upright) {
+                    addView(connectionTypeRow(), wide(10))
+                    addView(pair(row(R.string.carlink_settings_title, R.drawable.carlink_ic_settings) { home("settings") },
+                        row(R.string.carlink_home_disconnect, R.drawable.carlink_ic_link_off, palette.error) { disconnect() }), wide(10))
+                }
                 // Connection type beside Settings and Disconnect: one line, so a 480 dp high car screen still
                 // shows every button without scrolling, also while a new size waits for its reconnect.
-                addView(LinearLayout(c).apply {
+                else addView(LinearLayout(c).apply {
                     addView(connectionTypeRow(), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.3f))
                     addView(row(R.string.carlink_settings_title, R.drawable.carlink_ic_settings) { home("settings") },
                         LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = c.dpPx(10) })
@@ -222,7 +239,6 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             setOnClickListener { close() }
             val m = c.dpPx(12)
             setPadding(m, m, m, m)
-            val room = this@FloatingLayer.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
             // Wider where Connection type shares its line with Settings and Disconnect, so no label wraps.
             val width = if (activity is LegacyAutoKitActivity) 420 else 560
             addView(scroll, LayoutParams(min(c.dpPx(width), room - 2 * m), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
@@ -231,21 +247,21 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
     }
 
     private fun wide(top: Int) = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-        LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dpPx(top) }
+        LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = ui.dpPx(top) }
 
-    private fun pair(first: View, second: View) = LinearLayout(activity).apply {
+    private fun pair(first: View, second: View) = LinearLayout(ui).apply {
         addView(first, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-        addView(second, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = activity.dpPx(10) })
+        addView(second, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = ui.dpPx(10) })
     }
 
-    private fun label(text: String, size: Float, color: Int, bold: Boolean = true) = TextView(activity).apply {
+    private fun label(text: String, size: Float, color: Int, bold: Boolean = true) = TextView(ui).apply {
         this.text = text
         setTextColor(color)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
         if (bold) typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
     }
 
-    private fun header() = LinearLayout(activity).apply {
+    private fun header() = LinearLayout(ui).apply {
         gravity = Gravity.CENTER_VERTICAL
         // Who projects, how, and for how long, as modern CarLink's panel says it.
         val session = sessionInfo()
@@ -253,44 +269,44 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             addView(label(activity.getString(R.string.carlink_box_app_name), 18f, palette.textPrimary),
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         } else {
-            addView(activity.carLinkIcon(if (session.androidAuto) R.drawable.carlink_ic_android else R.drawable.carlink_ic_phone_iphone,
+            addView(ui.carLinkIcon(if (session.androidAuto) R.drawable.carlink_ic_android else R.drawable.carlink_ic_phone_iphone,
                 palette.success).apply {
-                background = glassCardDrawable(activity, palette, radiusDp = 12f, fill = palette.surfaceHigh)
-                val q = activity.dpPx(9)
+                background = glassCardDrawable(ui, palette, radiusDp = 12f, fill = palette.surfaceHigh)
+                val q = ui.dpPx(9)
                 setPadding(q, q, q, q)
-            }, LinearLayout.LayoutParams(activity.dpPx(40), activity.dpPx(40)).apply { marginEnd = activity.dpPx(12) })
-            val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+            }, LinearLayout.LayoutParams(ui.dpPx(40), ui.dpPx(40)).apply { marginEnd = ui.dpPx(12) })
+            val texts = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL }
             texts.addView(label(session.phoneName ?: session.engine, 18f, palette.textPrimary).apply {
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
             if (session.phoneName != null) texts.addView(label(session.engine, 13f, palette.textSecondary, bold = false))
             session.connectedFor?.let { elapsed ->
-                val line = LinearLayout(activity).apply {
+                val line = LinearLayout(ui).apply {
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, activity.dpPx(4), 0, 0)
+                    setPadding(0, ui.dpPx(4), 0, 0)
                 }
-                line.addView(View(activity).apply {
+                line.addView(View(ui).apply {
                     background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(palette.success) }
-                }, LinearLayout.LayoutParams(activity.dpPx(8), activity.dpPx(8)).apply { marginEnd = activity.dpPx(6) })
+                }, LinearLayout.LayoutParams(ui.dpPx(8), ui.dpPx(8)).apply { marginEnd = ui.dpPx(6) })
                 line.addView(label(activity.getString(R.string.carlink_switcher_connected_for, elapsed), 12f, palette.textPrimary, bold = false))
                 texts.addView(line)
             }
             addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
-        addView(activity.carLinkIcon(R.drawable.carlink_ic_close, palette.textPrimary).apply {
-            background = glassCircleDrawable(activity, palette)
+        addView(ui.carLinkIcon(R.drawable.carlink_ic_close, palette.textPrimary).apply {
+            background = glassCircleDrawable(ui, palette)
             contentDescription = activity.getString(R.string.carlink_switcher_close)
-            val p = activity.dpPx(11)
+            val p = ui.dpPx(11)
             setPadding(p, p, p, p)
             isClickable = true
             isFocusable = true
             setOnClickListener { close() }
-        }, LinearLayout.LayoutParams(activity.dpPx(48), activity.dpPx(48)))
+        }, LinearLayout.LayoutParams(ui.dpPx(48), ui.dpPx(48)))
     }
 
-    private fun tiles() = LinearLayout(activity).apply {
-        setPadding(0, activity.dpPx(12), 0, 0)
+    private fun tiles() = LinearLayout(ui).apply {
+        setPadding(0, ui.dpPx(12), 0, 0)
         val cells = ArrayList<View>()
         // The box keeps its own day and night, in its settings.
         if (activity !is LegacyAutoKitActivity) cells += tile(R.string.carlink_switcher_night, dayNightIcon(), activity.getString(dayNightName())) {
@@ -318,7 +334,7 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             }
         }
         for ((i, cell) in cells.withIndex()) addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-            if (i > 0) marginStart = activity.dpPx(10)
+            if (i > 0) marginStart = ui.dpPx(10)
         })
     }
 
@@ -333,18 +349,18 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
         val saved = if (carPlay) LegacySettingsPrefs.interfaceSize(activity) else LegacySettingsPrefs.androidAutoSize(activity)
         // A size the screen has no room for draws as the largest one that is shown.
         val current = shown.lastOrNull { all.indexOf(it) <= all.indexOf(saved) }
-        return LinearLayout(activity).apply {
+        return LinearLayout(ui).apply {
             orientation = LinearLayout.VERTICAL
             addView(label(activity.getString(R.string.carlink_settings_interface_size), 13f, palette.textSecondary))
-            val line = LinearLayout(activity)
+            val line = LinearLayout(ui)
             shown.forEachIndexed { i, size ->
                 val chosen = size == current
                 line.addView(label(activity.getString(sizeName(size)), 13f, if (chosen) palette.onPrimary else palette.textPrimary).apply {
                     gravity = Gravity.CENTER
                     maxLines = 2
-                    minHeight = activity.dpPx(48)
-                    background = if (chosen) ionPillDrawable(activity, palette)
-                        else glassCardDrawable(activity, palette, radiusDp = 999f, fill = palette.surfaceHigh)
+                    minHeight = ui.dpPx(48)
+                    background = if (chosen) ionPillDrawable(ui, palette)
+                        else glassCardDrawable(ui, palette, radiusDp = 999f, fill = palette.surfaceHigh)
                     isClickable = true
                     isFocusable = true
                     isSelected = chosen
@@ -354,7 +370,7 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
                         sizePending = true
                         open()
                     }
-                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = activity.dpPx(6) })
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = ui.dpPx(6) })
             }
             addView(line, wide(8))
             if (sizePending) {
@@ -401,14 +417,14 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
     }
 
     /** Cable, or wireless with its way, as a badge on its own row. */
-    private fun transportBadge(session: SessionInfo) = LinearLayout(activity).apply {
+    private fun transportBadge(session: SessionInfo) = LinearLayout(ui).apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = glassCardDrawable(activity, palette, radiusDp = 999f, fill = palette.surfaceHigh)
-        val p = activity.dpPx(12)
-        setPadding(p, activity.dpPx(6), p, activity.dpPx(6))
+        background = glassCardDrawable(ui, palette, radiusDp = 999f, fill = palette.surfaceHigh)
+        val p = ui.dpPx(12)
+        setPadding(p, ui.dpPx(6), p, ui.dpPx(6))
         val (text, icon) = networkCell(activity, session.wireless)
-        addView(activity.carLinkIcon(icon, palette.success), LinearLayout.LayoutParams(activity.dpPx(18), activity.dpPx(18)).apply {
-            marginEnd = activity.dpPx(8)
+        addView(ui.carLinkIcon(icon, palette.success), LinearLayout.LayoutParams(ui.dpPx(18), ui.dpPx(18)).apply {
+            marginEnd = ui.dpPx(8)
         })
         val words = if (session.wireless) activity.getString(R.string.carlink_transport_with_path,
             activity.getString(R.string.carlink_transport_wireless), activity.getString(text))
@@ -430,55 +446,55 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
         else -> R.drawable.carlink_ic_sync
     }
 
-    private fun connectionTypeRow() = LinearLayout(activity).apply {
+    private fun connectionTypeRow() = LinearLayout(ui).apply {
         val method = LegacySettingsPrefs.connectionMethod(activity)
         gravity = Gravity.CENTER_VERTICAL
-        background = glassCardDrawable(activity, palette, radiusDp = 18f, fill = palette.surfaceHigh)
-        minimumHeight = activity.dpPx(52)
-        val p = activity.dpPx(14)
-        setPadding(p, activity.dpPx(8), p, activity.dpPx(8))
+        background = glassCardDrawable(ui, palette, radiusDp = 18f, fill = palette.surfaceHigh)
+        minimumHeight = ui.dpPx(52)
+        val p = ui.dpPx(14)
+        setPadding(p, ui.dpPx(8), p, ui.dpPx(8))
         isClickable = true
         isFocusable = true
         contentDescription = activity.getString(R.string.carlink_home_network_sheet_title)
         setOnClickListener {
             connectionTypeSheet(activity, com.carlink.legacy.connection.LegacySessionSettings.startedPath(activity)).show()
         }
-        addView(activity.carLinkIcon(methodIcon(method), palette.textPrimary), LinearLayout.LayoutParams(activity.dpPx(24), activity.dpPx(24)))
-        val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        addView(ui.carLinkIcon(methodIcon(method), palette.textPrimary), LinearLayout.LayoutParams(ui.dpPx(24), ui.dpPx(24)))
+        val texts = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(label(activity.getString(R.string.carlink_home_network_sheet_title), 15f, palette.textPrimary))
         texts.addView(label(methodName(method), 13f, palette.primary))
-        addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = activity.dpPx(12) })
+        addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = ui.dpPx(12) })
         // The chevron drawable mirrors itself in right-to-left layouts.
-        addView(activity.carLinkIcon(R.drawable.carlink_ic_chevron_right, palette.textSecondary),
-            LinearLayout.LayoutParams(activity.dpPx(20), activity.dpPx(20)))
+        addView(ui.carLinkIcon(R.drawable.carlink_ic_chevron_right, palette.textSecondary),
+            LinearLayout.LayoutParams(ui.dpPx(20), ui.dpPx(20)))
     }
 
-    private fun tile(title: Int, icon: Int, value: String, onClick: () -> Unit) = LinearLayout(activity).apply {
+    private fun tile(title: Int, icon: Int, value: String, onClick: () -> Unit) = LinearLayout(ui).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        background = glassCardDrawable(activity, palette, radiusDp = 18f, fill = palette.surfaceHigh)
-        val p = activity.dpPx(12)
+        background = glassCardDrawable(ui, palette, radiusDp = 18f, fill = palette.surfaceHigh)
+        val p = ui.dpPx(12)
         setPadding(p, p, p, p)
         isClickable = true
         isFocusable = true
         setOnClickListener { onClick() }
-        addView(activity.carLinkIcon(icon, palette.primary), LinearLayout.LayoutParams(activity.dpPx(26), activity.dpPx(26)))
+        addView(ui.carLinkIcon(icon, palette.primary), LinearLayout.LayoutParams(ui.dpPx(26), ui.dpPx(26)))
         addView(label(activity.getString(title), 14f, palette.textPrimary).apply { gravity = Gravity.CENTER }, wide(6))
         addView(label(value, 12f, palette.textSecondary, bold = false).apply { gravity = Gravity.CENTER }, wide(2))
     }
 
-    private fun row(title: Int, icon: Int, tint: Int = palette.textPrimary, onClick: () -> Unit) = LinearLayout(activity).apply {
+    private fun row(title: Int, icon: Int, tint: Int = palette.textPrimary, onClick: () -> Unit) = LinearLayout(ui).apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = glassCardDrawable(activity, palette, radiusDp = 18f, fill = palette.surfaceHigh)
-        minimumHeight = activity.dpPx(52)
-        val p = activity.dpPx(14)
-        setPadding(p, activity.dpPx(8), p, activity.dpPx(8))
+        background = glassCardDrawable(ui, palette, radiusDp = 18f, fill = palette.surfaceHigh)
+        minimumHeight = ui.dpPx(52)
+        val p = ui.dpPx(14)
+        setPadding(p, ui.dpPx(8), p, ui.dpPx(8))
         isClickable = true
         isFocusable = true
         setOnClickListener { onClick() }
-        addView(activity.carLinkIcon(icon, tint), LinearLayout.LayoutParams(activity.dpPx(24), activity.dpPx(24)))
+        addView(ui.carLinkIcon(icon, tint), LinearLayout.LayoutParams(ui.dpPx(24), ui.dpPx(24)))
         addView(label(activity.getString(title), 15f, tint), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = activity.dpPx(12)
+            marginStart = ui.dpPx(12)
         })
     }
 
