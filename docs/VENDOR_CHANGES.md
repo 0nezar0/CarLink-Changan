@@ -63,3 +63,4 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `UsbDeviceAutoLaunchReceiver.openCarLinkForPhone` | - | Shared with `UsbPhoneAttachedActivity`; one phone opens CarLink once. |
 | `connection/ListenerReopen` (new), `NativeAaHandshakeManager.start` | One Bluetooth listener; its loss was only logged | The Android Auto listener is opened again when the head unit drops it. |
 | `CommManager.destroy` | Cancelled its scope for good | Only the work in flight ends, so a later session still closes its socket and says goodbye. |
+| `AapTransport.handshake` (version request) | Three requests on every link | One over the network, waiting the whole time: the phone's head unit server stops answering after a duplicate. USB keeps three. |
