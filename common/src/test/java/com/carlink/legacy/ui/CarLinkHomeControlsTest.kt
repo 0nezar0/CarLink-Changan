@@ -301,6 +301,35 @@ class CarLinkHomeControlsTest {
     }
 
 
+    @Test fun eachPhoneInThePhoneSheetSaysHowItCanConnect() {
+        com.shilapi.xcertplay.DiPlayPreferences.savePhone(app, "AA:BB:CC:DD:EE:01", "Nizar iPhone")
+        LegacySettingsPrefs.setAndroidPhone(app, "AA:BB:CC:DD:EE:03", "Pixel")
+        open()
+        tap(screen(), R.string.carlink_home_chip_phone)
+        // Nothing is plugged in or connected, so every phone connects wirelessly, as modern CarLink shows.
+        assertEquals(2, texts(sheet()).count { it == s(R.string.carlink_transport_wireless) })
+
+        val iphone = SavedPhone("Nizar iPhone", com.shilapi.xcertplay.mirroring.PhoneKind.IPHONE, "AA:BB:CC:DD:EE:01", false)
+        val pixel = SavedPhone("Pixel", com.shilapi.xcertplay.mirroring.PhoneKind.ANDROID, "AA:BB:CC:DD:EE:03", false)
+        val iphoneKind = com.shilapi.xcertplay.mirroring.PhoneKind.IPHONE
+        val androidKind = com.shilapi.xcertplay.mirroring.PhoneKind.ANDROID
+        assertEquals(PhoneLinkLine.WIRELESS, PhoneLinkLines.of(iphone, null, null, false, emptySet()))
+        assertEquals(PhoneLinkLine.PLUGGED, PhoneLinkLines.of(iphone, null, null, false, setOf(iphoneKind)))
+        assertEquals(PhoneLinkLine.WIRELESS, PhoneLinkLines.of(pixel, null, null, false, setOf(iphoneKind)))
+        // The connected phone shows its session's way; during a cable session another phone of its kind is not
+        // called plugged in, because the cable's phone is the connected one (as modern CarLink decides).
+        assertEquals(PhoneLinkLine.CONNECTED_WIRELESS, PhoneLinkLines.of(iphone, iphoneKind, "nizar iphone", false, emptySet()))
+        assertEquals(PhoneLinkLine.CONNECTED_CABLE, PhoneLinkLines.of(pixel, androidKind, "Pixel", true, setOf(androidKind)))
+        assertEquals(PhoneLinkLine.WIRELESS, PhoneLinkLines.of(iphone, androidKind, "Pixel", false, emptySet()))
+        val family = SavedPhone("Family iPhone", iphoneKind, "AA:BB:CC:DD:EE:02", false)
+        assertEquals(PhoneLinkLine.WIRELESS, PhoneLinkLines.of(family, iphoneKind, "Nizar iPhone", true, setOf(iphoneKind)))
+        assertEquals(PhoneLinkLine.PLUGGED, PhoneLinkLines.of(family, iphoneKind, "Nizar iPhone", false, setOf(iphoneKind)))
+        assertEquals(PhoneLinkLine.PLUGGED, PhoneLinkLines.of(pixel, iphoneKind, "Nizar iPhone", true, setOf(androidKind)))
+        // With no saved name, only a lone phone of the session's kind counts as the connected one.
+        assertEquals(PhoneLinkLine.CONNECTED_WIRELESS, PhoneLinkLines.of(iphone, iphoneKind, null, false, emptySet(), 1))
+        assertEquals(PhoneLinkLine.WIRELESS, PhoneLinkLines.of(iphone, iphoneKind, null, false, emptySet(), 2))
+    }
+
     private fun forgetButton(name: String): View =
         all(sheet()).first { it.contentDescription?.toString() == activity.getString(R.string.carlink_home_forget_title, name) }
 

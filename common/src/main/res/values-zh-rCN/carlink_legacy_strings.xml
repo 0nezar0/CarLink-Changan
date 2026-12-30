@@ -41,4 +41,9 @@
     <string name="carlink_legacy_base_note">基于 DiPlay-Legacy-Android 0.4.25（GPL-3.0），界面与 USB 盒子支持来自 CarLink 2.5.4（10217）。</string>
     <string name="carlink_legacy_brand_other">其他 / 通用车型</string>
     <string name="carlink_legacy_setup_body">选择您的车型和手机连接方式。</string>
+    <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
+    <string name="carlink_transport_wireless">无线</string>
+    <string name="carlink_transport_plugged_in">已插入（USB）</string>
+    <string name="carlink_transport_with_path">%1$s · %2$s</string>
+    <string name="carlink_transport_cable">线缆</string>
 </resources>

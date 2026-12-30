@@ -42,4 +42,9 @@
     <string name="carlink_legacy_base_note">Dibina atas DiPlay-Legacy-Android 0.4.25 (GPL-3.0) dengan antara muka dan sokongan kotak USB daripada CarLink 2.5.4 (10217).</string>
     <string name="carlink_legacy_brand_other">Kereta lain / umum</string>
     <string name="carlink_legacy_setup_body">Pilih kereta anda dan cara telefon disambungkan.</string>
+    <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
+    <string name="carlink_transport_wireless">Wayarles</string>
+    <string name="carlink_transport_plugged_in">Tersambung (USB)</string>
+    <string name="carlink_transport_with_path">%1$s · %2$s</string>
+    <string name="carlink_transport_cable">Kabel</string>
 </resources>

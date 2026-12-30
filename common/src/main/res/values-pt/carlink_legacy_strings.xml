@@ -42,4 +42,9 @@
     <string name="carlink_legacy_base_note">Baseado em DiPlay-Legacy-Android 0.4.25 (GPL-3.0) com interface e suporte a caixas USB do CarLink 2.5.4 (10217).</string>
     <string name="carlink_legacy_brand_other">Outro carro / genérico</string>
     <string name="carlink_legacy_setup_body">Escolha seu carro e como o telefone se conecta.</string>
+    <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
+    <string name="carlink_transport_wireless">Sem fios</string>
+    <string name="carlink_transport_plugged_in">Ligado (USB)</string>
+    <string name="carlink_transport_with_path">%1$s · %2$s</string>
+    <string name="carlink_transport_cable">Cabo</string>
 </resources>

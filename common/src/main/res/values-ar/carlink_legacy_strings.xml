@@ -41,4 +41,9 @@
     <string name="carlink_legacy_base_note">مبني على DiPlay-Legacy-Android 0.4.25 (برخصة GPL-3.0) مع واجهة ودعم الصناديق من CarLink 2.5.4 (10217).</string>
     <string name="carlink_legacy_brand_other">سيارة أخرى / عامة</string>
     <string name="carlink_legacy_setup_body">اختر نوع سيارتك وطريقة اتصال الجوال.</string>
+    <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
+    <string name="carlink_transport_wireless">لاسلكي</string>
+    <string name="carlink_transport_plugged_in">موصول (USB)</string>
+    <string name="carlink_transport_with_path">%1$s · %2$s</string>
+    <string name="carlink_transport_cable">كابل</string>
 </resources>

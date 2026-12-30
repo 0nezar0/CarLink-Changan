@@ -13,7 +13,10 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.carlink.legacy.connection.LegacySessionSettings
+import com.carlink.legacy.connection.LegacyWirelessPath
 import com.carlink.legacy.connection.PhoneLink
+import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.DiPlayPreferences
 import com.shilapi.xcertplay.compat.BluetoothCompat
 import com.shilapi.xcertplay.host.R
@@ -70,6 +73,50 @@ internal object SavedPhones {
     }
 }
 
+/**
+ * How a phone in Home's phone sheet can connect now, as modern CarLink's phone sheet says it: the running
+ * session's way for the phone that is connected, "Plugged in (USB)" for a phone of a kind that is on the
+ * cable, and "Wireless" otherwise.
+ */
+internal enum class PhoneLinkLine { CONNECTED_CABLE, CONNECTED_WIRELESS, PLUGGED, WIRELESS }
+
+internal object PhoneLinkLines {
+    fun of(
+        phone: SavedPhone,
+        sessionKind: PhoneKind?,
+        sessionPhoneName: String?,
+        sessionUsb: Boolean,
+        pluggedKinds: Set<PhoneKind>,
+        /** Phones of the session's kind in the list: with no saved name, a lone one is the connected phone. */
+        sameKindCount: Int = 1,
+    ): PhoneLinkLine {
+        val kind = phone.kind
+        val current = sessionKind != null && kind == sessionKind && if (sessionPhoneName == null) sameKindCount == 1
+            else sessionPhoneName.equals(phone.name, ignoreCase = true)
+        // A wired session's own phone is the plugged-in one of its kind.
+        val plugged = kind != null && kind in pluggedKinds && !(sessionKind != null && sessionUsb && kind == sessionKind)
+        return when {
+            current && sessionUsb -> PhoneLinkLine.CONNECTED_CABLE
+            current -> PhoneLinkLine.CONNECTED_WIRELESS
+            plugged -> PhoneLinkLine.PLUGGED
+            else -> PhoneLinkLine.WIRELESS
+        }
+    }
+
+    /** The engine of the session that runs now, or null when none does. */
+    fun sessionKind(c: Context): PhoneKind? = when {
+        com.shilapi.xcertplay.CarPlayBackgroundSession.active -> PhoneKind.IPHONE
+        com.andrerinas.openheadunit.App.androidModeEnabled && runCatching {
+            com.andrerinas.openheadunit.App.provide(c).commManager.connectionState.value is
+                com.andrerinas.openheadunit.connection.CommManager.ConnectionState.TransportStarted
+        }.getOrDefault(false) -> PhoneKind.ANDROID
+        else -> null
+    }
+
+    fun pluggedKinds(c: Context): Set<PhoneKind> = listOf(PhoneKind.IPHONE, PhoneKind.ANDROID)
+        .filter { com.carlink.legacy.connection.CarLinkConnector.attachedPhone(c, it) != null }.toSet()
+}
+
 /** Home's phone sheet, laid out like modern CarLink's: one group of rows split by hairlines, a delete button on each phone. */
 internal fun phonesSheet(
     c: Context,
@@ -79,6 +126,15 @@ internal fun phonesSheet(
     onAdd: () -> Unit,
 ): CarLinkSheet {
     val palette = CarLinkPalette.of(c)
+    val sessionKind = PhoneLinkLines.sessionKind(c)
+    val sessionPhoneName = when (sessionKind) {
+        PhoneKind.IPHONE -> if (DiPlayPreferences.phoneAddress(c) == null) null else DiPlayPreferences.phoneName(c)
+        PhoneKind.ANDROID -> LegacySettingsPrefs.androidPhoneName(c)
+        else -> null
+    }
+    val sessionUsb = sessionKind != null && !(if (sessionKind == PhoneKind.ANDROID) LegacySettingsPrefs.lastAndroidAutoWireless(c)
+        else AirPlayPersistence.loadWirelessEnabled(c))
+    val pluggedKinds = PhoneLinkLines.pluggedKinds(c)
     val sheet = CarLinkSheet(c, c.getString(R.string.carlink_home_phones_title), c.getString(R.string.carlink_home_phones_hint))
     val group = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL
@@ -133,6 +189,30 @@ internal fun phonesSheet(
             PhoneKind.ANDROID -> "Android Auto"
             else -> c.getString(R.string.carlink_home_kind_title)
         }, 13f, palette.textSecondary, false))
+        val line = PhoneLinkLines.of(phone, sessionKind, sessionPhoneName, sessionUsb, pluggedKinds,
+            phones.count { it.kind == phone.kind })
+        val path = LegacySessionSettings.startedPath(c)
+        val pathName = c.getString(when (path) {
+            LegacyWirelessPath.WIFI_DIRECT -> R.string.carlink_home_net_direct
+            LegacyWirelessPath.CAR_HOTSPOT -> R.string.carlink_home_net_hotspot
+            LegacyWirelessPath.SAME_WIFI -> R.string.carlink_settings_method_same_wifi
+        })
+        val (lineIcon, lineText, lineColor) = when (line) {
+            PhoneLinkLine.CONNECTED_CABLE -> Triple(R.drawable.carlink_ic_usb, c.getString(R.string.carlink_transport_with_path,
+                c.getString(R.string.carlink_home_eyebrow_connected), c.getString(R.string.carlink_transport_cable)), palette.success)
+            PhoneLinkLine.CONNECTED_WIRELESS -> Triple(pathIcon(path), c.getString(R.string.carlink_transport_with_path,
+                c.getString(R.string.carlink_home_eyebrow_connected),
+                c.getString(R.string.carlink_transport_with_path, c.getString(R.string.carlink_transport_wireless), pathName)), palette.success)
+            PhoneLinkLine.PLUGGED -> Triple(R.drawable.carlink_ic_usb, c.getString(R.string.carlink_transport_plugged_in), palette.primary)
+            PhoneLinkLine.WIRELESS -> Triple(R.drawable.carlink_ic_wifi, c.getString(R.string.carlink_transport_wireless), palette.textSecondary)
+        }
+        texts.addView(LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, c.dpPx(2), 0, 0)
+            addView(c.carLinkIcon(lineIcon, lineColor), LinearLayout.LayoutParams(c.dpPx(16), c.dpPx(16)).apply { marginEnd = c.dpPx(6) })
+            addView(text(lineText, 13f, lineColor, false))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val forget = c.getString(R.string.carlink_home_forget_title, phone.name)
         row.addView(FrameLayout(c).apply {
@@ -162,4 +242,10 @@ internal fun phonesSheet(
     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     sheet.content(group)
     return sheet
+}
+
+private fun pathIcon(path: LegacyWirelessPath) = when (path) {
+    LegacyWirelessPath.WIFI_DIRECT -> R.drawable.carlink_ic_p2p
+    LegacyWirelessPath.CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
+    LegacyWirelessPath.SAME_WIFI -> R.drawable.carlink_ic_wifi
 }

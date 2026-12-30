@@ -42,4 +42,9 @@
     <string name="carlink_legacy_base_note">A DiPlay-Legacy-Android 0.4.25 (GPL-3.0) motorra épül, a CarLink 2.5.4 (10217) felületével és USB-box támogatásával.</string>
     <string name="carlink_legacy_brand_other">Más / általános autó</string>
     <string name="carlink_legacy_setup_body">Válassza ki autóját és a telefon csatlakozási módját.</string>
+    <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
+    <string name="carlink_transport_wireless">Vezeték nélküli</string>
+    <string name="carlink_transport_plugged_in">Csatlakoztatva (USB)</string>
+    <string name="carlink_transport_with_path">%1$s · %2$s</string>
+    <string name="carlink_transport_cable">Kábel</string>
 </resources>
