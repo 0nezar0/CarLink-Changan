@@ -46,4 +46,7 @@
     <string name="carlink_transport_plugged_in">موصول (USB)</string>
     <string name="carlink_transport_with_path">%1$s · %2$s</string>
     <string name="carlink_transport_cable">كابل</string>
+    <!-- The floating panel over the projection, as in modern CarLink. -->
+    <string name="carlink_switcher_stereo_home_value">المشغّل</string>
+    <string name="carlink_switcher_connected_for">متصل · %1$s</string>
 </resources>

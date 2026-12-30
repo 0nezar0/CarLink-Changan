@@ -181,13 +181,25 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             val p = c.dpPx(16)
             setPadding(p, p, p, p)
             addView(header())
+            sessionInfo()?.let { addView(transportBadge(it), wide(10).apply { width = LinearLayout.LayoutParams.WRAP_CONTENT }) }
             addView(tiles())
             sizes()?.let { addView(it, wide(12)) }
             // Two in a line: on a 480 dp high car screen every button is there without scrolling.
             val home = row(R.string.carlink_switcher_home, R.drawable.carlink_ic_home) { home("home") }
             if (activity is LegacyAutoKitActivity) addView(home, wide(10))
-            else addView(pair(row(R.string.carlink_switcher_switch_title, R.drawable.carlink_ic_sync) { home("phones") }, home), wide(10))
-            addView(pair(row(R.string.carlink_settings_title, R.drawable.carlink_ic_settings) { home("settings") },
+            else {
+                addView(pair(row(R.string.carlink_switcher_switch_title, R.drawable.carlink_ic_sync) { home("phones") }, home), wide(10))
+                // Connection type beside Settings and Disconnect: one line, so a 480 dp high car screen still
+                // shows every button without scrolling, also while a new size waits for its reconnect.
+                addView(LinearLayout(c).apply {
+                    addView(connectionTypeRow(), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.3f))
+                    addView(row(R.string.carlink_settings_title, R.drawable.carlink_ic_settings) { home("settings") },
+                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = c.dpPx(10) })
+                    addView(row(R.string.carlink_home_disconnect, R.drawable.carlink_ic_link_off, palette.error) { disconnect() },
+                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = c.dpPx(10) })
+                }, wide(10))
+            }
+            if (activity is LegacyAutoKitActivity) addView(pair(row(R.string.carlink_settings_title, R.drawable.carlink_ic_settings) { home("settings") },
                 row(R.string.carlink_home_disconnect, R.drawable.carlink_ic_link_off, palette.error) { disconnect() }), wide(10))
             layoutDirection = resources.configuration.layoutDirection
         }
@@ -203,7 +215,9 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             val m = c.dpPx(12)
             setPadding(m, m, m, m)
             val room = this@FloatingLayer.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-            addView(scroll, LayoutParams(min(c.dpPx(420), room - 2 * m), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+            // Wider where Connection type shares its line with Settings and Disconnect, so no label wraps.
+            val width = if (activity is LegacyAutoKitActivity) 420 else 560
+            addView(scroll, LayoutParams(min(c.dpPx(width), room - 2 * m), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         }
         addView(panel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
@@ -225,8 +239,37 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
 
     private fun header() = LinearLayout(activity).apply {
         gravity = Gravity.CENTER_VERTICAL
-        addView(label(activity.getString(R.string.carlink_box_app_name), 18f, palette.textPrimary),
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        // Who projects, how, and for how long, as modern CarLink's panel says it.
+        val session = sessionInfo()
+        if (session == null) {
+            addView(label(activity.getString(R.string.carlink_box_app_name), 18f, palette.textPrimary),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        } else {
+            addView(activity.carLinkIcon(if (session.androidAuto) R.drawable.carlink_ic_android else R.drawable.carlink_ic_phone_iphone,
+                palette.success).apply {
+                background = glassCardDrawable(activity, palette, radiusDp = 12f, fill = palette.surfaceHigh)
+                val q = activity.dpPx(9)
+                setPadding(q, q, q, q)
+            }, LinearLayout.LayoutParams(activity.dpPx(40), activity.dpPx(40)).apply { marginEnd = activity.dpPx(12) })
+            val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+            texts.addView(label(session.phoneName ?: session.engine, 18f, palette.textPrimary).apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            if (session.phoneName != null) texts.addView(label(session.engine, 13f, palette.textSecondary, bold = false))
+            session.connectedFor?.let { elapsed ->
+                val line = LinearLayout(activity).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, activity.dpPx(4), 0, 0)
+                }
+                line.addView(View(activity).apply {
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(palette.success) }
+                }, LinearLayout.LayoutParams(activity.dpPx(8), activity.dpPx(8)).apply { marginEnd = activity.dpPx(6) })
+                line.addView(label(activity.getString(R.string.carlink_switcher_connected_for, elapsed), 12f, palette.textPrimary, bold = false))
+                texts.addView(line)
+            }
+            addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
         addView(activity.carLinkIcon(R.drawable.carlink_ic_close, palette.textPrimary).apply {
             background = glassCircleDrawable(activity, palette)
             contentDescription = activity.getString(R.string.carlink_switcher_close)
@@ -257,6 +300,14 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             else activity.getString(R.string.carlink_switcher_dimmer_level, level)) {
             dim((level + 1) % DIM.size)
             open()
+        }
+        // The stereo's own launcher (Android's Home); the projection keeps running, as in modern CarLink.
+        if (activity !is LegacyAutoKitActivity) cells += tile(R.string.carlink_switcher_stereo_home, R.drawable.carlink_ic_home,
+            activity.getString(R.string.carlink_switcher_stereo_home_value)) {
+            close()
+            runCatching {
+                activity.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
         }
         for ((i, cell) in cells.withIndex()) addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
             if (i > 0) marginStart = activity.dpPx(10)
@@ -316,6 +367,82 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
         sizePending = false
         close()
         if (activity is CarPlayHostActivity) activity.reconnectWithSavedSize() else home("reconnect")
+    }
+
+    private class SessionInfo(val androidAuto: Boolean, val engine: String, val phoneName: String?, val connectedFor: String?,
+        val wireless: Boolean)
+
+    /** The running CarPlay or Android Auto session; null on a box, which keeps its own panel. */
+    private fun sessionInfo(): SessionInfo? {
+        val androidAuto = activity is AapProjectionActivity
+        if (!androidAuto && activity !is CarPlayHostActivity) return null
+        val name = if (androidAuto) LegacySettingsPrefs.androidPhoneName(activity)
+            else if (com.shilapi.xcertplay.DiPlayPreferences.phoneAddress(activity) == null) null
+            else com.shilapi.xcertplay.DiPlayPreferences.phoneName(activity)
+        val since = com.carlink.legacy.diagnostics.LinkClock.connectedSince(androidAuto)
+        val elapsed = since?.let {
+            val seconds = ((android.os.SystemClock.elapsedRealtime() - it) / 1000).coerceAtLeast(0)
+            val h = seconds / 3600
+            val m = (seconds % 3600) / 60
+            val sec = seconds % 60
+            if (h > 0) String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, sec) else String.format(java.util.Locale.US, "%d:%02d", m, sec)
+        }
+        val wireless = if (androidAuto) LegacySettingsPrefs.lastAndroidAutoWireless(activity)
+            else com.shilapi.xcertplay.AirPlayPersistence.loadWirelessEnabled(activity)
+        return SessionInfo(androidAuto, if (androidAuto) "Android Auto" else "CarPlay", name?.takeIf { it.isNotBlank() }, elapsed, wireless)
+    }
+
+    /** Cable, or wireless with its way, as a badge on its own row. */
+    private fun transportBadge(session: SessionInfo) = LinearLayout(activity).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        background = glassCardDrawable(activity, palette, radiusDp = 999f, fill = palette.surfaceHigh)
+        val p = activity.dpPx(12)
+        setPadding(p, activity.dpPx(6), p, activity.dpPx(6))
+        val (text, icon) = networkCell(activity, session.wireless)
+        addView(activity.carLinkIcon(icon, palette.success), LinearLayout.LayoutParams(activity.dpPx(18), activity.dpPx(18)).apply {
+            marginEnd = activity.dpPx(8)
+        })
+        val words = if (session.wireless) activity.getString(R.string.carlink_transport_with_path,
+            activity.getString(R.string.carlink_transport_wireless), activity.getString(text))
+            else activity.getString(R.string.carlink_transport_cable)
+        addView(label(words, 13f, palette.textPrimary))
+    }
+
+    private fun methodName(method: String) = activity.getString(when (method) {
+        LegacySettingsPrefs.METHOD_SAME_WIFI -> R.string.carlink_settings_method_same_wifi
+        LegacySettingsPrefs.METHOD_CAR_HOTSPOT -> R.string.carlink_settings_method_hotspot
+        LegacySettingsPrefs.METHOD_WIFI_DIRECT -> R.string.carlink_settings_method_direct
+        else -> R.string.carlink_settings_method_auto
+    })
+
+    private fun methodIcon(method: String) = when (method) {
+        LegacySettingsPrefs.METHOD_SAME_WIFI -> R.drawable.carlink_ic_wifi
+        LegacySettingsPrefs.METHOD_CAR_HOTSPOT -> R.drawable.carlink_ic_wifi_tethering
+        LegacySettingsPrefs.METHOD_WIFI_DIRECT -> R.drawable.carlink_ic_p2p
+        else -> R.drawable.carlink_ic_sync
+    }
+
+    private fun connectionTypeRow() = LinearLayout(activity).apply {
+        val method = LegacySettingsPrefs.connectionMethod(activity)
+        gravity = Gravity.CENTER_VERTICAL
+        background = glassCardDrawable(activity, palette, radiusDp = 18f, fill = palette.surfaceHigh)
+        minimumHeight = activity.dpPx(52)
+        val p = activity.dpPx(14)
+        setPadding(p, activity.dpPx(8), p, activity.dpPx(8))
+        isClickable = true
+        isFocusable = true
+        contentDescription = activity.getString(R.string.carlink_home_network_sheet_title)
+        setOnClickListener {
+            connectionTypeSheet(activity, com.carlink.legacy.connection.LegacySessionSettings.startedPath(activity)).show()
+        }
+        addView(activity.carLinkIcon(methodIcon(method), palette.textPrimary), LinearLayout.LayoutParams(activity.dpPx(24), activity.dpPx(24)))
+        val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(label(activity.getString(R.string.carlink_home_network_sheet_title), 15f, palette.textPrimary))
+        texts.addView(label(methodName(method), 13f, palette.primary))
+        addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = activity.dpPx(12) })
+        // The chevron drawable mirrors itself in right-to-left layouts.
+        addView(activity.carLinkIcon(R.drawable.carlink_ic_chevron_right, palette.textSecondary),
+            LinearLayout.LayoutParams(activity.dpPx(20), activity.dpPx(20)))
     }
 
     private fun tile(title: Int, icon: Int, value: String, onClick: () -> Unit) = LinearLayout(activity).apply {

@@ -46,4 +46,7 @@
     <string name="carlink_transport_plugged_in">已插入（USB）</string>
     <string name="carlink_transport_with_path">%1$s · %2$s</string>
     <string name="carlink_transport_cable">线缆</string>
+    <!-- The floating panel over the projection, as in modern CarLink. -->
+    <string name="carlink_switcher_stereo_home_value">启动器</string>
+    <string name="carlink_switcher_connected_for">已连接 · %1$s</string>
 </resources>

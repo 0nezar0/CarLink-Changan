@@ -133,6 +133,29 @@ class CarLinkFloatingPanelTest {
         assertEquals("settings", started.getStringExtra("page"))
     }
 
+    @Test fun theStereoTileOpensTheStereosLauncher() {
+        CarLinkFloatingPanel.toggle(activity)
+        val stereo = row(R.string.carlink_switcher_stereo_home)!!
+        assertNotNull(row(R.string.carlink_switcher_stereo_home_value))
+        (stereo.parent as View).performClick()
+        val started: Intent = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_MAIN, started.action)
+        assertTrue(started.categories.orEmpty().contains(Intent.CATEGORY_HOME))
+    }
+
+    @Test fun theConnectionTypeRowOpensTheSamePickerAsHome() {
+        CarLinkFloatingPanel.toggle(activity)
+        val title = row(R.string.carlink_home_network_sheet_title)!!
+        var target: View = title
+        while (!target.isClickable) target = target.parent as View
+        target.performClick()
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        assertTrue(dialog != null && dialog.isShowing)
+        val shown = views(dialog!!.window!!.decorView).filterIsInstance<TextView>().map { it.text.toString() }
+        assertTrue(shown.toString(), shown.contains(activity.getString(R.string.carlink_settings_method_auto)))
+        assertTrue(shown.toString(), shown.contains(activity.getString(R.string.carlink_settings_method_hotspot)))
+    }
+
     @Test fun theEnginesOwnScreensCannotBeOpened() {
         val pm = activity.packageManager
         val receiverHome = pm.getActivityInfo(ComponentName(activity, "com.andrerinas.openheadunit.main.MainActivity"), 0)
