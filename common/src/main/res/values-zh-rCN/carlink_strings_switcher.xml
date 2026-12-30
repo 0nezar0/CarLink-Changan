@@ -12,4 +12,10 @@
     <string name="carlink_switcher_stereo_home">车机</string>
     <string name="carlink_switcher_size_pending">已保存。此大小需要重新连接后生效，在此之前画面不变。</string>
     <string name="carlink_switcher_size_reconnect">以新大小重新连接</string>
+    <string name="carlink_switcher_custom_size">自定义大小</string>
+    <string name="carlink_switcher_custom_size_carplay" formatted="false">100% 为“小”。数值越大，CarPlay 显示越大。</string>
+    <string name="carlink_switcher_custom_size_aa" formatted="false">100% 为“小”。数值越大，Android Auto 显示越大。</string>
+    <string name="carlink_switcher_custom_size_apply">使用此大小</string>
+    <string name="carlink_switcher_back">返回</string>
+    <string name="carlink_switcher_size_percent">%1$d%%</string>
 </resources>

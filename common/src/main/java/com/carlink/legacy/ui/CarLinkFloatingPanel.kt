@@ -89,6 +89,8 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
     private var panel: View? = null
     /** A size was picked that the running session does not show yet. */
     private var sizePending = false
+    /** The percent on the Custom size page while it is open. */
+    private var customPercent: Int? = null
     /** The panel is drawn with this one: smaller where the screen is small. */
     private var ui: Context = activity
     private val bubbleSize = maxOf(activity.dpPx(40), CarLinkScale.compact(activity).dpPx(52))
@@ -175,6 +177,11 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
     }
 
     fun close() {
+        customPercent = null
+        hidePanel()
+    }
+
+    private fun hidePanel() {
         panel?.let(::removeView)
         panel = null
         bubble.visibility = restingVisibility()
@@ -192,7 +199,7 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
     fun toggle() = if (panel == null) open() else close()
 
     fun open() {
-        close()
+        hidePanel()
         bubble.visibility = View.GONE
         ui = CarLinkScale.compact(activity)
         val c = ui
@@ -204,6 +211,8 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             background = glassCardDrawable(c, palette, radiusDp = 24f, fill = palette.surface)
             val p = c.dpPx(16)
             setPadding(p, p, p, p)
+            layoutDirection = resources.configuration.layoutDirection
+            customPercent?.let { customSizePage(this, it); return@apply }
             addView(header())
             sessionInfo()?.let { addView(transportBadge(it), wide(10).apply { width = LinearLayout.LayoutParams.WRAP_CONTENT }) }
             addView(tiles())
@@ -231,7 +240,6 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             }
             if (activity is LegacyAutoKitActivity) addView(pair(row(R.string.carlink_settings_title, R.drawable.carlink_ic_settings) { home("settings") },
                 row(R.string.carlink_home_disconnect, R.drawable.carlink_ic_link_off, palette.error) { disconnect() }), wide(10))
-            layoutDirection = resources.configuration.layoutDirection
         }
         card.followLanguageDirection()
         val scroll = ScrollView(c).apply {
@@ -356,7 +364,13 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
         val current = shown.lastOrNull { all.indexOf(it) <= all.indexOf(saved) }
         return LinearLayout(ui).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label(activity.getString(R.string.carlink_settings_interface_size), 13f, palette.textSecondary))
+            // Custom sits beside the title: a line of its own made the panel too high for a car screen.
+            addView(LinearLayout(ui).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(label(activity.getString(R.string.carlink_settings_interface_size), 13f, palette.textSecondary),
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(customSizeRow(carPlay, saved == LegacySettingsPrefs.SIZE_CUSTOM))
+            })
             val line = LinearLayout(ui)
             shown.forEachIndexed { i, size ->
                 val chosen = size == current
@@ -383,6 +397,74 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
                 addView(row(R.string.carlink_switcher_size_reconnect, R.drawable.carlink_ic_sync, palette.primary) { reconnect() }, wide(8))
             }
         }
+    }
+
+    /** A size between the named ones, as in modern CarLink's panel. */
+    private fun customSizeRow(carPlay: Boolean, chosen: Boolean) = LinearLayout(ui).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        background = if (chosen) ionPillDrawable(ui, palette) else glassCardDrawable(ui, palette, radiusDp = 999f, fill = palette.surfaceHigh)
+        minimumHeight = ui.dpPx(44)
+        setPadding(ui.dpPx(16), ui.dpPx(4), ui.dpPx(8), ui.dpPx(4))
+        isClickable = true
+        isFocusable = true
+        isSelected = chosen
+        val ink = if (chosen) palette.onPrimary else palette.textPrimary
+        val percent = if (carPlay) LegacySettingsPrefs.interfacePercent(activity) else LegacySettingsPrefs.androidAutoPercent(activity)
+        setOnClickListener { customPercent = percent; open() }
+        addView(label(activity.getString(R.string.carlink_switcher_custom_size), 13f, ink))
+        if (chosen) addView(label(activity.getString(R.string.carlink_switcher_size_percent, percent), 13f, ink),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = ui.dpPx(8) })
+        addView(ui.carLinkIcon(R.drawable.carlink_ic_chevron_right, ink), LinearLayout.LayoutParams(ui.dpPx(20), ui.dpPx(20)))
+    }
+
+    private fun customSizePage(card: LinearLayout, value: Int) {
+        val carPlay = activity !is AapProjectionActivity
+        val range = if (carPlay) LegacySettingsPrefs.CARPLAY_PERCENT else LegacySettingsPrefs.ANDROID_AUTO_PERCENT
+        card.addView(LinearLayout(ui).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(ui.carLinkIcon(R.drawable.carlink_ic_arrow_back, palette.textPrimary).apply {
+                background = glassCircleDrawable(ui, palette)
+                contentDescription = activity.getString(R.string.carlink_switcher_back)
+                val p = ui.dpPx(11)
+                setPadding(p, p, p, p)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { customPercent = null; open() }
+            }, LinearLayout.LayoutParams(ui.dpPx(48), ui.dpPx(48)).apply { marginEnd = ui.dpPx(12) })
+            addView(label(activity.getString(R.string.carlink_switcher_custom_size), 18f, palette.textPrimary),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        card.addView(label(activity.getString(if (carPlay) R.string.carlink_switcher_custom_size_carplay
+            else R.string.carlink_switcher_custom_size_aa), 14f, palette.textSecondary, bold = false), wide(10))
+        card.addView(label(activity.getString(R.string.carlink_switcher_size_percent, value), 28f, palette.primary).apply {
+            gravity = Gravity.CENTER
+        }, wide(12))
+        card.addView(LinearLayout(ui).apply {
+            listOf(-10, -5, 5, 10).forEachIndexed { i, by ->
+                addView(label(if (by > 0) "+$by" else "\u2212${-by}", 16f, palette.textPrimary).apply {
+                    textDirection = View.TEXT_DIRECTION_LTR // the sign stays before the number
+                    gravity = Gravity.CENTER
+                    minHeight = ui.dpPx(52)
+                    background = glassCardDrawable(ui, palette, radiusDp = 999f, fill = palette.surfaceHigh)
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { customPercent = (value + by).coerceIn(range); open() }
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = ui.dpPx(8) })
+            }
+        }, wide(12))
+        card.addView(label(activity.getString(R.string.carlink_switcher_custom_size_apply), 15f, palette.onPrimary).apply {
+            gravity = Gravity.CENTER
+            minHeight = ui.dpPx(52)
+            background = ionPillDrawable(ui, palette)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                if (carPlay) LegacySettingsPrefs.setInterfacePercent(activity, value) else LegacySettingsPrefs.setAndroidAutoPercent(activity, value)
+                sizePending = true
+                customPercent = null
+                open()
+            }
+        }, wide(12))
     }
 
     private fun sizeName(size: String) = when (size) {

@@ -12,4 +12,10 @@
     <string name="carlink_switcher_stereo_home">Stereo</string>
     <string name="carlink_switcher_size_pending">Salvato. Questa dimensione richiede una nuova connessione; fino ad allora l’immagine non cambia.</string>
     <string name="carlink_switcher_size_reconnect">Riconnetti con la nuova dimensione</string>
+    <string name="carlink_switcher_custom_size">Dimensione personalizzata</string>
+    <string name="carlink_switcher_custom_size_carplay" formatted="false">100% corrisponde a Piccola. Un valore più alto ingrandisce CarPlay.</string>
+    <string name="carlink_switcher_custom_size_aa" formatted="false">100% corrisponde a Piccola. Un valore più alto ingrandisce Android Auto.</string>
+    <string name="carlink_switcher_custom_size_apply">Usa questa dimensione</string>
+    <string name="carlink_switcher_back">Indietro</string>
+    <string name="carlink_switcher_size_percent">%1$d%%</string>
 </resources>

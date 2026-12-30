@@ -96,6 +96,25 @@ class LegacySettingsPrefsTest {
     }
 
     @Test
+    fun aCustomSizeReachesBothEnginesAndTheBackup() {
+        LegacySettingsPrefs.setInterfacePercent(ctx, 110)
+        assertEquals(200, AirPlayPersistence.loadWidthPhysicalMm(ctx))
+        assertEquals(LegacySettingsPrefs.SIZE_CUSTOM, LegacySettingsPrefs.interfaceSize(ctx))
+        LegacySettingsPrefs.setAndroidAutoPercent(ctx, 150)
+        assertEquals(LegacySettingsPrefs.SIZE_CUSTOM, LegacySettingsPrefs.androidAutoSize(ctx))
+        val backup = LegacySettingsPrefs.exportBackupJson(ctx)
+        LegacySettingsPrefs.setInterfaceSize(ctx, LegacySettingsPrefs.SIZE_LARGE)
+        LegacySettingsPrefs.setAndroidAutoSize(ctx, LegacySettingsPrefs.SIZE_SMALL)
+        assertEquals(147, LegacySettingsPrefs.interfacePercent(ctx))
+        assertEquals(100, LegacySettingsPrefs.androidAutoPercent(ctx))
+        assertTrue(LegacySettingsPrefs.importBackupJson(ctx, backup))
+        assertEquals(110, LegacySettingsPrefs.interfacePercent(ctx))
+        assertEquals(150, LegacySettingsPrefs.androidAutoPercent(ctx))
+        LegacySettingsPrefs.setInterfacePercent(ctx, 999)
+        assertEquals(100, AirPlayPersistence.loadWidthPhysicalMm(ctx))
+    }
+
+    @Test
     fun everyLevelReadsBackAsChosen() {
         for (db in AudioLevels.PLAYBACK_DB) {
             LegacySettingsPrefs.setMediaLevelDb(ctx, db)

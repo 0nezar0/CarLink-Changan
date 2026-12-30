@@ -3,6 +3,7 @@ package com.carlink.legacy.ui
 import android.content.Context
 import com.carlink.legacy.connection.AudioLevels
 import com.shilapi.xcertplay.AirPlayPersistence
+import com.shilapi.xcertplay.airplay.AirPlayDisplaySettings
 import com.shilapi.xcertplay.AppThemeMode
 import com.shilapi.xcertplay.CarHotspotSetup
 import com.shilapi.xcertplay.CarPlayNightMode
@@ -37,6 +38,7 @@ object LegacySettingsPrefs {
     const val SIZE_MEDIUM = "medium"
     const val SIZE_LARGE = "large"
     const val SIZE_EXTRA_LARGE = "extra_large"
+    const val SIZE_CUSTOM = "custom"
 
     const val DAY_NIGHT_AUTO = "automatic"
     const val DAY_NIGHT_DAY = "day"
@@ -216,18 +218,42 @@ object LegacySettingsPrefs {
 
     fun interfaceSize(c: Context): String {
         val width = AirPlayPersistence.loadWidthPhysicalMm(c)
+        val custom = p(c).getInt("carplay_custom_percent", 0)
+        if (custom > 0 && AirPlayDisplaySettings.sanitizeWidthPhysicalMm(widthForPercent(custom)) == width) return SIZE_CUSTOM
         return WIDTH_MM.minByOrNull { kotlin.math.abs(it.value - width) }?.key ?: SIZE_MEDIUM
     }
-    fun setInterfaceSize(c: Context, v: String) =
+    fun setInterfaceSize(c: Context, v: String) {
+        p(c).edit().remove("carplay_custom_percent").apply()
         AirPlayPersistence.saveWidthPhysicalMm(c, WIDTH_MM[v] ?: WIDTH_MM.getValue(SIZE_MEDIUM))
+    }
+
+    /** A Custom size is a percent for both engines, 100 being Small, as in modern CarLink: CarPlay draws larger as the width it is told shrinks. */
+    private fun widthForPercent(percent: Int) = Math.round(WIDTH_MM.getValue(SIZE_SMALL) * 100f / percent)
+    private fun percentForWidth(mm: Int) = Math.round(WIDTH_MM.getValue(SIZE_SMALL) * 100f / mm)
+    val CARPLAY_PERCENT = percentForWidth(AirPlayDisplaySettings.MAX_WIDTH_PHYSICAL_MM)..percentForWidth(AirPlayDisplaySettings.MIN_WIDTH_PHYSICAL_MM)
+    val ANDROID_AUTO_PERCENT = 50..300
+
+    /** The size in use as a percent, a named one too: where the Custom page starts. */
+    fun interfacePercent(c: Context): Int =
+        if (interfaceSize(c) == SIZE_CUSTOM) p(c).getInt("carplay_custom_percent", 100) else percentForWidth(AirPlayPersistence.loadWidthPhysicalMm(c))
+    fun setInterfacePercent(c: Context, percent: Int) {
+        val v = percent.coerceIn(CARPLAY_PERCENT)
+        p(c).edit().putInt("carplay_custom_percent", v).apply()
+        AirPlayPersistence.saveWidthPhysicalMm(c, widthForPercent(v))
+    }
 
     /** Android Auto's own size, against Medium, by modern CarLink's steps (100, 135, 165 and 200 %). */
-    private val ANDROID_AUTO_FACTOR = linkedMapOf(SIZE_SMALL to 100 / 135f, SIZE_MEDIUM to 1f, SIZE_LARGE to 165 / 135f, SIZE_EXTRA_LARGE to 200 / 135f)
-    val SIZES: List<String> = ANDROID_AUTO_FACTOR.keys.toList()
+    private val ANDROID_AUTO_STEPS = linkedMapOf(SIZE_SMALL to 100, SIZE_MEDIUM to 135, SIZE_LARGE to 165, SIZE_EXTRA_LARGE to 200)
+    val SIZES: List<String> = ANDROID_AUTO_STEPS.keys.toList()
 
-    fun androidAutoSize(c: Context): String = p(c).getString("aa_size", null)?.takeIf { it in ANDROID_AUTO_FACTOR } ?: SIZE_MEDIUM
+    fun androidAutoSize(c: Context): String = p(c).getString("aa_size", null)?.takeIf { it in ANDROID_AUTO_STEPS || it == SIZE_CUSTOM } ?: SIZE_MEDIUM
     fun setAndroidAutoSize(c: Context, v: String) { p(c).edit().putString("aa_size", v).apply() }
-    fun androidAutoSizeFactor(size: String): Float = ANDROID_AUTO_FACTOR.getValue(size)
+    fun androidAutoSizeFactor(size: String): Float = ANDROID_AUTO_STEPS.getValue(size) / 135f
+
+    fun androidAutoPercent(c: Context): Int = ANDROID_AUTO_STEPS[androidAutoSize(c)] ?: p(c).getInt("aa_custom_percent", 100).coerceIn(ANDROID_AUTO_PERCENT)
+    fun setAndroidAutoPercent(c: Context, percent: Int) {
+        p(c).edit().putString("aa_size", SIZE_CUSTOM).putInt("aa_custom_percent", percent.coerceIn(ANDROID_AUTO_PERCENT)).apply()
+    }
 
     /** The sizes that draw differently on a screen where each size gets [density]; the cap can make the larger ones equal. */
     fun differentSizes(density: (Float) -> Int): List<String> =
@@ -390,7 +416,8 @@ object LegacySettingsPrefs {
         obj.put("start_boot", startOnBoot(c))
         obj.put("picture", picture(c))
         obj.put("lite_mode", liteMode(c))
-        obj.put("interface_size", interfaceSize(c))
+        if (interfaceSize(c) == SIZE_CUSTOM) obj.put("interface_percent", interfacePercent(c)) else obj.put("interface_size", interfaceSize(c))
+        if (androidAutoSize(c) == SIZE_CUSTOM) obj.put("aa_percent", androidAutoPercent(c)) else obj.put("aa_size", androidAutoSize(c))
         obj.put("day_night", dayNight(c))
         obj.put("audio_delay", audioDelay(c))
         obj.put("same_wifi_wired", sameWifiWired(c))
@@ -442,6 +469,9 @@ object LegacySettingsPrefs {
         text("picture", listOf(PICTURE_AUTO, PICTURE_BEST, PICTURE_BALANCED, PICTURE_LIGHT), ::setPicture)
         text("lite_mode", listOf(LITE_AUTO, LITE_OFF, LITE_ON), ::setLiteMode)
         text("interface_size", WIDTH_MM.keys, ::setInterfaceSize)
+        number("interface_percent", CARPLAY_PERCENT.toList(), ::setInterfacePercent)
+        text("aa_size", SIZES, ::setAndroidAutoSize)
+        number("aa_percent", ANDROID_AUTO_PERCENT.toList(), ::setAndroidAutoPercent)
         text("day_night", listOf(DAY_NIGHT_AUTO, DAY_NIGHT_DAY, DAY_NIGHT_NIGHT, DAY_NIGHT_SCHEDULE), ::setDayNight)
         text("audio_delay", listOf(DELAY_LOW, DELAY_NORMAL, DELAY_HIGH), ::setAudioDelay)
         switch("same_wifi_wired", ::setSameWifiWired)

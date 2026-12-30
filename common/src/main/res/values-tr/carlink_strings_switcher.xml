@@ -12,4 +12,10 @@
     <string name="carlink_switcher_stereo_home">Stereo</string>
     <string name="carlink_switcher_size_pending">Kaydedildi. Bu boyut yeni bir bağlantı ister; o zamana kadar görüntü değişmez.</string>
     <string name="carlink_switcher_size_reconnect">Yeni boyutla yeniden bağlan</string>
+    <string name="carlink_switcher_custom_size">Özel boyut</string>
+    <string name="carlink_switcher_custom_size_carplay" formatted="false">%100, Küçük boyuttur. Daha yüksek değer CarPlay’i büyütür.</string>
+    <string name="carlink_switcher_custom_size_aa" formatted="false">%100, Küçük boyuttur. Daha yüksek değer Android Auto’yu büyütür.</string>
+    <string name="carlink_switcher_custom_size_apply">Bu boyutu kullan</string>
+    <string name="carlink_switcher_back">Geri</string>
+    <string name="carlink_switcher_size_percent">%%%1$d</string>
 </resources>

@@ -103,6 +103,25 @@ class CarLinkFloatingPanelTest {
         save(Bitmap.createBitmap(800, 480, Bitmap.Config.ARGB_8888).also { window.draw(Canvas(it)) }, "floating-size-ar")
     }
 
+    @Test fun aCustomSizeIsPickedInStepsAndSaved() {
+        LegacySettingsPrefs.setInterfaceSize(activity, LegacySettingsPrefs.SIZE_MEDIUM)
+        CarLinkFloatingPanel.toggle(activity)
+        layout()
+        (row(R.string.carlink_switcher_custom_size)!!.parent as View).performClick()
+        layout()
+        assertNull("the page replaces the panel", row(R.string.carlink_switcher_home))
+        fun step(by: String) = views().filterIsInstance<TextView>().first { it.text == by }.performClick()
+        step("+10")
+        layout()
+        save(Bitmap.createBitmap(800, 480, Bitmap.Config.ARGB_8888).also { window.draw(Canvas(it)) }, "floating-custom-size")
+        row(R.string.carlink_switcher_custom_size_apply)!!.performClick()
+        layout()
+        assertEquals(LegacySettingsPrefs.SIZE_CUSTOM, LegacySettingsPrefs.interfaceSize(activity))
+        assertEquals(132, LegacySettingsPrefs.interfacePercent(activity))
+        assertNotNull(row(R.string.carlink_switcher_size_reconnect))
+        save(Bitmap.createBitmap(800, 480, Bitmap.Config.ARGB_8888).also { window.draw(Canvas(it)) }, "floating-custom-chosen")
+    }
+
     @Test fun thePanelLeavesMostOfTheScreenToTheProjection() {
         CarLinkFloatingPanel.toggle(activity)
         layout()

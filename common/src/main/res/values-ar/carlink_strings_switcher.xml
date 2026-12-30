@@ -12,4 +12,10 @@
     <string name="carlink_switcher_stereo_home">الشاشة</string>
     <string name="carlink_switcher_size_pending">حُفظ الحجم الجديد وسيظهر عند الاتصال مجددًا.</string>
     <string name="carlink_switcher_size_reconnect">إعادة الاتصال بالحجم الجديد</string>
+    <string name="carlink_switcher_custom_size">حجم مخصص</string>
+    <string name="carlink_switcher_custom_size_carplay">تعادل نسبة 100٪ الحجم الصغير. ارفع النسبة لتكبير عرض CarPlay.</string>
+    <string name="carlink_switcher_custom_size_aa">تعادل نسبة 100٪ الحجم الصغير. ارفع النسبة لتكبير عرض Android Auto.</string>
+    <string name="carlink_switcher_custom_size_apply">استخدام هذا الحجم</string>
+    <string name="carlink_switcher_back">رجوع</string>
+    <string name="carlink_switcher_size_percent">%1$d%%</string>
 </resources>

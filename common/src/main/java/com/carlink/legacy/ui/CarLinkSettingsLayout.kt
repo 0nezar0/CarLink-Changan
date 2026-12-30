@@ -505,6 +505,28 @@ class CarLinkSettingsLayout(
     private fun <T> choice(value: T, name: Int, detail: Int? = null) =
         Choice(value, context.getString(name), detail?.let(context::getString))
 
+    /** The named sizes, and Custom with its present percent. */
+    private fun sizeChoices(percent: Int) = listOf(
+        choice(LegacySettingsPrefs.SIZE_SMALL, R.string.carlink_settings_size_small, R.string.carlink_settings_size_small_detail),
+        choice(LegacySettingsPrefs.SIZE_MEDIUM, R.string.carlink_settings_size_medium, R.string.carlink_settings_size_medium_detail),
+        choice(LegacySettingsPrefs.SIZE_LARGE, R.string.carlink_settings_size_large, R.string.carlink_settings_size_large_detail),
+        choice(LegacySettingsPrefs.SIZE_EXTRA_LARGE, R.string.carlink_settings_size_extra_large, R.string.carlink_settings_size_extra_large_detail),
+        Choice(LegacySettingsPrefs.SIZE_CUSTOM, context.getString(R.string.carlink_switcher_custom_size) + " · " +
+            context.getString(R.string.carlink_switcher_size_percent, percent)),
+    )
+
+    /** The percents of a Custom size, in steps of ten and with the present one. */
+    private fun percentSheet(detail: Int, range: IntRange, current: Int, onPick: (Int) -> Unit) {
+        val sheet = CarLinkSheet(context, context.getString(R.string.carlink_switcher_custom_size), context.getString(detail))
+        for (percent in ((range step 1).filter { it % 10 == 0 } + current).distinct().sorted()) {
+            sheet.choice(context.getString(R.string.carlink_switcher_size_percent, percent), null, selected = percent == current) {
+                onPick(percent)
+                renderContent()
+            }
+        }
+        sheet.show()
+    }
+
     private fun levelRow(title: Int, subtitle: Int, choices: List<Int>, current: Int, onPick: (Int) -> Unit) =
         choiceRow(context.getString(title), context.getString(subtitle), choices.map { Choice(it, dbLabel(it)) }, current, onPick)
 
@@ -736,27 +758,25 @@ class CarLinkSettingsLayout(
         card.addView(choiceRow(
             title = context.getString(R.string.carlink_box_carplay_size),
             subtitle = context.getString(R.string.carlink_legacy_carplay_size_detail),
-            choices = listOf(
-                choice(LegacySettingsPrefs.SIZE_SMALL, R.string.carlink_settings_size_small, R.string.carlink_settings_size_small_detail),
-                choice(LegacySettingsPrefs.SIZE_MEDIUM, R.string.carlink_settings_size_medium, R.string.carlink_settings_size_medium_detail),
-                choice(LegacySettingsPrefs.SIZE_LARGE, R.string.carlink_settings_size_large, R.string.carlink_settings_size_large_detail),
-                choice(LegacySettingsPrefs.SIZE_EXTRA_LARGE, R.string.carlink_settings_size_extra_large, R.string.carlink_settings_size_extra_large_detail),
-            ),
+            choices = sizeChoices(LegacySettingsPrefs.interfacePercent(context)),
             current = LegacySettingsPrefs.interfaceSize(context),
-            onPick = { LegacySettingsPrefs.setInterfaceSize(context, it) },
+            onPick = {
+                if (it == LegacySettingsPrefs.SIZE_CUSTOM) percentSheet(R.string.carlink_switcher_custom_size_carplay, LegacySettingsPrefs.CARPLAY_PERCENT,
+                    LegacySettingsPrefs.interfacePercent(context)) { v -> LegacySettingsPrefs.setInterfacePercent(context, v) }
+                else LegacySettingsPrefs.setInterfaceSize(context, it)
+            },
         ))
         card.addView(hairline())
         card.addView(choiceRow(
             title = context.getString(R.string.carlink_settings_interface_size) + " · Android Auto",
             subtitle = "",
-            choices = listOf(
-                choice(LegacySettingsPrefs.SIZE_SMALL, R.string.carlink_settings_size_small, R.string.carlink_settings_size_small_detail),
-                choice(LegacySettingsPrefs.SIZE_MEDIUM, R.string.carlink_settings_size_medium, R.string.carlink_settings_size_medium_detail),
-                choice(LegacySettingsPrefs.SIZE_LARGE, R.string.carlink_settings_size_large, R.string.carlink_settings_size_large_detail),
-                choice(LegacySettingsPrefs.SIZE_EXTRA_LARGE, R.string.carlink_settings_size_extra_large, R.string.carlink_settings_size_extra_large_detail),
-            ),
+            choices = sizeChoices(LegacySettingsPrefs.androidAutoPercent(context)),
             current = LegacySettingsPrefs.androidAutoSize(context),
-            onPick = { LegacySettingsPrefs.setAndroidAutoSize(context, it) },
+            onPick = {
+                if (it == LegacySettingsPrefs.SIZE_CUSTOM) percentSheet(R.string.carlink_switcher_custom_size_aa, LegacySettingsPrefs.ANDROID_AUTO_PERCENT,
+                    LegacySettingsPrefs.androidAutoPercent(context)) { v -> LegacySettingsPrefs.setAndroidAutoPercent(context, v) }
+                else LegacySettingsPrefs.setAndroidAutoSize(context, it)
+            },
         ))
         card.addView(hairline())
         val dayNight = LegacySettingsPrefs.dayNight(context)

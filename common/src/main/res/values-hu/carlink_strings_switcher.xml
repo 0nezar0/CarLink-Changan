@@ -12,4 +12,10 @@
     <string name="carlink_switcher_stereo_home">Sztereó</string>
     <string name="carlink_switcher_size_pending">Mentve. Ehhez a mérethez újra kell csatlakozni; addig a kép nem változik.</string>
     <string name="carlink_switcher_size_reconnect">Újracsatlakozás az új mérettel</string>
+    <string name="carlink_switcher_custom_size">Egyéni méret</string>
+    <string name="carlink_switcher_custom_size_carplay" formatted="false">A 100% a Kicsi méret. Nagyobb értéknél a CarPlay nagyobb.</string>
+    <string name="carlink_switcher_custom_size_aa" formatted="false">A 100% a Kicsi méret. Nagyobb értéknél az Android Auto nagyobb.</string>
+    <string name="carlink_switcher_custom_size_apply">Méret használata</string>
+    <string name="carlink_switcher_back">Vissza</string>
+    <string name="carlink_switcher_size_percent">%1$d%%</string>
 </resources>
