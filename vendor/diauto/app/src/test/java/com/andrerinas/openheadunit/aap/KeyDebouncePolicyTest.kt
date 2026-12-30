@@ -174,4 +174,54 @@ class KeyDebouncePolicyTest {
         key.deliver(isPress = true, now = 5)
         assertEquals(listOf(true), key.edges())
     }
+    // CarLink: box policy emits a complete click from the accepted DOWN, never mixes sources.
+    private class BoxTrack {
+        var state = KeyState()
+        val edges = mutableListOf<Pair<Boolean, String>>()
+
+        fun deliver(press: Boolean, time: Long, id: Long?, source: String) {
+            val result = KeyDebouncePolicy.decideBoxTrackSkip(state, press, id, source, time)
+            state = result.state
+            if (result.forward) {
+                edges += true to source
+                edges += false to source
+            }
+        }
+    }
+
+    @Test fun boxTrackSkipDoesNotMixFceAndProjectionEdges() {
+        val key = BoxTrack()
+        key.deliver(true, 100, 1000, "projection")
+        key.deliver(true, 104, 1001, "carlink-car-keys")
+        key.deliver(false, 105, 1001, "carlink-car-keys")
+        key.deliver(false, 200, 1000, "projection")
+        assertEquals(listOf(true to "projection", false to "projection"), key.edges)
+        assertFalse(key.state.down)
+    }
+
+    @Test fun boxTrackSkipFceFirstStillSendsOneClick() {
+        val key = BoxTrack()
+        key.deliver(true, 100, 1000, "carlink-car-keys")
+        key.deliver(false, 101, 1000, "carlink-car-keys")
+        key.deliver(true, 104, 1001, "projection")
+        key.deliver(false, 200, 1001, "projection")
+        assertEquals(listOf(true to "carlink-car-keys", false to "carlink-car-keys"), key.edges)
+    }
+
+    @Test fun boxTrackSkipKeepsTwoRealRapidPressesFromSameSource() {
+        val key = BoxTrack()
+        key.deliver(true, 100, 1000, "carlink-car-keys")
+        key.deliver(true, 210, 1110, "carlink-car-keys")
+        assertEquals(4, key.edges.size)
+        assertFalse(key.state.down)
+    }
+
+    @Test fun boxTrackSkipIgnoresReleaseAndRecoversWithMissingRelease() {
+        val key = BoxTrack()
+        key.deliver(false, 100, null, "projection")
+        key.deliver(true, 200, null, "carlink-car-keys")
+        key.deliver(true, 900, null, "carlink-car-keys")
+        assertEquals(4, key.edges.size)
+        assertFalse(key.state.down)
+    }
 }

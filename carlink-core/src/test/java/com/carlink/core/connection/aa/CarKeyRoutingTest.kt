@@ -54,6 +54,7 @@ class CarKeyRoutingTest {
 
     @Before fun aRunningSession() {
         AaKeyGate.shared = null
+        com.andrerinas.openheadunit.HostIntegration.boxTrackSkipClicks = null
         val parts = App.provide(app)
         parts.settings.mediaKeyRouting = MediaKeyRoutingPolicy.Mode.NEVER
         val transport = AapTransport(parts.audioDecoder, parts.videoDecoder,
@@ -71,6 +72,7 @@ class CarKeyRoutingTest {
         app.unregisterReceiver(receiver)
         set(comm, "_transport", null)
         state().value = CommManager.ConnectionState.Disconnected()
+        com.andrerinas.openheadunit.HostIntegration.boxTrackSkipClicks = null
         AaKeyGate.shared = null
     }
 
@@ -110,5 +112,44 @@ class CarKeyRoutingTest {
         comm.sendKey(KeyEvent.KEYCODE_MEDIA_NEXT, false, null, "remote-command")
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(0, queued.size)
+    }
+    @Test fun boxTrackSkipSendsBothEdgesAtOnceAndIgnoresOtherSources() {
+        com.andrerinas.openheadunit.HostIntegration.boxTrackSkipClicks = { true }
+        App.provide(app).settings.mediaKeyRouting = MediaKeyRoutingPolicy.Mode.ALWAYS
+        val key = KeyEvent.KEYCODE_MEDIA_NEXT
+        comm.sendKey(key, true, 1000L, "projection")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(2, queued.size)
+        comm.sendKey(key, true, 1001L, "carlink-car-keys")
+        comm.sendKey(key, false, 1001L, "carlink-car-keys")
+        comm.sendKey(key, false, 1000L, "projection")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(2, queued.size)
+        comm.sendKey(key, true, 1100L, "projection")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(4, queued.size)
+    }
+
+    @Test fun boxPlayPauseKeepsItsRegularEdges() {
+        com.andrerinas.openheadunit.HostIntegration.boxTrackSkipClicks = { true }
+        App.provide(app).settings.mediaKeyRouting = MediaKeyRoutingPolicy.Mode.ALWAYS
+        val key = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+        comm.sendKey(key, true, 1000L, "projection")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, queued.size)
+        comm.sendKey(key, false, 1000L, "projection")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(2, queued.size)
+    }
+
+    @Test fun directTrackSkipKeepsItsRegularEdges() {
+        App.provide(app).settings.mediaKeyRouting = MediaKeyRoutingPolicy.Mode.ALWAYS
+        val key = KeyEvent.KEYCODE_MEDIA_NEXT
+        comm.sendKey(key, true, 1000L, "projection")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, queued.size)
+        comm.sendKey(key, false, 1000L, "projection")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(2, queued.size)
     }
 }

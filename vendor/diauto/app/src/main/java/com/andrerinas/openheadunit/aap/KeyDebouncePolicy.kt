@@ -49,7 +49,8 @@ object KeyDebouncePolicy {
         /** Identity of the last forwarded press, or null if that delivery carried none. */
         val lastForwardedDownTime: Long? = null,
         /** The press of the click in flight was dropped, so its release must be dropped too. */
-        val pressDropped: Boolean = false
+        val pressDropped: Boolean = false,
+        val lastForwardedSource: String? = null // CarLink: only for the box track-skip policy
     )
 
     data class Result(
@@ -78,6 +79,22 @@ object KeyDebouncePolicy {
         val id = downTime?.takeIf { it > 0L }
 
         return if (isPress) decidePress(state, id, isMediaKey, now) else decideRelease(state)
+    }
+
+    // CarLink: Next/Previous are discrete clicks on the affected box, like AutoKit. CommManager
+    // sends both AAP edges together when a down is accepted; physical up events do not go on the wire.
+    // Across two sources even non-equal timestamps are not proof of two presses on this firmware.
+    fun decideBoxTrackSkip(state: KeyState, isPress: Boolean, downTime: Long?, source: String, now: Long): Result {
+        if (!isPress) return Result(false, dropReason = "box track skip already handled as a complete click", state = state)
+        val id = downTime?.takeIf { it > 0L }
+        val comparableId = id.takeIf {
+            state.lastForwardedSource == null || state.lastForwardedSource == source ||
+                it == state.lastForwardedDownTime
+        }
+        val decision = decide(state, true, comparableId, true, now)
+        return if (decision.forward) decision.copy(state = decision.state.copy(
+            down = false, pressDropped = false, lastForwardedSource = source, lastForwardedDownTime = id,
+        )) else decision.copy(state = decision.state.copy(pressDropped = false))
     }
 
     private fun decidePress(state: KeyState, id: Long?, isMediaKey: Boolean, now: Long): Result {

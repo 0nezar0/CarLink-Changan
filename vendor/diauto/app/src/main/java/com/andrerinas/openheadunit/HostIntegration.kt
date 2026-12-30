@@ -48,6 +48,9 @@ object HostIntegration {
     /** CarLink: a key the host keeps (its own controls button); true consumes it, so the phone never gets it. */
     @Volatile var hostKey: ((android.view.KeyEvent) -> Boolean)? = null // CarLink
 
+    /** CarLink: a confirmed AI Box on the affected CS75 uses complete track-skip clicks. */
+    @Volatile var boxTrackSkipClicks: (() -> Boolean)? = null // CarLink
+
     /**
      * Sees every engine toast first; returns true when the host handled it (showed its own status
      * or chose to drop it). [forced] marks toasts the engine shows even with toasts turned off.

@@ -49,6 +49,12 @@ object AaEngineHooks {
         if (HostIntegration.turningScreen) Thread({ highResDecoder(app) }, "carlink-aa-decoder-probe").start()
         val prefs = app.getSharedPreferences(com.andrerinas.openheadunit.utils.Settings.PREFS_NAME, Context.MODE_PRIVATE)
         AaSystemNight.install(app, prefs)
+        // The same session identity as the box's own settings. USB VID/PID alone is not identity.
+        HostIntegration.boxTrackSkipClicks = {
+            android.os.Build.VERSION.SDK_INT == 28 &&
+                android.os.Build.HARDWARE == "sun8iw17p1" && android.os.Build.BOARD == "exdroid" &&
+                prefs.getString(com.carlink.core.settings.AiBoxAndroidAutoSettings.SETTINGS_SET_KEY, null) == "box"
+        }
         // AI Box: only its own 1440p choice goes above the screen. Direct Android Auto keeps the panel's limit.
         HostIntegration.aboveScreenResolution = {
             prefs.getString(com.carlink.core.settings.AiBoxAndroidAutoSettings.SETTINGS_SET_KEY, null) == "box"

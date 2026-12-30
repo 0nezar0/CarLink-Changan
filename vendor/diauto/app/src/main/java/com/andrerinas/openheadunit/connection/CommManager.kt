@@ -602,6 +602,13 @@ class CommManager(
      *                 a user's log readable.
      */
     fun sendKey(keyCode: Int, isPress: Boolean, downTime: Long? = null, source: String = "unknown") {
+        // CarLink: serialize box deliveries, including both edges of an accepted track skip.
+        val boxClicks = com.andrerinas.openheadunit.HostIntegration.boxTrackSkipClicks?.invoke() == true
+        if (boxClicks) synchronized(keyStates) { sendKeyInternal(keyCode, isPress, downTime, source, true) }
+        else sendKeyInternal(keyCode, isPress, downTime, source, false)
+    }
+
+    private fun sendKeyInternal(keyCode: Int, isPress: Boolean, downTime: Long?, source: String, boxClicks: Boolean) {
         if (com.andrerinas.openheadunit.HostIntegration.hostKey?.invoke(KeyEvent(if (isPress) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, keyCode)) == true) return // CarLink: the host's own key, from every delivery path
         if (_connectionState.value !is ConnectionState.TransportStarted) {
             return
@@ -646,7 +653,12 @@ class CommManager(
 
         // 4. De-duplication: one press reaches us from several delivery paths at once.
         val state = keyStates[logicalCode] ?: KeyDebouncePolicy.KeyState()
-        val decision = KeyDebouncePolicy.decide(
+        // CarLink: no mixed DOWN/UP from FCE and projection for discrete track skips.
+        val completeClick = boxClicks &&
+            (logicalCode == KeyEvent.KEYCODE_MEDIA_NEXT || logicalCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        val decision = if (completeClick)
+            KeyDebouncePolicy.decideBoxTrackSkip(state, isPress, downTime, source, SystemClock.elapsedRealtime())
+        else KeyDebouncePolicy.decide(
             state = state,
             isPress = isPress,
             downTime = downTime,
@@ -666,7 +678,13 @@ class CommManager(
         }
 
         AppLog.i("CommManager: TX Key -> AA=$logicalCode (isPress=$isPress) src=$source")
-        _transport?.send(logicalCode, isPress)
+        if (completeClick) {
+            // CarLink: the phone still receives the two Android Auto protocol edges, in order.
+            val transport = _transport
+            transport?.send(logicalCode, true)
+            AppLog.i("CommManager: TX Key -> AA=$logicalCode (isPress=false) src=$source (box complete click)")
+            transport?.send(logicalCode, false)
+        } else _transport?.send(logicalCode, isPress)
     }
 
     /** CarLink: sends the same Back pair through the shared, remappable key path. */
@@ -916,7 +934,7 @@ class CommManager(
         val connection = _connection
         _transport = null
         _connection = null
-        keyStates.clear()
+        synchronized(keyStates) { keyStates.clear() } // CarLink: box deliveries share this lock
         btMediaLinkCached = null
         btMediaLinkCheckedAt = null
         // Counts frames over the whole session rather than reading lastFrameRenderedMs, which the
