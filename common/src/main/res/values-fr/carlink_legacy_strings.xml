@@ -34,9 +34,6 @@
     <string name="carlink_cs75_nav_title">Barre de navigation</string>
     <string name="carlink_cs75_nav_description">Balayez vers l\'intérieur depuis le bord gauche ou droit pour afficher la barre. Balayez à nouveau depuis le même bord pour la masquer. Nécessite le service d\'accessibilité de CarLink Box.</string>
     <string name="carlink_about_updates">Mises à jour</string>
-    <string name="carlink_legacy_unavailable_44">Indisponible sur les autoradios Android 4.4.</string>
-    <string name="carlink_legacy_unavailable_fce">Indisponible sur les autoradios Android 4.4 sans service de barre FCE.</string>
-    <string name="carlink_legacy_unavailable_engine">Non pris en charge par le moteur DiPlay-Legacy 0.4.25.</string>
     <string name="carlink_legacy_updates_body">Les versions Android 4.4 sont séparées de CarLink moderne et n\'installent pas les APK modernes (Android 7.1+).</string>
     <string name="carlink_legacy_updates_open">Ouvrir les versions anciennes</string>
     <string name="carlink_legacy_base_note">Basé sur DiPlay-Legacy-Android 0.4.25 (GPL-3.0) avec l\'interface et la prise en charge des boîtiers USB de CarLink 2.5.4 (10217).</string>

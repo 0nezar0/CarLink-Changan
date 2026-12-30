@@ -37,6 +37,7 @@ import com.shilapi.xcertplay.host.BuildConfig
 import com.shilapi.xcertplay.WheelKeyService
 import com.shilapi.xcertplay.WheelZoomSettings
 import com.shilapi.xcertplay.host.R
+import com.shilapi.xcertplay.hud.BydOutputSettings
 import java.util.Locale
 
 /**
@@ -173,13 +174,9 @@ class CarLinkSettingsLayout(
             R.string.carlink_backup_action to R.drawable.carlink_ic_ios_share,
             R.string.carlink_restore_action to R.drawable.carlink_ic_refresh,
             R.string.carlink_settings_lab_toggle to R.drawable.carlink_ic_bug_report,
-            R.string.carlink_settings_hide_bar_all to R.drawable.carlink_ic_dashboard,
-            R.string.carlink_settings_hide_bar_selected to R.drawable.carlink_ic_dashboard,
             R.string.carlink_settings_hide_app_status_bar to R.drawable.carlink_ic_display_settings,
-            R.string.carlink_cs75_nav_title to R.drawable.carlink_ic_navigation,
             R.string.carlink_box_floating to R.drawable.carlink_ic_open_in_new,
             R.string.carlink_box_guard to R.drawable.carlink_ic_check_circle,
-            R.string.carlink_box_adb to R.drawable.carlink_ic_terminal,
             R.string.carlink_box_aibox_aa_size to R.drawable.carlink_ic_text_fields,
             R.string.carlink_box_aibox_aa_resolution to R.drawable.carlink_ic_aspect_ratio,
             R.string.carlink_box_aibox_media_level to R.drawable.carlink_ic_volume_up,
@@ -900,11 +897,16 @@ class CarLinkSettingsLayout(
                 renderContent()
             },
         ))
-        card.addView(hairline())
-        card.addView(disabledRow(
-            title = context.getString(R.string.carlink_settings_byd),
-            subtitle = context.getString(R.string.carlink_legacy_unavailable_44),
-        ))
+        // As in modern CarLink: only on a BYD.
+        if (LegacySettingsPrefs.carBrand(context) == LegacySettingsPrefs.BRAND_BYD || BydOutputSettings.available(context)) {
+            card.addView(hairline())
+            card.addView(toggleRow(
+                title = context.getString(R.string.carlink_settings_byd),
+                subtitle = context.getString(R.string.carlink_settings_byd_detail),
+                checked = BydOutputSettings.enabled(context),
+                onToggle = { BydOutputSettings.setEnabled(context, it); renderContent() },
+            ))
+        }
         addCard(card)
     }
 
@@ -1189,16 +1191,6 @@ class CarLinkSettingsLayout(
     private fun buildExtraFeaturesCards() {
         val barCard = glassCard()
         barCard.addView(sectionHeader(context.getString(R.string.carlink_settings_cat_added_features)))
-        barCard.addView(disabledRow(
-            title = context.getString(R.string.carlink_settings_hide_bar_all),
-            subtitle = context.getString(R.string.carlink_legacy_unavailable_fce),
-        ))
-        barCard.addView(hairline())
-        barCard.addView(disabledRow(
-            title = context.getString(R.string.carlink_settings_hide_bar_selected),
-            subtitle = context.getString(R.string.carlink_legacy_unavailable_fce),
-        ))
-        barCard.addView(hairline())
         barCard.addView(toggleRow(
             title = context.getString(R.string.carlink_settings_hide_app_status_bar),
             subtitle = context.getString(R.string.carlink_settings_hide_app_status_bar_detail),
@@ -1210,14 +1202,6 @@ class CarLinkSettingsLayout(
             },
         ))
         addCard(barCard)
-
-        if (LegacySettingsPrefs.carBrand(context) != LegacySettingsPrefs.BRAND_CHANGAN_CS75) return
-        val navCard = glassCard()
-        navCard.addView(disabledRow(
-            title = context.getString(R.string.carlink_cs75_nav_title),
-            subtitle = context.getString(R.string.carlink_legacy_unavailable_44),
-        ))
-        addCard(navCard)
     }
 
     private fun buildAiBoxCards() {
@@ -1250,11 +1234,6 @@ class CarLinkSettingsLayout(
             ),
             current = LegacyAiBoxSettings.codec(context),
             onPick = { LegacyAiBoxSettings.setCodec(context, it) },
-        ))
-        aiCard.addView(hairline())
-        aiCard.addView(disabledRow(
-            title = context.getString(R.string.carlink_box_adb),
-            subtitle = context.getString(R.string.carlink_legacy_unavailable_engine),
         ))
         aiCard.addView(hairline())
         aiCard.addView(choiceRow(
@@ -1460,42 +1439,6 @@ class CarLinkSettingsLayout(
         }
         sheet.button(context.getString(R.string.carlink_home_cancel)).show()
     }
-
-    private fun disabledRow(title: String, subtitle: String, value: String = ""): LinearLayout =
-        LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = context.dpPx(48)
-            setPadding(0, context.dpPx(4), 0, context.dpPx(4))
-            alpha = 0.48f
-            isClickable = false
-            isFocusable = false
-            val textCol = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(TextView(context).apply {
-                    text = title
-                    setTextColor(palette.textPrimary)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                })
-                addView(TextView(context).apply {
-                    text = subtitle
-                    setTextColor(palette.textSecondary)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                    setPadding(0, context.dpPx(2), 0, 0)
-                })
-            }
-            addRowIcon(title)
-            addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            if (value.isNotEmpty()) {
-                addView(TextView(context).apply {
-                    text = value
-                    setTextColor(palette.textSecondary)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                    setPadding(context.dpPx(12), 0, context.dpPx(4), 0)
-                })
-            }
-        }
 
     private fun dbLabel(db: Int): String =
         if (db == 0) context.getString(R.string.carlink_settings_level_normal)
