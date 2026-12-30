@@ -3,20 +3,20 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/carlink-box-mark-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/carlink-box-mark-light.svg">
-  <img alt="CarLink Box 标志" src="docs/assets/carlink-box-mark-light.svg" width="130">
+  <img alt="CarLink Box Lite 标志" src="docs/assets/carlink-box-mark-light.svg" width="130">
 </picture>
 
-# CarLink Box 旧车机版
+# CarLink Box Lite
 
 **CarPlay 与 Android Auto 合二为一，适用于 Android 4.4 及更高版本的旧车机。**
 
-[العربية / English](README.md) · **简体中文**
+[English / العربية](README.md) · **简体中文**
 
 [功能](#功能) · [要求](#要求) · [安装](#安装) · [反馈](#反馈) · [致谢](#致谢)
 
 </div>
 
-本分支是面向旧车机的 **CarLink Box**：在硬件允许的范围内，界面和选项与正式版保持一致，支持 Android 4.4 及更高版本。如果您的车机是 Android 7.1 或更高版本，更适合使用[正式版](https://github.com/0nezar0/carlink-releases/releases)。
+本分支是面向旧车机的 **CarLink Box Lite**：在硬件允许的范围内，界面和选项与正式版保持一致，支持 Android 4.4 及更高版本。如果您的车机是 Android 7.1 或更高版本，更适合使用[正式版](https://github.com/0nezar0/carlink-releases/releases)。
 
 <table>
   <tr>
@@ -53,7 +53,7 @@
 ## 安装
 
 1. 将 APK 复制到车机（不是手机）并安装。如有提示，请允许安装未知来源的应用。
-2. 打开 CarLink Box，完成首次设置。
+2. 打开 CarLink Box Lite，完成首次设置。
 3. 用数据线连接手机；无线连接时，在手机的蓝牙列表中选择 CarLink。
 
 包名为 `com.carlink.app.legacy`，可与正式版同时安装。
