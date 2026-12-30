@@ -130,8 +130,7 @@
     <string name="carlink_settings_night_end">La noche termina</string>
     <string name="carlink_settings_time_earlier">15 min antes</string>
     <string name="carlink_settings_time_later">15 min después</string>
-    <string name="carlink_settings_group_changan">Changan / CS75 Plus 2022-2023 only settings</string>
-    <string name="carlink_settings_car_brand_cs75">Changan / CS75 Plus 2022-2023 only</string>
+    <string name="carlink_settings_car_brand_changan">Changan</string>
     <string name="carlink_settings_hide_bar_off">Off</string>
     <string name="carlink_settings_hide_bar_off_detail">The car\'s status bar stays visible.</string>
     <string name="carlink_settings_hide_bar_all">Hide the status bar in all apps except the home screen</string>
@@ -146,9 +145,8 @@
     <string name="carlink_settings_hide_bar_apps_search">Buscar apps</string>
     <string name="carlink_settings_hide_bar_apps_carlink">CarLink Box (always included)</string>
     <string name="carlink_fce_accessibility_label">CarLink Box status bar hide</string>
-    <string name="carlink_fce_accessibility_description">Lets CarLink Box see which app is in front so it can hide or show the car\'s status bar, as set in Settings for Changan CS75 Plus.</string>
+    <string name="carlink_fce_accessibility_description">Lets CarLink Box see which app is in front so it can hide or show the car\'s status bar, as set in CarLink Box.</string>
     <string name="carlink_settings_hide_car_status_bar">Ocultar la barra de estado del coche</string>
-    <string name="carlink_settings_hide_car_status_bar_detail">Oculta la barra de estado flotante del coche mientras CarPlay o Android Auto está en pantalla, para que no quede encima de la proyección. Se aplica al momento. Desactivado: la barra sigue visible. Este ajuste de prueba es solo para el Changan CS75 Plus.</string>
     <string name="carlink_settings_save_log">Guardar informe completo</string>
     <string name="carlink_settings_save_log_detail">Guarda la versión de la app, el dispositivo, los ajustes, las sesiones del teléfono y el registro completo en un archivo de texto: en una unidad USB si hay una insertada, o en Descargas/CarLink Box. Se omiten las contraseñas guardadas. Funciona sin conexión.</string>
     <string name="carlink_settings_share_log">Compartir registro de errores</string>
@@ -267,10 +265,6 @@
     <string name="carlink_settings_car_brand">Marca del coche</string>
     <string name="carlink_settings_car_brand_detail">BYD: añade sus extras de DiLink. Las demás marcas solo identifican este coche, excepto Changan.</string>
     <string name="carlink_settings_car_brand_sheet_body">Elige la marca de este coche. CarPlay y Android Auto funcionan igual en todos los coches.</string>
-    <string name="carlink_settings_cat_cs75_summary">Ocultar la barra de estado, accesibilidad y la barra de navegación</string>
-    <string name="carlink_cs75_first_launch_title">¿Tu coche es un Changan / CS75 Plus 2022-2023?</string>
-    <string name="carlink_cs75_first_launch_yes">Sí</string>
-    <string name="carlink_cs75_first_launch_no">No</string>
     <string name="carlink_hevc_prompt_title">¿Usar vídeo HEVC?</string>
     <string name="carlink_hevc_prompt_body">¿Activar el vídeo HEVC para una imagen de CarPlay más nítida? Requiere un decodificador HEVC por hardware en esta pantalla.\n\nSi la pantalla se queda en negro, desactiva HEVC: Ajustes › Mostrar avanzado (activado) › Pantalla › Efficient video (HEVC).</string>
     <string name="carlink_hevc_prompt_yes">Sí</string>
@@ -355,13 +349,8 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">Ajustes del adaptador AutoKit</string>
     <string name="carlink_settings_cat_ai_box_summary">Ajustes del AI Box</string>
-    <string name="carlink_cs75_accessibility_guide_later">Más tarde</string>
-    <string name="carlink_cs75_accessibility_guide_title">Activar Accesibilidad para CarLink Box</string>
-    <string name="carlink_cs75_accessibility_guide_text">La barra de navegación y la ocultación de la barra de estado están activadas y necesitan el permiso de Accesibilidad para CarLink Box. Abre Accesibilidad, elige CarLink Box y actívalo.</string>
-    <string name="carlink_cs75_first_launch_body">Si tu coche es un Changan CS75 Plus 2023, CarLink Box se configura para su pantalla. Puedes cambiarlo más adelante en Ajustes.</string>
     <string name="carlink_settings_aa_back">El botón Atrás retrocede en Android Auto</string>
     <string name="carlink_settings_aa_back_detail">Desactivado: Atrás abre el menú para salir de Android Auto. En ambos casos, desliza desde el borde izquierdo con dos dedos para abrirlo.</string>
-    <string name="carlink_settings_car_brand_changan_note">Changan: muestra su logotipo en el botón de volver al coche de CarPlay. La entrada CS75 Plus oculta la barra de notificaciones por defecto, reproduce el sonido mediante CarLink Box, activa los mandos del volante, ajusta automáticamente el ancho de CarPlay y los DPI de Android Auto, y usa HEVC en CarPlay. Todo puede cambiarse en Ajustes.</string>
     <string name="carlink_settings_car_explain_changan">CarPlay y Android Auto funcionan como en cualquier coche. Changan además muestra su logotipo en el botón de volver al coche de CarPlay. Esta opción oculta la barra de notificaciones por defecto, reproduce el sonido mediante CarLink Box, activa los mandos del volante, ajusta automáticamente el ancho de CarPlay y los DPI de Android Auto, y usa HEVC.</string>
     <string name="carlink_settings_cat_boxes">Soporte de cajas</string>
     <string name="carlink_settings_cat_boxes_summary">AutoKit y AI Box: interruptores, imagen, sonido de llamadas y software de la caja</string>

@@ -289,7 +289,7 @@
     <string name="carlink_about_thanks">Agradecimiento especial</string>
     <string name="carlink_about_thanks_body">Un agradecimiento especial a %1$s, el desarrollador de CarLink Box, por este excelente trabajo.</string>
     <string name="carlink_about_thanks_builds_on">Gracias también a DiPlay y DiAuto / Open Headunit, los proyectos sobre los que se basa CarLink Box.</string>
-    <string name="carlink_about_edition_credit">Edición para Changan CS75 Plus: Nezar Alhazmi.</string>
+    <string name="carlink_about_edition_credit">Edición para Changan: Nezar Alhazmi.</string>
     <string name="carlink_about_thanks_qr">CarLink Box · F-e-n-y-x</string>
     <string name="carlink_about_changan_notice">Aviso: el nombre y el logotipo de Changan son marcas de Changan Automobile, usados aquí solo para identificar el coche. CarLink Box no tiene ninguna relación oficial con la empresa.</string>
     <string name="carlink_about_credit_carlink">La aplicación CarLink Box, de %1$s. %2$s</string>
@@ -334,7 +334,6 @@
     <string name="carlink_ipfamily_v4">Solo IPv4</string>
     <string name="carlink_ipfamily_reason">Motivo</string>
     <string name="carlink_ipfamily_decided">Decidido</string>
-    <string name="carlink_ipfamily_r_known">Se sabe que esta pantalla (CS75 Plus 2023) funciona solo con IPv4</string>
     <string name="carlink_ipfamily_r_rem_v4">Recordado para esta pantalla: solo IPv4</string>
     <string name="carlink_ipfamily_r_rem_dual">Recordado para esta pantalla: IPv4 + IPv6 funcionó antes</string>
     <string name="carlink_ipfamily_r_no_v4">El punto de acceso del coche no tiene dirección IPv4</string>

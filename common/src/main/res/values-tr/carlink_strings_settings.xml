@@ -130,8 +130,7 @@
     <string name="carlink_settings_night_end">Gece biter</string>
     <string name="carlink_settings_time_earlier">15 dk daha erken</string>
     <string name="carlink_settings_time_later">15 dk daha geç</string>
-    <string name="carlink_settings_group_changan">Changan / CS75 Plus 2022-2023 only settings</string>
-    <string name="carlink_settings_car_brand_cs75">Changan / CS75 Plus 2022-2023 only</string>
+    <string name="carlink_settings_car_brand_changan">Changan</string>
     <string name="carlink_settings_hide_bar_off">Off</string>
     <string name="carlink_settings_hide_bar_off_detail">The car\'s status bar stays visible.</string>
     <string name="carlink_settings_hide_bar_all">Hide the status bar in all apps except the home screen</string>
@@ -146,9 +145,8 @@
     <string name="carlink_settings_hide_bar_apps_search">Uygulama ara</string>
     <string name="carlink_settings_hide_bar_apps_carlink">CarLink Box (always included)</string>
     <string name="carlink_fce_accessibility_label">CarLink Box status bar hide</string>
-    <string name="carlink_fce_accessibility_description">Lets CarLink Box see which app is in front so it can hide or show the car\'s status bar, as set in Settings for Changan CS75 Plus.</string>
+    <string name="carlink_fce_accessibility_description">Lets CarLink Box see which app is in front so it can hide or show the car\'s status bar, as set in CarLink Box.</string>
     <string name="carlink_settings_hide_car_status_bar">Arabanın durum çubuğunu gizle</string>
-    <string name="carlink_settings_hide_car_status_bar_detail">CarPlay veya Android Auto ekrandayken arabanın yüzen durum çubuğunu gizler, böylece görüntünün üstünde kalmaz. Hemen uygulanır. Kapalı: çubuk görünür kalır. Bu deneme ayarı yalnızca Changan CS75 Plus içindir.</string>
     <string name="carlink_settings_save_log">Tam raporu kaydet</string>
     <string name="carlink_settings_save_log_detail">Uygulama sürümünü, cihazı, ayarları, telefon oturumlarını ve tam günlüğü bir metin dosyasında kaydeder: takılıysa bir USB bellek, değilse İndirilenler/CarLink Box. Kayıtlı parolalar dahil edilmez. Çevrimdışı çalışır.</string>
     <string name="carlink_settings_share_log">Hata günlüğünü paylaş</string>
@@ -267,10 +265,6 @@
     <string name="carlink_settings_car_brand">Araç markası</string>
     <string name="carlink_settings_car_brand_detail">BYD: DiLink ekstralarını ekler. Diğer markalar, Changan hariç, yalnızca bu arabayı etiketler.</string>
     <string name="carlink_settings_car_brand_sheet_body">Bu arabanın markasını seçin. CarPlay ve Android Auto her arabada aynı şekilde çalışır.</string>
-    <string name="carlink_settings_cat_cs75_summary">Durum çubuğunu gizleme, erişilebilirlik ve gezinme çubuğu</string>
-    <string name="carlink_cs75_first_launch_title">Arabanız bir Changan / CS75 Plus 2022-2023 mü?</string>
-    <string name="carlink_cs75_first_launch_yes">Evet</string>
-    <string name="carlink_cs75_first_launch_no">Hayır</string>
     <string name="carlink_hevc_prompt_title">HEVC video kullanılsın mı?</string>
     <string name="carlink_hevc_prompt_body">Daha net bir CarPlay görüntüsü için HEVC video açılsın mı? Bu ekranda donanım HEVC çözücüsü gerekir.\n\nEkran kararırsa HEVC’yi kapatın: Ayarlar › Gelişmişi göster (açık) › Ekran › Efficient video (HEVC).</string>
     <string name="carlink_hevc_prompt_yes">Evet</string>
@@ -355,13 +349,8 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">AutoKit kutusu ayarları</string>
     <string name="carlink_settings_cat_ai_box_summary">AI Box ayarları</string>
-    <string name="carlink_cs75_accessibility_guide_later">Daha sonra</string>
-    <string name="carlink_cs75_accessibility_guide_title">CarLink Box için Erişilebilirliği açın</string>
-    <string name="carlink_cs75_accessibility_guide_text">Gezinme çubuğu ve durum çubuğu gizleme açık; CarLink Box için Erişilebilirlik izni gerekir. Erişilebilirlik ayarlarını açın, CarLink Box\'ı seçip açın.</string>
-    <string name="carlink_cs75_first_launch_body">Aracınız Changan CS75 Plus 2023 ise CarLink Box ekranına göre kendini ayarlar. Bunu daha sonra Ayarlar\'dan değiştirebilirsiniz.</string>
     <string name="carlink_settings_aa_back">Geri tuşu Android Auto\'da geri gider</string>
     <string name="carlink_settings_aa_back_detail">Kapalı: Geri tuşu Android Auto\'dan çıkış menüsünü açar. Her iki durumda da sol kenardan iki parmakla kaydırarak bu menüyü açabilirsiniz.</string>
-    <string name="carlink_settings_car_brand_changan_note">Changan: CarPlay\'in araca dön düğmesinde Changan logosunu gösterir. CS75 Plus seçeneği bildirim çubuğunu gizler, sesi CarLink Box üzerinden verir, direksiyon tuşlarını etkinleştirir, CarPlay genişliğini ve Android Auto DPI\'ını otomatik ayarlar ve CarPlay\'de HEVC kullanır. Hepsi Ayarlar\'dan değiştirilebilir.</string>
     <string name="carlink_settings_car_explain_changan">CarPlay ve Android Auto her araçtaki gibi çalışır. Changan ayrıca CarPlay araca dön düğmesinde logosunu gösterir. Bu seçenek bildirim çubuğunu gizler, sesi CarLink Box üzerinden verir, direksiyon tuşlarını destekler, CarPlay genişliğini ve Android Auto DPI\'ını otomatik ayarlar ve HEVC kullanır.</string>
     <string name="carlink_settings_cat_boxes">Kutu desteği</string>
     <string name="carlink_settings_cat_boxes_summary">AutoKit ve AI Box: anahtarlar, görüntü, arama sesi ve kutu yazılımı</string>

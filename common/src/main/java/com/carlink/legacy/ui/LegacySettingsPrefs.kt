@@ -351,7 +351,6 @@ object LegacySettingsPrefs {
         p(c).getBoolean("lite_rendering", android.os.Build.VERSION.SDK_INT < 21 || com.carlink.legacy.connection.LiteMode.inEffect(c))
     fun setLiteRendering(c: Context, v: Boolean) { p(c).edit().putBoolean("lite_rendering", v).apply() }
 
-    const val BRAND_CHANGAN_CS75 = "changan_cs75"
     const val BRAND_CHANGAN = "changan"
     const val BRAND_BYD = "byd"
     const val BRAND_OTHER = "other"
@@ -360,7 +359,11 @@ object LegacySettingsPrefs {
     const val LITE_OFF = "off"
     const val LITE_ON = "on"
 
-    fun carBrand(c: Context): String = p(c).getString("car_brand", BRAND_CHANGAN_CS75) ?: BRAND_CHANGAN_CS75
+    private val BRANDS = listOf(BRAND_CHANGAN, BRAND_BYD, BRAND_OTHER)
+    /** 19008 and earlier had an entry of its own for one Changan model; it is plain Changan now. */
+    private const val BRAND_OLD_CHANGAN = "changan_cs75"
+
+    fun carBrand(c: Context): String = p(c).getString("car_brand", null)?.takeIf { it in BRANDS } ?: BRAND_CHANGAN
     fun setCarBrand(c: Context, v: String) { p(c).edit().putString("car_brand", v).apply() }
 
     fun liteMode(c: Context): String = p(c).getString("lite_mode", LITE_OFF) ?: LITE_OFF
@@ -489,7 +492,7 @@ object LegacySettingsPrefs {
             val value = obj.getBoolean(key)
             changes += { c -> set(c, value) }
         }
-        text("car_brand", listOf(BRAND_CHANGAN_CS75, BRAND_CHANGAN, BRAND_BYD, BRAND_OTHER), ::setCarBrand)
+        text("car_brand", BRANDS + BRAND_OLD_CHANGAN, ::setCarBrand)
         text("hide_bar_mode", listOf(HIDE_BAR_OFF, HIDE_BAR_ALL, HIDE_BAR_SELECTED), ::setHideBarMode)
         switch("nav_bar", ::setNavigationBar)
         text("nav_bar_side", listOf(SIDE_LEFT, SIDE_RIGHT, SIDE_BOTH), ::setNavigationBarSide)

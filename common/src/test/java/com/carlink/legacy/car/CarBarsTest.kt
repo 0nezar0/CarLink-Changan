@@ -34,7 +34,7 @@ class CarBarsTest {
         assertTrue(hidden(LegacySettingsPrefs.HIDE_BAR_ALL, "music"))
         assertTrue(hidden(LegacySettingsPrefs.HIDE_BAR_ALL, "own"))
         assertFalse(hidden(LegacySettingsPrefs.HIDE_BAR_ALL, "home"))
-        assertFalse("the CS75 Plus's own home", hidden(LegacySettingsPrefs.HIDE_BAR_ALL, "com.faurecia.app.in"))
+        assertFalse("Changan's own home", hidden(LegacySettingsPrefs.HIDE_BAR_ALL, "com.faurecia.app.in"))
         assertTrue(hidden(LegacySettingsPrefs.HIDE_BAR_SELECTED, "maps"))
         assertTrue(hidden(LegacySettingsPrefs.HIDE_BAR_SELECTED, "own"))
         assertFalse(hidden(LegacySettingsPrefs.HIDE_BAR_SELECTED, "music"))

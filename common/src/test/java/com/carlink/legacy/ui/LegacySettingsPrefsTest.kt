@@ -165,6 +165,10 @@ class LegacySettingsPrefsTest {
         assertTrue("a key this version no longer has is skipped",
             LegacySettingsPrefs.importBackupJson(ctx, """{"schema":1,"car_brand":"changan","screen_type":"car"}"""))
         assertEquals(LegacySettingsPrefs.BRAND_CHANGAN, LegacySettingsPrefs.carBrand(ctx))
+        LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_BYD)
+        assertTrue("a backup of 19008 or earlier",
+            LegacySettingsPrefs.importBackupJson(ctx, """{"schema":1,"car_brand":"changan_cs75"}"""))
+        assertEquals(LegacySettingsPrefs.BRAND_CHANGAN, LegacySettingsPrefs.carBrand(ctx))
     }
 
     @Test

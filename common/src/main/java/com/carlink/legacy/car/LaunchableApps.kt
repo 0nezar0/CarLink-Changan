@@ -8,7 +8,7 @@ import android.os.Build
 import androidx.core.graphics.drawable.toBitmap
 
 /**
- * Launchable apps for the CS75 status-bar hide picker: user and system.
+ * Launchable apps for the status-bar hide picker: user and system.
  *
  * The earlier picker called [PackageManager.queryIntentActivities] with
  * [PackageManager.MATCH_DEFAULT_ONLY]. Launcher activities often declare MAIN/LAUNCHER but

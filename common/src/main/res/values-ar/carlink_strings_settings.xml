@@ -134,17 +134,8 @@
     <string name="carlink_settings_night_end">نهاية الليل</string>
     <string name="carlink_settings_time_earlier">قبل 15 دقيقة</string>
     <string name="carlink_settings_time_later">بعد 15 دقيقة</string>
-    <string name="carlink_settings_group_changan">اعدادات خاصة لشانجان /\u2068CS75 Plus 2023-2022\u2069 فقط</string>
-    <string name="carlink_settings_car_brand_cs75">شانجان /\u2068CS75 Plus 2023-2022\u2069 فقط</string>
-    <string name="carlink_settings_cat_cs75_summary">إخفاء شريط الحالة، وإذن إمكانية الوصول، وشريط التنقّل</string>
+    <string name="carlink_settings_car_brand_changan">شانجان</string>
 
-    <string name="carlink_cs75_first_launch_title">ما نوع سيارتك؟</string>
-    <string name="carlink_cs75_first_launch_body">إذا كانت سيارتك شانجان \u2068CS75 Plus 2023\u2069، يجهّز التطبيق الإعدادات المناسبة لشاشتها تلقائيًا. تقدر تغيّرها لاحقًا من الإعدادات.</string>
-    <string name="carlink_cs75_first_launch_yes">شانجان \u2068CS75 Plus\u2069</string>
-    <string name="carlink_cs75_first_launch_no">سيارة أخرى</string>
-    <string name="carlink_cs75_accessibility_guide_title">فعّل إتاحة الوصول لـ CarLink Box</string>
-    <string name="carlink_cs75_accessibility_guide_text">تم تشغيل شريط التنقل وإخفاء شريط الحالة. وهما يحتاجان إذن إتاحة الوصول (Accessibility) لـ CarLink Box لمعرفة التطبيق المفتوح ورسم الشريط. افتح إعدادات إتاحة الوصول، اختر CarLink Box وفعّله.</string>
-    <string name="carlink_cs75_accessibility_guide_later">لاحقًا</string>
     <string name="carlink_hevc_prompt_title">تفعيل \u2068HEVC\u2069؟</string>
     <string name="carlink_hevc_prompt_body">تبي نفعّل فيديو \u2068HEVC\u2069 عشان صورة \u2068CarPlay\u2069 أوضح؟ يحتاج الشاشة تدعم فك \u2068HEVC\u2069 بالعتاد.\n\nإذا سوّدت الشاشة، اطفِ \u2068HEVC\u2069 من: الإعدادات › شغّل «إظهار المتقدم» › الشاشة › \u2068Efficient video (HEVC)\u2069.</string>
     <string name="carlink_hevc_prompt_yes">نعم</string>
@@ -163,9 +154,8 @@
     <string name="carlink_settings_hide_bar_apps_search">ابحث عن تطبيق</string>
     <string name="carlink_settings_hide_bar_apps_carlink">CarLink Box (دائماً مشمول)</string>
     <string name="carlink_fce_accessibility_label">إخفاء شريط الحالة في CarLink Box</string>
-    <string name="carlink_fce_accessibility_description">يسمح لـ CarLink Box بمعرفة التطبيق الظاهر في المقدمة حتى يخفي أو يظهر شريط حالة السيارة، حسب إعدادات شانجان CS75 Plus.</string>
+    <string name="carlink_fce_accessibility_description">يسمح لـ CarLink Box بمعرفة التطبيق الظاهر في المقدمة حتى يخفي أو يظهر شريط حالة السيارة، حسب إعدادات التطبيق.</string>
     <string name="carlink_settings_hide_car_status_bar">إخفاء شريط حالة السيارة</string>
-    <string name="carlink_settings_hide_car_status_bar_detail">يخفي شريط الإشعارات العائم للسيارة أثناء عرض CarPlay أو Android Auto حتى لا يغطي الصورة. يتطبّق فوراً. عند إيقافه يبقى الشريط ظاهراً. يعتمد على دعم نظام السيارة لهذا الأمر.</string>
     <string name="carlink_settings_save_log">حفظ تقرير كامل</string>
     <string name="carlink_settings_save_log_detail">يحفظ إصدار التطبيق ومعلومات الجهاز والإعدادات وجلسات الجوال والسجل الكامل في ملف نصي واحد: على الفلاش إذا كان موصول، وإلا في Downloads/CarLink Box. كلمات المرور المحفوظة ما تنحفظ فيه. يشتغل بدون إنترنت.</string>
     <string name="carlink_settings_share_log">مشاركة سجل الأخطاء</string>
@@ -287,7 +277,6 @@
     <string name="carlink_settings_floating_switcher_permission_detail">يحتاج Android إلى ذلك قبل أن يظهر CarLink Box الزر</string>
     <string name="carlink_settings_car_brand">ماركة السيارة</string>
     <string name="carlink_settings_car_brand_detail">BYD: تضيف إضافات DiLink. والماركات الثانية تسمّي السيارة بس، ما عدا شانجان.</string>
-    <string name="carlink_settings_car_brand_changan_note">شانجان: يطلع شعارها على زر الرجوع للسيارة في \u2068CarPlay\u2069 (باقي السيارات لها الأيقونة الافتراضية). إدخال \u2068CS75 Plus 2023-2022\u2069 يخفي شريط الإشعارات افتراضياً، وتقدر تخفيه في كل التطبيقات أو في تطبيقات تختارها من قائمة كاملة في الإعدادات. الصوت عبر \u2068CarLink Box\u2069 افتراضي: يطلع الصوت بدون زر \u2068Bluetooth\u2069 في المقود، وأزرار المقود (التالي والسابق والتشغيل/الإيقاف) تشتغل في \u2068CarPlay\u2069 و\u2068Android Auto\u2069. حجم \u2068CarPlay\u2069 ودقة \u2068Android Auto\u2069 تلقائية، و\u2068HEVC\u2069 شغّال في \u2068CarPlay\u2069. تقدر تغيّر كل هذا من الإعدادات.</string>
     <string name="carlink_settings_car_brand_sheet_body">اختر ماركة هذه السيارة. يعمل CarPlay وAndroid Auto بالطريقة نفسها في كل سيارة.</string>
     <string name="carlink_settings_car_generic">عام</string>
     <string name="carlink_settings_car_byd">BYD (DiLink)</string>

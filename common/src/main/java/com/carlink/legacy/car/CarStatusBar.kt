@@ -20,7 +20,7 @@ object CarStatusBar {
     const val FCE_PACKAGE = "com.android.fcesystemui"
     internal const val ACTION_HIDE = "com_fce_system_statusbar_hide"
     internal const val ACTION_SHOW = "com_fce_system_statusbar_show"
-    /** The CS75 Plus's own home screens. */
+    /** Changan's own home screens. */
     private val HOME_PACKAGES = setOf("com.faurecia.app.in", "com.incall.apps.in")
     private val BURST_MS = longArrayOf(300L, 700L, 1_000L)
     private const val REPEAT_MS = 5_000L

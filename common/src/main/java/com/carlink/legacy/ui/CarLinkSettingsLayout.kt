@@ -562,10 +562,8 @@ class CarLinkSettingsLayout(
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         })
-        val summaryRes = if (tab == Tab.EXTRA_FEATURES && LegacySettingsPrefs.carBrand(context) == LegacySettingsPrefs.BRAND_CHANGAN_CS75)
-            R.string.carlink_settings_cat_cs75_summary else tab.summaryRes
         contentContainer.addView(TextView(context).apply {
-            text = context.getString(summaryRes)
+            text = context.getString(tab.summaryRes)
             setTextColor(palette.textSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setPadding(0, context.dpPx(4), 0, context.dpPx(14))
@@ -937,8 +935,7 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_settings_car_brand),
             subtitle = context.getString(R.string.carlink_settings_car_brand_detail),
             choices = listOf(
-                choice(LegacySettingsPrefs.BRAND_CHANGAN_CS75, R.string.carlink_settings_car_brand_cs75),
-                Choice(LegacySettingsPrefs.BRAND_CHANGAN, "Changan"),
+                choice(LegacySettingsPrefs.BRAND_CHANGAN, R.string.carlink_settings_car_brand_changan),
                 Choice(LegacySettingsPrefs.BRAND_BYD, "BYD"),
                 choice(LegacySettingsPrefs.BRAND_OTHER, R.string.carlink_legacy_brand_other),
             ),
@@ -1515,9 +1512,9 @@ class CarLinkSettingsLayout(
     private fun showSetupAgainSheet() {
         val sheet = CarLinkSheet(context, context.getString(R.string.carlink_settings_setup_again),
             context.getString(R.string.carlink_legacy_setup_body))
-        sheet.choice(context.getString(R.string.carlink_settings_car_brand_cs75), icon = R.drawable.carlink_ic_directions_car,
-            selected = LegacySettingsPrefs.carBrand(context) == LegacySettingsPrefs.BRAND_CHANGAN_CS75) {
-            LegacySettingsPrefs.setCarBrand(context, LegacySettingsPrefs.BRAND_CHANGAN_CS75)
+        sheet.choice(context.getString(R.string.carlink_settings_car_brand_changan), icon = R.drawable.carlink_ic_directions_car,
+            selected = LegacySettingsPrefs.carBrand(context) == LegacySettingsPrefs.BRAND_CHANGAN) {
+            LegacySettingsPrefs.setCarBrand(context, LegacySettingsPrefs.BRAND_CHANGAN)
             renderContent()
         }
         sheet.choice(context.getString(R.string.carlink_legacy_brand_other), icon = R.drawable.carlink_ic_directions_car,
