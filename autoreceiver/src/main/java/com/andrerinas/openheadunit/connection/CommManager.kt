@@ -982,7 +982,9 @@ class CommManager(
 
     fun destroy() {
         doDisconnect()
-        _scope.cancel()
+        // CarLink: end the work in flight, not the scope. This manager outlives AapService, and with a
+        // cancelled scope no later session closed its socket or said goodbye to the phone.
+        _scope.coroutineContext.cancelChildren()
     }
 
     companion object {
