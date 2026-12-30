@@ -73,4 +73,11 @@ class AutoKitAndroidAutoLayoutTest {
         assertEquals(5000, t.x); assertEquals(5000, t.y)
     }
 
+
+    // The box's restart after the driver leaves does not reopen AutoKit for a minute.
+    @Test fun autoKitIsHeldForAMinuteAfterTheDriverLeaves() {
+        assertFalse(AutoKitLink.heldAfterDriverLeft(now = 100_000L, leftAt = 0L))
+        assertTrue(AutoKitLink.heldAfterDriverLeft(now = 113_000L, leftAt = 100_000L))
+        assertFalse(AutoKitLink.heldAfterDriverLeft(now = 160_000L, leftAt = 100_000L))
+    }
 }

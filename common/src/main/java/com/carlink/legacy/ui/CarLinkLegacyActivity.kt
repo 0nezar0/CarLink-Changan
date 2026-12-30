@@ -23,6 +23,7 @@ import androidx.core.content.IntentCompat
 import com.carlink.legacy.aibox.LegacyAiBoxMode
 import com.carlink.legacy.aibox.LegacyAiBoxSettings
 import com.carlink.legacy.autokit.AutoKitBoxAudio
+import com.carlink.legacy.autokit.AutoKitLink
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.carlink.legacy.connection.CarLinkConnector
 import com.carlink.legacy.connection.LegacySessionSettings
@@ -323,6 +324,9 @@ class CarLinkLegacyActivity : Activity() {
         } else if (openedFromSession && sessionRunning()) {
             openedFromSession = false
             connector.openRunningSession()
+        } else if (openedFromSession && AutoKitLink.inSession) {
+            openedFromSession = false
+            launchAutoKit()
         } else {
             return false
         }
@@ -423,12 +427,13 @@ class CarLinkLegacyActivity : Activity() {
                         CarLinkHomeLayout.MainAction.BLUETOOTH_OFF -> openBluetoothSettings()
                         CarLinkHomeLayout.MainAction.BOX -> connectBox()
                         CarLinkHomeLayout.MainAction.PAIR -> connector.pickPhone()
-                        CarLinkHomeLayout.MainAction.SESSION -> if (sessionRunning()) connector.openRunningSession()
+                        CarLinkHomeLayout.MainAction.SESSION -> if (sessionRunning()) connector.openRunningSession() else if (AutoKitLink.inSession) launchAutoKit()
                         else -> connect(wireless = true)
                     }
                 }
                 override fun onUsbConnect() {
-                    if (sessionRunning() || connector.androidAutoWaiting()) connector.disconnect() else connect(wireless = false)
+                    if (!sessionRunning() && AutoKitLink.cancelSession()) refreshHomeState()
+                    else if (sessionRunning() || connector.androidAutoWaiting()) connector.disconnect() else connect(wireless = false)
                 }
                 override fun onStartSelf() = connector.startSelf()
                 override fun onOpenSettings() {
@@ -478,7 +483,7 @@ class CarLinkLegacyActivity : Activity() {
     private fun refreshHomeState() {
         val home = homeLayout ?: return
         if (worker.isShutdown) return
-        home.render(homeState ?: initialHomeState())
+        home.render((homeState ?: initialHomeState()).withRunningBox())
         if (readingHome) { readHomeAgain = true; return }
         readingHome = true
         val changes = homeChanges
@@ -534,8 +539,11 @@ class CarLinkLegacyActivity : Activity() {
 
     private fun showHomeState(state: CarLinkHomeLayout.State) {
         homeState = state
-        homeLayout?.render(state)
+        homeLayout?.render(state.withRunningBox())
     }
+
+    private fun CarLinkHomeLayout.State.withRunningBox() =
+        if (sessionRunning()) this else withBox(this@CarLinkLegacyActivity, AutoKitLink.state, getString(R.string.carlink_box_return, AutoKitLink.NAME))
 
     private var readPath = LegacyWirelessPath.WIFI_DIRECT
 
@@ -655,7 +663,7 @@ class CarLinkLegacyActivity : Activity() {
             return
         }
         CarPlayBackgroundSession.stop {}
-        startActivity(Intent(this, LegacyAutoKitActivity::class.java))
+        startActivity(Intent(this, LegacyAutoKitActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
     }
 
     private fun showPhonePicker() {

@@ -7,15 +7,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.TypedValue
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -24,11 +22,10 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
+import com.carlink.legacy.ui.CarLinkBoxWaiting
 import com.shilapi.xcertplay.host.R
-import com.shilapi.xcertplay.settings.SettingsTheme
 
 /**
  * Fullscreen AutoKit USB dongle projection screen for Android 4.4.2+ (API 19).
@@ -80,8 +77,11 @@ class LegacyAutoKitActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var root: FrameLayout
     private lateinit var surfaceView: SurfaceView
-    private lateinit var waitingOverlay: LinearLayout
-    private lateinit var statusText: TextView
+    private lateinit var waiting: CarLinkBoxWaiting
+    private var shownInFront = false
+    /** While a lost box may still come back: until when, and the starts made meanwhile. */
+    private var recoverUntil = 0L
+    private var attempts = 0
     private var videoSink: AutoKitVideo? = null
     private var manager: LegacyCarPlayBoxManager? = null
     private var activeDevice: UsbDevice? = null
@@ -102,7 +102,8 @@ class LegacyAutoKitActivity : Activity() {
                     if (granted && device != null && AutoKitIdentity.matches(device)) {
                         startBoxSession(device)
                     } else {
-                        updateStatus(getString(R.string.carlink_autokit_permission_denied))
+                        AutoKitLink.permissionRefused()
+                        waiting.show(true)
                     }
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
@@ -113,7 +114,7 @@ class LegacyAutoKitActivity : Activity() {
                         manager?.onBoxDetached()
                         AutoKitRecovery.phoneLeft()
                         activeDevice = null
-                        showWaiting(getString(R.string.carlink_autokit_waiting))
+                        waiting.show(true)
                     }
                 }
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
@@ -129,8 +130,15 @@ class LegacyAutoKitActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val attached = intent?.action == UsbManager.ACTION_USB_DEVICE_ATTACHED
+        if (attached && (!isEnabled(this) || AutoKitLink.held(SystemClock.elapsedRealtime()))) {
+            LegacyBoxLog.add("AutoKit", "box attached; not opened: " + if (isEnabled(this)) "the driver has just left it" else "switched off")
+            finish()
+            return
+        }
+        AutoKitLink.openedByDriver()
+        AutoKitLink.cancel = cancel
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val theme = SettingsTheme.resolveForApp(this)
         fullScreen()
         root = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK) // around a picture of another shape
@@ -157,49 +165,8 @@ class LegacyAutoKitActivity : Activity() {
         root.addView(surfaceView, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER))
 
-        waitingOverlay = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(theme.background)
-            val pad = theme.dp(this@LegacyAutoKitActivity, 28)
-            setPadding(pad, pad, pad, pad)
-        }
-        val title = TextView(this).apply {
-            text = getString(R.string.carlink_autokit_button)
-            setTextColor(theme.textPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-        }
-        statusText = TextView(this).apply {
-            text = getString(R.string.carlink_autokit_waiting)
-            setTextColor(theme.textSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            gravity = Gravity.CENTER
-            setPadding(0, theme.dp(this@LegacyAutoKitActivity, 12), 0, theme.dp(this@LegacyAutoKitActivity, 24))
-        }
-        val exitBtn = TextView(this).apply {
-            text = getString(R.string.carlink_autokit_exit)
-            setTextColor(theme.buttonText)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            val h = theme.dp(this@LegacyAutoKitActivity, 28)
-            val v = theme.dp(this@LegacyAutoKitActivity, 12)
-            setPadding(h, v, h, v)
-            background = GradientDrawable().apply {
-                setColor(theme.accent)
-                cornerRadius = theme.dp(this@LegacyAutoKitActivity, 24).toFloat()
-            }
-            setOnClickListener {
-                manager?.stop("user exit")
-                finish()
-            }
-        }
-        waitingOverlay.addView(title)
-        waitingOverlay.addView(statusText)
-        waitingOverlay.addView(exitBtn)
-        root.addView(waitingOverlay, FrameLayout.LayoutParams(
+        waiting = CarLinkBoxWaiting(this, ::leave)
+        root.addView(waiting, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         setContentView(root)
@@ -207,19 +174,41 @@ class LegacyAutoKitActivity : Activity() {
         probeAndConnect()
     }
 
+    private val cancel: () -> Unit = { runOnUiThread { if (!isFinishing) leave() } }
+
+    override fun onResume() {
+        super.onResume()
+        shownInFront = true
+    }
+
+    override fun onStop() {
+        shownInFront = false
+        super.onStop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (manager?.isLive != true) probeAndConnect()
+    }
+
     override fun onDestroy() {
         if (receiverRegistered) {
             receiverRegistered = false
             runCatching { unregisterReceiver(usbReceiver) }
         }
+        main.removeCallbacksAndMessages(null)
         manager?.stop("activity destroyed")
+        if (AutoKitLink.cancel === cancel) {
+            AutoKitLink.cancel = null
+            AutoKitLink.ended()
+        }
         super.onDestroy()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            manager?.stop("user exit")
-            finish()
+            leave()
             return true
         }
         if (AutoKitKeys.commandFor(keyCode, true) != null) {
@@ -252,7 +241,8 @@ class LegacyAutoKitActivity : Activity() {
             ?.takeIf { AutoKitIdentity.matches(it) }
         val target = fromIntent ?: findAttachedBox(this)
         if (target == null) {
-            updateStatus(getString(R.string.carlink_autokit_no_box))
+            Toast.makeText(this, R.string.carlink_autokit_no_box, Toast.LENGTH_LONG).show()
+            finish()
             return
         }
         requestOrStart(target)
@@ -263,23 +253,28 @@ class LegacyAutoKitActivity : Activity() {
         if (usb.hasPermission(device)) {
             startBoxSession(device)
         } else {
-            updateStatus(getString(R.string.carlink_autokit_connecting))
+            AutoKitLink.step(1)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
             val pi = PendingIntent.getBroadcast(this, 0, Intent(ACTION_USB_PERMISSION), flags)
-            usb.requestPermission(device, pi)
+            runCatching { usb.requestPermission(device, pi) }.onFailure {
+                LegacyBoxLog.add("AutoKit", "USB permission could not be asked: ${it.javaClass.simpleName}")
+                AutoKitLink.permissionRefused()
+            }
         }
     }
 
     private fun startBoxSession(device: UsbDevice) {
         val usb = getSystemService(Context.USB_SERVICE) as? UsbManager ?: return
         activeDevice = device
-        updateStatus(getString(R.string.carlink_autokit_connecting))
+        AutoKitLink.step(1)
+        waiting.show(true)
 
-        val sink = AutoKitVideo(
+        lateinit var sink: AutoKitVideo
+        sink = AutoKitVideo(
             surface = surfaceView.holder.surface?.takeIf { it.isValid },
             holdUntilFullFrame = { AutoKitRecovery.phoneTypeOrRemembered(manager?.phoneType) == AutoKitCarPlayFrames.CARPLAY },
-            onPicture = { main.post { waitingOverlay.visibility = View.GONE } },
+            onPicture = { main.post { onPicture(sink) } },
         )
         videoSink = sink
         val audio = AutoKitAudio(this)
@@ -301,22 +296,10 @@ class LegacyAutoKitActivity : Activity() {
                     resources.displayMetrics.densityDpi, w, h
                 )
             },
-            onPhaseChanged = { p ->
-                main.post {
-                    when (p) {
-                        is CarPlayBoxLinkSession.Phase.Linked -> {
-                            statusText.text = getString(R.string.carlink_autokit_connected)
-                        }
-                        is CarPlayBoxLinkSession.Phase.Ended -> {
-                            showWaiting(getString(R.string.carlink_autokit_waiting))
-                        }
-                        else -> {}
-                    }
-                }
-            },
+            onPhaseChanged = { p -> main.post { if (videoSink === sink) onPhase(p) } },
             onVideoSizeChanged = { size -> main.post { videoSize = size; layoutPicture() } },
-            onPhoneTypeChanged = { main.post { layoutPicture() } },
-            onHostUiRequested = { main.post { manager?.stop("user exit"); finish() } },
+            onPhoneTypeChanged = { type -> main.post { AutoKitLink.phoneType(type); layoutPicture() } },
+            onHostUiRequested = { main.post { leave() } },
             requestedFps = savedFps(this),
             callLevelDb = { AutoKitBoxAudio.callLevelDb(this) },
             micGainDb = { AutoKitBoxAudio.micGainDb(this) },
@@ -388,9 +371,55 @@ class LegacyAutoKitActivity : Activity() {
         return true
     }
 
-    private fun updateStatus(msg: String) = main.post { statusText.text = msg }
-    private fun showWaiting(msg: String) = main.post {
-        statusText.text = msg
-        waitingOverlay.visibility = View.VISIBLE
+    private fun onPicture(from: AutoKitVideo) {
+        if (videoSink !== from || manager?.isLive != true) return
+        AutoKitLink.phoneType(AutoKitRecovery.phoneTypeOrRemembered(manager?.phoneType))
+        AutoKitLink.picture()
+        recoverUntil = 0L
+        attempts = 0
+        waiting.show(false)
+    }
+
+    private fun onPhase(phase: CarPlayBoxLinkSession.Phase) {
+        AutoKitLink.boxName(manager?.boxBtName)
+        AutoKitLink.phase(phase)
+        when (phase) {
+            is CarPlayBoxLinkSession.Phase.Linked -> if (!phase.phoneConnected) waiting.show(true)
+            is CarPlayBoxLinkSession.Phase.Ended -> if (!isFinishing) ended(phase.reason)
+            else -> Unit
+        }
+    }
+
+    /** As in the official app: a lost box gets a few tries within 25 seconds, then Home is back. */
+    private fun ended(reason: String) {
+        if (!shownInFront || !AutoKitRecovery.recoverable(reason)) return finish()
+        val now = SystemClock.elapsedRealtime()
+        if (recoverUntil == 0L) { recoverUntil = now + AutoKitRecovery.WINDOW_MS; attempts = 0 }
+        AutoKitLink.step(1)
+        waiting.show(true)
+        main.removeCallbacks(recover)
+        main.postDelayed(recover, AutoKitRecovery.RETRY_MS)
+    }
+
+    private val recover = object : Runnable {
+        override fun run() {
+            if (isFinishing || manager?.isLive == true || recoverUntil == 0L) return
+            if (!AutoKitRecovery.canRetry(SystemClock.elapsedRealtime(), recoverUntil, attempts)) return finish()
+            val device = findAttachedBox(this@LegacyAutoKitActivity)
+            if (device != null) {
+                attempts++
+                requestOrStart(device)
+                // Android's question is open now; its answer goes on, and asking again would only repeat it.
+                if ((getSystemService(Context.USB_SERVICE) as? UsbManager)?.hasPermission(device) != true) { recoverUntil = 0L; return }
+            }
+            main.postDelayed(this, AutoKitRecovery.RETRY_MS)
+        }
+    }
+
+    /** The driver ends the box session: Back, Cancel, the floating panel, or the box's own "back to the car". */
+    fun leave() {
+        AutoKitLink.driverLeft(SystemClock.elapsedRealtime())
+        manager?.stop("user exit")
+        finish()
     }
 }

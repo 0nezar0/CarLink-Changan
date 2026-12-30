@@ -634,7 +634,7 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
 
     private fun disconnect() {
         dim(0)
-        if (activity is LegacyAutoKitActivity) activity.finish() else home("disconnect")
+        if (activity is LegacyAutoKitActivity) activity.leave() else home("disconnect")
     }
 
     private companion object {

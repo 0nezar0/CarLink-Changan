@@ -21,6 +21,7 @@ import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.UsbDeviceCompat
 import com.andrerinas.openheadunit.utils.Settings
 import com.carlink.legacy.aibox.LegacyAiBoxMode
+import com.carlink.legacy.autokit.AutoKitLink
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.carlink.legacy.autokit.LegacyBoxLog
 import com.carlink.legacy.ui.CarLinkSheet
@@ -604,7 +605,7 @@ class CarLinkConnector(
          */
         fun busy(context: Context, arriving: PhoneKind? = null): Boolean =
             CarPlayBackgroundSession.hasSession() || androidAutoRunning(context) ||
-                (waitingForAndroidPhone && arriving == PhoneKind.ANDROID) || LegacyAutoKitActivity.findAttachedBox(context) != null
+                (waitingForAndroidPhone && arriving == PhoneKind.ANDROID) || AutoKitLink.inSession || LegacyAutoKitActivity.findAttachedBox(context) != null
 
         private const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
 

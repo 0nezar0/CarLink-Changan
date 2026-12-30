@@ -40,7 +40,8 @@ class LegacyCarPlayBoxManager(
     @Volatile private var live = false
     @Volatile private var currentPhase: Phase = Phase.Idle
     @Volatile private var currentPhoneType: Int? = null
-    @Volatile private var boxBtName: String? = null
+    @Volatile var boxBtName: String? = null
+        private set
     @Volatile var boxVersion: String? = null
         private set
     @Volatile var boxDetails: Map<String, String> = emptyMap()

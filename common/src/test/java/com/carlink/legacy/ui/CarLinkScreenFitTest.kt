@@ -1,6 +1,7 @@
 package com.carlink.legacy.ui
 
 import android.content.Context
+import com.carlink.legacy.autokit.AutoKitLink
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -123,6 +124,29 @@ class CarLinkScreenFitTest {
             val home = CarLinkHomeLayout(c, CarLinkPalette.Dark, noop())
             home.render(value.copy(networkLabel = c.getString(com.shilapi.xcertplay.host.R.string.carlink_home_net_hotspot)))
             found += problems(home, w, h, "home-$state-$language-${w}x$h-$font")
+        }
+        assertEquals(found.joinToString("\n"), 0, found.size)
+    }
+
+    @Test
+    fun nothingIsCutOffWhileABoxConnects() {
+        val found = ArrayList<String>()
+        for (language in listOf("ar", "en")) for ((w, h, font) in screens) {
+            val c = context(language, w, h, font)
+            val idle = CarLinkHomeLayout.State(bluetoothOn = true, networkLabel = "Wi-Fi Direct")
+            val states = mapOf(
+                "attached" to idle.copy(boxAttachedName = "AutoKit"),
+                "reaching" to idle.withBox(c, AutoKitLink.State(1)),
+                "phone" to idle.withBox(c, AutoKitLink.State(2, boxName = "AutoBox-1234")),
+                "picture" to idle.withBox(c, AutoKitLink.State(3, engine = "Android Auto")),
+                "refused" to idle.withBox(c, AutoKitLink.State(1, permissionRefused = true)),
+                "connected" to idle.withBox(c, AutoKitLink.State(4, connected = true, engine = "CarPlay"), "AutoKit"),
+            )
+            for ((state, value) in states) {
+                val home = CarLinkHomeLayout(c, CarLinkPalette.Dark, noop())
+                home.render(value)
+                found += problems(home, w, h, "box-$state-$language-${w}x$h-$font")
+            }
         }
         assertEquals(found.joinToString("\n"), 0, found.size)
     }

@@ -16,6 +16,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.carlink.legacy.autokit.AutoKitLink
 import com.shilapi.xcertplay.host.R
 import java.util.Locale
 import kotlin.math.min
@@ -66,6 +67,9 @@ class CarLinkHomeLayout(
         val attempt: Attempt? = null,
         /** A runtime permission the connection needs is missing (Android 6 and later only). */
         val permissionsNeeded: Boolean = false,
+        /** Words of their own instead of the phone's, while a box connects or runs. */
+        val title: String? = null,
+        val body: String? = null,
     )
 
     data class Attempt(
@@ -82,6 +86,8 @@ class CarLinkHomeLayout(
         val technical: CharSequence? = null,
         /** What the driver can press, such as "Retry"; null while it goes on by itself. */
         val action: CharSequence? = null,
+        /** The first two steps reach the box, not the phone. */
+        val box: Boolean = false,
     )
 
     val dialView: LinkDialView
@@ -449,8 +455,10 @@ class CarLinkHomeLayout(
             else -> context.getString(R.string.carlink_home_eyebrow_ready)
         }
         headlineView.text = when {
+            state.title != null && !idle -> state.title
             mainAction == MainAction.PERMISSION -> context.getString(R.string.carlink_home_permission_title)
             mainAction == MainAction.BLUETOOTH_OFF -> context.getString(R.string.carlink_home_bt_off_title)
+            mainAction == MainAction.BOX -> context.getString(if (AutoKitLink.pairAgain) R.string.carlink_box_pair_again_title else R.string.carlink_box_ready_title)
             state.connected -> context.getString(R.string.carlink_home_connected_title, state.engineLabel)
             attempt?.problem != null && attempt.action != null -> context.getString(R.string.carlink_home_error_engine_title)
             attempt?.notAnswering == true && attempt.problem == null -> context.getString(
@@ -461,9 +469,11 @@ class CarLinkHomeLayout(
         }
         subtitleView.maxLines = if (attempt == null) 4 else 12 // the advice must be readable to its end; the screen scrolls
         subtitleView.text = when {
+            state.body != null && !idle -> state.body
             attempt != null -> attemptText(state, attempt)
             mainAction == MainAction.PERMISSION -> context.getString(R.string.carlink_home_permission_body)
             mainAction == MainAction.BLUETOOTH_OFF -> context.getString(R.string.carlink_home_bt_off_body)
+            mainAction == MainAction.BOX -> context.getString(if (AutoKitLink.pairAgain) R.string.carlink_box_pair_again_body else R.string.carlink_box_ready_body, state.boxAttachedName)
             state.connected -> listOfNotNull(state.phoneName, state.networkLabel).joinToString(" · ")
             state.waitingForPhone -> context.getString(R.string.carlink_home_connecting_connect_bluetooth,
                 context.getString(R.string.carlink_home_error_pairing_lost_phone))
@@ -526,7 +536,7 @@ class CarLinkHomeLayout(
             active = attempt?.step ?: if (state.connecting) 1 else if (state.waitingForPhone) 0 else -1,
             dimmed = attempt?.problem != null,
             armed = !state.connected && !state.connecting && !state.waitingForPhone,
-            label = if (attempt == null || attempt.problem != null) state.engineLabel else context.getString(STEP_NAMES[attempt.step]),
+            label = if (attempt == null || attempt.problem != null) state.engineLabel else context.getString((if (attempt.box) BOX_STEP_NAMES else STEP_NAMES)[attempt.step]),
             still = state.still || attempt?.notAnswering == true,
         )
     }
@@ -641,6 +651,8 @@ class CarLinkHomeLayout(
 
     private companion object {
         val STEP_NAMES = listOf(R.string.carlink_home_step_reaching, R.string.carlink_home_step_answered,
+            R.string.carlink_home_step_linking, R.string.carlink_home_step_picture)
+        val BOX_STEP_NAMES = listOf(R.string.carlink_box_step_reaching, R.string.carlink_box_step_answered,
             R.string.carlink_home_step_linking, R.string.carlink_home_step_picture)
     }
 
