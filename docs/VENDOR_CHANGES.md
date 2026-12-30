@@ -48,5 +48,6 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `CarPlayHostActivity.reconnectAfterLoss` | - | Tells CarLink why a CarPlay attempt failed, for the phones' records in Diagnostics. |
 | `PhoneClassifier.classify` (`hasFileTransferInterface`, new) | - | An Android phone of a maker missing from the list is recognised by its MTP or PTP interface, as in modern CarLink. |
 | `CarLinkVideoStrain` (new), `media/VideoDecoder.kt` (one call), `decoder/VideoDecoder.onStrain` (new), `AirPlayPersistence.loadDirectSurfaceView` | - | Lite mode: CarLink hears that a video decoder fell behind, and draws CarPlay straight to the screen while Lite mode is in effect. |
+| `AapProjectionActivity.turned`, `onConfigurationChanged`, `TurnedPicture` (new), `HeadUnitScreenConfig.init` (cached size) | CarLink 1.1.2 | A phone turned during Android Auto reconnects in the new orientation instead of showing a distorted picture; the other orientation's remembered size is not used again. |
 | `AapControl.kt` (two log lines), `AppLog.format` | - | A release build has no getters for protobuf to print a message with, so whole messages are never logged, and a value that cannot be printed no longer ends the connection. |
 | `DiAutoReceiver.startAgain` (new) | - | Wireless Android Auto can start again after it was ended on the phone, without restarting the receiver's service. |

@@ -226,7 +226,8 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
     /** The running Android Auto session again, with the saved settings: on this screen, by cable or wireless. */
     fun reconnectAndroidAuto() {
         val self = AapService.selfMode
-        val wireless = !self && LegacySettingsPrefs.lastAndroidAutoWireless(activity)
+        val box = !self && LegacySessionSettings.aiBoxSession
+        val wireless = !self && !box && LegacySettingsPrefs.lastAndroidAutoWireless(activity)
         val main = Handler(Looper.getMainLooper())
         disconnectedAt = SystemClock.elapsedRealtime()
         val deadline = disconnectedAt + RECONNECT_WAIT_MILLIS
@@ -236,10 +237,11 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
             val waited = SystemClock.elapsedRealtime() - disconnectedAt
             // The receiver needs a moment to let its links go, and a phone on the cable to come back from accessory mode.
             val ready = waited >= RECONNECT_REST_MILLIS && !androidAutoRunning() &&
-                (self || wireless || attachedAndroidPhone(activity) != null)
+                (self || wireless || attachedAndroidPhone(activity) != null || box && LegacyAiBoxMode.findCandidate(activity) != null)
             when {
                 activity.isFinishing -> Unit
                 ready && self -> startSelf()
+                box -> if (ready || SystemClock.elapsedRealtime() >= deadline) connectAiBox() else main.postDelayed({ startWhenGone() }, 250)
                 ready || SystemClock.elapsedRealtime() >= deadline -> connectAndroidAuto(wireless)
                 else -> main.postDelayed({ startWhenGone() }, 250)
             }

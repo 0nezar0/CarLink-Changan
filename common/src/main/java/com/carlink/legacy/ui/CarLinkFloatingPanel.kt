@@ -42,6 +42,10 @@ object CarLinkFloatingPanel : Application.ActivityLifecycleCallbacks {
         com.carlink.legacy.connection.LiteMode.install(app)
         AapProjectionActivity.exitMenu = ::toggle
         AapProjectionActivity.waiting = CarLinkAndroidAutoWaiting
+        AapProjectionActivity.turned = { activity ->
+            activity.startActivity(Intent(activity, CarLinkLegacyActivity::class.java).putExtra("page", "reconnect")
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        }
     }
 
     /** The engines' own menu gestures and Android Auto's Back open this panel, with or without the button. */

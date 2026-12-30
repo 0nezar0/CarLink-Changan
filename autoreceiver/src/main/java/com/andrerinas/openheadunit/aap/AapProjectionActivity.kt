@@ -1044,6 +1044,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         super.onResume()
         isForeground = true
         AppLog.i("AapProjectionActivity: onResume")
+        postOrientationCheck() // CarLink: turned while another app was in front
         // Show the one-time rename notice even here, on top of an active projection.
         RenameNotice.maybeShow(this, App.provide(this).settings)
         applyStickyOrientation()
@@ -1638,6 +1639,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     override fun onSurfaceChanged(surface: android.view.Surface, width: Int, height: Int) {
         AppLog.i("[UI_DEBUG] [AapProjectionActivity] onSurfaceChanged. Actual surface dimensions: width=$width, height=$height")
         isSurfaceSet = true
+        postOrientationCheck() // CarLink
 
         videoDecoder.setSurface(surface)
         // A surface arriving inside a cycle's own gap must not strand the pending gain.
@@ -1883,6 +1885,34 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         commManager.sendKey(keyCode, isPress, null, "key-broadcast")
     }
 
+    // CarLink: Android Auto agrees the picture size once per session, so a screen that settles in the
+    // other orientation shows a distorted picture with misplaced touches. Tell the host, which
+    // reconnects in the new orientation; 1.5 s lets a rotation finish first.
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        postOrientationCheck()
+    }
+
+    private fun postOrientationCheck() {
+        watchdogHandler.removeCallbacks(orientationSettledCheck)
+        watchdogHandler.postDelayed(orientationSettledCheck, 1500)
+    }
+
+    private val orientationSettledCheck = Runnable {
+        // No frame yet means the decoder still holds the previous session's size.
+        if (isFinishing || !isForeground || App.isPiPActive || videoDecoder.framesRenderedThisSession == 0L ||
+            commManager.connectionState.value !is CommManager.ConnectionState.TransportStarted) return@Runnable
+        val turn = TurnedPicture.mismatch(videoDecoder.videoWidth, videoDecoder.videoHeight,
+            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
+        // Once per mismatch: a reconnect that comes back in the same shape must not restart in a loop.
+        if (turn == lastOrientationReport) return@Runnable
+        lastOrientationReport = turn
+        if (turn != null) {
+            AppLog.i("AapProjectionActivity: screen turned: $turn")
+            turned?.invoke(this)
+        }
+    }
+
     private fun applyStickyOrientation() {
         if (settings.screenOrientation == Settings.ScreenOrientation.AUTO && HeadUnitScreenConfig.isResolutionLocked) {
             val target = if (HeadUnitScreenConfig.getNegotiatedWidth() > HeadUnitScreenConfig.getNegotiatedHeight()) {
@@ -1946,6 +1976,12 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         /** CarLink: its own panel in place of the exit menu; true when it was shown. */
         @JvmStatic
         var exitMenu: ((android.app.Activity) -> Boolean)? = null
+
+        /** CarLink: the screen settled in the other orientation than the running picture's; the host reconnects. */
+        @Volatile var turned: ((android.app.Activity) -> Unit)? = null
+
+        // CarLink: the mismatch last reported; kept over the activity's own restarts.
+        private var lastOrientationReport: String? = null
 
         const val EXTRA_FOCUS = "focus"
 

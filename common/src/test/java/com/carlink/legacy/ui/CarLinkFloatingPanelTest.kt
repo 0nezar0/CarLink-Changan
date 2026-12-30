@@ -12,6 +12,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
+import com.andrerinas.openheadunit.aap.AapProjectionActivity
+import com.andrerinas.openheadunit.aap.TurnedPicture
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.AppThemeMode
 import com.shilapi.xcertplay.WheelZoomSettings
@@ -48,6 +50,7 @@ class CarLinkFloatingPanelTest {
         activity.setContentView(FrameLayout(activity).apply { setBackgroundColor(Color.rgb(40, 70, 110)) })
         window = activity.window.decorView as ViewGroup
         LegacySettingsPrefs.dimLevel = 0
+        if (AapProjectionActivity.turned == null) CarLinkFloatingPanel.install(RuntimeEnvironment.getApplication())
         CarLinkFloatingPanel.attach(activity)
         layout()
     }
@@ -98,6 +101,52 @@ class CarLinkFloatingPanelTest {
         val at = IntArray(2).also(disconnect::getLocationInWindow)
         assertTrue("disconnect ends at ${at[1] + disconnect.height}", at[1] + disconnect.height <= 480)
         save(Bitmap.createBitmap(800, 480, Bitmap.Config.ARGB_8888).also { window.draw(Canvas(it)) }, "floating-size-ar")
+    }
+
+    @Test fun thePanelLeavesMostOfTheScreenToTheProjection() {
+        CarLinkFloatingPanel.toggle(activity)
+        layout()
+        val card = generateSequence(row(R.string.carlink_home_disconnect)!! as View) { it.parent as? View }.first { it is android.widget.ScrollView }
+        assertTrue("${card.width}x${card.height}", card.width <= 800 * 0.55 && card.height <= 480 * 0.7)
+        assertTrue("room for a finger", (row(R.string.carlink_home_disconnect)!!.parent as View).height >= 38)
+        assertTrue(bubble().layoutParams.width in 38..44)
+    }
+
+    @Test @Config(qualifiers = "ar-w360dp-h740dp-port-xxhdpi") fun aPhoneHeldUprightShowsEveryButton() = upright("ar")
+
+    @Test @Config(qualifiers = "en-w360dp-h740dp-port-xxhdpi") fun aPhoneHeldUprightShowsEveryButtonInEnglish() = upright("en")
+
+    private fun upright(name: String) {
+        val layer = window.findViewWithTag<View>("carlink-floating")
+        fun place(w: Int, h: Int) {
+            layer.layoutParams = FrameLayout.LayoutParams(w, h)
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        }
+        fun shot(name: String) = save(Bitmap.createBitmap(layer.width, layer.height, Bitmap.Config.ARGB_8888).also { layer.draw(Canvas(it)) }, name)
+        place(1080, 2220)
+        CarLinkFloatingPanel.toggle(activity)
+        place(1080, 2220)
+        shot("floating-upright-$name")
+        assertEquals(1, row(R.string.carlink_home_disconnect)!!.lineCount)
+        for (text in views().filterIsInstance<TextView>().filter { it.isShown && it.text.isNotEmpty() && it.layout != null })
+            assertTrue("cut: ${text.text}", text.layout.height <= text.height - text.compoundPaddingTop - text.compoundPaddingBottom + 1)
+        // Turned with the panel open: it is laid out again and still ends inside the screen.
+        place(2220, 1080)
+        val disconnect = row(R.string.carlink_home_disconnect)!!
+        val at = IntArray(2).also(disconnect::getLocationInWindow)
+        shot("floating-turned-$name")
+        assertEquals(1, disconnect.lineCount)
+        assertTrue("ends at ${at[1] + disconnect.height}", at[1] + disconnect.height <= 1080)
+    }
+
+    @Test fun aTurnedPictureReconnectsOnce() {
+        assertNull(TurnedPicture.mismatch(1920, 1080, screenLandscape = true))
+        assertNull(TurnedPicture.mismatch(1080, 1920, screenLandscape = false))
+        assertNull("no picture yet", TurnedPicture.mismatch(0, 0, screenLandscape = false))
+        assertNotNull(TurnedPicture.mismatch(1920, 1080, screenLandscape = false))
+        AapProjectionActivity.turned!!.invoke(activity)
+        val started: Intent = shadowOf(activity).nextStartedActivity
+        assertEquals("reconnect", started.getStringExtra("page"))
     }
 
     @Test fun theButtonStaysWhereItWasLeft() {
