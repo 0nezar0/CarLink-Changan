@@ -129,6 +129,9 @@ object LegacySettingsPrefs {
         p(c).edit().putString("aa_phone_address", address).putString("aa_phone_name", name).apply()
     }
 
+    fun iphonesChecked(c: Context): Boolean = p(c).getBoolean("iphones_checked", false)
+    fun setIphonesChecked(c: Context) { p(c).edit().putBoolean("iphones_checked", true).apply() }
+
     /** An Android phone Home remembers: its Bluetooth address when known, and its name. */
     data class AndroidPhone(val address: String?, val name: String?)
 

@@ -247,6 +247,9 @@ class CarLinkHomeControlsTest {
         LegacySettingsPrefs.setSelectedEngine(app, LegacySettingsPrefs.ENGINE_ANDROID_AUTO)
         open()
         tap(screen(), R.string.carlink_home_connect)
+        // First it looks which phone is connected over Bluetooth; none is, so the kind used last starts.
+        var tries = 0
+        while (shadowOf(app).peekNextStartedService() == null && tries++ < 30) settle()
         assertEquals(AapService.ACTION_START_WIRELESS, shadowOf(app).nextStartedService?.action)
         assertNoSheet()
     }
@@ -267,7 +270,7 @@ class CarLinkHomeControlsTest {
         tap(screen(), R.string.carlink_home_pair_action)
         var tries = 0
         while (ShadowDialog.getLatestDialog()?.isShowing != true && tries++ < 30) settle()
-        assertSheet(R.string.choose_your_iphone)
+        assertSheet(R.string.carlink_home_phones_title)
         assertNull(shadowOf(app).nextStartedService)
     }
 
@@ -297,7 +300,18 @@ class CarLinkHomeControlsTest {
         tap(sheet(), R.string.carlink_home_add_phone)
         var tries = 0
         while (ShadowDialog.getLatestDialog()?.isShowing != true && tries++ < 30) settle()
-        assertSheet(R.string.choose_your_iphone)
+        assertSheet(R.string.carlink_home_phones_title)
+        assertTrue(texts(sheet()).contains(s(R.string.carlink_home_bluetooth_settings)))
+    }
+
+    @Test fun aNewPhoneOfAnUnknownKindIsAskedAboutAndRemembered() {
+        open()
+        activity.useKnownPhone("AA:BB:CC:DD:EE:09", "Nezar", null)
+        assertSheet(R.string.carlink_home_kind_title)
+        tap(sheet(), R.string.carlink_home_kind_android)
+        assertEquals("AA:BB:CC:DD:EE:09", LegacySettingsPrefs.androidPhoneAddress(app))
+        assertNull(com.shilapi.xcertplay.DiPlayPreferences.phoneAddress(app))
+        assertEquals(AapService.ACTION_START_WIRELESS, shadowOf(app).nextStartedService?.action)
     }
 
 

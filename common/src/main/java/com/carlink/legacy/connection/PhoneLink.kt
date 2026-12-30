@@ -10,38 +10,83 @@ import com.shilapi.xcertplay.compat.BluetoothCompat
 import com.shilapi.xcertplay.fetchSystemBluetoothDevices
 import com.shilapi.xcertplay.isBluetoothDeviceConnected
 import com.shilapi.xcertplay.mirroring.PhoneKind
+import java.util.Locale
 import java.util.UUID
 
 /** A phone whose Bluetooth is connected to this screen. */
 data class LinkedPhone(val address: String, val name: String?, val kind: PhoneKind)
 
 /**
- * Which phone is there and whether it is an iPhone or an Android phone, as modern CarLink decides it: what
- * ran here before, then the services the phone publishes, then a clear name. The rules follow
+ * Which phone is there and whether it is an iPhone or an Android phone, as modern CarLink decides it: the
+ * services only one kind publishes, what ran here before, then weaker signs and the name. The rules follow
  * F-e-n-y-x's CarLink (KindEvidence, 35d55841 and 287be846).
  */
 object PhoneLink {
     private val IAP2: UUID = UUID.fromString("00000000-deca-fade-deca-deafdecacafe")
     private val ANDROID_AUTO: UUID = UUID.fromString("4de17a00-52cb-11e6-bdf4-0800200c9a66")
-    private val IPHONE_NAME = Regex("iphone", RegexOption.IGNORE_CASE)
+    /** "Bluetooth share": every Android phone publishes it, iOS never has. */
+    private val OBJECT_PUSH: UUID = UUID.fromString("00001105-0000-1000-8000-00805f9b34fb")
+    private val IPHONE_NAME = Regex("iphone|آيفون|ايفون", RegexOption.IGNORE_CASE)
 
-    /** Whole model names only: a brand word can be anybody's phone name. */
-    private val ANDROID_NAME = Regex(
-        """\bsm-[a-z]\d{3}|\bgalaxy (([samfj]|note ?)\d{1,2}|z ?(fold|flip) ?\d|note \d{1,2})|\bpixel \d|\bs2\d (ultra|fe)\b""",
-        RegexOption.IGNORE_CASE)
+    /** Words and model numbers of Android phones' own default names, as official CarLink Box knows them. */
+    private val ANDROID_WORDS = setOf(
+        "android", "xiaomi", "redmi", "poco", "galaxy", "samsung", "pixel", "oneplus", "huawei", "honor",
+        "oppo", "vivo", "iqoo", "realme", "motorola", "moto", "nokia", "xperia", "infinix", "tecno",
+        "zte", "nubia", "lenovo", "zenfone", "meizu", "fairphone",
+    )
+    private val ANDROID_MODEL = Regex("""^(sm-[a-z]\d|gt-[a-z]\d|cph\d{4}|rmx\d{4})""")
+    private val WORD_BREAK = Regex("""[^\p{L}\p{N}]+""")
 
-    /** Null when nothing says which kind it is. [savedIphone]: the driver chose it, or it ran CarPlay here. */
-    fun kindOf(name: String?, services: Set<UUID>, savedIphone: Boolean): PhoneKind? {
-        val iphoneName = name != null && IPHONE_NAME.containsMatchIn(name)
-        val androidName = name != null && ANDROID_NAME.containsMatchIn(name)
-        return when {
-            savedIphone -> PhoneKind.IPHONE
-            // Only Android phones publish this one; an Android app may publish iAP2's as well.
-            ANDROID_AUTO in services -> PhoneKind.ANDROID
-            IAP2 in services -> PhoneKind.IPHONE
-            iphoneName != androidName -> if (iphoneName) PhoneKind.IPHONE else PhoneKind.ANDROID
-            else -> null
+    private fun androidName(name: String): Boolean {
+        val lower = name.trim().lowercase(Locale.ROOT)
+        return ANDROID_MODEL.containsMatchIn(lower) || lower.split(WORD_BREAK).any { it in ANDROID_WORDS }
+    }
+
+    /**
+     * Null when nothing says which kind it is; the driver is asked then. [remembered]: the driver said so,
+     * or it ran here before. Same evidence as official CarLink Box's PhoneClassifier.
+     */
+    fun kindOf(name: String?, services: Set<UUID>, remembered: PhoneKind?): PhoneKind? = when {
+        // Only Android phones publish this one; an Android app may publish iAP2's as well.
+        ANDROID_AUTO in services -> PhoneKind.ANDROID
+        IAP2 in services -> PhoneKind.IPHONE
+        remembered != null -> remembered
+        name != null && IPHONE_NAME.containsMatchIn(name) -> PhoneKind.IPHONE
+        OBJECT_PUSH in services -> PhoneKind.ANDROID
+        name != null && androidName(name) -> PhoneKind.ANDROID
+        else -> null
+    }
+
+    /** Keeps [kind] for this phone, and takes it out of the other kind's list. */
+    fun remember(context: Context, address: String, name: String?, kind: PhoneKind) {
+        if (kind == PhoneKind.IPHONE) {
+            LegacySettingsPrefs.androidPhones(context).filter { it.address.equals(address, ignoreCase = true) }
+                .forEach { LegacySettingsPrefs.forgetAndroidPhone(context, it) }
+            DiPlayPreferences.savePhone(context, address, name.orEmpty())
+        } else {
+            DiPlayPreferences.removeKnownPhone(context, address)
+            LegacySettingsPrefs.setAndroidPhone(context, address, name)
         }
+    }
+
+    private fun remembered(context: Context, address: String): PhoneKind? = when {
+        DiPlayPreferences.knownPhones(context).any { it.address.equals(address, ignoreCase = true) } -> PhoneKind.IPHONE
+        LegacySettingsPrefs.androidPhones(context).any { it.address.equals(address, ignoreCase = true) } -> PhoneKind.ANDROID
+        else -> null
+    }
+
+    /**
+     * Once: up to 19009 "Pair a phone" saved every phone as an iPhone, an Android one too, and it stayed one.
+     * Those that nothing shows to be an iPhone are forgotten here; the driver is asked when they are used.
+     */
+    fun dropUnprovenIphones(context: Context) {
+        if (LegacySettingsPrefs.iphonesChecked(context)) return
+        for (phone in DiPlayPreferences.knownPhones(context)) {
+            val device = runCatching { BluetoothCompat.getAdapter(context)?.getRemoteDevice(phone.address) }.getOrNull()
+            val proven = kindOf(phone.name, device?.let(::servicesOf).orEmpty(), null) == PhoneKind.IPHONE
+            if (!proven) DiPlayPreferences.removeKnownPhone(context, phone.address)
+        }
+        LegacySettingsPrefs.setIphonesChecked(context)
     }
 
     /** With several phones there: the kind used last, and of those the phone used last. */
@@ -58,7 +103,7 @@ object PhoneLink {
     @SuppressLint("MissingPermission") // Callers check; a refusal reads as "not known".
     fun kindOf(context: Context, device: BluetoothDevice, services: Set<UUID> = servicesOf(device)): PhoneKind? {
         if (!maybePhone(device)) return null
-        return kindOf(nameOf(device), services, isSavedIphone(context, device.address))
+        return kindOf(nameOf(device), services, remembered(context, device.address))
     }
 
     /** False only when Android says it is something else, such as a headset. */
@@ -68,6 +113,11 @@ object PhoneLink {
         else -> false
     }
 
+    /** True when Android says it is a phone. */
+    @SuppressLint("MissingPermission")
+    fun isPhone(device: BluetoothDevice): Boolean =
+        runCatching { device.bluetoothClass?.majorDeviceClass }.getOrNull() == BluetoothClass.Device.Major.PHONE
+
     @SuppressLint("MissingPermission")
     fun nameOf(device: BluetoothDevice): String? = runCatching { device.name }.getOrNull()?.takeIf { it.isNotBlank() }
 
@@ -75,20 +125,30 @@ object PhoneLink {
     private fun servicesOf(device: BluetoothDevice): Set<UUID> =
         runCatching { device.uuids?.map { it.uuid }?.toSet() }.getOrNull().orEmpty()
 
-    private fun isSavedIphone(context: Context, address: String) =
-        DiPlayPreferences.knownPhones(context).any { it.address.equals(address, ignoreCase = true) }
+    /** What the phone itself shows, whatever was remembered for it. */
+    fun evidence(context: Context, address: String, name: String?): PhoneKind? {
+        val device = runCatching { BluetoothCompat.getAdapter(context)?.getRemoteDevice(address) }.getOrNull()
+        return kindOf(name, device?.let(::servicesOf).orEmpty(), null)
+    }
+
+    /** A phone connected over Bluetooth now; [kind] is null when only the driver can say it. */
+    class Present(val address: String, val name: String, val kind: PhoneKind?)
 
     /** The phones connected over Bluetooth now. Slow: it waits for the system's Bluetooth profiles. */
-    fun linked(context: Context): List<LinkedPhone> {
+    fun present(context: Context): List<Present> {
         val adapter = BluetoothCompat.getAdapter(context)
         return context.fetchSystemBluetoothDevices(adapter).filter { it.isConnected }.mapNotNull { found ->
             val device = runCatching { adapter?.getRemoteDevice(found.address) }.getOrNull()
+            if (device != null && !maybePhone(device)) return@mapNotNull null
             // A USB Bluetooth stick has its own list; Android knows neither services nor type of its phones.
-            val kind = device?.let { kindOf(context, it) }
-                ?: if (device?.bluetoothClassUnknown() != false) kindOf(found.name, emptySet(), isSavedIphone(context, found.address)) else null
-            kind?.let { LinkedPhone(found.address, found.name, it) }
+            Present(found.address, found.name, device?.let { kindOf(context, it) }
+                ?: if (device?.bluetoothClassUnknown() != false) kindOf(found.name, emptySet(), remembered(context, found.address)) else null)
         }
     }
+
+    /** Those of [present] whose kind is known. */
+    fun linked(context: Context): List<LinkedPhone> =
+        present(context).mapNotNull { p -> p.kind?.let { LinkedPhone(p.address, p.name, it) } }
 
     @SuppressLint("MissingPermission")
     private fun BluetoothDevice.bluetoothClassUnknown() = runCatching { bluetoothClass }.getOrNull() == null

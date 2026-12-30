@@ -123,8 +123,9 @@ class CarLinkLegacyActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         applyAppStatusBarVisibility()
         LegacySettingsPrefs.seedEngine(this)
+        com.carlink.legacy.connection.PhoneLink.dropUnprovenIphones(this)
         LegacySessionSettings.applyMicrophone(this)
-        connector = CarLinkConnector(this) { if (!isFinishing) { refreshHomeState(); settingsLayout?.refresh() } }
+        connector = CarLinkConnector(this, ::useKnownPhone) { if (!isFinishing) { refreshHomeState(); settingsLayout?.refresh() } }
         // The launcher icon, the car's boot and the engine's "bring to front" all come through here.
         if (savedInstanceState == null && !intent.hasExtra("page") && sessionRunning()) {
             connector.openRunningSession()
@@ -421,7 +422,7 @@ class CarLinkLegacyActivity : Activity() {
                         CarLinkHomeLayout.MainAction.PERMISSION -> askConnectionPermissions()
                         CarLinkHomeLayout.MainAction.BLUETOOTH_OFF -> openBluetoothSettings()
                         CarLinkHomeLayout.MainAction.BOX -> connectBox()
-                        CarLinkHomeLayout.MainAction.PAIR -> connector.pickIphone()
+                        CarLinkHomeLayout.MainAction.PAIR -> connector.pickPhone()
                         CarLinkHomeLayout.MainAction.SESSION -> if (sessionRunning()) connector.openRunningSession()
                         else -> connect(wireless = true)
                     }
@@ -614,7 +615,17 @@ class CarLinkLegacyActivity : Activity() {
     }
 
     private fun connect(wireless: Boolean) {
-        // A cable shows which phone it is; the choice on Home only decides the wireless start.
+        if (wireless) connector.connectPresent { connectAsLastTime(true) } else connectAsLastTime(false)
+    }
+
+    internal fun useKnownPhone(address: String, name: String, kind: PhoneKind?) {
+        if (kind == null) return askPhoneKind(SavedPhone(name, null, address, false))
+        com.carlink.legacy.connection.PhoneLink.remember(this, address, name, kind)
+        choosePhone(name, android = kind == PhoneKind.ANDROID, address = address)
+    }
+
+    private fun connectAsLastTime(wireless: Boolean) {
+        // A cable shows which phone it is; the kind used last only decides a wireless start without a phone here.
         val iphone = if (wireless) null else CarLinkConnector.attachedPhone(this, PhoneKind.IPHONE)
         val android = if (wireless) null else CarLinkConnector.attachedAndroidPhone(this)
         val androidAuto = LegacySettingsPrefs.selectedEngine(this) == LegacySettingsPrefs.ENGINE_ANDROID_AUTO
@@ -657,7 +668,7 @@ class CarLinkLegacyActivity : Activity() {
                 }
             },
             onForget = ::confirmForgetPhone,
-            onAdd = { connector.pickIphone() },
+            onAdd = { connector.pickPhone() },
         ).show()
     }
 
@@ -665,12 +676,10 @@ class CarLinkLegacyActivity : Activity() {
     private fun askPhoneKind(phone: SavedPhone) {
         CarLinkSheet(this, getString(R.string.carlink_home_kind_title), phone.name)
             .choice(getString(R.string.carlink_home_kind_iphone), icon = R.drawable.carlink_ic_phone_iphone) {
-                phone.address?.let { DiPlayPreferences.savePhone(this, it, phone.name) }
-                choosePhone(phone.name, android = false, address = phone.address)
+                phone.address?.let { useKnownPhone(it, phone.name, PhoneKind.IPHONE) }
             }
             .choice(getString(R.string.carlink_home_kind_android), icon = R.drawable.carlink_ic_android) {
-                LegacySettingsPrefs.rememberAndroidPhone(this, phone.address, phone.name)
-                choosePhone(phone.name, android = true, address = phone.address)
+                phone.address?.let { useKnownPhone(it, phone.name, PhoneKind.ANDROID) }
             }
             .show()
     }

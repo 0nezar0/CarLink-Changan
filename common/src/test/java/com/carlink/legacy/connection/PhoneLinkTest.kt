@@ -24,17 +24,45 @@ class PhoneLinkTest {
     private val androidAuto = UUID.fromString("4de17a00-52cb-11e6-bdf4-0800200c9a66")
     private val app = RuntimeEnvironment.getApplication()
 
-    @Test fun `services say which phone it is before its name does`() {
-        assertEquals(PhoneKind.ANDROID, PhoneLink.kindOf("iPhone", setOf(androidAuto, iap2), false))
-        assertEquals(PhoneKind.IPHONE, PhoneLink.kindOf("Nezar", setOf(iap2), false))
-        assertEquals(PhoneKind.IPHONE, PhoneLink.kindOf("Nezar", emptySet(), savedIphone = true))
+    private val objectPush = UUID.fromString("00001105-0000-1000-8000-00805f9b34fb")
+
+    @Test fun `services say which phone it is before its name or memory does`() {
+        assertEquals(PhoneKind.ANDROID, PhoneLink.kindOf("iPhone", setOf(androidAuto, iap2), null))
+        assertEquals(PhoneKind.IPHONE, PhoneLink.kindOf("Nezar", setOf(iap2), PhoneKind.ANDROID))
+        assertEquals("saved as an iPhone by mistake", PhoneKind.ANDROID, PhoneLink.kindOf("Nezar", setOf(androidAuto), PhoneKind.IPHONE))
+        assertEquals(PhoneKind.IPHONE, PhoneLink.kindOf("Nezar", emptySet(), PhoneKind.IPHONE))
+        assertEquals(PhoneKind.ANDROID, PhoneLink.kindOf("Nezar", emptySet(), PhoneKind.ANDROID))
+        assertEquals(PhoneKind.ANDROID, PhoneLink.kindOf("Nezar", setOf(objectPush), null))
+        assertEquals(PhoneKind.IPHONE, PhoneLink.kindOf("Nezar iPhone", setOf(objectPush), null))
     }
 
     @Test fun `only a clear name counts`() {
-        assertEquals(PhoneKind.IPHONE, PhoneLink.kindOf("Sara's iPhone", emptySet(), false))
-        assertEquals(PhoneKind.ANDROID, PhoneLink.kindOf("Galaxy S24", emptySet(), false))
-        assertNull(PhoneLink.kindOf("Honor", emptySet(), false))
-        assertNull(PhoneLink.kindOf(null, emptySet(), false))
+        assertEquals(PhoneKind.IPHONE, PhoneLink.kindOf("Sara's iPhone", emptySet(), null))
+        assertEquals(PhoneKind.IPHONE, PhoneLink.kindOf("آيفون نزار", emptySet(), null))
+        for (name in listOf("Galaxy S24", "Honor 90", "Pixel", "SM-G991B", "Redmi Note 13"))
+            assertEquals(name, PhoneKind.ANDROID, PhoneLink.kindOf(name, emptySet(), null))
+        for (name in listOf("Nezar", "Honorine", null)) assertNull(PhoneLink.kindOf(name, emptySet(), null))
+    }
+
+    @Test fun `a phone is remembered as one kind only`() {
+        PhoneLink.remember(app, "00:11:22:33:44:51", "Nezar", PhoneKind.IPHONE)
+        PhoneLink.remember(app, "00:11:22:33:44:51", "Nezar", PhoneKind.ANDROID)
+        assertNull(DiPlayPreferences.phoneAddress(app))
+        assertEquals("00:11:22:33:44:51", LegacySettingsPrefs.androidPhoneAddress(app))
+        PhoneLink.remember(app, "00:11:22:33:44:51", "Nezar", PhoneKind.IPHONE)
+        assertEquals("00:11:22:33:44:51", DiPlayPreferences.phoneAddress(app))
+        assertEquals(0, LegacySettingsPrefs.androidPhones(app).size)
+    }
+
+    @Test fun `phones once saved as iPhones without any sign of it are asked about again`() {
+        DiPlayPreferences.savePhone(app, "00:11:22:33:44:61", "Nezar")
+        DiPlayPreferences.savePhone(app, "00:11:22:33:44:62", "Galaxy S24")
+        DiPlayPreferences.savePhone(app, "00:11:22:33:44:63", "Sara's iPhone")
+        PhoneLink.dropUnprovenIphones(app)
+        assertEquals(listOf("00:11:22:33:44:63"), DiPlayPreferences.knownPhones(app).map { it.address })
+        DiPlayPreferences.savePhone(app, "00:11:22:33:44:61", "Nezar") // now it is the driver's answer
+        PhoneLink.dropUnprovenIphones(app)
+        assertEquals(2, DiPlayPreferences.knownPhones(app).size)
     }
 
     @Test fun `the phone used last goes first`() {

@@ -49,7 +49,12 @@ import java.util.Locale
  * still needs (the iPhone, the hotspot's or the Wi-Fi's details), writes the session's settings and
  * hands the screen to the engine. One phone at a time: the other engine is stopped first.
  */
-class CarLinkConnector(private val activity: Activity, private val onChanged: () -> Unit) {
+class CarLinkConnector(
+    private val activity: Activity,
+    /** The driver chose this phone; its kind is null when it must be asked. */
+    private val onPhonePicked: (address: String, name: String, kind: PhoneKind?) -> Unit = { _, _, _ -> },
+    private val onChanged: () -> Unit,
+) {
     private var usbStartedAt = 0L
     private var disconnectedAt = 0L
 
@@ -71,7 +76,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         var path: LegacyWirelessPath? = null
         if (wireless) {
             if (DiPlayPreferences.phoneAddress(activity) == null) {
-                if (mayAsk) pickIphone { connectCarPlay(wireless = true) }
+                if (mayAsk) pickPhone()
                 return
             }
             path = readyPath(mayAsk) { connectCarPlay(wireless = true) } ?: return
@@ -365,13 +370,9 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
     private fun startLinked(phone: LinkedPhone) {
         startedAt = SystemClock.elapsedRealtime()
         LegacyBoxLog.add("Connect", "${phone.kind} is connected over Bluetooth, starting")
-        if (phone.kind == PhoneKind.ANDROID) {
-            LegacySettingsPrefs.setAndroidPhone(activity, phone.address, phone.name)
-            connectAndroidAuto(wireless = true, mayAsk = false)
-        } else {
-            DiPlayPreferences.savePhone(activity, phone.address, phone.name.orEmpty())
-            connectCarPlay(wireless = true, mayAsk = false)
-        }
+        PhoneLink.remember(activity, phone.address, phone.name, phone.kind)
+        if (phone.kind == PhoneKind.ANDROID) connectAndroidAuto(wireless = true, mayAsk = false)
+        else connectCarPlay(wireless = true, mayAsk = false)
     }
 
     fun disconnect() {
@@ -447,7 +448,61 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
         }.button(activity.getString(R.string.carlink_home_cancel)).show()
     }
 
-    /** The iPhone wireless CarPlay calls over Bluetooth: saved ones first, then this screen's paired devices. */
+    /** The driver pressed Connect; Home's own look for a phone ([lookingForPhone]) must not swallow that. */
+    private var lookingForPressed = false
+
+    /**
+     * Home's Connect button, wireless: the phone that is here now decides, not the kind used last. [none]
+     * runs when no phone is connected over Bluetooth.
+     */
+    fun connectPresent(none: () -> Unit) {
+        if (lookingForPressed) return
+        if (!PhoneLinkReceiver.bluetoothAllowed(activity)) { none(); return }
+        lookingForPressed = true
+        Thread({
+            val phones = runCatching { PhoneLink.present(activity) }.getOrDefault(emptyList())
+            activity.runOnUiThread {
+                lookingForPressed = false
+                if (activity.isFinishing) return@runOnUiThread
+                val known = PhoneLink.choose(activity, phones.mapNotNull { p -> p.kind?.let { LinkedPhone(p.address, p.name, it) } })
+                val unknown = phones.firstOrNull { it.kind == null }
+                when {
+                    known != null -> onPhonePicked(known.address, known.name.orEmpty(), known.kind)
+                    unknown != null -> onPhonePicked(unknown.address, unknown.name, null)
+                    else -> none()
+                }
+            }
+        }, "carlink-present-phone").start()
+    }
+
+    /**
+     * Every phone this screen's Bluetooth knows, to add one. Only what the phone itself shows decides its
+     * kind here: a kind remembered wrongly is put right by adding the phone again.
+     */
+    fun pickPhone() {
+        val adapter = BluetoothCompat.getAdapter(activity)
+        Thread({
+            val found = runCatching { activity.fetchSystemBluetoothDevices(adapter) }.getOrDefault(emptyList())
+                .filter { d -> runCatching { adapter?.getRemoteDevice(d.address) }.getOrNull()?.let(PhoneLink::maybePhone) != false }
+                .map { PhoneLink.Present(it.address, it.name, PhoneLink.evidence(activity, it.address, it.name)) }
+            activity.runOnUiThread {
+                if (activity.isFinishing) return@runOnUiThread
+                val sheet = CarLinkSheet(activity, activity.getString(R.string.carlink_home_phones_title),
+                    if (found.isEmpty()) activity.getString(R.string.carlink_home_error_iphone_body) else null)
+                for (phone in found) sheet.choice(phone.name, icon = when (phone.kind) {
+                    PhoneKind.IPHONE -> R.drawable.carlink_ic_phone_iphone
+                    PhoneKind.ANDROID -> R.drawable.carlink_ic_android
+                    else -> R.drawable.carlink_ic_smartphone
+                }) { onPhonePicked(phone.address, phone.name, phone.kind) }
+                sheet.choice(activity.getString(R.string.carlink_home_bluetooth_settings), icon = R.drawable.carlink_ic_bluetooth_searching) {
+                    runCatching { activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                }
+                sheet.show()
+            }
+        }, "carlink-phones").start()
+    }
+
+    /** Settings' iPhone row. The iPhone wireless CarPlay calls: saved ones first, then this screen's paired devices. */
     fun pickIphone(then: () -> Unit = {}) {
         val adapter = BluetoothCompat.getAdapter(activity)
         Thread({
@@ -456,7 +511,9 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
                 if (activity.isFinishing) return@runOnUiThread
                 val known = DiPlayPreferences.knownPhones(activity)
                 val knownAddresses = known.map { it.address.uppercase(Locale.US) }.toSet()
-                val fresh = found.filterNot { it.address.uppercase(Locale.US) in knownAddresses }
+                // Not the ones that show they are Android phones: CarPlay can never start on them.
+                val fresh = found.filterNot { it.address.uppercase(Locale.US) in knownAddresses ||
+                    PhoneLink.evidence(activity, it.address, it.name) == PhoneKind.ANDROID }
                 val current = DiPlayPreferences.phoneAddress(activity)
                 val sheet = CarLinkSheet(activity, activity.getString(R.string.choose_your_iphone),
                     if (known.isEmpty() && fresh.isEmpty()) activity.getString(R.string.carlink_home_error_iphone_body) else null)
@@ -467,7 +524,7 @@ class CarLinkConnector(private val activity: Activity, private val onChanged: ()
                     then()
                 }
                 for (device in fresh) sheet.choice(device.name, icon = R.drawable.carlink_ic_bluetooth) {
-                    DiPlayPreferences.savePhone(activity, device.address, device.name)
+                    PhoneLink.remember(activity, device.address, device.name, PhoneKind.IPHONE)
                     onChanged()
                     then()
                 }

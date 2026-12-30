@@ -49,11 +49,9 @@ internal object SavedPhones {
             val address = runCatching { device.address }.getOrNull()?.uppercase() ?: continue
             val iphone = iphones.firstOrNull { it.address.equals(address, true) }
             val android = androids.firstOrNull { it.address.equals(address, true) }
-            val kind = when {
-                iphone != null -> PhoneKind.IPHONE
-                android != null -> PhoneKind.ANDROID
-                else -> PhoneLink.kindOf(c, device) ?: continue
-            }
+            // A phone whose kind nothing shows is listed too, and asked about when it is tapped.
+            val kind = PhoneLink.kindOf(c, device)
+            if (kind == null && !PhoneLink.isPhone(device)) continue
             val name = iphone?.displayName() ?: android?.name ?: PhoneLink.nameOf(device) ?: address
             seen += address
             out += SavedPhone(name, kind, address, runCatching { c.isBluetoothDeviceConnected(device) }.getOrDefault(false),
