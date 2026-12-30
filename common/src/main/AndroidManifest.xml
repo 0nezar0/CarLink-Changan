@@ -46,6 +46,11 @@
             <action android:name="android.intent.action.OPEN_DOCUMENT" />
             <data android:mimeType="*/*" />
         </intent>
+        <!-- CarLink: the navigation bar's app grid and the picker for the car's status bar. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
     <application>
         <receiver android:name="com.shilapi.xcertplay.LegacyMediaKeyReceiver" android:exported="false">
@@ -258,6 +263,23 @@
             <intent-filter>
                 <action android:name="com.shihab.diplay.action.EMBED_MAP" />
             </intent-filter>
+        </service>
+
+        <activity android:name="com.carlink.legacy.car.InstalledAppsActivity"
+            android:exported="false" android:excludeFromRecents="true"
+            android:theme="@style/Theme.Xcertplay" />
+        <!-- CarLink: hides the car's own status bar and carries the navigation bar. Off until the driver turns it on. -->
+        <service
+            android:name="com.carlink.legacy.car.CarBarService"
+            android:exported="true"
+            android:label="@string/carlink_fce_accessibility_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/carlink_fce_accessibility" />
         </service>
 
         <!-- Optional: steering-wheel keys for the dashboard map zoom (docs/BYD_NAVIGATION.md). -->

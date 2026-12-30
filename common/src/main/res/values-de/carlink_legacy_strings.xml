@@ -31,8 +31,6 @@
     <string name="carlink_legacy_about_developer_heading">Entwickler</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_repository">Repository: %1$s</string>
-    <string name="carlink_cs75_nav_title">Navigationsleiste</string>
-    <string name="carlink_cs75_nav_description">Vom linken oder rechten Rand nach innen wischen, um die Leiste anzuzeigen. Erneut vom selben Rand wischen, um sie auszublenden. Benötigt den Bedienungshilfen-Dienst von CarLink Box.</string>
     <string name="carlink_about_updates">Updates</string>
     <string name="carlink_legacy_updates_body">Android-4.4-Legacy-Builds sind getrennt von modernen CarLink-Releases und installieren keine modernen APKs (Android 7.1+).</string>
     <string name="carlink_legacy_updates_open">Legacy-Releases öffnen</string>

@@ -31,8 +31,6 @@
     <string name="carlink_legacy_about_developer_heading">Pembangun</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_repository">Repositori: %1$s</string>
-    <string name="carlink_cs75_nav_title">Bar navigasi</string>
-    <string name="carlink_cs75_nav_description">Leret ke dalam dari tepi kiri atau kanan untuk menunjukkan bar. Leret sekali lagi dari tepi yang sama untuk menyembunyikannya. Memerlukan perkhidmatan kebolehcapaian CarLink Box.</string>
     <string name="carlink_about_updates">Kemas kini</string>
     <string name="carlink_legacy_updates_body">Binaan Android 4.4 berasingan daripada keluaran CarLink moden dan tidak akan memasang APK moden (Android 7.1+).</string>
     <string name="carlink_legacy_updates_open">Buka keluaran lama</string>

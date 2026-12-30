@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_cs75_nav_title">Bar navigasi</string>
+    <string name="carlink_cs75_nav_description">Leret ke dalam dari tepi kiri atau kanan untuk menunjukkan bar. Leret sekali lagi dari tepi yang sama untuk menyembunyikannya. Memerlukan perkhidmatan kebolehcapaian CarLink Box.</string>
+    <string name="carlink_cs75_nav_back">Kembali</string>
+    <string name="carlink_cs75_nav_home">Laman utama</string>
+    <string name="carlink_cs75_nav_apps">Apl dipasang</string>
+    <string name="carlink_cs75_nav_settings">Tetapan Android</string>
+    <string name="carlink_cs75_nav_apps_unavailable">Tidak dapat membuka apl.</string>
+    <string name="carlink_cs75_nav_hide_projection_title">Sembunyikan bar dalam CarPlay dan Android Auto</string>
+    <string name="carlink_cs75_nav_hide_projection_detail">Dimatikan secara lalai: bar navigasi dipaparkan di atas CarPlay dan Android Auto. Hidupkan untuk menyembunyikannya.</string>
+    <string name="carlink_cs75_nav_side_title">Tepi leretan</string>
+    <string name="carlink_cs75_nav_side_detail">Pilih tepi skrin mana yang boleh membuka bar navigasi. Kedua-dua tepi dipilih secara lalai.</string>
+    <string name="carlink_cs75_nav_side_left">Kiri</string>
+    <string name="carlink_cs75_nav_side_right">Kanan</string>
+    <string name="carlink_cs75_nav_side_both">Kedua-duanya</string>
+</resources>

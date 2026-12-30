@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_cs75_nav_title">Barra de navegação</string>
+    <string name="carlink_cs75_nav_description">Deslize para dentro a partir da borda esquerda ou direita para mostrar a barra. Deslize de novo a partir da mesma borda para ocultá-la. Requer o serviço de acessibilidade do CarLink Box.</string>
+    <string name="carlink_cs75_nav_back">Voltar</string>
+    <string name="carlink_cs75_nav_home">Início</string>
+    <string name="carlink_cs75_nav_apps">Apps instalados</string>
+    <string name="carlink_cs75_nav_settings">Configurações do Android</string>
+    <string name="carlink_cs75_nav_apps_unavailable">Não foi possível abrir o app.</string>
+    <string name="carlink_cs75_nav_hide_projection_title">Ocultar barra no CarPlay e Android Auto</string>
+    <string name="carlink_cs75_nav_hide_projection_detail">Desativado por padrão: a barra de navegação aparece sobre CarPlay e Android Auto. Ative para ocultá-la lá.</string>
+    <string name="carlink_cs75_nav_side_title">Borda de deslize</string>
+    <string name="carlink_cs75_nav_side_detail">Escolha qual borda da tela pode abrir a barra de navegação. Ambas as bordas vêm selecionadas por padrão.</string>
+    <string name="carlink_cs75_nav_side_left">Esquerda</string>
+    <string name="carlink_cs75_nav_side_right">Direita</string>
+    <string name="carlink_cs75_nav_side_both">Ambas</string>
+</resources>

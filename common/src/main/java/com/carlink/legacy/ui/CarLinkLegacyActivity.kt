@@ -263,6 +263,7 @@ class CarLinkLegacyActivity : Activity() {
         UsbBtPairingUiRouter.register(this)
         if (renderedNight != resolveAppNightForContext(this)) renderScreen()
         diagnostics?.refreshChecks()
+        settingsLayout?.refresh() // back from Android's own settings
         LinkClock.watchAndroidAuto(this)
         main.removeCallbacks(tick)
         main.post(tick)
@@ -301,6 +302,7 @@ class CarLinkLegacyActivity : Activity() {
         }
         settingsLayout?.refresh()
         diagnostics?.refreshChecks()
+        settingsLayout?.refresh() // back from Android's own settings
     }
 
     @Deprecated("Deprecated in Java")

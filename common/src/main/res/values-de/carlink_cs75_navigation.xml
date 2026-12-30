@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_cs75_nav_title">Navigationsleiste</string>
+    <string name="carlink_cs75_nav_description">Vom linken oder rechten Rand nach innen wischen, um die Leiste anzuzeigen. Erneut vom selben Rand wischen, um sie auszublenden. Benötigt den Bedienungshilfen-Dienst von CarLink Box.</string>
+    <string name="carlink_cs75_nav_back">Zurück</string>
+    <string name="carlink_cs75_nav_home">Startseite</string>
+    <string name="carlink_cs75_nav_apps">Installierte Apps</string>
+    <string name="carlink_cs75_nav_settings">Android-Einstellungen</string>
+    <string name="carlink_cs75_nav_apps_unavailable">Die App konnte nicht geöffnet werden.</string>
+    <string name="carlink_cs75_nav_hide_projection_title">Leiste in CarPlay und Android Auto ausblenden</string>
+    <string name="carlink_cs75_nav_hide_projection_detail">Standardmäßig aus: Die Navigationsleiste wird über CarPlay und Android Auto angezeigt. Aktivieren, um sie dort auszublenden.</string>
+    <string name="carlink_cs75_nav_side_title">Wischkante</string>
+    <string name="carlink_cs75_nav_side_detail">Wählen Sie, welche Bildschirmkante die Navigationsleiste öffnet. Standardmäßig sind beide Kanten aktiv.</string>
+    <string name="carlink_cs75_nav_side_left">Links</string>
+    <string name="carlink_cs75_nav_side_right">Rechts</string>
+    <string name="carlink_cs75_nav_side_both">Beide</string>
+</resources>

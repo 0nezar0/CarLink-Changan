@@ -29,6 +29,8 @@ import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.carlink.legacy.connection.AudioLevels
 import com.carlink.legacy.connection.LiteMode
 import com.carlink.legacy.connection.LegacySessionSettings
+import com.carlink.legacy.car.CarBarService
+import com.carlink.legacy.car.InstalledAppsActivity
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.AppLocale
 import com.shilapi.xcertplay.AppThemeMode
@@ -174,6 +176,14 @@ class CarLinkSettingsLayout(
             R.string.carlink_backup_action to R.drawable.carlink_ic_ios_share,
             R.string.carlink_restore_action to R.drawable.carlink_ic_refresh,
             R.string.carlink_settings_lab_toggle to R.drawable.carlink_ic_bug_report,
+            R.string.carlink_settings_hide_bar_accessibility_on to R.drawable.carlink_ic_check_circle,
+            R.string.carlink_settings_hide_bar_accessibility_off to R.drawable.carlink_ic_lock,
+            R.string.carlink_settings_hide_bar_all to R.drawable.carlink_ic_dashboard,
+            R.string.carlink_settings_hide_bar_selected to R.drawable.carlink_ic_dashboard,
+            R.string.carlink_settings_hide_bar_apps_heading to R.drawable.carlink_ic_dashboard,
+            R.string.carlink_cs75_nav_title to R.drawable.carlink_ic_navigation,
+            R.string.carlink_cs75_nav_hide_projection_title to R.drawable.carlink_ic_dashboard,
+            R.string.carlink_cs75_nav_side_title to R.drawable.carlink_ic_sync,
             R.string.carlink_settings_hide_app_status_bar to R.drawable.carlink_ic_display_settings,
             R.string.carlink_box_floating to R.drawable.carlink_ic_open_in_new,
             R.string.carlink_box_guard to R.drawable.carlink_ic_check_circle,
@@ -1189,8 +1199,57 @@ class CarLinkSettingsLayout(
     }
 
     private fun buildExtraFeaturesCards() {
+        val access = CarBarService.isEnabled(context)
+        val carCard = glassCard()
+        carCard.addView(sectionHeader(context.getString(R.string.carlink_settings_cat_added_features)))
+        carCard.addView(actionRow(
+            title = context.getString(if (access) R.string.carlink_settings_hide_bar_accessibility_on else R.string.carlink_settings_hide_bar_accessibility_off),
+            subtitle = context.getString(R.string.carlink_settings_hide_bar_accessibility_notice),
+            value = "›",
+            onClick = { CarBarService.openSettings(context) },
+        ))
+        fun hideRow(mode: String, title: Int, subtitle: Int) {
+            carCard.addView(hairline())
+            carCard.addView(settingToggle(title, subtitle, LegacySettingsPrefs.hideBarMode(context) == mode) { on ->
+                LegacySettingsPrefs.setHideBarMode(context, if (on) mode else LegacySettingsPrefs.HIDE_BAR_OFF)
+                CarBarService.refresh(context)
+            })
+        }
+        hideRow(LegacySettingsPrefs.HIDE_BAR_ALL, R.string.carlink_settings_hide_bar_all, R.string.carlink_settings_hide_bar_all_detail)
+        hideRow(LegacySettingsPrefs.HIDE_BAR_SELECTED, R.string.carlink_settings_hide_bar_selected, R.string.carlink_settings_hide_bar_selected_detail)
+        if (LegacySettingsPrefs.hideBarMode(context) == LegacySettingsPrefs.HIDE_BAR_SELECTED) {
+            carCard.addView(hairline())
+            carCard.addView(actionRow(
+                title = context.getString(R.string.carlink_settings_hide_bar_apps_heading),
+                subtitle = context.getString(R.string.carlink_settings_hide_bar_apps_carlink),
+                value = "›",
+                onClick = { context.startActivity(Intent(context, InstalledAppsActivity::class.java).putExtra(InstalledAppsActivity.EXTRA_PICK, true)) },
+            ))
+        }
+        addCard(carCard)
+
         val barCard = glassCard()
-        barCard.addView(sectionHeader(context.getString(R.string.carlink_settings_cat_added_features)))
+        barCard.addView(settingToggle(R.string.carlink_cs75_nav_title, R.string.carlink_cs75_nav_description,
+            LegacySettingsPrefs.navigationBar(context)) { on ->
+            LegacySettingsPrefs.setNavigationBar(context, on)
+            if (on && !access) CarBarService.openSettings(context)
+        })
+        if (LegacySettingsPrefs.navigationBar(context)) {
+            barCard.addView(hairline())
+            barCard.addView(settingToggle(R.string.carlink_cs75_nav_hide_projection_title, R.string.carlink_cs75_nav_hide_projection_detail,
+                LegacySettingsPrefs.navigationBarHiddenInProjection(context)) { LegacySettingsPrefs.setNavigationBarHiddenInProjection(context, it) })
+            barCard.addView(hairline())
+            barCard.addView(choiceRow(
+                title = context.getString(R.string.carlink_cs75_nav_side_title),
+                subtitle = context.getString(R.string.carlink_cs75_nav_side_detail),
+                choices = listOf(choice(LegacySettingsPrefs.SIDE_RIGHT, R.string.carlink_cs75_nav_side_right),
+                    choice(LegacySettingsPrefs.SIDE_BOTH, R.string.carlink_cs75_nav_side_both),
+                    choice(LegacySettingsPrefs.SIDE_LEFT, R.string.carlink_cs75_nav_side_left)),
+                current = LegacySettingsPrefs.navigationBarSide(context),
+                onPick = { LegacySettingsPrefs.setNavigationBarSide(context, it) },
+            ))
+        }
+        barCard.addView(hairline())
         barCard.addView(toggleRow(
             title = context.getString(R.string.carlink_settings_hide_app_status_bar),
             subtitle = context.getString(R.string.carlink_settings_hide_app_status_bar_detail),

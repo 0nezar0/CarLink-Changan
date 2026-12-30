@@ -31,8 +31,6 @@
     <string name="carlink_legacy_about_developer_heading">Geliştirici</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_repository">Depo: %1$s</string>
-    <string name="carlink_cs75_nav_title">Gezinme çubuğu</string>
-    <string name="carlink_cs75_nav_description">Çubuğu göstermek için sol veya sağ kenardan içeri kaydırın. Gizlemek için aynı kenardan tekrar kaydırın. CarLink Box erişilebilirlik hizmeti gerekir.</string>
     <string name="carlink_about_updates">Güncellemeler</string>
     <string name="carlink_legacy_updates_body">Android 4.4 eski sürümleri modern CarLink sürümlerinden ayrıdır ve modern APK\'ları (Android 7.1+) yüklemez.</string>
     <string name="carlink_legacy_updates_open">Eski sürümleri aç</string>

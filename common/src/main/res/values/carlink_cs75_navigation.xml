@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_cs75_nav_title">Navigation bar</string>
+    <string name="carlink_cs75_nav_description">Swipe inward from the left or right edge to show the bar. Swipe again from the same edge to hide it. Needs CarLink Box\'s accessibility service.</string>
+    <string name="carlink_cs75_nav_back">Back</string>
+    <string name="carlink_cs75_nav_home">Home</string>
+    <string name="carlink_cs75_nav_apps">Installed apps</string>
+    <string name="carlink_cs75_nav_settings">Android settings</string>
+    <string name="carlink_cs75_nav_apps_unavailable">Could not open the app.</string>
+    <string name="carlink_cs75_nav_side_title">Swipe edge</string>
+    <string name="carlink_cs75_nav_side_detail">Choose which screen edge can open the navigation bar. Both edges are selected by default.</string>
+    <string name="carlink_cs75_nav_side_left">Left</string>
+    <string name="carlink_cs75_nav_side_right">Right</string>
+    <string name="carlink_cs75_nav_side_both">Both</string>
+    <string name="carlink_cs75_nav_hide_projection_title">Hide bar in CarPlay and Android Auto</string>
+    <string name="carlink_cs75_nav_hide_projection_detail">Off by default: the navigation bar shows over CarPlay and Android Auto. Turn it on to hide the bar there.</string>
+</resources>

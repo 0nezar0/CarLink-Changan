@@ -381,6 +381,30 @@ object LegacySettingsPrefs {
     fun hideAppStatusBar(c: Context): Boolean = p(c).getBoolean("hide_app_status_bar", false)
     fun setHideAppStatusBar(c: Context, v: Boolean) { p(c).edit().putBoolean("hide_app_status_bar", v).apply() }
 
+    const val HIDE_BAR_OFF = "off"
+    const val HIDE_BAR_ALL = "all"
+    const val HIDE_BAR_SELECTED = "selected"
+
+    /** When the status bar a Changan's own system floats over the apps is hidden ([com.carlink.legacy.car.CarStatusBar]). */
+    fun hideBarMode(c: Context): String = p(c).getString("hide_bar_mode", HIDE_BAR_OFF) ?: HIDE_BAR_OFF
+    fun setHideBarMode(c: Context, v: String) { p(c).edit().putString("hide_bar_mode", v).apply() }
+    fun hideBarApps(c: Context): Set<String> = p(c).getStringSet("hide_bar_apps", null)?.toSet().orEmpty()
+    fun setHideBarApps(c: Context, v: Set<String>) { p(c).edit().putStringSet("hide_bar_apps", v).apply() }
+
+    const val SIDE_LEFT = "left"
+    const val SIDE_RIGHT = "right"
+    const val SIDE_BOTH = "both"
+    val NAVIGATION_BAR_KEYS = setOf("nav_bar", "nav_bar_side", "nav_bar_hide_projection")
+
+    /** The swipe-in navigation bar ([com.carlink.legacy.car.EdgeNavigationBar]). */
+    fun navigationBarPreferences(c: Context) = p(c)
+    fun navigationBar(c: Context): Boolean = p(c).getBoolean("nav_bar", false)
+    fun setNavigationBar(c: Context, v: Boolean) { p(c).edit().putBoolean("nav_bar", v).apply() }
+    fun navigationBarSide(c: Context): String = p(c).getString("nav_bar_side", SIDE_BOTH) ?: SIDE_BOTH
+    fun setNavigationBarSide(c: Context, v: String) { p(c).edit().putString("nav_bar_side", v).apply() }
+    fun navigationBarHiddenInProjection(c: Context): Boolean = p(c).getBoolean("nav_bar_hide_projection", false)
+    fun setNavigationBarHiddenInProjection(c: Context, v: Boolean) { p(c).edit().putBoolean("nav_bar_hide_projection", v).apply() }
+
     fun autoKitFloating(c: Context): Boolean = p(c).getBoolean("autokit_floating", true)
     fun setAutoKitFloating(c: Context, v: Boolean) { p(c).edit().putBoolean("autokit_floating", v).apply() }
 
@@ -410,6 +434,10 @@ object LegacySettingsPrefs {
         val obj = org.json.JSONObject()
         obj.put("schema", 1)
         obj.put("car_brand", carBrand(c))
+        obj.put("hide_bar_mode", hideBarMode(c))
+        obj.put("nav_bar", navigationBar(c))
+        obj.put("nav_bar_side", navigationBarSide(c))
+        obj.put("nav_bar_hide_projection", navigationBarHiddenInProjection(c))
         obj.put("method", connectionMethod(c))
         obj.put("auto_bt", autoConnectBluetooth(c))
         obj.put("auto_usb", autoConnectUsb(c))
@@ -462,6 +490,10 @@ object LegacySettingsPrefs {
             changes += { c -> set(c, value) }
         }
         text("car_brand", listOf(BRAND_CHANGAN_CS75, BRAND_CHANGAN, BRAND_BYD, BRAND_OTHER), ::setCarBrand)
+        text("hide_bar_mode", listOf(HIDE_BAR_OFF, HIDE_BAR_ALL, HIDE_BAR_SELECTED), ::setHideBarMode)
+        switch("nav_bar", ::setNavigationBar)
+        text("nav_bar_side", listOf(SIDE_LEFT, SIDE_RIGHT, SIDE_BOTH), ::setNavigationBarSide)
+        switch("nav_bar_hide_projection", ::setNavigationBarHiddenInProjection)
         text("method", listOf(METHOD_AUTOMATIC, METHOD_WIFI_DIRECT, METHOD_CAR_HOTSPOT, METHOD_SAME_WIFI), ::setConnectionMethod)
         switch("auto_bt", ::setAutoConnectBluetooth)
         switch("auto_usb", ::setAutoConnectUsb)

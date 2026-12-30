@@ -30,8 +30,6 @@
     <string name="carlink_legacy_about_developer_heading">المطوّر</string>
     <string name="carlink_legacy_about_developer_name">نزار الحازمي</string>
     <string name="carlink_legacy_about_repository">المستودع: %1$s</string>
-    <string name="carlink_cs75_nav_title">شريط التنقّل</string>
-    <string name="carlink_cs75_nav_description">اسحب للداخل من الحافة اليمنى أو اليسرى لإظهار الشريط، وكرّر السحبة من نفس الجهة لإخفائه. يتطلب تفعيل خدمة CarLink Box في إمكانية الوصول.</string>
     <string name="carlink_about_updates">التحديثات</string>
     <string name="carlink_legacy_updates_body">نسخ الشاشات القديمة (Android 4.4) منفصلة عن تحديثات CarLink الحديثة ولا تثبّت حزم النسخة الحديثة (Android 7.1 فأحدث).</string>
     <string name="carlink_legacy_updates_open">فتح صفحة الإصدارات القديمة</string>

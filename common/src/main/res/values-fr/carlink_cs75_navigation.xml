@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_cs75_nav_title">Barre de navigation</string>
+    <string name="carlink_cs75_nav_description">Balayez vers l\'intérieur depuis le bord gauche ou droit pour afficher la barre. Balayez à nouveau depuis le même bord pour la masquer. Nécessite le service d\'accessibilité de CarLink Box.</string>
+    <string name="carlink_cs75_nav_back">Retour</string>
+    <string name="carlink_cs75_nav_home">Accueil</string>
+    <string name="carlink_cs75_nav_apps">Applications installées</string>
+    <string name="carlink_cs75_nav_settings">Paramètres Android</string>
+    <string name="carlink_cs75_nav_apps_unavailable">Impossible d\'ouvrir l\'application.</string>
+    <string name="carlink_cs75_nav_hide_projection_title">Masquer la barre dans CarPlay et Android Auto</string>
+    <string name="carlink_cs75_nav_hide_projection_detail">Désactivé par défaut : la barre de navigation s\'affiche sur CarPlay et Android Auto. Activez pour la masquer.</string>
+    <string name="carlink_cs75_nav_side_title">Bord de balayage</string>
+    <string name="carlink_cs75_nav_side_detail">Choisissez quel bord de l\'écran peut ouvrir la barre de navigation. Les deux bords sont sélectionnés par défaut.</string>
+    <string name="carlink_cs75_nav_side_left">Gauche</string>
+    <string name="carlink_cs75_nav_side_right">Droite</string>
+    <string name="carlink_cs75_nav_side_both">Les deux</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_cs75_nav_title">导航栏</string>
+    <string name="carlink_cs75_nav_description">从左侧或右侧边缘向内滑动以显示导航栏，从同一边缘再次滑动即可隐藏。需要开启 CarLink Box 无障碍服务。</string>
+    <string name="carlink_cs75_nav_back">返回</string>
+    <string name="carlink_cs75_nav_home">主页</string>
+    <string name="carlink_cs75_nav_apps">已安装的应用</string>
+    <string name="carlink_cs75_nav_settings">Android 设置</string>
+    <string name="carlink_cs75_nav_apps_unavailable">无法打开该应用。</string>
+    <string name="carlink_cs75_nav_hide_projection_title">在 CarPlay 和 Android Auto 中隐藏导航栏</string>
+    <string name="carlink_cs75_nav_hide_projection_detail">默认关闭：导航栏显示在 CarPlay 和 Android Auto 之上。开启后将在其中隐藏。</string>
+    <string name="carlink_cs75_nav_side_title">滑动边缘</string>
+    <string name="carlink_cs75_nav_side_detail">选择从哪一侧屏幕边缘滑出导航栏。默认两侧均启用。</string>
+    <string name="carlink_cs75_nav_side_left">左侧</string>
+    <string name="carlink_cs75_nav_side_right">右侧</string>
+    <string name="carlink_cs75_nav_side_both">两侧</string>
+</resources>

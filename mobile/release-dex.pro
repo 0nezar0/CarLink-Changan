@@ -100,3 +100,8 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.slf4j.**
 -dontwarn com.google.protobuf.**
+
+# Newer Android's calls for the car's bars stay in classes of their own: inlined into the service,
+# Android 4.4 would meet types it does not know.
+-keep class com.carlink.legacy.car.WindowsApi21 { *; }
+-keep class com.carlink.legacy.car.TouchReplayApi24 { *; }

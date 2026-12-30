@@ -30,8 +30,6 @@
     <string name="carlink_legacy_about_developer_heading">Desarrollador</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_repository">Repositorio: %1$s</string>
-    <string name="carlink_cs75_nav_title">Barra de navegación</string>
-    <string name="carlink_cs75_nav_description">Desliza hacia dentro desde el borde izquierdo o derecho para mostrar la barra. Vuelve a deslizar desde el mismo borde para ocultarla. Requiere el servicio de accesibilidad de CarLink Box.</string>
     <string name="carlink_about_updates">Actualizaciones</string>
     <string name="carlink_legacy_updates_body">Las versiones para Android 4.4 son independientes de CarLink moderno y no instalan APK modernas (Android 7.1+).</string>
     <string name="carlink_legacy_updates_open">Abrir versiones antiguas</string>

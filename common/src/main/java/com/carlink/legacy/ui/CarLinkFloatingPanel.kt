@@ -24,6 +24,7 @@ import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.utils.HeadUnitScreenConfig
 import com.andrerinas.openheadunit.utils.Settings
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
+import com.carlink.legacy.car.ProjectionFront
 import com.shilapi.xcertplay.CarPlayHostActivity
 import com.shilapi.xcertplay.host.R
 import kotlin.math.abs
@@ -58,7 +59,9 @@ object CarLinkFloatingPanel : Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityResumed(activity: Activity) {
-        if (activity is CarPlayHostActivity || activity is AapProjectionActivity || activity is LegacyAutoKitActivity) attach(activity)
+        if (!isProjection(activity)) return
+        attach(activity)
+        ProjectionFront.resumed(activity)
     }
 
     internal fun attach(activity: Activity) {
@@ -70,12 +73,18 @@ object CarLinkFloatingPanel : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
     override fun onActivityStarted(activity: Activity) = Unit
-    override fun onActivityPaused(activity: Activity) = Unit
+    override fun onActivityPaused(activity: Activity) {
+        if (isProjection(activity)) ProjectionFront.paused(activity)
+    }
+
+    private fun isProjection(activity: Activity) =
+        activity is CarPlayHostActivity || activity is AapProjectionActivity || activity is LegacyAutoKitActivity
+
     override fun onActivityStopped(activity: Activity) = Unit
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
     override fun onActivityDestroyed(activity: Activity) {
         // A finished projection takes its dimming with it.
-        if (activity.isFinishing && (activity is CarPlayHostActivity || activity is AapProjectionActivity || activity is LegacyAutoKitActivity)) {
+        if (activity.isFinishing && isProjection(activity)) {
             LegacySettingsPrefs.dimLevel = 0
         }
     }
