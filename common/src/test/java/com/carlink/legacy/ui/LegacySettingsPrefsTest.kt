@@ -65,6 +65,26 @@ class LegacySettingsPrefsTest {
     }
 
     @Test
+    fun musicOptionsStartAsInModernCarLinkAndAreKeptInABackup() {
+        assertFalse(LegacySettingsPrefs.resumeMusic(ctx))
+        assertFalse(LegacySettingsPrefs.resumeAfterAssistant(ctx))
+        assertTrue(LegacySettingsPrefs.duckMusicForDirections(ctx))
+        LegacySettingsPrefs.setResumeMusic(ctx, true)
+        LegacySettingsPrefs.setResumeAfterAssistant(ctx, true)
+        LegacySettingsPrefs.setDuckMusicForDirections(ctx, false)
+        assertEquals(100, AirPlayPersistence.loadDuckVolumePercent(ctx))
+        val backup = LegacySettingsPrefs.exportBackupJson(ctx)
+        LegacySettingsPrefs.setResumeMusic(ctx, false)
+        LegacySettingsPrefs.setResumeAfterAssistant(ctx, false)
+        LegacySettingsPrefs.setDuckMusicForDirections(ctx, true)
+        assertEquals(20, AirPlayPersistence.loadDuckVolumePercent(ctx))
+        assertTrue(LegacySettingsPrefs.importBackupJson(ctx, backup))
+        assertTrue(LegacySettingsPrefs.resumeMusic(ctx))
+        assertTrue(LegacySettingsPrefs.resumeAfterAssistant(ctx))
+        assertFalse(LegacySettingsPrefs.duckMusicForDirections(ctx))
+    }
+
+    @Test
     fun everySizeReachesTheEngineAsItsOwnWidth() {
         val sizes = listOf(LegacySettingsPrefs.SIZE_SMALL to 220, LegacySettingsPrefs.SIZE_MEDIUM to 180,
             LegacySettingsPrefs.SIZE_LARGE to 150, LegacySettingsPrefs.SIZE_EXTRA_LARGE to 120)

@@ -6,6 +6,7 @@ import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.connection.CommManager
 import com.carlink.legacy.connection.CarLinkConnector
+import com.carlink.legacy.connection.MusicResume
 import com.shilapi.xcertplay.DiagnosticRedactor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +51,7 @@ object LinkClock {
             states.collect { state ->
                 val started = state is CommManager.ConnectionState.TransportStarted
                 if (!started && androidAutoSince != null) endedAt = SystemClock.elapsedRealtime()
+                if (state is CommManager.ConnectionState.Disconnected) MusicResume.androidAutoEnded()
                 if (!started) androidAutoSince = null
                 else if (!first && androidAutoSince == null) androidAutoSince = SystemClock.elapsedRealtime()
                 if (state is CommManager.ConnectionState.Error) androidAutoError = DiagnosticRedactor.redact(state.message)

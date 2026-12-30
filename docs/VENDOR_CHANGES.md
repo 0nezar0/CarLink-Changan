@@ -22,7 +22,7 @@ marked `CarLink` in the source.
 session uses. `LegacySessionSettings` writes the per-connection values (wireless way, sound buffer,
 location, microphone, and the Android Auto receiver's settings) before each start.
 
-Not offered, because this engine has nothing behind them: "Resume music", the AI Box picture guard, the AI
+Not offered, because this engine has nothing behind them: the AI Box picture guard, the AI
 Box's CarPlay size and levels (a box runs Android Auto here), a screen type (the layout follows the size),
 and a +6 dB playback level (stream volume stops at 150 %).
 
@@ -51,3 +51,5 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `AapProjectionActivity.turned`, `onConfigurationChanged`, `TurnedPicture` (new), `HeadUnitScreenConfig.init` (cached size) | CarLink 1.1.2 | A phone turned during Android Auto reconnects in the new orientation instead of showing a distorted picture; the other orientation's remembered size is not used again. |
 | `AapControl.kt` (two log lines), `AppLog.format` | - | A release build has no getters for protobuf to print a message with, so whole messages are never logged, and a value that cannot be printed no longer ends the connection. |
 | `DiAutoReceiver.startAgain` (new) | - | Wireless Android Auto can start again after it was ended on the phone, without restarting the receiver's service. |
+| `media/CarLinkPhoneMusic` (new), `CarPlayController` (two calls), `CarPlayHostSessionListener.onVideoFrameRendered` | - | "Resume music after reconnecting" for the iPhone: its play state and the session's first picture. |
+| `aap/PhoneMusic` (new), `AapMediaPlayback`, `AapControl.voiceSessionNotification`, `decoder/VideoDecoder` (one call each path) | - | The same for Android Auto, and "Resume music after Google Assistant". |

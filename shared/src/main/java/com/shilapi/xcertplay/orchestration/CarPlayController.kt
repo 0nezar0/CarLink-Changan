@@ -272,6 +272,7 @@ class CarPlayController(
                     nowPlayingListener?.invoke(cleared)
                     if (wasPlaying) playbackListener?.invoke(false)
                 }
+                com.shilapi.xcertplay.media.CarLinkPhoneMusic.listener?.invoke(null) // CarLink
             }
             debugLog("AirPlay session ended peer=${session.host}")
             uiListener?.onSessionEnded(session)
@@ -805,6 +806,7 @@ class CarPlayController(
         }?.let { (update, playingChanged) ->
             nowPlayingListener?.invoke(update)
             if (playingChanged) playbackListener?.invoke(update.playing)
+            if (playingChanged) com.shilapi.xcertplay.media.CarLinkPhoneMusic.listener?.invoke(update.playing) // CarLink
         }
     }
 

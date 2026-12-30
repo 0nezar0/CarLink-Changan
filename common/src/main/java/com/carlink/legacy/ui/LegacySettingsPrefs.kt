@@ -256,6 +256,21 @@ object LegacySettingsPrefs {
     fun audioDelay(c: Context): String = p(c).getString("audio_delay", DELAY_NORMAL) ?: DELAY_NORMAL
     fun setAudioDelay(c: Context, v: String) { p(c).edit().putString("audio_delay", v).apply() }
 
+    /** Press play when the phone is back and was playing as it left ([com.carlink.legacy.connection.ResumeMusic]). */
+    fun resumeMusic(c: Context): Boolean = p(c).getBoolean("resume_music", false)
+    fun setResumeMusic(c: Context, v: Boolean) { p(c).edit().putBoolean("resume_music", v).apply() }
+
+    /** Android Auto: press play when the music stays paused after the phone's assistant. */
+    fun resumeAfterAssistant(c: Context): Boolean = p(c).getBoolean("resume_after_assistant", false)
+    fun setResumeAfterAssistant(c: Context, v: Boolean) { p(c).edit().putBoolean("resume_after_assistant", v).apply() }
+
+    /** The iPhone asks the car to lower its music while a prompt speaks; off keeps it at full volume, in a running session too. */
+    fun duckMusicForDirections(c: Context): Boolean = AirPlayPersistence.loadDuckVolumePercent(c) < 100
+    fun setDuckMusicForDirections(c: Context, v: Boolean) {
+        AirPlayPersistence.saveDuckVolumePercent(c, if (v) AirPlayPersistence.DEFAULT_DUCK_VOLUME_PERCENT else 100)
+        com.shilapi.xcertplay.media.AndroidMediaSink.updateActiveDuckVolume(AirPlayPersistence.loadDuckVolumePercent(c))
+    }
+
     fun mediaLevelDb(c: Context): Int = AudioLevels.dbForVolumePercent(AirPlayPersistence.loadMediaVolumePercent(c))
     fun setMediaLevelDb(c: Context, v: Int) = AirPlayPersistence.saveMediaVolumePercent(c, AudioLevels.volumePercent(v))
 
@@ -374,6 +389,9 @@ object LegacySettingsPrefs {
         obj.put("interface_size", interfaceSize(c))
         obj.put("day_night", dayNight(c))
         obj.put("audio_delay", audioDelay(c))
+        obj.put("resume_music", resumeMusic(c))
+        obj.put("resume_after_assistant", resumeAfterAssistant(c))
+        obj.put("duck_directions", duckMusicForDirections(c))
         obj.put("media_db", mediaLevelDb(c))
         obj.put("nav_db", navigationLevelDb(c))
         obj.put("call_db", callLevelDb(c))
@@ -421,6 +439,9 @@ object LegacySettingsPrefs {
         text("interface_size", WIDTH_MM.keys, ::setInterfaceSize)
         text("day_night", listOf(DAY_NIGHT_AUTO, DAY_NIGHT_DAY, DAY_NIGHT_NIGHT, DAY_NIGHT_SCHEDULE), ::setDayNight)
         text("audio_delay", listOf(DELAY_LOW, DELAY_NORMAL, DELAY_HIGH), ::setAudioDelay)
+        switch("resume_music", ::setResumeMusic)
+        switch("resume_after_assistant", ::setResumeAfterAssistant)
+        switch("duck_directions", ::setDuckMusicForDirections)
         number("media_db", AudioLevels.PLAYBACK_DB, ::setMediaLevelDb)
         number("nav_db", AudioLevels.PLAYBACK_DB, ::setNavigationLevelDb)
         number("call_db", AudioLevels.PLAYBACK_DB, ::setCallLevelDb)

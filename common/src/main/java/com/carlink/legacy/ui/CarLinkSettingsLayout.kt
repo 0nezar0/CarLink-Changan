@@ -804,19 +804,28 @@ class CarLinkSettingsLayout(
             onPick = { LegacySettingsPrefs.setAudioDelay(context, it) },
         ))
         soundCard.addView(hairline())
-        soundCard.addView(disabledRow(
+        soundCard.addView(toggleRow(
             title = context.getString(R.string.carlink_settings_resume_music),
-            subtitle = context.getString(R.string.carlink_legacy_unavailable_engine),
+            subtitle = context.getString(R.string.carlink_settings_resume_music_detail),
+            checked = LegacySettingsPrefs.resumeMusic(context),
+            onToggle = { LegacySettingsPrefs.setResumeMusic(context, it); renderContent() },
         ))
         soundCard.addView(hairline())
-        soundCard.addView(disabledRow(
-            title = context.getString(R.string.carlink_settings_resume_assistant),
-            subtitle = context.getString(R.string.carlink_legacy_unavailable_engine),
-        ))
-        soundCard.addView(hairline())
-        soundCard.addView(disabledRow(
+        // As in modern CarLink: only while the music plays through CarLink.
+        if (!LegacySettingsPrefs.soundThroughCarBluetooth(context)) {
+            soundCard.addView(toggleRow(
+                title = context.getString(R.string.carlink_settings_resume_assistant),
+                subtitle = context.getString(R.string.carlink_settings_resume_assistant_detail),
+                checked = LegacySettingsPrefs.resumeAfterAssistant(context),
+                onToggle = { LegacySettingsPrefs.setResumeAfterAssistant(context, it); renderContent() },
+            ))
+            soundCard.addView(hairline())
+        }
+        soundCard.addView(toggleRow(
             title = context.getString(R.string.carlink_settings_duck_directions),
-            subtitle = context.getString(R.string.carlink_legacy_unavailable_engine),
+            subtitle = context.getString(R.string.carlink_settings_duck_directions_detail),
+            checked = LegacySettingsPrefs.duckMusicForDirections(context),
+            onToggle = { LegacySettingsPrefs.setDuckMusicForDirections(context, it); renderContent() },
         ))
         addCard(soundCard)
 

@@ -35,6 +35,7 @@ class AapMediaPlayback(
         try {
             val status = message.parse(MediaPlayback.MediaPlaybackStatus.newBuilder()).build()
             onAaPlaybackStatus?.invoke(status)
+            if (status.hasState()) PhoneMusic.playing?.invoke(status.state == MediaPlayback.MediaPlaybackStatus.State.PLAYING) // CarLink
             AppLog.d(
                 "AapMediaPlayback: status mediaSource='${status.mediaSource}', " +
                     "playbackSeconds(u32)=${status.playbackSeconds.protoUint32ToLong()}, state=${status.state}"

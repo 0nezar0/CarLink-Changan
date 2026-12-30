@@ -89,6 +89,9 @@ internal class CarPlayHostSessionListener(
         activity.runOnUiThread {
             if (!current || ui.activeSession !== session || shuttingDown.get()) return@runOnUiThread
             ui.markMainVideoActive()
+            com.carlink.legacy.connection.MusicResume.carPlayPicture(session) { // CarLink
+                CarPlayBackgroundSession.snapshot()?.controller?.sendMediaButton(com.shilapi.xcertplay.airplay.CarPlayMediaButton.PLAY) == true
+            }
             if (!startupRetryBudget.firstFrame(session, android.os.SystemClock.elapsedRealtime(), ui.wirelessEnabled)) return@runOnUiThread
             // Issue #290: a session showing its first frame breaks
             // the failure streak — the phone did connect in between,

@@ -1040,6 +1040,7 @@ class VideoDecoder(
         if (!loggedFirstSoftwareFrame) {
             loggedFirstSoftwareFrame = true
             AppLog.i("First bundled software HEVC frame rendered")
+            com.andrerinas.openheadunit.aap.PhoneMusic.firstPicture?.invoke() // CarLink
         }
         onFirstFrameListener?.let { it(); onFirstFrameListener = null }
 
@@ -1884,6 +1885,7 @@ class VideoDecoder(
                     if (!loggedFirstHardwareFrame) {
                         loggedFirstHardwareFrame = true
                         AppLog.i("First frame rendered (hardware decode)")
+                        com.andrerinas.openheadunit.aap.PhoneMusic.firstPicture?.invoke() // CarLink
                     }
                     onFirstFrameListener?.let { it(); onFirstFrameListener = null }
 

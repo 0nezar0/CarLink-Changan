@@ -40,6 +40,7 @@ object CarLinkFloatingPanel : Application.ActivityLifecycleCallbacks {
     fun install(app: Application) {
         app.registerActivityLifecycleCallbacks(this)
         com.carlink.legacy.connection.LiteMode.install(app)
+        com.carlink.legacy.connection.MusicResume.install(app)
         AapProjectionActivity.exitMenu = ::toggle
         AapProjectionActivity.waiting = CarLinkAndroidAutoWaiting
         AapProjectionActivity.turned = { activity ->
