@@ -225,6 +225,9 @@ internal object FceWheelKeys {
         FceKeys.onKey = { event -> keys.execute { runCatching { onKey(s, event) } } }
         FceKeys.start(if (boxKey != null) "AutoKit $engine" else "$engine")
         work.execute { runCatching { begin(s) } }
+        // With the sound on the car's Bluetooth the car skips the song itself; a second press would skip twice.
+        if (throughCarLink) CoagentKeys.start(app) { key -> session === s && (s.boxKey?.invoke(key) ?: press(s, key)) }
+        else CoagentKeys.stop()
         watchSource(s)
     }
 
@@ -316,6 +319,7 @@ internal object FceWheelKeys {
     fun stop() {
         val s = session
         session = null
+        CoagentKeys.stop()
         FceKeys.onKey = null
         FceKeys.stop()
         if (s != null) work.execute { runCatching { end(s) } }
