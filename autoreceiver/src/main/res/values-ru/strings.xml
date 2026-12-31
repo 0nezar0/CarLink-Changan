@@ -939,10 +939,7 @@
     <string name="diagnostic_save_failure_hint">Проверьте свободное место или выберите другое место сохранения.</string>
     <string name="diagnostic_choose_location">Выбрать место</string>
     <string name="no_files_found">Файлы не найдены</string>
-    <string name="byd_navigation_title">HUD и приборная панель BYD</string>
-    <string name="byd_navigation_description">Показывать указания Android Auto на поддерживаемых дисплеях BYD. Экспериментально; совместимость зависит от автомобиля.</string>
     <string name="cluster_map_title">Карта Android Auto на приборной панели (экспериментально)</string>
-    <string name="cluster_map_description">Показывать карту навигационного приложения для приборной панели (Waze, Google Карты) на приборной панели BYD. Применяется при следующем подключении.</string>
     <string name="cluster_map_size">Размер карты</string>
     <string name="cluster_map_size_normal">Обычный (1920×720, чётко)</string>
     <string name="cluster_map_size_large">Крупный (увеличен в 1,5 раза)</string>
@@ -962,8 +959,6 @@
     <string name="cluster_map_overlay_hint">Если карта на приборной панели закрывается при открытии камеры или другого приложения, разрешите CarLink Box показ поверх других приложений. Необязательно: многие головные устройства сохраняют её и без этого.</string>
     <string name="cluster_map_overlay_grant">Разрешить показ поверх других приложений</string>
     <string name="cluster_map_overlay_unavailable">На этом устройстве нет экрана для этого разрешения.</string>
-    <string name="byd_left_hand_traffic_title">Левостороннее движение</string>
-    <string name="byd_left_hand_traffic_description">Круговое движение по часовой стрелке, как в Великобритании, Японии или Австралии. Оставьте выключенным при правостороннем движении. Используется для показа номера съезда с кольца на дисплеях BYD.</string>
     <string name="da_connection_setup">Настройка подключения</string>
     <string name="da_connection_setup_hint">Выберите подключение и настройте точку доступа автомобиля.</string>
     <string name="da_diagnostics">Диагностика</string>
@@ -974,7 +969,6 @@
     <string name="native_local_hotspot_wifi_settings">Открыть настройки Wi-Fi автомобиля</string>
     <string name="native_local_hotspot_wifi_settings_unavailable">Откройте Wi-Fi в настройках автомобиля.</string>
     <string name="native_ap_transport_local_hotspot">Локальная точка доступа</string>
-    <string name="native_ap_transport_local_hotspot_hint">Экспериментально. CarLink Box использует отдельную локальную точку доступа для Android Auto; интернет-тариф автомобиля не нужен. Старые версии Android должны позволять приложению проверять частоту 5 ГГц через драйвер Wi-Fi. Если карты или музыка прерываются на DiLink 5.1, попробуйте выключить Wi-Fi в настройках автомобиля. Оставьте Bluetooth и Wi-Fi телефона включёнными. Совместимость зависит от автомобиля.</string>
     <string name="audio_queue_unbounded">Без ограничения (старый режим)</string>
     <string name="audio_queue_chunks">Аудиоблоков: %1$d</string>
     <string name="audio_queue_low">10 блоков (малая задержка)</string>

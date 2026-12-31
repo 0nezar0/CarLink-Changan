@@ -36,7 +36,6 @@ data class CarBrandPreset(
 
 object CarBrandPresets {
     val ALL: List<CarBrandPreset> = listOf(
-        CarBrandPreset("byd", "比亚迪", "BYD", "BYD", "byd.png"),
         CarBrandPreset("geely", "吉利", "Geely", "Geely", "geely.png"),
         CarBrandPreset("nissan", "日产", "Nissan", "Nissan", "nissan.png"),
         CarBrandPreset("toyota", "丰田", "Toyota", "Toyota", "toyota.png"),

@@ -948,10 +948,7 @@
     <string name="diagnostic_save_failure_hint">Comprueba el espacio disponible o elige otra ubicación.</string>
     <string name="diagnostic_choose_location">Elegir ubicación</string>
     <string name="no_files_found">No se encontraron archivos</string>
-    <string name="byd_navigation_title">HUD y cuadro de instrumentos BYD</string>
-    <string name="byd_navigation_description">Muestra las indicaciones de Android Auto en pantallas BYD compatibles. Experimental; la compatibilidad varía según el coche.</string>
     <string name="cluster_map_title">Mapa de Android Auto en el cuadro (experimental)</string>
-    <string name="cluster_map_description">Muestra el mapa de cuadro de la app de navegación (Waze, Google Maps) en el cuadro de instrumentos BYD. Se aplica en la próxima conexión.</string>
     <string name="cluster_map_size">Tamaño del mapa</string>
     <string name="cluster_map_size_normal">Normal (1920×720, nítido)</string>
     <string name="cluster_map_size_large">Grande (ampliado 1,5×)</string>
@@ -971,8 +968,6 @@
     <string name="cluster_map_overlay_hint">Si el mapa del tablero se cierra al abrir la cámara u otra app, permite que CarLink Box se muestre sobre otras apps. Opcional: muchas unidades lo mantienen sin esto.</string>
     <string name="cluster_map_overlay_grant">Permitir mostrar sobre otras apps</string>
     <string name="cluster_map_overlay_unavailable">Esta unidad no tiene pantalla para este permiso.</string>
-    <string name="byd_left_hand_traffic_title">Circulación por la izquierda</string>
-    <string name="byd_left_hand_traffic_description">Las rotondas giran en sentido horario, como en Reino Unido, Japón o Australia. Déjalo desactivado donde se circula por la derecha. Se usa para mostrar el número de salida de las rotondas en las pantallas BYD.</string>
     <string name="da_connection_setup">Configuración de conexión</string>
     <string name="da_connection_setup_hint">Elige una conexión y configura el punto de acceso del coche.</string>
     <string name="da_diagnostics">Diagnóstico</string>
@@ -983,7 +978,6 @@
     <string name="native_local_hotspot_wifi_settings">Abrir ajustes de Wi-Fi del coche</string>
     <string name="native_local_hotspot_wifi_settings_unavailable">Abre Wi-Fi desde los ajustes del coche.</string>
     <string name="native_ap_transport_local_hotspot">Punto de acceso local</string>
-    <string name="native_ap_transport_local_hotspot_hint">Experimental. CarLink Box usa un punto de acceso local separado para Android Auto; no requiere un plan de internet del coche. Las versiones antiguas de Android deben permitir verificar los 5 GHz mediante el controlador Wi-Fi. Si los mapas o la música se entrecortan en DiLink 5.1, prueba a desactivar el Wi-Fi en los ajustes del coche. Mantén Bluetooth y el Wi-Fi del teléfono activados. La compatibilidad depende del coche.</string>
     <string name="audio_queue_unbounded">Sin límite (heredado)</string>
     <string name="audio_queue_chunks">Bloques: %1$d</string>
     <string name="audio_queue_low">10 bloques (baja latencia)</string>

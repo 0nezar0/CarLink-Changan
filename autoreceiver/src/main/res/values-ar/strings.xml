@@ -938,10 +938,7 @@
     <string name="diagnostic_save_failure_hint">تحقق من المساحة المتاحة أو اختر موقع حفظ آخر.</string>
     <string name="diagnostic_choose_location">اختيار الموقع</string>
     <string name="no_files_found">لم يتم العثور على ملفات</string>
-    <string name="byd_navigation_title">شاشة BYD الأمامية ولوحة العدادات</string>
-    <string name="byd_navigation_description">عرض إرشادات Android Auto على شاشات BYD المدعومة. تجريبي؛ يختلف التوافق حسب السيارة.</string>
     <string name="cluster_map_title">خريطة Android Auto على لوحة العدادات (تجريبي)</string>
-    <string name="cluster_map_description">عرض خريطة تطبيق الملاحة الخاصة بلوحة العدادات (Waze وخرائط Google) على لوحة عدادات BYD. يُطبَّق عند الاتصال التالي.</string>
     <string name="cluster_map_size">حجم الخريطة</string>
     <string name="cluster_map_size_normal">عادي (1920×720، واضح)</string>
     <string name="cluster_map_size_large">كبير (مكبّر 1.5×)</string>
@@ -961,8 +958,6 @@
     <string name="cluster_map_overlay_hint">إذا اختفت الخريطة من لوحة العدادات عند فتح الكاميرا أو تطبيق آخر، اسمح لـ CarLink Box بالظهور فوق التطبيقات الأخرى. اختياري: كثير من الشاشات تبقيها ظاهرة بدونه.</string>
     <string name="cluster_map_overlay_grant">السماح بالظهور فوق التطبيقات الأخرى</string>
     <string name="cluster_map_overlay_unavailable">لا توجد في هذه الشاشة صفحة لهذا الإذن.</string>
-    <string name="byd_left_hand_traffic_title">القيادة على اليسار</string>
-    <string name="byd_left_hand_traffic_description">الدوّارات تسير باتجاه عقارب الساعة، كما في المملكة المتحدة واليابان وأستراليا. اتركه متوقفًا حيث تكون القيادة على اليمين. يُستخدم لعرض رقم مخرج الدوّار على شاشات BYD.</string>
     <string name="da_connection_setup">إعداد الاتصال</string>
     <string name="da_connection_setup_hint">اختر طريقة الاتصال وأعدّ نقطة اتصال سيارتك.</string>
     <string name="da_diagnostics">التشخيص</string>
@@ -973,7 +968,6 @@
     <string name="native_local_hotspot_wifi_settings">فتح إعدادات Wi-Fi في السيارة</string>
     <string name="native_local_hotspot_wifi_settings_unavailable">افتح Wi-Fi من تطبيق إعدادات السيارة.</string>
     <string name="native_ap_transport_local_hotspot">نقطة اتصال محلية</string>
-    <string name="native_ap_transport_local_hotspot_hint">تجريبي. يستخدم CarLink Box نقطة اتصال محلية منفصلة لـ Android Auto؛ لا يلزم اشتراك إنترنت للسيارة. يجب أن تسمح إصدارات Android القديمة للتطبيق بالتحقق من تردد 5 غيغاهرتز عبر برنامج تشغيل Wi-Fi. إذا تقطعت الخرائط أو الموسيقى في DiLink 5.1، جرّب إيقاف Wi-Fi من إعدادات السيارة. أبقِ Bluetooth وWi-Fi الهاتف مفعّلين. التوافق يعتمد على السيارة.</string>
     <string name="audio_queue_unbounded">بلا حد (قديم)</string>
     <string name="audio_queue_chunks">مقاطع الصوت: %1$d</string>
     <string name="audio_queue_low">10 مقاطع (تأخير منخفض)</string>
