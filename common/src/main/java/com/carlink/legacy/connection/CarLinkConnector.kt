@@ -21,6 +21,7 @@ import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.UsbDeviceCompat
 import com.andrerinas.openheadunit.utils.Settings
 import com.carlink.legacy.aibox.LegacyAiBoxMode
+import com.carlink.legacy.aibox.LegacyAndroidBoxSeen
 import com.carlink.legacy.autokit.AutoKitLink
 import com.carlink.legacy.autokit.LegacyAutoKitActivity
 import com.carlink.legacy.autokit.LegacyBoxLog
@@ -159,10 +160,16 @@ class CarLinkConnector(
                     connectAndroidAuto(false, target, aiBox = true, mayAsk = mayAsk)
                     return
                 }
-                LegacyAiBoxMode.Identity.UNKNOWN -> if (mayAsk &&
-                    LegacyAiBoxMode.isCandidate(target.vendorId, target.productId)) {
-                    askAiBox(target, LegacyAiBoxMode.fingerprint(fingerprint))
-                    return
+                LegacyAiBoxMode.Identity.UNKNOWN -> if (LegacyAiBoxMode.isCandidate(target.vendorId, target.productId)) {
+                    // The box tells itself from a phone by its accessory switch (4.4 has no serial to remember).
+                    if (LegacyAndroidBoxSeen.scan(activity) && UsbDeviceCompat.isInAccessoryMode(target)) {
+                        connectAndroidAuto(false, target, aiBox = true, mayAsk = mayAsk)
+                        return
+                    }
+                    if (mayAsk) {
+                        askAiBox(target, LegacyAiBoxMode.fingerprint(fingerprint))
+                        return
+                    }
                 }
                 LegacyAiBoxMode.Identity.PHONE -> Unit
             }
@@ -303,6 +310,7 @@ class CarLinkConnector(
         val seen = cable ?: HashMap<String, Long>().also { cable = it }
         // [onCable] and the system's broadcast can both report one phone.
         if (now - (seen.put(device.deviceName, now) ?: Long.MIN_VALUE / 2) < SAME_ATTACH_MILLIS) return
+        LegacyAndroidBoxSeen.scan(activity)
         if (CarPlayBackgroundSession.hasSession() || androidAutoRunning()) return
         // The receiver sent this phone off the bus itself and connects it; a second switch would race with it.
         if (DiAutoReceiver.resettingUsb) return
@@ -323,6 +331,8 @@ class CarLinkConnector(
     fun onCable(phones: List<UsbDevice>, scannedAt: Long = SystemClock.elapsedRealtime()) {
         val first = !cableScanned
         cableScanned = true
+        // Each scan, so the box's 4ee1 identity is recorded before it re-enumerates in accessory mode.
+        LegacyAndroidBoxSeen.scan(activity)
         val seen = cable ?: HashMap<String, Long>().also { cable = it }
         val present = phones.map { it.deviceName }.toSet()
         // A background scan that began before an attach broadcast must not evict that newer device.
