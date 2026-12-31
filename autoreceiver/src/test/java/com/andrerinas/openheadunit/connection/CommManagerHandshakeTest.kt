@@ -80,6 +80,7 @@ class CommManagerHandshakeTest {
                     }
                     assertTrue(manager.connectionState.value is CommManager.ConnectionState.Disconnected)
                     assertTrue(car.isClosed)
+                    assertEquals("a network failure needs no USB reset", false, manager.takeUsbHandshakeFailure())
                 }
             }
         }
@@ -92,5 +93,25 @@ class CommManagerHandshakeTest {
             CommManager.ConnectionState.Error("Starting handshake without connection"),
             manager.connectionState.value,
         )
+    }
+
+    @Test fun aFailedUsbHandshakeIsReportedOnce() = runBlocking {
+        val manager = manager()
+        val silentPhone = object : AccessoryConnection {
+            override val isSingleMessage = false
+            override val isConnected = true
+            override fun sendBlocking(buf: ByteArray, length: Int, timeout: Int) = -1
+            override fun recvBlocking(buf: ByteArray, length: Int, timeout: Int, readFully: Boolean) = -1
+            override suspend fun connect() = true
+            override fun disconnect() = Unit
+        }
+        CommManager::class.java.getDeclaredField("_connection").apply { isAccessible = true }.set(manager, silentPhone)
+        @Suppress("UNCHECKED_CAST")
+        (CommManager::class.java.getDeclaredField("_connectionState").apply { isAccessible = true }.get(manager)
+            as kotlinx.coroutines.flow.MutableStateFlow<CommManager.ConnectionState>).value = CommManager.ConnectionState.Connected
+        manager.startHandshake()
+        manager.awaitDisconnectComplete()
+        assertTrue(manager.takeUsbHandshakeFailure())
+        assertEquals(false, manager.takeUsbHandshakeFailure())
     }
 }

@@ -50,6 +50,7 @@ object CarLinkFloatingPanel : Application.ActivityLifecycleCallbacks {
         com.carlink.legacy.connection.MusicResume.install(app)
         com.carlink.legacy.diagnostics.LinkClock.install(app)
         DiAutoReceiver.quietPermission = AiBoxUsbGrant::request
+        DiAutoReceiver.resetUsbPort = com.shilapi.xcertplay.transport.UsbPortReset::reset
         AapProjectionActivity.exitMenu = ::toggle
         AapProjectionActivity.waiting = CarLinkAndroidAutoWaiting
         AapProjectionActivity.turned = { activity ->

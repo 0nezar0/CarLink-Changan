@@ -31,8 +31,14 @@ internal object LegacyUsbHostCompat {
      * physical re-plug; the caller must rediscover and reopen it afterwards.
      * Returns the reset errno, or null when no native fd was usable.
      */
-    fun resetDevice(connection: SharedUsbConnection, onDiagnostic: (String) -> Unit = {}): Int? {
-        val fd = runCatching { connection.fileDescriptor }.getOrDefault(-1)
+    fun resetDevice(connection: SharedUsbConnection, onDiagnostic: (String) -> Unit = {}): Int? =
+        resetFd(runCatching { connection.fileDescriptor }.getOrDefault(-1), onDiagnostic)
+
+    /** Framework-typed overload for [UsbPortReset]. */
+    fun resetDevice(connection: UsbDeviceConnection): Int? =
+        resetFd(runCatching { connection.fileDescriptor }.getOrDefault(-1)) {}
+
+    private fun resetFd(fd: Int, onDiagnostic: (String) -> Unit): Int? {
         if (fd < 0) {
             Log.w(TAG, "usbfs reset unavailable: invalid device fd")
             return null

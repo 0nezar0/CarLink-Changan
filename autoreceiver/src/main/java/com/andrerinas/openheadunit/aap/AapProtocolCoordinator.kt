@@ -55,12 +55,11 @@ internal class AapProtocolCoordinator(
                         // below runs normally. Anything that has to count failures counts them
                         // where they happen; the silent-peer streak lives in CommManager for that
                         // reason.
-                        if (state.message.contains("Handshake failed")) {
-                            usb.onHandshakeFailed()
-                        }
+                        // CarLink: a failed USB handshake is therefore handled in that branch.
                     }
                     is CommManager.ConnectionState.Disconnected -> {
                         if (hasEverConnected) onDisconnected(state)
+                        if (commManager.takeUsbHandshakeFailure()) usb.onHandshakeFailed() // CarLink
                     }
                     else -> {}
                 }

@@ -304,6 +304,8 @@ class CarLinkConnector(
         // [onCable] and the system's broadcast can both report one phone.
         if (now - (seen.put(device.deviceName, now) ?: Long.MIN_VALUE / 2) < SAME_ATTACH_MILLIS) return
         if (CarPlayBackgroundSession.hasSession() || androidAutoRunning()) return
+        // The receiver sent this phone off the bus itself and connects it; a second switch would race with it.
+        if (DiAutoReceiver.resettingUsb) return
         if (UsbDeviceCompat.isInAccessoryMode(device) && usbStartedAt != 0L && now - usbStartedAt < ACCESSORY_WAIT_MILLIS) {
             DiAutoReceiver.start(activity, device)
             onChanged()

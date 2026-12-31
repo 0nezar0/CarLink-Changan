@@ -12,6 +12,7 @@ import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.UsbAccessoryMode
 import com.andrerinas.openheadunit.connection.UsbDeviceCompat
 import com.andrerinas.openheadunit.connection.UsbReceiver
+import com.andrerinas.openheadunit.connection.UsedAccessoryReset
 import kotlinx.coroutines.*
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -104,7 +105,7 @@ internal class AapUsbConnection(
                 isSwitchingToAccessory.set(true)
                 serviceScope.launch {
                     try {
-                        connectUsbWithRetry(device)
+                        connectAccessory(device)
                     } finally {
                         isSwitchingToAccessory.set(false)
                     }
@@ -181,41 +182,76 @@ internal class AapUsbConnection(
     private var permissionWatch: kotlinx.coroutines.Job? = null
 
     /**
-     * Called when a handshake fails. If an accessory-mode device is still present,
-     * it's likely a stale wireless AA dongle. Force re-enumeration by sending AOA
-     * descriptors — this resets the dongle's USB state so the next connection
-     * starts with clean buffers.
+     * Called when a handshake fails. An accessory-mode device that is still present is likely going on with an
+     * earlier session (CarLink's process was closed meanwhile): reset it once and connect again.
      */
     fun onHandshakeFailed() {
-        val usbManager = service.getSystemService(Context.USB_SERVICE) as UsbManager
-        val accessoryDevice = usbManager.deviceList.values.firstOrNull {
-            UsbDeviceCompat.isInAccessoryMode(it)
-        } ?: return
-
+        val device = usbManager().deviceList.values.firstOrNull { UsbDeviceCompat.isInAccessoryMode(it) } ?: return
         accessoryHandshakeFailures++
-        val deviceName = UsbDeviceCompat(accessoryDevice).uniqueName
-        AppLog.w("Handshake failed on accessory device $deviceName (failure #$accessoryHandshakeFailures)")
-
-        if (accessoryHandshakeFailures > MAX_STALE_ACCESSORY_RETRIES) {
-            AppLog.i("Stale accessory detected: forcing re-enumeration via AOA descriptors for $deviceName")
-            accessoryHandshakeFailures = 0
-            val settings = App.provide(service).settings
-            val usbMode = UsbAccessoryMode(usbManager)
-            isSwitchingToAccessory.set(true)
-            serviceScope.launch(Dispatchers.IO) {
-                try {
-                    if (usbMode.connectAndSwitch(accessoryDevice, settings.useLibusb)) {
-                        AppLog.i("AOA re-enumeration requested for stale device $deviceName")
-                    } else {
-                        AppLog.w("AOA re-enumeration failed for $deviceName")
-                    }
-                } catch (e: Exception) {
-                    AppLog.e("AOA re-enumeration for $deviceName failed with exception", e)
-                } finally {
-                    isSwitchingToAccessory.set(false)
-                }
+        AppLog.w("Handshake failed on accessory device ${UsbDeviceCompat(device).uniqueName} (failure #$accessoryHandshakeFailures)")
+        if (accessoryHandshakeFailures > 1 || !isSwitchingToAccessory.compareAndSet(false, true)) return
+        serviceScope.launch {
+            try {
+                resetAndConnect(device)
+            } finally {
+                isSwitchingToAccessory.set(false)
             }
         }
+    }
+
+    private fun usbManager() = service.getSystemService(Context.USB_SERVICE) as UsbManager
+
+    /** CarLink: an accessory that already carried a session needs a reset first. */
+    private suspend fun connectAccessory(device: UsbDevice) {
+        if (device.deviceName == usedAccessory) resetAndConnect(device) else connectUsbWithRetry(device)
+    }
+
+    private suspend fun resetAndConnect(used: UsbDevice) {
+        AppLog.i("USB: this accessory is still in an ended session; resetting its port")
+        com.shilapi.xcertplay.autoreceiver.DiAutoReceiver.resettingUsb = true
+        try {
+            commManager.awaitDisconnectComplete()
+            usedAccessory = null
+            val manager = usbManager()
+            val bus = UsedAccessoryReset(
+                attached = { manager.deviceList.values.filter { UsbDeviceCompat.isAndroidDevice(it) } },
+                isAccessory = { UsbDeviceCompat.isInAccessoryMode(it) },
+                reset = { resetPort(manager, it) },
+            )
+            var device = bus.free(used)
+            AppLog.i("USB: after the port reset: " + if (device == null) "gone" else if (UsbDeviceCompat.isInAccessoryMode(device)) "accessory" else "phone")
+            if (device != null && !UsbDeviceCompat.isInAccessoryMode(device)) {
+                if (!permitted(manager, device)) return requestUsbPermission(device)
+                val switched = withContext(Dispatchers.IO) {
+                    UsbAccessoryMode(manager).connectAndSwitch(device!!, App.provide(service).settings.useLibusb)
+                }
+                AppLog.i("USB: accessory switch after the port reset done=$switched")
+                device = bus.awaitAccessory()
+            }
+            when {
+                device == null -> AppLog.w("USB: the phone did not come back after the port reset")
+                !permitted(manager, device) -> requestUsbPermission(device)
+                else -> connectUsbWithRetry(device)
+            }
+        } finally {
+            com.shilapi.xcertplay.autoreceiver.DiAutoReceiver.resettingUsb = false
+        }
+    }
+
+    private suspend fun resetPort(manager: UsbManager, device: UsbDevice): Boolean = withContext(Dispatchers.IO) {
+        val done = com.shilapi.xcertplay.autoreceiver.DiAutoReceiver.resetUsbPort?.invoke(service, device)
+            ?: UsbAccessoryMode(manager).connectAndSwitch(device)
+        AppLog.i("USB: port reset done=$done")
+        done
+    }
+
+    /** Android grants a phone that came back only a moment after listing it. */
+    private suspend fun permitted(manager: UsbManager, device: UsbDevice): Boolean {
+        for (i in 1..PERMISSION_POLLS) {
+            if (manager.hasPermission(device)) return true
+            delay(PERMISSION_POLL_MS)
+        }
+        return manager.hasPermission(device)
     }
 
     /**
@@ -256,7 +292,7 @@ internal class AapUsbConnection(
                 isSwitchingToAccessory.set(true)
                 serviceScope.launch {
                     try {
-                        connectUsbWithRetry(device)
+                        connectAccessory(device)
                     } finally {
                         isSwitchingToAccessory.set(false)
                     }
@@ -388,6 +424,7 @@ internal class AapUsbConnection(
             success = commManager.connectionState.value is CommManager.ConnectionState.Connected
             retryCount++
         }
+        if (success) usedAccessory = device.deviceName // CarLink
     }
 
     val switching: Boolean get() = isSwitchingToAccessory.get()
@@ -399,8 +436,10 @@ internal class AapUsbConnection(
 
     private companion object {
         private const val PERMISSION_WATCH_SECONDS = 60
-        /** Max handshake failures on a stale accessory device before forcing AOA re-enumeration. */
-        private const val MAX_STALE_ACCESSORY_RETRIES = 1
+        private const val PERMISSION_POLLS = 10
+        private const val PERMISSION_POLL_MS = 200L
+        /** CarLink: the bus address of the accessory the last session used; it outlives the service. */
+        @Volatile private var usedAccessory: String? = null
         /** Delay before AapService tries to handle a normal-mode USB attach as a fallback
          *  when UsbAttachedActivity doesn't fire (common on Chinese MediaTek headunits). */
         private const val USB_ATTACH_FALLBACK_DELAY_MS = 2000L

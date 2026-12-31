@@ -386,6 +386,7 @@ class CommManager(
      * inflation time rather than added on top of it.
      */
     suspend fun startHandshake() = withContext(Dispatchers.IO) {
+        val link = _connection // CarLink: a transport that quits clears it before the failure is reported
         try {
             // Claim the handshake atomically and keep the state seen by this caller.
             val previous = _connectionState.getAndUpdate { state ->
@@ -434,6 +435,7 @@ class CommManager(
                     silentPeerFailures = 0
                     _connectionState.emit(ConnectionState.HandshakeComplete)
                 } else {
+                    noteUsbHandshakeFailure(link) // CarLink
                     val silent = transport?.lastHandshakeFailure == AapTransport.HandshakeFailure.PEER_SILENT
                     noteHandshakeOutcome(silent)
                     _connectionState.emit(
@@ -445,12 +447,24 @@ class CommManager(
                 _connectionState.emit(ConnectionState.Error("Starting handshake without connection"))
             }
         } catch (e: Exception) {
+            noteUsbHandshakeFailure(link) // CarLink
             // An exception is never the silent-peer case; clear the streak rather than leaving it
             // to age into a backoff that no longer describes what is happening.
             noteHandshakeOutcome(silent = false)
             _connectionState.emit(ConnectionState.Error("Handshake failed: ${e.message}"))
             disconnect()
         }
+    }
+
+    // CarLink: the Error state is overwritten before its collector runs, so a failed USB handshake is kept here.
+    private val usbHandshakeFailed = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** True once after a USB handshake failed by itself; one the driver ended does not count. */
+    fun takeUsbHandshakeFailure(): Boolean = usbHandshakeFailed.getAndSet(false)
+
+    private fun noteUsbHandshakeFailure(link: AccessoryConnection?) {
+        val endedByDriver = (_connectionState.value as? ConnectionState.Disconnected)?.isUserExit == true
+        if (link != null && link !is SocketAccessoryConnection && !endedByDriver) usbHandshakeFailed.set(true)
     }
 
     /**
