@@ -74,3 +74,7 @@ internal class ClusterSongState {
                 end--
                 if (end > 0 && Character.isLowSurrogate(full[end])) end--
             }
+            return full.substring(0, end)
+        }
+    }
+}
