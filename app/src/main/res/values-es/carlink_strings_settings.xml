@@ -289,6 +289,8 @@
     <string name="carlink_settings_car_explain_other">CarPlay y Android Auto funcionan igual que en cualquier coche. La marca solo identifica este coche en CarLink Box.</string>
     <string name="carlink_wheel_keys">Botones del volante</string>
     <string name="carlink_wheel_keys_detail">Enseña a CarLink Box los botones de tu volante para voz, llamadas y música en CarPlay y Android Auto</string>
+    <string name="carlink_wheel_keep_play_pause">La tecla OK se queda en el coche</string>
+    <string name="carlink_wheel_keep_play_pause_detail">Si la tecla OK del volante pausa la música, activa esto: se deja al coche y selecciona en su pantalla en vez de pausar.</string>
     <plurals name="carlink_wheel_keys_value">
         <item quantity="one">%1$d definido</item>
         <item quantity="other">%1$d definidos</item>

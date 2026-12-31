@@ -38,6 +38,11 @@ data class UnifiedSettings(
     val wheelKeys: Map<WheelAction, Int> = emptyMap(),
     /** Buttons that do nothing in CarPlay and Android Auto ([WheelKeys.ignore]). */
     val ignoredWheelKeys: Set<Int> = emptySet(),
+    /**
+     * The wheel's play/pause key is left to the car, for a wheel (a Changan OK/centre key) that the car
+     * reports as play/pause so the key chooses on the car's screen instead of pausing the projection.
+     */
+    val wheelKeepsPlayPause: Boolean = false,
     /** Sound levels in dB against the engines' own ([AudioLevels.PLAYBACK_DB]); from the next connection. */
     val mediaLevelDb: Int = 0,
     val navigationLevelDb: Int = 0,
@@ -189,6 +194,7 @@ class UnifiedSettingsStore(context: Context) {
         labUnlocked = prefs.getBoolean("lab_unlocked", false),
         wheelKeys = WheelKeys.decode(prefs.getString("wheel_keys", null)),
         ignoredWheelKeys = WheelKeys.decodeIgnored(prefs.getString("wheel_keys_ignored", null)),
+        wheelKeepsPlayPause = prefs.getBoolean("wheel_keeps_play_pause", false),
         mediaLevelDb = prefs.getInt("media_level_db", 0),
         navigationLevelDb = prefs.getInt("navigation_level_db", 0),
         callLevelDb = prefs.getInt("call_level_db", 0),
@@ -247,6 +253,7 @@ class UnifiedSettingsStore(context: Context) {
             .putBoolean("lab_unlocked", settings.labUnlocked)
             .putString("wheel_keys", WheelKeys.encode(settings.wheelKeys))
             .putString("wheel_keys_ignored", WheelKeys.encodeIgnored(settings.ignoredWheelKeys))
+            .putBoolean("wheel_keeps_play_pause", settings.wheelKeepsPlayPause)
             .putInt("media_level_db", settings.mediaLevelDb)
             .putInt("navigation_level_db", settings.navigationLevelDb)
             .putInt("call_level_db", settings.callLevelDb)

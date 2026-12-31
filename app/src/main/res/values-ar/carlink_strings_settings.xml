@@ -304,6 +304,8 @@
     <string name="carlink_settings_car_explain_changan">يشتغل \u2068CarPlay\u2069 و\u2068Android Auto\u2069 مثل أي سيارة. وشانجان يطلع شعارها على زر الرجوع في \u2068CarPlay\u2069. عند الاختيار يتخفى شريط الإشعارات افتراضياً، وفي الإعدادات قائمة بكل التطبيقات إذا حاب تخفيه في تطبيقات معيّنة. الصوت عبر \u2068CarLink Box\u2069 افتراضي: يطلع الصوت بدون زر \u2068Bluetooth\u2069 في المقود، وأزرار المقود (التالي والسابق والتشغيل/الإيقاف) تشتغل في \u2068CarPlay\u2069 و\u2068Android Auto\u2069. حجم \u2068CarPlay\u2069 ودقة \u2068Android Auto\u2069 تلقائية، و\u2068HEVC\u2069 شغّال في \u2068CarPlay\u2069.</string>
     <string name="carlink_wheel_keys">أزرار المقود</string>
     <string name="carlink_wheel_keys_detail">علّم CarLink Box أزرار مقودك للصوت والمكالمات والموسيقى في CarPlay وAndroid Auto</string>
+    <string name="carlink_wheel_keep_play_pause">زر OK يبقى للسيارة</string>
+    <string name="carlink_wheel_keep_play_pause_detail">إذا زر OK في مقودك يوقف الموسيقى، فعّل هذا: يُترك للسيارة فيختار على شاشتها بدل ما يوقف التشغيل.</string>
     <plurals name="carlink_wheel_keys_value">
         <item quantity="zero">لم يُضبط شيء</item>
         <item quantity="one">ضُبط واحد</item>
