@@ -228,6 +228,10 @@ class DiPlayActivity : ComponentActivity() {
     internal var automaticVehicleValidationInProgress = false
     internal var automaticVehicleValidationPending = false
     internal var vehicleDataReconnectPending = false
+    internal val permissions = DiPlayPermissions(this)
+    private val tick = object : Runnable {
+        override fun run() { refreshStatus(); handler.postDelayed(this, 1000) }
+    }
     private val iconPicker = registerForActivityResult(ActivityResultContracts.GetContent(), ::cropIcon)
     private val iconDocumentPicker = if (isRealSdkAtLeast(Build.VERSION_CODES.KITKAT)) {
         registerForActivityResult(ActivityResultContracts.OpenDocument(), ::cropIcon)

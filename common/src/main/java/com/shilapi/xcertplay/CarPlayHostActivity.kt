@@ -1812,8 +1812,7 @@ class CarPlayHostActivity : ComponentActivity() {
 
     // The battery shows only where DiPlay already reads it for the iPhone.
     private fun refreshSidePanel() {
-        val battery: Nothing? = null
-        sidePanelBattery?.text = battery?.let { "🔋 ${Math.round(it.batteryPercent)} %  ·  ${it.rangeKm} km" }.orEmpty()
+        sidePanelBattery?.text = ""
     }
 
     // The in-session menu and side panel follow the same app theme as the main
