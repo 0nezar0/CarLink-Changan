@@ -251,6 +251,11 @@ internal object DiPlayUpdateClient {
         }
     }
 
+    // CarLink: the Lite edition lists its own GitHub releases over this same legacy-TLS stack, so
+    // its in-app updater reuses the Android 4.4 trust store and redirect handling instead of adding
+    // a second HTTP client. Host is still checked by connect()/isApprovedHost (api.github.com only).
+    fun carlinkFetch(url: String, limit: Int = MAX_METADATA): String = readText(url, limit)
+
     private fun readText(url: String, limit: Int, request: UpdateDownload? = null): String {
         val connection = connect(url, request = request)
         try {

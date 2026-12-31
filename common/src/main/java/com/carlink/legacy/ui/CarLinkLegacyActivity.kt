@@ -71,6 +71,8 @@ class CarLinkLegacyActivity : Activity() {
     private var linkedPhone: LinkedPhone? = null
     /** For what is read every second. */
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "carlink-home") }
+    /** The in-app updater (Lite releases), created when first needed and closed with the activity. */
+    private var updaterOrNull: com.carlink.legacy.update.CarLinkLegacyUpdater? = null
     private var homeState: CarLinkHomeLayout.State? = null
     private var homePath = LegacyWirelessPath.WIFI_DIRECT
     private var homeChanges = 0
@@ -216,9 +218,19 @@ class CarLinkLegacyActivity : Activity() {
         worker.shutdown()
         diagnostics?.close()
         setup?.close()
+        updaterOrNull?.close()
         wheelKeys.cancel()
         runCatching { unregisterReceiver(usbReceiver) }
         super.onDestroy()
+    }
+
+    /** The in-app updater, created on first use (its construction starts an automatic check). */
+    private fun updater(): com.carlink.legacy.update.CarLinkLegacyUpdater {
+        updaterOrNull?.let { return it }
+        val created = com.carlink.legacy.update.CarLinkLegacyUpdater(this)
+        created.onReleaseAvailable = { main.post { if (alive && screen == "settings") renderScreen() } }
+        updaterOrNull = created
+        return created
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -282,6 +294,8 @@ class CarLinkLegacyActivity : Activity() {
         diagnostics?.refreshChecks()
         setup?.onResume()
         settingsLayout?.refresh() // back from Android's own settings
+        updater().checkAutomatically()
+        updaterOrNull?.onResume() // offer the install again after the unknown-sources page
         LinkClock.watchAndroidAuto(this)
         main.removeCallbacks(tick)
         main.post(tick)
@@ -423,6 +437,11 @@ class CarLinkLegacyActivity : Activity() {
                     screen = "about"
                     renderScreen()
                 }
+                override fun onCheckForUpdate() {
+                    val u = updater()
+                    if (u.availableLabel() != null) u.openAvailable() else u.check(manual = true)
+                }
+                override fun updateAvailableLabel(): String? = updaterOrNull?.availableLabel()
                 override fun onLearnWheelKey(role: WheelZoomSettings.Role) {
                     if (!wheelKeys.learn(role)) enableWheelKeys()
                 }

@@ -401,6 +401,14 @@ object LegacySettingsPrefs {
     fun wheelCarKeepsPlayPause(c: Context): Boolean = p(c).getBoolean("wheel_car_keeps_play_pause", false)
     fun setWheelCarKeepsPlayPause(c: Context, v: Boolean) { p(c).edit().putBoolean("wheel_car_keeps_play_pause", v).apply() }
 
+    // The in-app updater checks for a new Lite release a little after launch. Default on.
+    fun updateAutoCheck(c: Context): Boolean = p(c).getBoolean("update_auto_check", true)
+    fun setUpdateAutoCheck(c: Context, v: Boolean) { p(c).edit().putBoolean("update_auto_check", v).apply() }
+
+    // The in-app updater offers pre-release ("test") Lite builds too. Default off: only stable releases.
+    fun updateIncludeTests(c: Context): Boolean = p(c).getBoolean("update_include_tests", false)
+    fun setUpdateIncludeTests(c: Context, v: Boolean) { p(c).edit().putBoolean("update_include_tests", v).apply() }
+
     const val HIDE_BAR_OFF = "off"
     const val HIDE_BAR_ALL = "all"
     const val HIDE_BAR_SELECTED = "selected"

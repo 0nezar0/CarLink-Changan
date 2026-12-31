@@ -114,6 +114,8 @@ class CarLinkLegacyUiScreenshotTest {
         val noop = object : CarLinkSettingsLayout.Callbacks {
             override fun onBack() {}
             override fun onOpenAbout() {}
+            override fun onCheckForUpdate() {}
+            override fun updateAvailableLabel(): String? = null
             override fun onLearnWheelKey(role: com.shilapi.xcertplay.WheelZoomSettings.Role) {}
             override fun wheelKeyBeingLearnt(): com.shilapi.xcertplay.WheelZoomSettings.Role? = null
             override fun onEnableWheelKeys() {}
@@ -198,6 +200,8 @@ class CarLinkLegacyUiScreenshotTest {
         val settingsNoop = object : CarLinkSettingsLayout.Callbacks {
             override fun onBack() {}
             override fun onOpenAbout() {}
+            override fun onCheckForUpdate() {}
+            override fun updateAvailableLabel(): String? = null
             override fun onLearnWheelKey(role: com.shilapi.xcertplay.WheelZoomSettings.Role) {}
             override fun wheelKeyBeingLearnt(): com.shilapi.xcertplay.WheelZoomSettings.Role? = null
             override fun onEnableWheelKeys() {}

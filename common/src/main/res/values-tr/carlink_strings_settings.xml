@@ -252,6 +252,13 @@
     <string name="carlink_settings_lab_toggle">Lab ayarlarını göster</string>
     <string name="carlink_settings_lab_toggle_detail">Deneysel ve hata ayıklama seçenekleri, kehribar çerçeveli</string>
     <string name="carlink_settings_about_open">CarLink Box hakkında</string>
+    <string name="carlink_update_check_now">Güncelleme denetle</string>
+    <string name="carlink_update_check_now_detail">Daha yeni bir CarLink Box Lite sürümü ara.</string>
+    <string name="carlink_update_available">Güncelleme mevcut: %1$s</string>
+    <string name="carlink_update_auto">Otomatik denetle</string>
+    <string name="carlink_update_auto_detail">Her açılıştan kısa süre sonra yeni sürüm ara.</string>
+    <string name="carlink_update_tests">Test sürümlerini al</string>
+    <string name="carlink_update_tests_detail">Yalnızca kararlı değil, ön sürüm (test) yapılarını da sun.</string>
     <string name="carlink_settings_advanced">Gelişmiş</string>
     <string name="carlink_settings_advanced_detail">Deneyimli sürücüler için motor ayarları. Burada bir görüntü veya boyut değeri değiştirmek, yukarıdaki eşleşen ayarı Özel yapar.</string>
     <string name="carlink_settings_lab">Lab</string>
