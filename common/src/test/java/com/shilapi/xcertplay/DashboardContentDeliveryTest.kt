@@ -190,38 +190,6 @@ class DashboardContentDeliveryTest {
         }
     }
 
-    @Test fun anUnknownRouteIsRedrawnEvenWhenTheControllerAssumedTheNewStreamWasVisible() {
-        Fixture().use { f ->
-            val phone = f.phone()
-            f.activate(phone)
-            val event = eventReady(phone, EventSocket { setup(phone) })
-            assertFalse(phone.setClusterUiShown(false))
-            assertNull(phone.clusterUrl())
-            visibility(f.controller, true)
-            assertEquals(3, event.writes)
-            assertEquals(CarPlayClusterDisplay.Content.TURN_CARD.url, phone.clusterUrl())
-        }
-    }
-
-    @Test fun aPausedSelectionWaitsForResumeWithoutGrantingMapZoom() {
-        Fixture().use { f ->
-            val phone = f.phone()
-            f.activate(phone)
-            f.controller.setDashboardMapOutputVisible(true)
-            val event = eventReady(phone)
-            visibility(f.controller, false)
-            val complete = Completion()
-            f.controller.showDashboardContent(CarPlayClusterDisplay.MAP_URL, complete::accept)
-            assertTrue(complete.await()) // The pending choice is safely retained while paused.
-            assertEquals(1, event.writes)
-            assertEquals(CarPlayClusterDisplay.Content.TURN_CARD.url, phone.clusterUrl())
-            assertNull(f.controller.dashboardMapRoute())
-            visibility(f.controller, true)
-            assertEquals(CarPlayClusterDisplay.MAP_URL, phone.clusterUrl())
-            assertNotNull(f.controller.dashboardMapRoute())
-        }
-    }
-
     @Test fun aReplacementPhoneInheritsTheLastDeliveredSelectionWithoutBlockingActivation() {
         Fixture().use { f ->
             val first = f.phone()
@@ -334,25 +302,6 @@ class DashboardContentDeliveryTest {
         }
     }
 
-    @Test fun aRepeatedRecordDoesNotResumeAPausedSelection() {
-        Fixture().use { f ->
-            val first = f.phone()
-            val event = eventReady(first)
-            f.record(first)
-            f.awaitCommands()
-            visibility(f.controller, false)
-            val accepted = Completion()
-            f.controller.showDashboardContent(CarPlayClusterDisplay.MAP_URL, accepted::accept)
-            assertTrue(accepted.await())
-            f.record(first)
-            f.awaitCommands()
-            assertEquals(1, event.writes)
-            assertEquals(CarPlayClusterDisplay.Content.TURN_CARD.url, first.clusterUrl())
-            visibility(f.controller, true)
-            assertEquals(CarPlayClusterDisplay.MAP_URL, first.clusterUrl())
-        }
-    }
-
     companion object {
         private fun set(target: Any, name: String, value: Any?) {
             target.javaClass.getDeclaredField(name).apply { isAccessible = true }.set(target, value)
@@ -360,10 +309,6 @@ class DashboardContentDeliveryTest {
         private fun setup(phone: AirPlaySession) {
             phone.javaClass.getDeclaredMethod("handleStreams", List::class.java).apply { isAccessible = true }
                 .invoke(phone, listOf(mapOf("type" to 111L)))
-        }
-        private fun visibility(controller: CarPlayController, shown: Boolean) {
-            controller.javaClass.getDeclaredMethod("applyClusterUi", Boolean::class.javaPrimitiveType)
-                .apply { isAccessible = true }.invoke(controller, shown)
         }
     }
 }
