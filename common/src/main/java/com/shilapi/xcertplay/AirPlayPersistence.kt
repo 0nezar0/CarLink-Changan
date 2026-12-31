@@ -686,13 +686,13 @@ object AirPlayPersistence {
     }
 
     /**
-     * Session log output switch (issue #186). Defaults to true so existing behavior is
-     * unchanged: the key existed before but was never read. [LoggingGate] caches it per
-     * process, so toggling takes effect after restarting the app.
+     * Session log output switch (issue #186). CarLink: defaults to false, as the main edition does, so
+     * a fresh install keeps no diagnostic log unless the driver turns it on. [LoggingGate] caches it
+     * per process, so toggling takes effect after restarting the app.
      */
     fun loadDebugLogsEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY_DEBUG_LOGS_ENABLED, true)
+            .getBoolean(KEY_DEBUG_LOGS_ENABLED, false)
 
     fun saveDebugLogsEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()

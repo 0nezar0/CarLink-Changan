@@ -14,6 +14,7 @@ marked `CarLink` in the source.
 | `autoreceiver` `UsbAttachedActivity`, `AapService` (`ACTION_CHECK_USB`), `AapUsbConnection.startChosen` | Without USB permission the service asks for the chosen device and goes on after the answer | CarLink opens this screen itself, so Android has granted nothing, and "Cannot open device" was all that happened |
 | `autoreceiver` `WifiDirectManager`, `P2pRestartPolicy` | Wi-Fi Direct going off and on: longer waits between restarts, fewer log lines | 1026 restarts in four minutes in a car log |
 | `autoreceiver` `VideoKeyframeScanner.isKeyframe` | Scans the whole access unit and checks each NAL header's validity (open-headunit 228a0402) | A keyframe past the first few NAL headers, or next to an invalid header, was missed, so the picture broke up until the next keyframe |
+| `common` `AirPlayPersistence.loadDebugLogsEnabled` | Default false, as the main edition | A fresh install keeps no diagnostic log unless the driver turns it on |
 | `common` `CarPlayHostActivity` | Home and Settings, and missing CarPlay files, open CarLink; microphone level applied | The driver sees one app |
 | `common` `BootReceiver`, `UsbDeviceAutoLaunchReceiver`, `WifiForegroundTrigger`, `NavigationWidget`, `CarPlayHostVideoLayout`, `FloatingDotOverlay`, `CarPlayHostSessionListener` | Open `CarLinkLegacyActivity` instead of `DiPlayActivity` | Same |
 | `common` `UsbDeviceAutoLaunchReceiver` | A plugged-in phone opens CarLink while "Connect when plugged in" is on | That setting had no effect with CarLink closed |
