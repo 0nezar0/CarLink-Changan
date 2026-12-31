@@ -273,9 +273,12 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
             setOnClickListener { close() }
             val m = c.dpPx(12)
             setPadding(m, m, m, m)
-            // Wider where Connection type shares its line with Settings and Disconnect, so no label wraps.
-            val width = if (activity is LegacyAutoKitActivity) 420 else 560
-            addView(scroll, LayoutParams(min(c.dpPx(width), room - 2 * m), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+            // One width everywhere, so the panel is the same size with CarPlay, Android Auto and a box. It is
+            // the width Connection type needs beside Settings and Disconnect without a label wrapping; the box,
+            // with fewer buttons, has room to spare. On a wide car screen it keeps to 55%, so the projection
+            // beside it stays the larger part; a phone held upright, with no projection beside it, fills its width.
+            val cap = if (upright) room else room * 55 / 100
+            addView(scroll, LayoutParams(minOf(c.dpPx(PANEL_WIDTH_DP), room - 2 * m, cap), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         }
         addView(panel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
@@ -697,6 +700,9 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
 
     private companion object {
         const val IDLE_ALPHA = 0.7f
+        /** The panel's width in dp, the official app's own on a car screen, one size for CarPlay, Android
+         *  Auto and a box; capped to the screen so it still fits a narrow one. */
+        const val PANEL_WIDTH_DP = 600
         val DIM = listOf(0f, 0.3f, 0.5f, 0.7f)
     }
 }
