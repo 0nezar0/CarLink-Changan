@@ -5,6 +5,7 @@ import android.os.SystemClock
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.connection.CommManager
+import com.carlink.legacy.car.FceWheelKeys
 import com.carlink.legacy.connection.CarLinkConnector
 import com.carlink.legacy.connection.MusicResume
 import com.shilapi.xcertplay.DiagnosticRedactor
@@ -26,6 +27,10 @@ object LinkClock {
     @Volatile var endedAt = Long.MIN_VALUE / 2
         private set
     private var attemptSince: Long? = null
+    @Volatile private var app: Context? = null
+
+    /** Called once for the process. */
+    fun install(context: Context) { app = context.applicationContext }
 
     /** Why the last Android Auto attempt ended, until the next one begins. */
     @Volatile var androidAutoError: String? = null
@@ -38,6 +43,7 @@ object LinkClock {
         if (active) PhoneHistory.connected() else if (byItself) PhoneHistory.lost(PhoneRecord.Kind.DROPPED)
         if (!active && carPlaySince != null) endedAt = SystemClock.elapsedRealtime()
         carPlaySince = if (active) SystemClock.elapsedRealtime() else null
+        if (active) app?.let { FceWheelKeys.start(it, FceWheelKeys.Engine.CARPLAY) } else FceWheelKeys.stop(FceWheelKeys.Engine.CARPLAY)
     }
 
     /** Follows the Android Auto receiver from now on; a session already running then has no known start. */
@@ -48,8 +54,14 @@ object LinkClock {
         val app = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
             var first = true
+            var showing = false
             states.collect { state ->
                 val started = state is CommManager.ConnectionState.TransportStarted
+                if (started != showing) {
+                    showing = started
+                    if (started) FceWheelKeys.start(app, FceWheelKeys.Engine.ANDROID_AUTO)
+                    else FceWheelKeys.stop(FceWheelKeys.Engine.ANDROID_AUTO)
+                }
                 if (!started && androidAutoSince != null) endedAt = SystemClock.elapsedRealtime()
                 if (state is CommManager.ConnectionState.Disconnected) MusicResume.androidAutoEnded()
                 if (!started) androidAutoSince = null

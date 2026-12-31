@@ -1,6 +1,7 @@
 package com.carlink.legacy.autokit
 
 import com.andrerinas.openheadunit.aap.AapService
+import com.carlink.legacy.car.FceWheelKeys
 import com.carlink.legacy.connection.CarLinkConnector
 import com.shilapi.xcertplay.autoreceiver.DiAutoReceiver
 import android.app.Activity
@@ -177,6 +178,7 @@ class LegacyAutoKitActivity : Activity() {
         probeAndConnect()
     }
 
+    private var carSoundOn = false
     private val cancel: () -> Unit = { runOnUiThread { if (!isFinishing) leave() } }
 
     override fun onResume() {
@@ -201,6 +203,7 @@ class LegacyAutoKitActivity : Activity() {
             runCatching { unregisterReceiver(usbReceiver) }
         }
         main.removeCallbacksAndMessages(null)
+        carSoundEnded()
         manager?.stop("activity destroyed")
         if (AutoKitLink.cancel === cancel) {
             AutoKitLink.cancel = null
@@ -383,6 +386,25 @@ class LegacyAutoKitActivity : Activity() {
         recoverUntil = 0L
         attempts = 0
         waiting.show(false)
+        carSound()
+    }
+
+    /**
+     * On FCE firmware the car plays no app sound and keeps the wheel keys on its Bluetooth until CarLink takes
+     * its app source; the wheel's media keys then go to the box. Nothing on other head units.
+     */
+    private fun carSound() {
+        if (carSoundOn) return
+        carSoundOn = true
+        val iphone = AutoKitRecovery.phoneTypeOrRemembered(manager?.phoneType) == AutoKitCarPlayFrames.CARPLAY
+        FceWheelKeys.start(this, if (iphone) FceWheelKeys.Engine.CARPLAY else FceWheelKeys.Engine.ANDROID_AUTO,
+            boxKey = { key -> manager?.takeIf { it.isLive }?.let { it.sendKey(key, true); true } ?: false })
+    }
+
+    private fun carSoundEnded() {
+        if (!carSoundOn) return
+        carSoundOn = false
+        FceWheelKeys.stopBox()
     }
 
     private fun onPhase(phase: CarPlayBoxLinkSession.Phase) {
@@ -390,7 +412,10 @@ class LegacyAutoKitActivity : Activity() {
         AutoKitLink.phase(phase)
         when (phase) {
             is CarPlayBoxLinkSession.Phase.Linked -> if (!phase.phoneConnected) waiting.show(true)
-            is CarPlayBoxLinkSession.Phase.Ended -> if (!isFinishing) ended(phase.reason)
+            is CarPlayBoxLinkSession.Phase.Ended -> {
+                carSoundEnded()
+                if (!isFinishing) ended(phase.reason)
+            }
             else -> Unit
         }
     }

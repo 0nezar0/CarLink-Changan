@@ -48,6 +48,7 @@ object CarLinkFloatingPanel : Application.ActivityLifecycleCallbacks {
         app.registerActivityLifecycleCallbacks(this)
         com.carlink.legacy.connection.LiteMode.install(app)
         com.carlink.legacy.connection.MusicResume.install(app)
+        com.carlink.legacy.diagnostics.LinkClock.install(app)
         DiAutoReceiver.quietPermission = AiBoxUsbGrant::request
         AapProjectionActivity.exitMenu = ::toggle
         AapProjectionActivity.waiting = CarLinkAndroidAutoWaiting
