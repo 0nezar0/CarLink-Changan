@@ -391,7 +391,9 @@ object LegacySettingsPrefs {
     fun labUnlocked(c: Context): Boolean = p(c).getBoolean("lab_unlocked", false)
     fun setLabUnlocked(c: Context, v: Boolean) { p(c).edit().putBoolean("lab_unlocked", v).apply() }
 
-    fun hideAppStatusBar(c: Context): Boolean = p(c).getBoolean("hide_app_status_bar", false)
+    // Defaults to full screen, as the main edition does: the app's own screens hide the status and
+    // navigation bars from the first launch, until the driver turns it off.
+    fun hideAppStatusBar(c: Context): Boolean = p(c).getBoolean("hide_app_status_bar", true)
     fun setHideAppStatusBar(c: Context, v: Boolean) { p(c).edit().putBoolean("hide_app_status_bar", v).apply() }
 
     const val HIDE_BAR_OFF = "off"
