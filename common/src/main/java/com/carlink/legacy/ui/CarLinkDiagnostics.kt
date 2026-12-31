@@ -352,6 +352,7 @@ internal class CarLinkDiagnostics(
             }
             page = fresh
             pageSheet = CarLinkSheet(activity, text(R.string.carlink_fulllog_title), text(R.string.carlink_fulllog_body))
+                .narrow()
                 .picture(qrCode(urls.first()), text(R.string.carlink_fulllog_qr_a11y))
                 .note(ltrValue(urls.first()), centered = true)
                 .apply { if (urls.size > 1) note(text(R.string.carlink_fulllog_other, urls.drop(1).joinToString("  ·  ", transform = ::ltrValue))) }
@@ -410,6 +411,7 @@ internal class CarLinkDiagnostics(
     /** No browser on this screen: the phone opens the report instead. */
     private fun showCode(link: String) {
         CarLinkSheet(activity, text(R.string.carlink_report_qr_title), text(R.string.carlink_report_qr_body))
+            .narrow()
             .picture(qrCode(link), text(R.string.carlink_report_qr_a11y))
             .button(text(R.string.carlink_report_done))
             .show()

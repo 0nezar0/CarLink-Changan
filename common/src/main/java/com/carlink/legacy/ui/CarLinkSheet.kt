@@ -37,6 +37,11 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
     }
     private var buttons: LinearLayout? = null
     private var error: TextView? = null
+    /** The sheet's greatest width in dp. [narrow] lowers it for a page that needs no room. */
+    private var maxWidthDp = 760
+
+    /** A narrower sheet, for a page whose content is tall rather than wide (the full-log QR). */
+    fun narrow() = apply { maxWidthDp = 480 }
     private var grid: ViewGroup? = null
     private val tiles = ArrayList<View>()
 
@@ -276,7 +281,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(if (palette.dark) 0.55f else 0.32f)
             setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-            setLayout(minOf(context.resources.displayMetrics.widthPixels, context.dpPx(760)), WindowManager.LayoutParams.WRAP_CONTENT)
+            setLayout(minOf(context.resources.displayMetrics.widthPixels, context.dpPx(maxWidthDp)), WindowManager.LayoutParams.WRAP_CONTENT)
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
         dialog.show()
