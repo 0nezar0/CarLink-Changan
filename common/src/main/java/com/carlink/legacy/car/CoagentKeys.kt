@@ -38,11 +38,16 @@ internal object CoagentKeys {
     private var receiver: BroadcastReceiver? = null
     private var app: Context? = null
 
-    /** The media key for a Coagent name; volume and anything else stays with the car. */
+    /**
+     * The key for a Coagent name: Previous, Next, Play/Pause, and the voice-assist key (VR) for the
+     * wheels that have one, as modern CarLink's CoagentUnit maps it. Volume and anything else stays
+     * with the car. A wheel with no voice-assist key never sends VR, so nothing is added for it.
+     */
     fun mediaKey(code: String?): Int? = when (code?.trim()?.uppercase(java.util.Locale.US)) {
         "PRE", "PREV", "PREVIOUS" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
         "NEXT" -> KeyEvent.KEYCODE_MEDIA_NEXT
         "PLAY_PAUSE", "PLAYPAUSE" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+        "VR" -> KeyEvent.KEYCODE_VOICE_ASSIST
         else -> null
     }
 

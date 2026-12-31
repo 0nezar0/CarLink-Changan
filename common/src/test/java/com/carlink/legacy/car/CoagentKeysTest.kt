@@ -51,6 +51,13 @@ class CoagentKeysTest {
         assertEquals(KeyEvent.KEYCODE_MEDIA_NEXT, presses.take("NEXT", "DOWN"))
     }
 
+    @Test fun theVoiceKeyIsPressedOnlyFromAWheelThatSendsIt() {
+        assertEquals(KeyEvent.KEYCODE_VOICE_ASSIST, CoagentKeys.mediaKey("VR"))
+        CoagentKeys.start(app) { sent += it; true }
+        key("VR", "DOWN"); key("VR", "UP")
+        assertEquals(listOf(KeyEvent.KEYCODE_VOICE_ASSIST), sent)
+    }
+
     @Test fun volumeAndUnknownKeysStayWithTheCar() {
         listOf("VOLUP", "VOLDOWN", "MUTE", "", null).forEach { assertNull(CoagentKeys.mediaKey(it)) }
     }
