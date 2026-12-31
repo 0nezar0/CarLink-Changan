@@ -39,6 +39,7 @@ class WheelJoystickSessionTest {
     private lateinit var controller: CarPlayController
     private lateinit var sink: AndroidMediaSink
     private val phones = mutableListOf<AirPlaySession>()
+    private var siriRequests = 0
 
     @Before fun setUp() {
         service = Robolectric.buildService(WheelKeyService::class.java).create().get()
@@ -54,11 +55,9 @@ class WheelJoystickSessionTest {
         sink = AndroidMediaSink()
         CarPlayBackgroundSession.store(controller, sink, 800, 480, Any(),
             CarPlaySessionDisplay(800, 480, Surface.ROTATION_0, false, false, 800, 480)) {}
-        WheelZoomSettings.setEnabled(service, false)
-        WheelZoomSettings.setJoystick(service, true)
-        WheelZoomSettings.setJoystickAutoOff(service, false)
-        WheelZoomSettings.assign(service, WheelZoomSettings.Role.JOYSTICK, WheelKey(KeyEvent.KEYCODE_F4, 0, "?"))
-        WheelZoomSettings.assign(service, WheelZoomSettings.Role.NEXT, WheelKey(KeyEvent.KEYCODE_F5, 0, "?"))
+        WheelZoomSettings.setSiriKey(service, true)
+        WheelZoomSettings.assign(service, WheelZoomSettings.Role.SIRI, WheelKey(KeyEvent.KEYCODE_F4, 0, "?"))
+        service.requestSiri = { siriRequests++; true }
         service.javaClass.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service)
     }
 
@@ -120,21 +119,27 @@ class WheelJoystickSessionTest {
     @Test fun aControllerWaitingForAnIphoneMustNotTakeTheCarsMediaKey() {
         assertEquals("A live controller without an active iPhone is not a connected CarPlay session",
             false to false, press(KeyEvent.KEYCODE_F4))
+        assertEquals(false to false, press(KeyEvent.KEYCODE_MEDIA_NEXT))
     }
 
-    @Test fun aNewIphoneInsideTheSameControllerMustNotInheritJoystickMode() {
+    @Test fun aNewIphoneInsideTheSameControllerGetsItsOwnSiriSession() {
         attachPhone(newPhone())
+        val original = controller.activeAirPlaySessionToken()
+        assertNotNull(original)
         assertEquals(true to true, press(KeyEvent.KEYCODE_F4))
         attachPhone(newPhone())
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
-        assertEquals("Replacing the active phone must restore the keys even when the controller is reused",
-            false to false, press(KeyEvent.KEYCODE_F5))
+        assertNotNull(controller.activeAirPlaySessionToken())
+        assertNotSame(original, controller.activeAirPlaySessionToken())
+        assertEquals(true to true, press(KeyEvent.KEYCODE_F4))
+        assertEquals(false to false, press(KeyEvent.KEYCODE_F5))
     }
 
     @Test fun aRecordedPhoneWithoutAMainScreenDoesNotOwnTheWheel() {
         attachPhone(newPhone(withMain = false))
         assertNull(controller.activeAirPlaySessionToken())
         assertEquals(false to false, press(KeyEvent.KEYCODE_F4))
+        assertEquals(0, siriRequests)
     }
 
     @Test fun mainScreenTeardownAndResetupRestoreKeysWithoutAnyInterveningPress() {
@@ -148,6 +153,7 @@ class WheelJoystickSessionTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
         setup(phone, 110L)
         assertNotSame(original, controller.activeAirPlaySessionToken())
+        assertEquals(true to true, press(KeyEvent.KEYCODE_F4))
         assertEquals(false to false, press(KeyEvent.KEYCODE_F5))
     }
 
@@ -157,7 +163,7 @@ class WheelJoystickSessionTest {
             if (type == 110) {
                 called = true
                 assertNull(controller.activeAirPlaySessionToken())
-                assertEquals(false to false, press(KeyEvent.KEYCODE_F5))
+                assertEquals(false to false, press(KeyEvent.KEYCODE_F4))
             }
         })
         attachPhone(phone)
@@ -166,18 +172,19 @@ class WheelJoystickSessionTest {
         assertTrue(called)
     }
 
-    @Test fun replacementMainScreenResetsJoystickButPreservesAHeldKeysRelease() {
+    @Test fun replacementMainScreenPreservesAHeldKeysRelease() {
         val phone = newPhone()
         attachPhone(phone)
-        assertEquals(true to true, press(KeyEvent.KEYCODE_F4))
-        assertTrue(key(KeyEvent.KEYCODE_F5, true))
+        assertTrue(key(KeyEvent.KEYCODE_F4, true))
+        teardown(phone, 110L)
+        assertTrue(key(KeyEvent.KEYCODE_F4, true, repeat = 1))
+        assertTrue(key(KeyEvent.KEYCODE_F4, false))
+        assertEquals(false to false, press(KeyEvent.KEYCODE_F4))
         setup(phone, 110L)
-        assertTrue(key(KeyEvent.KEYCODE_F5, true, repeat = 1))
-        assertTrue(key(KeyEvent.KEYCODE_F5, false))
         assertEquals(false to false, press(KeyEvent.KEYCODE_F5))
     }
 
-    @Test fun aClusterContentStreamReplacementDoesNotResetTheMainScreenJoystick() {
+    @Test fun aClusterContentStreamReplacementDoesNotResetTheMainScreenSession() {
         val phone = newPhone()
         attachPhone(phone)
         val original = controller.activeAirPlaySessionToken()
@@ -186,7 +193,7 @@ class WheelJoystickSessionTest {
         teardown(phone, 111L)
         setup(phone, 111L)
         assertSame(original, controller.activeAirPlaySessionToken())
-        assertEquals(true to true, press(KeyEvent.KEYCODE_F5))
+        assertEquals(true to true, press(KeyEvent.KEYCODE_F4))
     }
 
     @Test fun aClosedPhoneCannotKeepWheelKeysEvenBeforeTheControllerPointerIsCleared() {
@@ -195,7 +202,7 @@ class WheelJoystickSessionTest {
         assertEquals(true to true, press(KeyEvent.KEYCODE_F4))
         phone.close() // The fixture listener leaves the stale activeSession pointer deliberately.
         assertNull(controller.activeAirPlaySessionToken())
-        assertEquals(false to false, press(KeyEvent.KEYCODE_F5))
+        assertEquals(false to false, press(KeyEvent.KEYCODE_F4))
     }
 
     @Test fun aClosedControllerDoesNotOwnTheWheelWhileItsSnapshotIsStillStored() {
@@ -203,7 +210,7 @@ class WheelJoystickSessionTest {
         assertEquals(true to true, press(KeyEvent.KEYCODE_F4))
         controller.close()
         assertNull(controller.activeAirPlaySessionToken())
-        assertEquals(false to false, press(KeyEvent.KEYCODE_F5))
+        assertEquals(false to false, press(KeyEvent.KEYCODE_F4))
     }
 
     @Test fun queuedMovementAndSelectAreDroppedWhenThePhoneIsReplaced() {

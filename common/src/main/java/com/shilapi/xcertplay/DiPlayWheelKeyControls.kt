@@ -8,74 +8,10 @@ import android.view.KeyEvent
 import android.widget.LinearLayout
 import com.shilapi.xcertplay.host.R
 
-/** Steering-wheel keys for the dashboard map zoom and the CarPlay joystick: the switches, the key service and the keys. */
-// One place for the key service setup, above every feature that needs it.
+/** CarLink: steering-wheel Siri key, its switch and the key service. */
 internal fun DiPlayActivity.wheelKeysSettingsInternal(card: LinearLayout) {
-    // The joystick and map zoom use BYD's media and custom keys.
-    val zoomAvailable = wheelMapZoomAvailable()
-    val vehicleKeysOn = WheelZoomSettings.joystick(this) ||
-        (zoomAvailable && WheelZoomSettings.enabled(this))
-    if (WheelZoomSettings.siriKey(this) || vehicleKeysOn) wheelKeyServiceControls(card)
+    if (WheelZoomSettings.siriKey(this)) wheelKeyServiceControls(card)
     siriKeyControls(card)
-    // Keep previously configured controls reachable even if package detection misses the car.
-    if (zoomAvailable || WheelZoomSettings.joystick(this)) wheelKeyControls(card)
-}
-
-// Map zoom only works where the dashboard map card used to show these controls.
-internal fun DiPlayActivity.wheelMapZoomAvailable(): Boolean {
-    // Map zoom needed the instrument-cluster display, which Lite no longer drives.
-    return false
-}
-
-internal fun DiPlayActivity.wheelKeyControls(card: LinearLayout) {
-    val zoomAvailable = wheelMapZoomAvailable()
-    if (zoomAvailable) {
-        toggle(card, getString(R.string.wheel_map_zoom), getString(R.string.wheel_map_zoom_description),
-            WheelZoomSettings.enabled(this)) {
-            WheelZoomSettings.setEnabled(this, it)
-            render()
-        }
-    }
-    toggle(card, getString(R.string.wheel_joystick), getString(R.string.wheel_joystick_description),
-        WheelZoomSettings.joystick(this)) {
-        WheelZoomSettings.setJoystick(this, it)
-        render()
-    }
-    val zoom = zoomAvailable && WheelZoomSettings.enabled(this)
-    val joystick = WheelZoomSettings.joystick(this)
-    if (!zoom && !joystick) return
-    if (zoom) {
-        val behaviours = WheelZoomSettings.Behaviour.entries
-        choice(card, getString(R.string.wheel_zoom_behaviour),
-            listOf(getString(R.string.wheel_zoom_behaviour_toggle), getString(R.string.wheel_zoom_behaviour_timed)),
-            behaviours.indexOf(WheelZoomSettings.behaviour(this)), reconnects = false) {
-            WheelZoomSettings.setBehaviour(this, behaviours[it])
-        }
-    }
-    if (joystick) {
-        toggle(card, getString(R.string.wheel_joystick_auto_off), getString(R.string.wheel_joystick_auto_off_description),
-            WheelZoomSettings.joystickAutoOff(this)) { WheelZoomSettings.setJoystickAutoOff(this, it) }
-    }
-    for (role in WheelZoomSettings.Role.entries) {
-        // A key can serve both: the mode key goes back in the joystick, the zoom keys move it.
-        val zoomName = when (role) {
-            WheelZoomSettings.Role.MODE -> R.string.wheel_key_role_mode
-            WheelZoomSettings.Role.ZOOM_IN -> R.string.wheel_key_role_zoom_in
-            WheelZoomSettings.Role.ZOOM_OUT -> R.string.wheel_key_role_zoom_out
-            else -> null
-        }.takeIf { zoom }
-        val joystickName = when (role) {
-            WheelZoomSettings.Role.MODE -> R.string.wheel_key_role_back
-            WheelZoomSettings.Role.ZOOM_IN, WheelZoomSettings.Role.PREVIOUS -> R.string.wheel_key_role_previous
-            WheelZoomSettings.Role.ZOOM_OUT, WheelZoomSettings.Role.NEXT -> R.string.wheel_key_role_next
-            WheelZoomSettings.Role.JOYSTICK -> R.string.wheel_key_role_joystick
-            WheelZoomSettings.Role.SELECT -> R.string.wheel_key_role_select
-            WheelZoomSettings.Role.SIRI -> null
-        }.takeIf { joystick }
-        val names = listOfNotNull(zoomName, joystickName)
-        if (names.isEmpty()) continue
-        wheelKeyAssignButton(card, role, names.joinToString(" · ") { getString(it) })
-    }
 }
 
 /** A wheel key that opens Siri on any car whose key reaches the key service. */
@@ -137,13 +73,6 @@ internal fun DiPlayActivity.wheelKeyAssignButton(card: LinearLayout, role: Wheel
 }
 
 internal fun DiPlayActivity.wheelKeyRoleName(role: WheelZoomSettings.Role): Int = when (role) {
-    WheelZoomSettings.Role.MODE -> R.string.wheel_key_role_mode
-    WheelZoomSettings.Role.ZOOM_IN -> R.string.wheel_key_role_zoom_in
-    WheelZoomSettings.Role.ZOOM_OUT -> R.string.wheel_key_role_zoom_out
-    WheelZoomSettings.Role.JOYSTICK -> R.string.wheel_key_role_joystick
-    WheelZoomSettings.Role.PREVIOUS -> R.string.wheel_key_role_previous
-    WheelZoomSettings.Role.NEXT -> R.string.wheel_key_role_next
-    WheelZoomSettings.Role.SELECT -> R.string.wheel_key_role_select
     WheelZoomSettings.Role.SIRI -> R.string.wheel_key_role_siri
 }
 

@@ -23,8 +23,7 @@ class WheelKeyPermissionSetupTest {
     private var allow = true
 
     @Before fun setup() {
-        WheelZoomSettings.setEnabled(context, false)
-        WheelZoomSettings.setJoystick(context, false)
+        WheelZoomSettings.setSiriKey(context, false)
         Settings.Secure.putString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, other)
         Settings.Secure.putInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0)
     }
@@ -100,9 +99,9 @@ class WheelKeyPermissionSetupTest {
     }
 
     @Test fun disablingTheFeaturesDuringTheRestoreGraceStopsTheRequest() {
-        WheelZoomSettings.setEnabled(context, true)
+        WheelZoomSettings.setSiriKey(context, true)
         assertTrue(WheelKeyService.needsRestore(context))
-        WheelZoomSettings.setEnabled(context, false)
+        WheelZoomSettings.setSiriKey(context, false)
         assertFalse(WheelKeyService.needsRestore(context))
         assertFalse(WheelKeyService.applyServiceSettings(context, ::shell) { WheelKeyService.needsRestore(context) })
         assertTrue(commands.isEmpty())

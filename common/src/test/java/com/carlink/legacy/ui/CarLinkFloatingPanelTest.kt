@@ -232,12 +232,10 @@ class CarLinkFloatingPanelTest {
         assertTrue(runCatching { pm.getActivityInfo(ComponentName(activity, "com.andrerinas.openheadunit.main.SettingsActivity"), 0) }.isFailure)
     }
 
-    @Test fun eachWheelKeyIsListedOnceWithWhatItDoes() {
-        assertTrue(CarLinkWheelKeys.roles(zoom = false, joystick = false).isEmpty())
-        val both = CarLinkWheelKeys.roles(zoom = true, joystick = true).toMap()
-        assertEquals(2, both.getValue(WheelZoomSettings.Role.MODE).size)
-        assertEquals(1, both.getValue(WheelZoomSettings.Role.SELECT).size)
-        assertFalse(WheelZoomSettings.Role.SIRI in both)
+    @Test fun onlyTheSiriWheelKeyRemainsAssignable() {
+        assertEquals(listOf(WheelZoomSettings.Role.SIRI), WheelZoomSettings.Role.values().toList())
+        assertEquals(com.shilapi.xcertplay.host.R.string.wheel_key_role_siri,
+            CarLinkWheelKeys.name(WheelZoomSettings.Role.SIRI))
     }
 
     /** The box's CarPlay had a panel with only the dimmer and the way out (owner, 2026-12-30). */

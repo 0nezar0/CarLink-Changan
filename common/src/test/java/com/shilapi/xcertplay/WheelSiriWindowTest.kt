@@ -158,10 +158,9 @@ class WheelSiriWindowTest {
         assertEquals(KeyEvent.KEYCODE_F6, WheelZoomSettings.key(settings, WheelZoomSettings.Role.SIRI)?.code)
     }
 
-    @Test fun siriZoomAndJoystickShowTheirSharedServiceSetupOnlyOnce() {
+    @Test fun siriShowsItsServiceSetupOnlyOnceWithSavedRemovedWheelRoles() {
         settings.setTheme(android.R.style.Theme_Material_NoActionBar)
-        WheelZoomSettings.setEnabled(settings, true)
-        WheelZoomSettings.setJoystick(settings, true)
+        saveRemovedWheelSettings()
         WheelZoomSettings.setSiriKey(settings, true)
         // A recognized BYD unit offers its wheel controls even without an available map.
         org.robolectric.Shadows.shadowOf(settings.packageManager)
@@ -182,35 +181,35 @@ class WheelSiriWindowTest {
         // The setup sits above the features it serves.
         assertTrue(texts.indexOf(settings.getString(R.string.wheel_keys_service_off)) <
             texts.indexOf(settings.getString(R.string.wheel_siri_key)))
-        assertTrue(texts.any { it == settings.getString(R.string.wheel_joystick) })
+        assertEquals(1, texts.count { it == settings.getString(R.string.wheel_siri_key) })
     }
 
-    @Test fun nonBydUnitKeepsItsSavedJoystickControlsWithoutOfferingUnavailableMapZoom() {
+    @Test fun nonBydUnitDoesNotOfferRemovedZoomOrJoystickControlsForSavedSettings() {
         settings.setTheme(android.R.style.Theme_Material_NoActionBar)
         WheelZoomSettings.setSiriKey(settings, false)
-        WheelZoomSettings.setJoystick(settings, true)
-        val joystickKey = WheelKey(KeyEvent.KEYCODE_F8, 0, "external-wheel")
-        WheelZoomSettings.assign(settings, WheelZoomSettings.Role.JOYSTICK, joystickKey)
+        saveRemovedWheelSettings()
         AirPlayPersistence.saveClusterMapEnabled(settings, false)
 
         val controls = wheelControls()
-        val joystick = views(controls).filterIsInstance<Switch>().single {
-            it.contentDescription == settings.getString(R.string.wheel_joystick)
-        }
-        assertTrue(joystick.isChecked)
-        assertSharedServiceSetupOnce(controls)
-        assertFalse(views(controls).filterIsInstance<Switch>().any {
-            it.contentDescription == settings.getString(R.string.wheel_map_zoom)
-        })
-        assertTrue(views(controls).filterIsInstance<TextView>().any {
-            it.text.toString() == settings.getString(R.string.wheel_key_assign,
-                settings.getString(R.string.wheel_key_role_joystick), joystickKey.toString())
+        assertFalse(WheelZoomSettings.anyEnabled(settings))
+        assertFalse(WheelKeyService.needsRestore(settings))
+        val switches = views(controls).filterIsInstance<Switch>().toList()
+        assertEquals(1, switches.size)
+        assertEquals(settings.getString(R.string.wheel_siri_key), switches.single().contentDescription)
+        assertFalse(switches.single().isChecked)
+        assertFalse(views(controls).filterIsInstance<TextView>().any {
+            it.text.toString() == settings.getString(R.string.wheel_keys_service_off)
         })
 
-        joystick.performClick()
+        WheelZoomSettings.setSiriKey(settings, true)
+        assertSharedServiceSetupOnce(wheelControls())
+    }
 
-        assertFalse(WheelZoomSettings.joystick(settings))
-        assertEquals(joystickKey, WheelZoomSettings.key(settings, WheelZoomSettings.Role.JOYSTICK))
+    private fun saveRemovedWheelSettings() {
+        settings.getSharedPreferences("diplay_wheel_map_zoom", Context.MODE_PRIVATE).edit()
+            .putBoolean("enabled", true).putBoolean("joystick", true)
+            .putString("key_JOYSTICK", WheelKey(KeyEvent.KEYCODE_F8, 0, "external-wheel").encode())
+            .commit()
     }
 
     private fun wheelControls() = LinearLayout(settings).also { controls ->

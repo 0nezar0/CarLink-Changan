@@ -26,16 +26,15 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.PAUSED)
 class WheelKeyServiceTest {
     private lateinit var service: WheelKeyService
-    private var route: Any? = "visible-phone-one-map"
     private var learned = 0
 
     @Before fun setUp() {
         service = Robolectric.buildService(WheelKeyService::class.java).create().get()
         service.getSharedPreferences("diplay_wheel_map_zoom", Context.MODE_PRIVATE).edit().clear().commit()
-        service.mapRoute = { route }
-        WheelZoomSettings.setEnabled(service, true)
-        WheelZoomSettings.assign(service, WheelZoomSettings.Role.MODE, WheelKey(KeyEvent.KEYCODE_F1, 0, "?"))
-        WheelZoomSettings.assign(service, WheelZoomSettings.Role.ZOOM_IN, WheelKey(KeyEvent.KEYCODE_F2, 0, "?"))
+        WheelZoomSettings.setSiriKey(service, true)
+        WheelZoomSettings.assign(service, WheelZoomSettings.Role.SIRI, WheelKey(KeyEvent.KEYCODE_F1, 0, "?"))
+        service.session = { phone }
+        service.requestSiri = { siriRequests++; true }
         connect()
         service.getSystemService(AudioManager::class.java).mode = AudioManager.MODE_NORMAL
     }
@@ -45,17 +44,27 @@ class WheelKeyServiceTest {
         CarPlayBackgroundSession.clear()
     }
 
-    private val knobs = mutableListOf<com.shilapi.xcertplay.airplay.AirPlayKnobState>()
     private var phone: Any? = "phone-one"
-    private var routeStarted = false
 
-    private fun joystickSetUp() {
-        service.session = { phone }
-        service.knob = { knobs.add(it) }
-        service.routeActive = { routeStarted }
-        WheelZoomSettings.setJoystick(service, true)
-        WheelZoomSettings.assign(service, WheelZoomSettings.Role.JOYSTICK, WheelKey(KeyEvent.KEYCODE_F4, 0, "?"))
-        WheelZoomSettings.assign(service, WheelZoomSettings.Role.NEXT, WheelKey(KeyEvent.KEYCODE_F5, 0, "?"))
+    private val removedKeys = listOf(
+        Triple("MODE", 305, 300), Triple("ZOOM_IN", 291, 115), Triple("ZOOM_OUT", 292, 114),
+        Triple("JOYSTICK", 289, 89), Triple("PREVIOUS", 88, 268), Triple("NEXT", 87, 270),
+        Triple("SELECT", 353, 505),
+    )
+
+    private fun saveRemovedWheelSettings(custom: Boolean = false) {
+        val edit = service.getSharedPreferences("diplay_wheel_map_zoom", Context.MODE_PRIVATE).edit()
+            .putBoolean("enabled", true).putString("behaviour", "TIMED")
+            .putBoolean("joystick", true).putBoolean("joystick_auto_off", false)
+        if (custom) {
+            val generic = listOf(KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_NEXT,
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK,
+                KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER)
+            removedKeys.forEachIndexed { i, (role, _, _) ->
+                edit.putString("key_" + role, WheelKey(generic[i], 0, "?").encode())
+            }
+        }
+        edit.commit()
     }
 
     private fun press(code: Int): Pair<Boolean, Boolean> = key(code, true) to key(code, false)
@@ -69,23 +78,18 @@ class WheelKeyServiceTest {
             KeyEvent(time, time, if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, code, repeat, 0, -1, 0),
         ) as Boolean
 
-    private fun zoomOn() {
-        assertTrue(key(KeyEvent.KEYCODE_F1, true))
-        assertTrue(key(KeyEvent.KEYCODE_F1, false))
-    }
-
     private fun learn(cancelled: () -> Unit = {}): Boolean =
-        WheelKeyService.learn(WheelZoomSettings.Role.MODE, cancelled) { _, _ -> learned++ }
+        WheelKeyService.learn(WheelZoomSettings.Role.SIRI, cancelled) { _, _ -> learned++ }
 
     @Test fun disabledSwitchCancelsLearningAndRestoresItsVisiblePrompt() {
         val assign = Button(service).apply { text = "Press a key" }
         assertTrue(learn { assign.text = "Assign" })
-        WheelZoomSettings.setEnabled(service, false)
+        WheelZoomSettings.setSiriKey(service, false)
         assertEquals("Assign", assign.text.toString())
         assertFalse(key(KeyEvent.KEYCODE_F3, true))
         assertFalse(key(KeyEvent.KEYCODE_F3, false))
         assertEquals(0, learned)
-        assertEquals(KeyEvent.KEYCODE_F1, WheelZoomSettings.key(service, WheelZoomSettings.Role.MODE)?.code)
+        assertEquals(KeyEvent.KEYCODE_F1, WheelZoomSettings.key(service, WheelZoomSettings.Role.SIRI)?.code)
     }
 
     @Test fun cancelAndTimeoutDoNotLeaveTheNextKeyCaptured() {
@@ -106,7 +110,7 @@ class WheelKeyServiceTest {
         assertTrue(learn())
         assertTrue(key(KeyEvent.KEYCODE_F3, true))
         WheelKeyService.cancelLearning()
-        WheelZoomSettings.setEnabled(service, false)
+        WheelZoomSettings.setSiriKey(service, false)
         assertTrue(key(KeyEvent.KEYCODE_F3, true, repeat = 1))
         assertTrue(key(KeyEvent.KEYCODE_F3, false))
         assertFalse(key(KeyEvent.KEYCODE_F3, true))
@@ -126,91 +130,107 @@ class WheelKeyServiceTest {
         assertEquals(0, learned)
     }
 
-    @Test fun pollingEndsZoomWithoutAKeyAndReconnectKeepsVolume() {
-        zoomOn()
-        route = null
+    @Test fun pollingCancelsLearningWhenTheSettingWasTurnedOff() {
+        var cancelled = 0
+        assertTrue(learn { cancelled++ })
+        service.getSharedPreferences("diplay_wheel_map_zoom", Context.MODE_PRIVATE).edit().putBoolean("siri_key", false).commit()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
-        route = "visible-phone-two-map"
-        assertFalse(key(KeyEvent.KEYCODE_F2, true))
-        assertFalse(key(KeyEvent.KEYCODE_F2, false))
+        assertEquals(1, cancelled)
+        assertEquals(false to false, press(KeyEvent.KEYCODE_F2))
     }
 
-    @Test fun disablingAndReenablingEndsZoomButPreservesAHeldRelease() {
-        zoomOn()
-        assertTrue(key(KeyEvent.KEYCODE_F2, true))
-        WheelZoomSettings.setEnabled(service, false)
-        assertTrue(key(KeyEvent.KEYCODE_F2, false))
-        WheelZoomSettings.setEnabled(service, true)
-        assertFalse(key(KeyEvent.KEYCODE_F2, true))
-        assertFalse(key(KeyEvent.KEYCODE_F2, false))
+    @Test fun disablingAndReenablingSiriPreservesAHeldRelease() {
+        assertTrue(key(KeyEvent.KEYCODE_F1, true))
+        WheelZoomSettings.setSiriKey(service, false)
+        assertTrue(key(KeyEvent.KEYCODE_F1, false))
+        WheelZoomSettings.setSiriKey(service, true)
+        assertTrue(key(KeyEvent.KEYCODE_F1, true, time = 1_000))
+        assertTrue(key(KeyEvent.KEYCODE_F1, false, time = 1_000))
+        assertEquals(2, siriRequests)
     }
 
     @Test fun callChangesPreserveCompletePressesAndCancelLearning() {
-        zoomOn()
         val audio = service.getSystemService(AudioManager::class.java)
         audio.mode = AudioManager.MODE_IN_COMMUNICATION
-        assertFalse(key(KeyEvent.KEYCODE_F2, true))
+        assertFalse(key(KeyEvent.KEYCODE_F1, true))
         audio.mode = AudioManager.MODE_NORMAL
-        assertFalse(key(KeyEvent.KEYCODE_F2, false))
-        assertTrue(key(KeyEvent.KEYCODE_F2, true))
+        assertFalse(key(KeyEvent.KEYCODE_F1, false))
+        assertTrue(key(KeyEvent.KEYCODE_F1, true))
         audio.mode = AudioManager.MODE_RINGTONE
-        assertTrue(key(KeyEvent.KEYCODE_F2, false))
+        assertTrue(key(KeyEvent.KEYCODE_F1, false))
         assertTrue(learn())
         assertFalse(key(KeyEvent.KEYCODE_F3, true))
         assertFalse(key(KeyEvent.KEYCODE_F3, false))
         assertEquals(0, learned)
     }
 
-    @Test fun joystickKeysDriveTheKnobAndTheModeKeyGoesBackOnlyWhileItIsOn() {
-        joystickSetUp()
-        assertEquals(false to false, press(KeyEvent.KEYCODE_F5))
-        assertEquals(true to true, press(KeyEvent.KEYCODE_F4))
-        assertEquals(true to true, press(KeyEvent.KEYCODE_F5))
-        assertEquals(true to true, press(KeyEvent.KEYCODE_F2))
+    @Test fun savedZoomAndJoystickSettingsLeaveDefaultKeysToTheCar() {
+        saveRemovedWheelSettings()
+        for ((_, code, scan) in removedKeys) {
+            for (repeat in 0..1) {
+                assertFalse(physical(code, scan, true, repeat))
+            }
+            assertFalse(physical(code, scan, false, 0))
+        }
+        assertEquals(0, siriRequests)
+        WheelZoomSettings.setSiriKey(service, false)
+        assertFalse(WheelZoomSettings.anyEnabled(service))
+        assertFalse(learn())
+        for ((_, code, scan) in removedKeys) {
+            assertFalse(physical(code, scan, true, 0))
+            assertFalse(physical(code, scan, false, 0))
+        }
+    }
+
+    @Test fun savedCustomZoomAndJoystickSettingsLeaveGenericKeysToTheCar() {
+        saveRemovedWheelSettings(custom = true)
+        for (code in listOf(KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_NEXT,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK,
+            KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER)) {
+            assertEquals(false to false, press(code))
+        }
+        assertEquals(0, siriRequests)
         assertEquals(true to true, press(KeyEvent.KEYCODE_F1))
-        assertEquals(listOf(1, -1), knobs.take(2).map { it.wheel })
-        assertTrue(knobs[2].back)
-        assertEquals(true to true, press(KeyEvent.KEYCODE_F4))
-        // With the joystick off the mode key switches the zoom again.
-        zoomOn()
-        assertEquals(3, knobs.size)
+        assertEquals(1, siriRequests)
+        assertEquals(KeyEvent.KEYCODE_F1, WheelZoomSettings.key(service, WheelZoomSettings.Role.SIRI)?.code)
     }
 
-    @Test fun joystickEndsAfterIdleAndWhenARouteStarts() {
-        joystickSetUp()
-        press(KeyEvent.KEYCODE_F4)
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(WheelZoomSettings.JOYSTICK_IDLE_MILLIS))
-        assertEquals(false to false, press(KeyEvent.KEYCODE_F5))
-        press(KeyEvent.KEYCODE_F4)
-        routeStarted = true
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1_100))
-        assertEquals(false to false, press(KeyEvent.KEYCODE_F5))
-        assertTrue(knobs.isEmpty())
+    @Test fun restoringAnOldBackupKeepsTheSavedSiriKeyAndIgnoresRemovedWheelRoles() {
+        saveRemovedWheelSettings(custom = true)
+        val backup = org.json.JSONObject(com.carlink.legacy.ui.LegacySettingsPrefs.exportBackupJson(service))
+            .put("car_brand", "byd")
+            .put("joystick", true)
+            .put("wheel_map_zoom", true)
+            .put("key_JOYSTICK", "JOYSTICK")
+            .put("key_ZOOM_IN", "ZOOM_IN")
+        assertTrue(com.carlink.legacy.ui.LegacySettingsPrefs.importBackupJson(service, backup.toString()))
+        assertEquals(false to false, press(KeyEvent.KEYCODE_MEDIA_NEXT))
+        assertEquals(true to true, press(KeyEvent.KEYCODE_F1))
+        assertEquals(1, siriRequests)
+        assertEquals(listOf(WheelZoomSettings.Role.SIRI), WheelZoomSettings.Role.values().toList())
     }
 
-    @Test fun joystickWithoutAutoOffStaysOnButEndsWithTheSettingOrANewPhone() {
-        joystickSetUp()
-        WheelZoomSettings.setJoystickAutoOff(service, false)
-        press(KeyEvent.KEYCODE_F4)
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(WheelZoomSettings.JOYSTICK_IDLE_MILLIS * 2))
-        assertEquals(true to true, press(KeyEvent.KEYCODE_F5))
-        phone = "phone-two"
-        assertEquals(false to false, press(KeyEvent.KEYCODE_F5))
-        press(KeyEvent.KEYCODE_F4)
-        WheelZoomSettings.setJoystick(service, false)
-        assertEquals(false to false, press(KeyEvent.KEYCODE_F5))
-        assertEquals(1, knobs.size)
+    @Test fun malformedSavedRemovedWheelSettingsDoNotAffectSiri() {
+        service.getSharedPreferences("diplay_wheel_map_zoom", Context.MODE_PRIVATE).edit()
+            .putString("enabled", "invalid").putInt("joystick", 1)
+            .putString("key_MODE", "unknown").commit()
+        assertEquals(false to false, press(KeyEvent.KEYCODE_MEDIA_NEXT))
+        assertEquals(true to true, press(KeyEvent.KEYCODE_F1))
+        assertEquals(1, siriRequests)
     }
 
-    @Test fun learningTakesTheNextKeyBeforeTheJoystick() {
-        joystickSetUp()
-        WheelZoomSettings.setEnabled(service, false)
+    @Test fun learningTakesTheNextKeyBeforeSiri() {
         assertTrue(learn())
-        assertEquals(true to true, press(KeyEvent.KEYCODE_F4))
+        assertEquals(true to true, press(KeyEvent.KEYCODE_F1))
         assertEquals(1, learned)
-        assertEquals(KeyEvent.KEYCODE_F4, WheelZoomSettings.key(service, WheelZoomSettings.Role.MODE)?.code)
-        assertTrue(knobs.isEmpty())
+        assertEquals(KeyEvent.KEYCODE_F1, WheelZoomSettings.key(service, WheelZoomSettings.Role.SIRI)?.code)
+        assertEquals(0, siriRequests)
     }
+
+    private fun physical(code: Int, scan: Int, down: Boolean, repeat: Int): Boolean = service.javaClass
+        .getDeclaredMethod("onKeyEvent", KeyEvent::class.java).apply { isAccessible = true }.invoke(service,
+            KeyEvent(0, 0, if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, code, repeat, 0, -1, scan),
+        ) as Boolean
 
     @Test
     fun theAllowedListKeepsOtherServicesAndRebindsAListedButStoppedService() {
@@ -226,7 +246,7 @@ class WheelKeyServiceTest {
     private var siriRequests = 0
 
     private fun siriSetUp() {
-        WheelZoomSettings.setEnabled(service, false)
+        WheelZoomSettings.setSiriKey(service, false)
         WheelZoomSettings.setSiriKey(service, true)
         WheelZoomSettings.assign(service, WheelZoomSettings.Role.SIRI, WheelKey(KeyEvent.KEYCODE_F6, 0, "?"))
         service.session = { phone }
@@ -258,7 +278,7 @@ class WheelKeyServiceTest {
         WheelZoomSettings.setSiriKey(service, false)
         assertFalse(key(KeyEvent.KEYCODE_F6, true))
         assertFalse(key(KeyEvent.KEYCODE_F6, false))
-        WheelZoomSettings.setEnabled(service, true) // the stored Siri key must not come back through the zoom roles
+        saveRemovedWheelSettings()
         assertFalse(key(KeyEvent.KEYCODE_F6, true))
         assertFalse(key(KeyEvent.KEYCODE_F6, false))
         assertEquals(0, siriRequests)
@@ -282,51 +302,26 @@ class WheelKeyServiceTest {
         assertFalse(WheelZoomSettings.isSiriKey(service, assigned))
     }
 
-    @Test fun theSiriKeyRefusesAKeyThatAnActiveRoleUses() {
-        WheelZoomSettings.setSiriKey(service, true)
-        WheelZoomSettings.assign(service, WheelZoomSettings.Role.SIRI, WheelKey(KeyEvent.KEYCODE_F6, 0, "?"))
+    @Test fun theSiriKeyCanUseAKeyThatRemovedRolesUsedBefore() {
+        saveRemovedWheelSettings(custom = true)
         var taken: WheelZoomSettings.Role? = null
         assertTrue(WheelKeyService.learn(WheelZoomSettings.Role.SIRI, refused = { taken = it }) { _, _ -> learned++ })
-        assertTrue(key(KeyEvent.KEYCODE_F1, true))
-        assertTrue(key(KeyEvent.KEYCODE_F1, false))
-        assertEquals(WheelZoomSettings.Role.MODE, taken)
-        assertEquals(0, learned)
-        assertEquals(KeyEvent.KEYCODE_F6, WheelZoomSettings.key(service, WheelZoomSettings.Role.SIRI)?.code)
+        assertTrue(key(KeyEvent.KEYCODE_MEDIA_NEXT, true))
+        assertTrue(key(KeyEvent.KEYCODE_MEDIA_NEXT, false))
+        assertNull(taken)
+        assertEquals(1, learned)
+        assertEquals(KeyEvent.KEYCODE_MEDIA_NEXT, WheelZoomSettings.key(service, WheelZoomSettings.Role.SIRI)?.code)
     }
 
-    @Test fun aZoomKeyRefusesTheSiriKey() {
-        WheelZoomSettings.setSiriKey(service, true)
-        WheelZoomSettings.assign(service, WheelZoomSettings.Role.SIRI, WheelKey(KeyEvent.KEYCODE_F6, 0, "?"))
-        var taken: WheelZoomSettings.Role? = null
-        assertTrue(WheelKeyService.learn(WheelZoomSettings.Role.MODE, refused = { taken = it }) { _, _ -> learned++ })
-        assertTrue(key(KeyEvent.KEYCODE_F6, true))
-        assertTrue(key(KeyEvent.KEYCODE_F6, false))
-        assertEquals(WheelZoomSettings.Role.SIRI, taken)
-        assertEquals(KeyEvent.KEYCODE_F1, WheelZoomSettings.key(service, WheelZoomSettings.Role.MODE)?.code)
-    }
-
-    @Test fun onlyConflictsWithAnActiveSiriKeyAreRefused() {
-        val mode = WheelKey(KeyEvent.KEYCODE_F1, 0, "?")
-        // Zoom and joystick keep their own rules; the Siri setting is off.
-        assertNull(WheelZoomSettings.conflict(service, WheelZoomSettings.Role.ZOOM_IN, mode))
-        WheelZoomSettings.setSiriKey(service, true)
-        assertEquals(WheelZoomSettings.Role.MODE, WheelZoomSettings.conflict(service, WheelZoomSettings.Role.SIRI, mode))
-        WheelZoomSettings.setEnabled(service, false)
-        assertNull(WheelZoomSettings.conflict(service, WheelZoomSettings.Role.SIRI, mode))
-    }
-
-    @Test fun theSiriKeyWinsOverAnotherRoleWithTheSameKey() {
+    @Test fun theSiriKeyWinsOverSavedRemovedRolesWithTheSameKey() {
         siriSetUp()
-        // MODE keeps F1 while zoom is off, so learning allowed the same key for Siri.
-        WheelZoomSettings.assign(service, WheelZoomSettings.Role.SIRI, WheelKey(KeyEvent.KEYCODE_F1, 0, "?"))
-        assertTrue(key(KeyEvent.KEYCODE_F1, true, time = 0))
-        assertTrue(key(KeyEvent.KEYCODE_F1, false, time = 0))
+        saveRemovedWheelSettings(custom = true)
+        WheelZoomSettings.assign(service, WheelZoomSettings.Role.SIRI, WheelKey(KeyEvent.KEYCODE_MEDIA_NEXT, 0, "?"))
+        assertTrue(key(KeyEvent.KEYCODE_MEDIA_NEXT, true, time = 0))
+        assertTrue(key(KeyEvent.KEYCODE_MEDIA_NEXT, false, time = 0))
         assertEquals(1, siriRequests)
-        // Zoom turned on later still leaves the key to Siri.
-        WheelZoomSettings.setEnabled(service, true)
-        assertTrue(key(KeyEvent.KEYCODE_F1, true, time = 1_000))
-        assertTrue(key(KeyEvent.KEYCODE_F1, false, time = 1_000))
+        assertTrue(key(KeyEvent.KEYCODE_MEDIA_NEXT, true, time = 1_000))
+        assertTrue(key(KeyEvent.KEYCODE_MEDIA_NEXT, false, time = 1_000))
         assertEquals(2, siriRequests)
     }
-
 }

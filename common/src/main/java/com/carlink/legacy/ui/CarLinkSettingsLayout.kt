@@ -159,10 +159,6 @@ class CarLinkSettingsLayout(
             R.string.call_voice_filter to R.drawable.carlink_ic_graphic_eq,
             R.string.settings_call_mic_compatibility to R.drawable.carlink_ic_mic,
             R.string.wheel_siri_key to R.drawable.carlink_ic_mic,
-            R.string.wheel_map_zoom to R.drawable.carlink_ic_navigation,
-            R.string.wheel_joystick to R.drawable.carlink_ic_search_hands_free,
-            R.string.wheel_joystick_auto_off to R.drawable.carlink_ic_schedule,
-            R.string.wheel_zoom_behaviour to R.drawable.carlink_ic_schedule,
             R.string.wheel_keys_enable_adb to R.drawable.carlink_ic_settings,
             R.string.carlink_wheel_keep_play_pause to R.drawable.carlink_ic_search_hands_free,
             R.string.carlink_settings_same_wifi_wired to R.drawable.carlink_ic_wifi,
@@ -949,10 +945,7 @@ class CarLinkSettingsLayout(
         val card = glassCard()
         card.addView(sectionHeader(context.getString(R.string.carlink_wheel_keys)))
         val siri = WheelZoomSettings.siriKey(context)
-        val zoomAvailable = CarLinkWheelKeys.zoomAvailable(context)
-        val zoom = zoomAvailable && WheelZoomSettings.enabled(context)
-        val joystick = WheelZoomSettings.joystick(context)
-        if ((siri || zoom || joystick) && !WheelKeyService.connected()) {
+        if (siri && !WheelKeyService.connected()) {
             card.addView(actionRow(
                 title = context.getString(R.string.wheel_keys_enable_adb),
                 subtitle = context.getString(if (WheelKeyService.enabledInSettings(context)) R.string.wheel_keys_service_starting
@@ -975,37 +968,6 @@ class CarLinkSettingsLayout(
             WheelZoomSettings.setSiriKey(context, it)
         })
         if (siri) assignRow(WheelZoomSettings.Role.SIRI, context.getString(R.string.wheel_key_role_siri))
-        if (zoomAvailable) {
-            card.addView(hairline())
-            card.addView(settingToggle(R.string.wheel_map_zoom, R.string.wheel_map_zoom_description, zoom) {
-                WheelZoomSettings.setEnabled(context, it)
-            })
-            if (zoom) {
-                card.addView(hairline())
-                card.addView(choiceRow(
-                    title = context.getString(R.string.wheel_zoom_behaviour),
-                    subtitle = "",
-                    choices = listOf(
-                        choice(WheelZoomSettings.Behaviour.TOGGLE, R.string.wheel_zoom_behaviour_toggle),
-                        choice(WheelZoomSettings.Behaviour.TIMED, R.string.wheel_zoom_behaviour_timed),
-                    ),
-                    current = WheelZoomSettings.behaviour(context),
-                    onPick = { WheelZoomSettings.setBehaviour(context, it) },
-                ))
-            }
-        }
-        if (CarLinkWheelKeys.joystickOffered(context)) {
-            card.addView(hairline())
-            card.addView(settingToggle(R.string.wheel_joystick, R.string.wheel_joystick_description, joystick) {
-                WheelZoomSettings.setJoystick(context, it)
-            })
-            if (joystick) {
-                card.addView(hairline())
-                card.addView(settingToggle(R.string.wheel_joystick_auto_off, R.string.wheel_joystick_auto_off_description,
-                    WheelZoomSettings.joystickAutoOff(context)) { WheelZoomSettings.setJoystickAutoOff(context, it) })
-            }
-        }
-        for ((role, names) in CarLinkWheelKeys.roles(zoom, joystick)) assignRow(role, names.joinToString(" · ") { context.getString(it) })
         card.addView(hairline())
         card.addView(settingToggle(R.string.carlink_wheel_keep_play_pause, R.string.carlink_wheel_keep_play_pause_detail,
             LegacySettingsPrefs.wheelCarKeepsPlayPause(context)) { LegacySettingsPrefs.setWheelCarKeepsPlayPause(context, it) })

@@ -1,7 +1,6 @@
 package com.carlink.legacy.ui
 
 import android.app.Activity
-import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -69,39 +68,8 @@ class CarLinkWheelKeys(private val activity: Activity, private val onChanged: ()
     }
 
     companion object {
-        /** Map zoom needs the instrument cluster's map. */
-        fun zoomAvailable(c: Context): Boolean {
-            // Map zoom needed the instrument-cluster display, which Lite no longer drives.
-            return false
-        }
-
-        /** The CarPlay joystick is made for BYD's keys; one that is already on stays reachable. */
-        fun joystickOffered(c: Context) = zoomAvailable(c) || WheelZoomSettings.joystick(c)
-
         fun name(role: WheelZoomSettings.Role): Int = when (role) {
-            WheelZoomSettings.Role.MODE -> R.string.wheel_key_role_mode
-            WheelZoomSettings.Role.ZOOM_IN -> R.string.wheel_key_role_zoom_in
-            WheelZoomSettings.Role.ZOOM_OUT -> R.string.wheel_key_role_zoom_out
-            WheelZoomSettings.Role.JOYSTICK -> R.string.wheel_key_role_joystick
-            WheelZoomSettings.Role.PREVIOUS -> R.string.wheel_key_role_previous
-            WheelZoomSettings.Role.NEXT -> R.string.wheel_key_role_next
-            WheelZoomSettings.Role.SELECT -> R.string.wheel_key_role_select
             WheelZoomSettings.Role.SIRI -> R.string.wheel_key_role_siri
         }
-
-        /** The keys to assign, with what each does. One key can serve both the map zoom and the joystick. */
-        fun roles(zoom: Boolean, joystick: Boolean): List<Pair<WheelZoomSettings.Role, List<Int>>> =
-            WheelZoomSettings.Role.values().mapNotNull { role ->
-                val zoomName = name(role).takeIf { zoom && role in
-                    listOf(WheelZoomSettings.Role.MODE, WheelZoomSettings.Role.ZOOM_IN, WheelZoomSettings.Role.ZOOM_OUT) }
-                val joystickName = when (role) {
-                    WheelZoomSettings.Role.MODE -> R.string.wheel_key_role_back
-                    WheelZoomSettings.Role.ZOOM_IN -> R.string.wheel_key_role_previous
-                    WheelZoomSettings.Role.ZOOM_OUT -> R.string.wheel_key_role_next
-                    WheelZoomSettings.Role.SIRI -> null
-                    else -> name(role)
-                }.takeIf { joystick }
-                listOfNotNull(zoomName, joystickName).takeIf { it.isNotEmpty() }?.let { role to it }
-            }
     }
 }
