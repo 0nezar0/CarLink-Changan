@@ -289,6 +289,8 @@
     <string name="carlink_settings_car_explain_other">A CarPlay és az Android Auto ugyanúgy működik, mint bármely autóban. A márka csak ezt az autót jelöli a CarLinkben.</string>
     <string name="carlink_wheel_keys">Kormánygombok</string>
     <string name="carlink_wheel_keys_detail">Tanítsa meg a CarLinknek a kormánya gombjait hanghoz, hívásokhoz és zenéhez a CarPlayben és az Android Autóban</string>
+    <string name="carlink_wheel_keep_play_pause">Az OK gomb az autónál marad</string>
+    <string name="carlink_wheel_keep_play_pause_detail">Ha a kormány OK gombja megállítja a zenét, kapcsold be ezt: az autóra marad, és annak képernyőjén választ a megállítás helyett.</string>
     <plurals name="carlink_wheel_keys_value">
         <item quantity="one">%d beállítva</item>
         <item quantity="other">%d beállítva</item>
