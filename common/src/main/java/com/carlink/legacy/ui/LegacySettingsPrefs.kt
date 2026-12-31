@@ -396,6 +396,11 @@ object LegacySettingsPrefs {
     fun hideAppStatusBar(c: Context): Boolean = p(c).getBoolean("hide_app_status_bar", true)
     fun setHideAppStatusBar(c: Context, v: Boolean) { p(c).edit().putBoolean("hide_app_status_bar", v).apply() }
 
+    // On a wheel whose OK/centre key the car reports as play/pause, turn this on so the key is left to
+    // the car and chooses on the car's own screen instead of pausing the projection. Default off.
+    fun wheelCarKeepsPlayPause(c: Context): Boolean = p(c).getBoolean("wheel_car_keeps_play_pause", false)
+    fun setWheelCarKeepsPlayPause(c: Context, v: Boolean) { p(c).edit().putBoolean("wheel_car_keeps_play_pause", v).apply() }
+
     const val HIDE_BAR_OFF = "off"
     const val HIDE_BAR_ALL = "all"
     const val HIDE_BAR_SELECTED = "selected"

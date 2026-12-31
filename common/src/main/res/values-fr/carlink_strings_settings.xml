@@ -282,6 +282,8 @@
     <string name="carlink_settings_car_explain_byd">BYD ajoute les extras DiLink : indications sur le HUD et le combiné d’instruments, et les touches au volant BYD.</string>
     <string name="carlink_settings_car_explain_other">CarPlay et Android Auto fonctionnent comme dans n’importe quelle voiture. La marque ne fait qu’identifier cette voiture dans CarLink Box.</string>
     <string name="carlink_wheel_keys">Boutons au volant</string>
+    <string name="carlink_wheel_keep_play_pause">La touche OK reste à la voiture</string>
+    <string name="carlink_wheel_keep_play_pause_detail">Si la touche OK du volant met la musique en pause, activez ceci : elle est laissée à la voiture et sélectionne sur son écran au lieu de mettre en pause.</string>
     <string name="carlink_wheel_keys_detail">Apprenez à CarLink Box les boutons de votre volant pour la voix, les appels et la musique dans CarPlay et Android Auto</string>
     <plurals name="carlink_wheel_keys_value">
         <item quantity="one">%1$d défini</item>

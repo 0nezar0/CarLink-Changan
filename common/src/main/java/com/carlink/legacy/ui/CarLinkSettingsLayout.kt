@@ -165,6 +165,7 @@ class CarLinkSettingsLayout(
             R.string.wheel_joystick_auto_off to R.drawable.carlink_ic_schedule,
             R.string.wheel_zoom_behaviour to R.drawable.carlink_ic_schedule,
             R.string.wheel_keys_enable_adb to R.drawable.carlink_ic_settings,
+            R.string.carlink_wheel_keep_play_pause to R.drawable.carlink_ic_search_hands_free,
             R.string.carlink_settings_same_wifi_wired to R.drawable.carlink_ic_wifi,
             R.string.carlink_repair_action to R.drawable.carlink_ic_refresh,
             R.string.carlink_settings_lite_mode to R.drawable.carlink_ic_tune,
@@ -1018,6 +1019,9 @@ class CarLinkSettingsLayout(
             }
         }
         for ((role, names) in CarLinkWheelKeys.roles(zoom, joystick)) assignRow(role, names.joinToString(" · ") { context.getString(it) })
+        card.addView(hairline())
+        card.addView(settingToggle(R.string.carlink_wheel_keep_play_pause, R.string.carlink_wheel_keep_play_pause_detail,
+            LegacySettingsPrefs.wheelCarKeepsPlayPause(context)) { LegacySettingsPrefs.setWheelCarKeepsPlayPause(context, it) })
         addCard(card)
     }
 

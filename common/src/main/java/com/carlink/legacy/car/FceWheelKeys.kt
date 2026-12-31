@@ -82,6 +82,14 @@ internal object FceWheelKeys {
         soundThroughCarLink && !activeSource.isNullOrBlank() && activeSource.trim().lowercase().let { it !in CAR_KEEPS && it !in carOwn }
 
     /**
+     * The car keeps the play/pause key when the setting is on. Some wheels (a Changan OK/centre key)
+     * report their select key as play/pause; left to the car, the key chooses on the car's own screen
+     * instead of pausing the projection. Only play/pause is affected; Next and Previous are unchanged.
+     */
+    fun carKeepsPlayPause(key: Int, carKeepsPlayPause: Boolean): Boolean =
+        carKeepsPlayPause && key == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+
+    /**
      * The car's own sources, lower case: its Bluetooth and player sources, and every entry of its list
      * with a screen of its own (radio, USB, its music app...), whose player already gets the wheel key.
      * Entries without one (`app`, `mirror_link`, `null`) are not the car's.
@@ -388,6 +396,10 @@ internal object FceWheelKeys {
         if (session !== s || !s.soundThroughCarLink) return
         if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return
         val key = mediaKey(event.keyCode) ?: return
+        if (carKeepsPlayPause(key, LegacySettingsPrefs.wheelCarKeepsPlayPause(s.app))) {
+            LegacyBoxLog.add(TAG, "play/pause left to the car (the wheel's OK key)")
+            return
+        }
         val source = currentSource()
         val name = FceKeys.describe(key, event.action, 0, 0).removePrefix("fce key ").substringBefore(' ')
         if (!sendsKey(true, source, s.carOwn)) {

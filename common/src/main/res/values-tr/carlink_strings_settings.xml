@@ -282,6 +282,8 @@
     <string name="carlink_settings_car_explain_byd">BYD, DiLink ekstralarını ekler: HUD ve gösterge grubunda yol tarifi ve BYD direksiyon düğmeleri.</string>
     <string name="carlink_settings_car_explain_other">CarPlay ve Android Auto herhangi bir arabada olduğu gibi çalışır. Marka yalnızca bu arabayı CarLink Box’te etiketler.</string>
     <string name="carlink_wheel_keys">Direksiyon düğmeleri</string>
+    <string name="carlink_wheel_keep_play_pause">OK tuşu araçta kalır</string>
+    <string name="carlink_wheel_keep_play_pause_detail">Direksiyondaki OK tuşu müziği duraklatıyorsa bunu açın: araçta bırakılır ve duraklatmak yerine aracın ekranında seçim yapar.</string>
     <string name="carlink_wheel_keys_detail">CarLink Box’e ses, aramalar ve müzik için direksiyon düğmelerinizi CarPlay ve Android Auto’da öğretin</string>
     <plurals name="carlink_wheel_keys_value">
         <item quantity="one">%1$d ayarlı</item>

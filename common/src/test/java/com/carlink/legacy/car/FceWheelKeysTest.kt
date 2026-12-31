@@ -30,6 +30,15 @@ class FceWheelKeysTest {
         assertNull(FceWheelKeys.mediaKey(1043))
     }
 
+    @Test fun theCarKeepsPlayPauseOnlyWhenTheSettingIsOnAndOnlyForThatKey() {
+        // Setting off: the key is sent as before.
+        assertFalse(FceWheelKeys.carKeepsPlayPause(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, false))
+        // Setting on: only play/pause is left to the car; Next and Previous keep working.
+        assertTrue(FceWheelKeys.carKeepsPlayPause(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, true))
+        assertFalse(FceWheelKeys.carKeepsPlayPause(KeyEvent.KEYCODE_MEDIA_NEXT, true))
+        assertFalse(FceWheelKeys.carKeepsPlayPause(KeyEvent.KEYCODE_MEDIA_PREVIOUS, true))
+    }
+
     @Test fun theCarsBluetoothKeepsTheKeySoAPressNeverSkipsTwice() {
         assertFalse(FceWheelKeys.sendsKey(true, "btaudio"))
         assertFalse(FceWheelKeys.sendsKey(true, " BTAUDIO "))

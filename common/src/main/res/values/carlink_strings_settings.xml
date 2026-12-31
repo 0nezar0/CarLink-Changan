@@ -317,6 +317,8 @@
     <string name="carlink_settings_car_explain_changan">CarPlay and Android Auto work as in any car. Changan also shows its logo on CarPlay\'s back-to-car button. Choosing this entry hides the notification bar by default, with a full app list in Settings if you hide it only in apps you pick. Sound plays through CarLink Box by default: it comes out without the wheel’s Bluetooth key, and the wheel’s Next, Previous and play/pause work in CarPlay and Android Auto. CarPlay’s width and Android Auto’s pixel density are automatic, and CarPlay uses HEVC.</string>
     <!-- Settings › Car › Steering-wheel buttons (core settings/WheelKeys). -->
     <string name="carlink_wheel_keys">Steering-wheel buttons</string>
+    <string name="carlink_wheel_keep_play_pause">OK key stays with the car</string>
+    <string name="carlink_wheel_keep_play_pause_detail">If your wheel\'s OK key pauses the music, turn this on: it is left to the car and chooses on the car\'s screen instead of pausing.</string>
     <string name="carlink_wheel_keys_detail">Teach CarLink Box your wheel\'s buttons for voice, calls and music in CarPlay and Android Auto</string>
     <plurals name="carlink_wheel_keys_value">
         <item quantity="one">%d set</item>

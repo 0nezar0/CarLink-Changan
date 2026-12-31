@@ -281,6 +281,8 @@
     <string name="carlink_settings_car_explain_byd">比亚迪会添加 DiLink 附加功能：在抬头显示和仪表盘上显示导航，以及比亚迪方向盘按键。</string>
     <string name="carlink_settings_car_explain_other">CarPlay 和 Android Auto 的工作方式与任何车辆相同。品牌仅用于在 CarLink Box 中标识本车。</string>
     <string name="carlink_wheel_keys">方向盘按键</string>
+    <string name="carlink_wheel_keep_play_pause">OK 键留给车机</string>
+    <string name="carlink_wheel_keep_play_pause_detail">如果方向盘的 OK 键会暂停音乐，请开启此项：该键留给车机，在车机屏幕上进行选择，而不是暂停播放。</string>
     <string name="carlink_wheel_keys_detail">让 CarLink Box 学习方向盘上用于语音、通话和音乐的按键，以便在 CarPlay 和 Android Auto 中使用</string>
     <plurals name="carlink_wheel_keys_value">
         <item quantity="other">已设置 %1$d 个</item>

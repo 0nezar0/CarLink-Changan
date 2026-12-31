@@ -281,6 +281,8 @@
     <string name="carlink_settings_car_explain_byd">BYD menambah tambahan DiLink: arah pada HUD dan kluster instrumen, serta kekunci stereng BYD.</string>
     <string name="carlink_settings_car_explain_other">CarPlay dan Android Auto berfungsi sama seperti dalam mana-mana kereta. Jenama hanya melabel kereta ini dalam CarLink Box.</string>
     <string name="carlink_wheel_keys">Butang stereng</string>
+    <string name="carlink_wheel_keep_play_pause">Butang OK kekal dengan kereta</string>
+    <string name="carlink_wheel_keep_play_pause_detail">Jika butang OK pada stereng menjeda muzik, hidupkan ini: ia dibiarkan kepada kereta dan memilih pada skrinnya dan bukannya menjeda.</string>
     <string name="carlink_wheel_keys_detail">Ajar CarLink Box butang stereng anda untuk suara, panggilan dan muzik dalam CarPlay dan Android Auto</string>
     <plurals name="carlink_wheel_keys_value">
         <item quantity="other">%1$d ditetapkan</item>

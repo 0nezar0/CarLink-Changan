@@ -282,6 +282,8 @@
     <string name="carlink_settings_car_explain_byd">BYD fügt die DiLink-Extras hinzu: Wegführung auf dem HUD und dem Kombiinstrument sowie BYD-Lenkradtasten.</string>
     <string name="carlink_settings_car_explain_other">CarPlay und Android Auto funktionieren wie in jedem Auto. Die Marke kennzeichnet nur dieses Auto in CarLink Box.</string>
     <string name="carlink_wheel_keys">Lenkradtasten</string>
+    <string name="carlink_wheel_keep_play_pause">OK-Taste bleibt beim Fahrzeug</string>
+    <string name="carlink_wheel_keep_play_pause_detail">Wenn die OK-Taste am Lenkrad die Musik pausiert, aktiviere dies: Sie bleibt beim Fahrzeug und wählt auf dessen Bildschirm, statt zu pausieren.</string>
     <string name="carlink_wheel_keys_detail">Bringen Sie CarLink Box die Tasten Ihres Lenkrads für Stimme, Anrufe und Musik in CarPlay und Android Auto bei</string>
     <plurals name="carlink_wheel_keys_value">
         <item quantity="one">%1$d festgelegt</item>
