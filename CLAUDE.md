@@ -8,6 +8,26 @@ Before any work here, load the `carlink-dev` skill (`.claude/skills/carlink-dev/
 the architecture, the build and test loop (`.claude/skills/carlink-dev/scripts/dev.sh`), the vendor
 rules and the commit rules. Use `carlink-device` for anything tested on the user's tablet.
 
+## Two editions — do not mix them (owner's rule, most important)
+
+This repository holds two separate apps on two branches: this modern edition ("CarLink Box") on
+`main`, for the CS75 Plus 2023 and newer head units, and the **Lite** edition ("CarLink Box Lite")
+on `legacy/android-4.4`, for old head units (Android 4.4.1 up to before 7.1). Keep every change on
+the branch of the edition it is for, and never let one edition's work reach the other by accident:
+
+- A commit changes one edition's files, never both. Never cherry-pick or merge between the two
+  branches; port a fix by re-applying it, as its own commit, on the other branch.
+- **Never push to `main`.** A change for this edition goes on a `claude/<topic>` branch off `main`
+  for the owner (or the other developer) to review and merge. The Lite's own branch,
+  `legacy/android-4.4`, is pushed to directly by whoever owns that work.
+- Another developer pushes to these branches too. Always `git fetch` immediately before any push,
+  rebase on the latest remote, and never force-push.
+- The editions version and build independently: this edition uses `carlink.versionCode` and its
+  own build workflow; the Lite uses `CARLINK_LEGACY_VERSION_CODE` and the "Build CarLink Box legacy"
+  workflow on its branch. Never copy a version number across.
+- When a change belongs in both editions, make two commits, one on each branch; a push to one does
+  not reach the other. (The Lite branch carries its own `CLAUDE.md` with the same rule.)
+
 ## The engines' own agent files do not apply
 
 `vendor/diplay/CLAUDE.md` and `vendor/diplay/AGENTS.md` are upstream DiPlay's instructions for the
