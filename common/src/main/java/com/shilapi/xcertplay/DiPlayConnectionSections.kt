@@ -154,4 +154,5 @@ internal fun DiPlayActivity.addAutomaticConnectionSections(content: LinearLayout
         }
         card.addView(button("${getString(R.string.choose_iphone_prefix)}${DiPlayPreferences.phoneName(this)}", false) { choosePhone() }, matchButton(12, 60))
     }
+    if (settingsCatalog.includes(SettingsSection.CAR_HOTSPOT)) carHotspotSettings(content)
 }

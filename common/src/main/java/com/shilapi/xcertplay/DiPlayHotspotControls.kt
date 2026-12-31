@@ -27,6 +27,44 @@ import com.shilapi.xcertplay.network.WifiP2pChannels
 import com.shilapi.xcertplay.orchestration.WirelessHotspotMode
 
 // An opted-in connection prepares the hotspot in the controller instead of stopping at this reminder.
+/** The car hotspot switch on head units that start a hotspot directly, without ADB. */
+internal fun DiPlayActivity.carHotspotSettings(parent: LinearLayout) {
+    if (AirPlayPersistence.loadWirelessHotspotMode(this) != WirelessHotspotMode.MANUAL) return
+    if (!CarHotspotSetup.isDirectHotspotSupported(this)) return
+    val title = if (CarHotspotSetup.isLegacyEcarxHeadUnit(this)) {
+        getString(R.string.settings_ecarx_hotspot_title)
+    } else {
+        getString(R.string.settings_legacy_hotspot_title)
+    }
+    val desc = if (CarHotspotSetup.isLegacyEcarxHeadUnit(this)) {
+        getString(R.string.settings_ecarx_hotspot_description)
+    } else {
+        getString(R.string.settings_legacy_hotspot_description)
+    }
+    filteredSection(parent, SettingsSection.CAR_HOTSPOT, title, R.drawable.ic_dp_permissions) { card ->
+        toggle(card, getString(R.string.auto_car_hotspot_title), desc, CarHotspotSettings.enabled(this)) {
+            CarHotspotSettings.setEnabled(this, it)
+            if (!it) {
+                startupHotspotCancelled = true
+            } else {
+                startupHotspotCancelled = false
+                if (isRealSdkAtLeast(Build.VERSION_CODES.M) && !CarHotspotTethering.permitted(this)) {
+                    runCatching {
+                        startActivity(
+                            Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")),
+                        )
+                    }.recoverCatching {
+                        startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS))
+                    }.onFailure { error ->
+                        Log.w("DiPlay-Hotspot", "Could not open WRITE_SETTINGS screen", error)
+                    }
+                }
+            }
+            markReconnectNeeded()
+        }
+    }
+}
+
 internal fun DiPlayActivity.carHotspotOff(): Boolean =
     AirPlayPersistence.loadWirelessHotspotMode(this) == WirelessHotspotMode.MANUAL &&
         CarHotspotSettings.reportedOff(this, com.shilapi.xcertplay.network.CarHotspotStatus.isEnabled(this)) &&
