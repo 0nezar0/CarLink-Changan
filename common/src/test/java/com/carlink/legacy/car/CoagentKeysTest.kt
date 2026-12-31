@@ -58,8 +58,9 @@ class CoagentKeysTest {
         assertEquals(listOf(KeyEvent.KEYCODE_VOICE_ASSIST), sent)
     }
 
-    @Test fun volumeAndUnknownKeysStayWithTheCar() {
-        listOf("VOLUP", "VOLDOWN", "MUTE", "", null).forEach { assertNull(CoagentKeys.mediaKey(it)) }
+    @Test fun theOkMuteVolumeAndUnknownKeysStayWithTheCar() {
+        // PLAY_PAUSE is the OK/centre key; it stays with the car so it chooses on the car's own screen.
+        listOf("PLAY_PAUSE", "PLAYPAUSE", "MUTE", "VOLUP", "VOLDOWN", "", null).forEach { assertNull(CoagentKeys.mediaKey(it)) }
     }
 
     @Test fun freeTextNeverReachesTheLog() {
