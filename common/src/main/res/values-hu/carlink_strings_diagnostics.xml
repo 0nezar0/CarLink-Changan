@@ -206,7 +206,7 @@
     <string name="carlink_about_lic_glide">BSD, részben MIT és Apache License 2.0.</string>
     <string name="carlink_about_lic_slf4j">MIT-licenc.</string>
     <string name="carlink_about_lic_apache_name">Apache License 2.0</string>
-    <string name="carlink_about_lic_apache">Material Symbols (a BYD HUD manőverikonok is, módosítva), AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API és libsu.</string>
+    <string name="carlink_about_lic_apache">Material Symbols, AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API és libsu.</string>
     <string name="carlink_about_credit_diplay">A CarPlay-motor, shihabal3amritől. A shilapi-féle xcertplayen alapul, amely a protokollkutatásért LIVI-t és a Showcase-t említi.</string>
     <string name="carlink_about_credit_diauto">Az Android Auto-motor, shihabal3amritől. Az Open Headunit és közreműködőinek független elágazása.</string>
     <string name="carlink_about_credit_openheadunit">Korábban Headunit Revived. © 2025 André Rinas és közreműködők.</string>

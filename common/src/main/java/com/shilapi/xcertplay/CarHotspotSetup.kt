@@ -9,17 +9,11 @@ import android.provider.Settings
 import android.util.Log
 import com.shilapi.xcertplay.adb.AdbKeys
 import com.shilapi.xcertplay.adb.LocalAdb
-import com.shilapi.xcertplay.hud.BydOutputSettings
 import com.shilapi.xcertplay.network.CarHotspotSettings
 import com.shilapi.xcertplay.orchestration.ManualHotspotValidation
 
 /** Each grant is requested explicitly from settings; startup never calls this authorization path. */
 internal object CarHotspotSetup {
-    // Older BYD units report QUALCOMM/qti and have no supported navigation-output service.
-    fun isBydHeadUnit(context: Context): Boolean = BydOutputSettings.navigationAvailable(context) || runCatching {
-        context.packageManager.getApplicationInfo("com.byd.carsettings", 0).flags and ApplicationInfo.FLAG_SYSTEM != 0
-    }.getOrDefault(false)
-
     // Only expose the direct path on the firmware family verified in #322. Do not
     // classify ECARX as BYD: that would also expose unrelated vehicle controls.
     fun isLegacyEcarxHeadUnit(context: Context): Boolean =
@@ -32,11 +26,10 @@ internal object CarHotspotSetup {
     // ConnectivityManager.mService.startTethering with WRITE_SETTINGS and optional ADB fallback)
     // as well as verified legacy ECARX units. BYD head units keep the dedicated BYD ADB flow.
     fun isDirectHotspotSupported(context: Context): Boolean =
-        (!isRealSdkAtLeast(37) && !isBydHeadUnit(context)) || isLegacyEcarxHeadUnit(context)
+        !isRealSdkAtLeast(37) || isLegacyEcarxHeadUnit(context)
 
     fun bootLaunchNeedsAdb(context: Context): Boolean =
         CarHotspotSettings.shouldEnable(context, true, AirPlayPersistence.loadWirelessHotspotMode(context)) &&
-            isBydHeadUnit(context) &&
             !isDirectHotspotSupported(context)
 
     enum class Permission(val appOp: String) {

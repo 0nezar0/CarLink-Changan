@@ -84,10 +84,6 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <queries>
-        <package android:name="com.byd.clusterdebug" />
-        <package android:name="com.byd.amapservice" />
-        <package android:name="com.example.amapservice" />
-        <package android:name="com.ts.car.someip.service" />
         <package android:name="com.google.android.projection.gearhead" />
     </queries>
 

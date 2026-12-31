@@ -3,7 +3,6 @@ package com.shilapi.xcertplay
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import com.shilapi.xcertplay.adb.LocalAdb
-import com.shilapi.xcertplay.hud.BydOutputSettings
 import com.shilapi.xcertplay.network.CarHotspotSettings
 import com.shilapi.xcertplay.orchestration.WirelessHotspotMode
 import org.junit.Assert.*
@@ -32,30 +31,8 @@ class CarHotspotSetupTest {
         assertFalse(eligible())
     }
 
-    @Test fun qualcommBydWithoutNavigationServicesCanReachHotspotSetup() {
-        ShadowBuild.setManufacturer("QUALCOMM")
-        ShadowBuild.setBrand("qti")
-        installPackage("com.byd.carsettings", system = true)
-        assertFalse(BydOutputSettings.navigationAvailable(context))
-        assertTrue(CarHotspotSetup.isBydHeadUnit(context))
-        assertTrue(CarHotspotSettings.visible(CarHotspotSetup.isBydHeadUnit(context), LocalAdb.Access.NOT_APPROVED))
-        assertFalse(CarHotspotSettings.visible(CarHotspotSetup.isBydHeadUnit(context), LocalAdb.Access.UNREACHABLE))
-    }
-
-    @Test fun userInstalledLookalikeDoesNotIdentifyABydHeadUnit() {
-        installPackage("com.byd.carsettings", system = false)
-        assertFalse(CarHotspotSetup.isBydHeadUnit(context))
-    }
-
     @Test fun genericHeadUnitRemainsHiddenEvenWithAdbReady() {
-        assertFalse(CarHotspotSetup.isBydHeadUnit(context))
-        assertFalse(CarHotspotSettings.visible(CarHotspotSetup.isBydHeadUnit(context), LocalAdb.Access.READY))
-    }
-
-    @Test fun existingNavigationBasedDetectionIsPreserved() {
-        installPackage("com.byd.amapservice", system = true)
-        assertTrue(BydOutputSettings.navigationAvailable(context))
-        assertTrue(CarHotspotSetup.isBydHeadUnit(context))
+        assertFalse(CarHotspotSettings.visible(false, LocalAdb.Access.READY))
     }
 
     @Test fun onlyBydWithSupportedAdbSeesTheSettingIncludingBeforeApproval() {
@@ -120,7 +97,6 @@ class CarHotspotSetupTest {
         ShadowBuild.setDevice("xea406m")
         installPackage("ecarx.settings", system = true)
         assertTrue(CarHotspotSetup.isLegacyEcarxHeadUnit(context))
-        assertFalse(CarHotspotSetup.isBydHeadUnit(context))
         assertFalse(CarHotspotSettings.enabled(context))
         configureHotspot()
         CarHotspotSettings.setEnabled(context, true)
@@ -141,7 +117,7 @@ class CarHotspotSetupTest {
         assertFalse(CarHotspotSetup.isLegacyEcarxHeadUnit(context))
     }
 
-    @Test fun newerEcarxIsNotClassifiedAsLegacyEcarxAndBydStillNeedsAdb() {
+    @Test fun newerEcarxIsNotClassifiedAsLegacyEcarx() {
         ShadowBuild.setDevice("xea406m")
         installPackage("ecarx.settings", system = true)
         configureHotspot()
@@ -150,15 +126,10 @@ class CarHotspotSetupTest {
         assertTrue(CarHotspotSetup.isDirectHotspotSupported(context))
         assertFalse(CarHotspotSetup.bootLaunchNeedsAdb(context))
 
-        installPackage("com.byd.carsettings", system = true)
-        assertTrue(CarHotspotSetup.isBydHeadUnit(context))
-        assertFalse(CarHotspotSetup.isDirectHotspotSupported(context))
-        assertTrue(CarHotspotSetup.bootLaunchNeedsAdb(context))
     }
 
     @Test @Config(sdk = [24, 26, 28, 29, 31])
     fun nonBydAndroid7Through12CanConfigureDirectHotspotWithoutAdb() {
-        assertFalse(CarHotspotSetup.isBydHeadUnit(context))
         assertTrue(CarHotspotSetup.isDirectHotspotSupported(context))
         configureHotspot()
         CarHotspotSettings.setEnabled(context, true)
@@ -168,7 +139,6 @@ class CarHotspotSetupTest {
     @Test @Config(sdk = [29])
     fun legacyAndroidCanConfigureHotspotAndBootWithoutAdb() {
         ShadowBuild.setVersionRelease("4.4.2")
-        assertFalse(CarHotspotSetup.isBydHeadUnit(context))
         assertTrue(CarHotspotSetup.isDirectHotspotSupported(context))
         configureHotspot()
         CarHotspotSettings.setEnabled(context, true)
@@ -178,7 +148,6 @@ class CarHotspotSetupTest {
     @Test @Config(sdk = [23])
     fun android6CanConfigureDirectHotspotWithoutAdb() {
         ShadowBuild.setVersionRelease("6.0")
-        assertFalse(CarHotspotSetup.isBydHeadUnit(context))
         assertTrue(CarHotspotSetup.isDirectHotspotSupported(context))
         configureHotspot()
         CarHotspotSettings.setEnabled(context, true)

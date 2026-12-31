@@ -50,14 +50,6 @@ import com.shilapi.xcertplay.autoreceiver.DiAutoReceiver
 import com.shilapi.xcertplay.bluetooth.BluetoothAddressResolver
 import com.shilapi.xcertplay.bluetooth.CarPlayBluetoothManager
 import com.shilapi.xcertplay.usbbt.UsbBtDongleDetector
-import com.shilapi.xcertplay.hud.BydAdbAccess
-import com.shilapi.xcertplay.hud.BydNavigationOutputs
-import com.shilapi.xcertplay.hud.BydFieldSource
-import com.shilapi.xcertplay.hud.BydOutputSettings
-import com.shilapi.xcertplay.hud.BydVehicleCapabilities
-import com.shilapi.xcertplay.hud.BydVehicleField
-import com.shilapi.xcertplay.hud.BydVehicleFieldStore
-import com.shilapi.xcertplay.hud.BydVehicleProbeOutcome
 import com.shilapi.xcertplay.host.R
 import com.shilapi.xcertplay.network.CarHotspotSettings
 import com.shilapi.xcertplay.network.CarHotspotTethering
@@ -82,7 +74,6 @@ internal enum class SettingsSection {
     USB_BLUETOOTH,
     DIAGNOSTICS,
     AUTOMATIC_CONNECTION,
-    BYD_ADB,
     DISPLAY_AND_PERFORMANCE,
     EXPERIMENTAL_DISPLAY,
     ADVANCED_MEDIA,
@@ -91,7 +82,6 @@ internal enum class SettingsSection {
     AUDIO_ROUTING,
     LOCATION,
     CLUSTER_MAP,
-    BYD_NAVIGATION,
     PERMISSIONS_AND_HELP,
     ABOUT,
     LANGUAGE,
@@ -104,12 +94,11 @@ internal object SettingsInformationArchitecture {
             SettingsSection.CONNECTION_SETUP,
             SettingsSection.USB_BLUETOOTH,
             SettingsSection.AUTOMATIC_CONNECTION,
-            SettingsSection.BYD_ADB,
             SettingsSection.PERMISSIONS_AND_HELP,
         ),
         SettingsCategory.DISPLAY to setOf(SettingsSection.DISPLAY_AND_PERFORMANCE),
         SettingsCategory.AUDIO to setOf(SettingsSection.AUDIO_ROUTING),
-        SettingsCategory.NAVIGATION to setOf(SettingsSection.LOCATION, SettingsSection.BYD_NAVIGATION),
+        SettingsCategory.NAVIGATION to setOf(SettingsSection.LOCATION),
         SettingsCategory.VEHICLE to setOf(
             SettingsSection.CARPLAY_CONTROLS,
             SettingsSection.WHEEL_KEYS,
@@ -186,7 +175,6 @@ class DiPlayActivity : ComponentActivity() {
     internal var settingsCategory = SettingsCategory.OVERVIEW
     private var connectionSettingsReturnCategory: SettingsCategory? = null
     internal val settingsCatalog = DiPlaySettingsCatalog()
-    private var clusterSafeAreaDialog: Dialog? = null
     internal var clusterContentRequestVersion = 0L
     internal var pendingCarHotspotSetup = false
     internal var hotspotJoinControls: HotspotJoinControls? = null
@@ -219,18 +207,14 @@ class DiPlayActivity : ComponentActivity() {
     private var pendingScrollY: Int? = null
     private var pendingRailScrollY: Int? = null
     private var pendingRailFocus = false
-    internal var bydVehicleAdvancedExpanded = false
-    internal var adbAccessState: BydAdbAccess.State? = null
     internal var adbCheckInProgress = false
     internal var adbCheckMayAsk = false
     internal var adbCheckFailed = false
     internal var vehicleProbeAuthorizationInProgress = false
     internal var vehicleProbeInProgress = false
-    internal var vehicleProbeOutcome: BydVehicleProbeOutcome? = null
     internal var adbCheckGeneration = 0
     internal var adbStatus: TextView? = null
     internal var carButtonCard: LinearLayout? = null
-    internal var bydAdbControls: LinearLayout? = null
     internal var adbSwitchChangePending = false
     internal var pausedForAdbSwitchChange = false
     internal var updatingAdbSwitches = false
@@ -243,36 +227,7 @@ class DiPlayActivity : ComponentActivity() {
     internal var automaticVehicleValidationStarted = false
     internal var automaticVehicleValidationInProgress = false
     internal var automaticVehicleValidationPending = false
-    internal var pendingVehicleReplacement: BydVehicleCapabilities? = null
-    // The saved snapshot [pendingVehicleReplacement] was compared with.
-    internal var pendingVehicleReplacementExpected: BydVehicleCapabilities? = null
-    internal var pendingVehicleLostFields: Set<BydVehicleField> = emptySet()
-    internal var defaultVehicleStatus: BydAdbAccess.Status? = null
     internal var vehicleDataReconnectPending = false
-    internal val automaticVehicleValidation = Runnable {
-        automaticVehicleValidationPending = false
-        validateSavedVehicleConfigurationAutomatically()
-    }
-    internal data class VehicleProbeAttempt(
-        val outcome: BydVehicleProbeOutcome,
-        val heldCandidate: BydVehicleCapabilities? = null,
-        val lostFields: Set<BydVehicleField> = emptySet(),
-        val snapshotChanged: Boolean = false,
-        val allowedOnlyOnce: Boolean = false,
-    )
-
-    internal data class VehicleValidationAttempt(
-        val status: BydAdbAccess.Status,
-        val outcome: BydVehicleProbeOutcome? = null,
-        val heldCandidate: BydVehicleCapabilities? = null,
-        val lostFields: Set<BydVehicleField> = emptySet(),
-        val snapshotChanged: Boolean = false,
-        val savedFieldsReadable: Boolean = false,
-    )
-    internal val permissions = DiPlayPermissions(this)
-    private val tick = object : Runnable {
-        override fun run() { refreshStatus(); handler.postDelayed(this, 1000) }
-    }
     private val iconPicker = registerForActivityResult(ActivityResultContracts.GetContent(), ::cropIcon)
     private val iconDocumentPicker = if (isRealSdkAtLeast(Build.VERSION_CODES.KITKAT)) {
         registerForActivityResult(ActivityResultContracts.OpenDocument(), ::cropIcon)
@@ -332,7 +287,6 @@ class DiPlayActivity : ComponentActivity() {
         enforceInterfaceSize()
         navigationStreamType = AirPlayPersistence.loadNavigationStreamType(this)
         languagePreferenceAtCreate = AppLocale.preference(this)
-        com.shilapi.xcertplay.hud.BydNavigationOutputs.onAppOpened(applicationContext)
         WheelKeyService.restoreIfNeeded(this)
         WindowCompat.setDecorFitsSystemWindows(window, true)
         if (isRealSdkAtLeast(Build.VERSION_CODES.LOLLIPOP)) {
@@ -351,7 +305,6 @@ class DiPlayActivity : ComponentActivity() {
         }
         DiPlayBootstrap.restoreUsbBluetooth(this)
         pendingCarHotspotSetup = savedInstanceState?.getBoolean("pending_car_hotspot") ?: false
-        bydVehicleAdvancedExpanded = savedInstanceState?.getBoolean("byd_vehicle_advanced") ?: false
         settingsCategory = savedInstanceState?.getString("settings_category")
             ?.let { runCatching { SettingsCategory.valueOf(it) }.getOrNull() }
             ?: intent.getStringExtra("category")?.let { runCatching { SettingsCategory.valueOf(it) }.getOrNull() }
@@ -366,7 +319,6 @@ class DiPlayActivity : ComponentActivity() {
             }.show()
         }
         handler.postDelayed(automaticUpdateCheck, 4000L)
-        scheduleAutomaticVehicleValidation()
         handleWirelessRecovery()
         // USB-Bluetooth dongle: route Numeric Comparison pairing requests to
         // this Activity's dialog (no-op when no dongle stack is present).
@@ -405,8 +357,6 @@ class DiPlayActivity : ComponentActivity() {
         } else {
             page = "home"; render()
         }
-        automaticVehicleValidationStarted = false
-        scheduleAutomaticVehicleValidation()
         handleWirelessRecovery()
     }
     override fun onSaveInstanceState(outState: Bundle) {
@@ -414,7 +364,6 @@ class DiPlayActivity : ComponentActivity() {
         outState.putString("settings_category", settingsCategory.name)
         connectionSettingsReturnCategory?.let { outState.putString("connection_settings_return_category", it.name) }
         outState.putBoolean("pending_car_hotspot", pendingCarHotspotSetup)
-        outState.putBoolean("byd_vehicle_advanced", bydVehicleAdvancedExpanded)
         super.onSaveInstanceState(outState)
     }
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -452,7 +401,6 @@ class DiPlayActivity : ComponentActivity() {
 
     override fun onStop() {
         permissions.cancelUsbPermissionSetup()
-        clusterSafeAreaDialog?.dismiss()
         startupHotspotCancelled = true
         super.onStop()
         DiAutoReceiver.removeListener(androidReceiverListener)
@@ -526,7 +474,6 @@ class DiPlayActivity : ComponentActivity() {
         hotspotJoinControls?.close()
         permissions.cancelUsbPermissionSetup()
         cancelKeyLearning()
-        handler.removeCallbacks(automaticVehicleValidation)
         adbCheckGeneration++
         synchronized(vehicleOperationLock) {
             vehicleProbeGeneration++
@@ -692,7 +639,6 @@ class DiPlayActivity : ComponentActivity() {
         settingsCatalog.bindReadiness(null)
         diagnostics.clearExportButton()
         updateAvailableRows.clear()
-        bydAdbControls = null
         adbSwitches.clear()
         adbStatus = null
         val compact = isCompactLayout
@@ -886,9 +832,6 @@ class DiPlayActivity : ComponentActivity() {
         }
     }
 
-    @JvmName("renderBydAdbControls")
-    internal fun renderBydAdbControls(container: LinearLayout, access: LocalAdb.Access) =
-        renderBydAdbControlsInternal(container, access)
     @JvmName("updateAdbSwitches")
     internal fun updateAdbSwitches() = updateAdbSwitchesInternal()
     @JvmName("wirelessLinkControls")
@@ -1027,123 +970,8 @@ class DiPlayActivity : ComponentActivity() {
         done: (WheelKey) -> Unit,
     ): Boolean = learnInWindowInternal(role, cancelled, refused, done)
 
-    /** The 0.2.9 Dashboard song setting, shown once: in the BYD navigation card, or under Advanced vehicle data. */
-    internal fun clusterSongSwitch(card: LinearLayout) {
-        toggle(card, getString(R.string.cluster_song),
-            getString(R.string.cluster_song_description),
-            BydOutputSettings.clusterSong(this), enabled = !adbSwitchChangePending) {
-            BydOutputSettings.setClusterSong(this, it)
-            if (it) checkAdbState(mayAsk = true)
-            BydNavigationOutputs.clusterSongChanged(it)
-        }
-        toggle(card, getString(R.string.cluster_song_on_change), getString(R.string.cluster_song_on_change_description),
-            BydOutputSettings.clusterSongOnChange(this), enabled = !adbSwitchChangePending) {
-            BydOutputSettings.setClusterSongOnChange(this, it)
-            BydNavigationOutputs.clusterSongOnChangeChanged()
-        }
-        toggle(card, getString(R.string.carplay_call_controls_experimental),
-            getString(R.string.carplay_call_controls_experimental_description),
-            BydOutputSettings.carPlayCallControls(this)) {
-            BydOutputSettings.setCarPlayCallControls(this, it)
-            if (it && !WheelKeyService.connected()) {
-                Thread({
-                    val access = WheelKeyService.enableOverAdb(this)
-                    if (access != com.shilapi.xcertplay.adb.LocalAdb.Access.READY) {
-                        runOnUiThread { toast(getString(R.string.wheel_keys_adb_failed, access.name)) }
-                    }
-                }, "diplay-call-keys-enable").start()
-            }
-        }
-        toggle(card, getString(R.string.carplay_calls_on_dashboard),
-            getString(R.string.carplay_calls_on_dashboard_description),
-            BydOutputSettings.carPlayCalls(this), enabled = !adbSwitchChangePending) {
-            BydOutputSettings.setCarPlayCalls(this, it)
-            if (it) checkAdbState(mayAsk = true)
-            BydNavigationOutputs.carPlayCallsChanged(it)
-        }
-    }
 
-    @JvmName("advancedVehicleData")
-    internal fun advancedVehicleData(card: LinearLayout) = advancedVehicleDataInternal(card)
-    @JvmName("selectVehicleDataMode")
-    internal fun selectVehicleDataMode(legacyMode: Boolean) = selectVehicleDataModeInternal(legacyMode)
-    @JvmName("checkAdbState")
-    internal fun checkAdbState(mayAsk: Boolean) = checkAdbStateInternal(mayAsk)
-    @JvmName("probeVehicleData")
-    internal fun probeVehicleData(mayAsk: Boolean) = probeVehicleDataInternal(mayAsk)
-    @JvmName("scheduleAutomaticVehicleValidation")
-    internal fun scheduleAutomaticVehicleValidation() = scheduleAutomaticVehicleValidationInternal()
-    @JvmName("cancelAutomaticVehicleValidationForUserOperation")
-    internal fun cancelAutomaticVehicleValidationForUserOperation(
-        resumeAfter: Boolean,
-    ): BydVehicleCapabilities? = cancelAutomaticVehicleValidationForUserOperationInternal(resumeAfter)
-    @JvmName("runPendingAutomaticVehicleValidation")
-    internal fun runPendingAutomaticVehicleValidation() = runPendingAutomaticVehicleValidationInternal()
-    // The cluster screen is described at connection time, so a running session reconnects over
-    // its current link. The position choices need no call: getString(R.string.apply_and_reconnect) already does it.
-    internal fun clusterSafeAreaControls(card: LinearLayout) {
-        val rect = AirPlayPersistence.loadClusterSafeAreaRect(this)
-            ?: DiLink4ClusterDisplay.defaultSafeAreaRect(
-                AirPlayPersistence.loadClusterMarkerHorizontalStep(this),
-                AirPlayPersistence.loadClusterMarkerVerticalStep(this))
-        card.addView(label(getString(R.string.safe_area_mapping_summary,
-            rect.width, rect.height, rect.left, rect.top, 1920, 720), 14, MUTED))
-        card.addView(actionButton(getString(R.string.cluster_safe_area_edit), false) {
-            openClusterSafeAreaEditor()
-        }, matchButton(10, 56))
-        card.addView(button(getString(R.string.cluster_safe_area_reset), false) {
-            AirPlayPersistence.clearClusterSafeAreaRect(this)
-            render()
-            markReconnectNeeded()
-        }, matchButton(10, 56))
-        card.addView(label(getString(R.string.cluster_safe_area_hint), 14, MUTED))
-    }
 
-    private fun openClusterSafeAreaEditor() {
-        clusterSafeAreaDialog?.dismiss()
-        val previewOwner = Any()
-        val initial = AirPlayPersistence.loadClusterSafeAreaRect(this)
-            ?: DiLink4ClusterDisplay.defaultSafeAreaRect(
-                AirPlayPersistence.loadClusterMarkerHorizontalStep(this),
-                AirPlayPersistence.loadClusterMarkerVerticalStep(this))
-        val editor = SafeAreaEditorView(this).apply {
-            setBackgroundColor(Color.rgb(35, 39, 45))
-            setRect(initial, 1920, 720)
-        }
-        // A standalone dialog gives the weighted preview an exact available height.
-        // AlertDialog's wrap-content custom panel can collapse it to zero.
-        val dialog = Dialog(this).apply { requestWindowFeature(Window.FEATURE_NO_TITLE) }
-        val panel = column().apply {
-            setPadding(dp(16), dp(8), dp(16), dp(8))
-            setBackgroundColor(BG)
-        }
-        panel.addView(label(getString(R.string.cluster_safe_area_edit), 18, TEXT, true))
-        panel.addView(label(getString(R.string.cluster_safe_area_live_hint), 14, MUTED))
-        panel.addView(ClusterSafeAreaPreviewFrame(this, editor), LinearLayout.LayoutParams(-1, 0, 1f))
-        val actions = row()
-        actions.addView(button(getString(R.string.cancel), false) { dialog.dismiss() },
-            LinearLayout.LayoutParams(0, dp(56), 1f))
-        actions.addView(button(getString(if (CarPlayBackgroundSession.hasSession())
-            R.string.apply_and_reconnect else R.string.save), true) {
-            editor.currentRectForSource()?.let { AirPlayPersistence.saveClusterSafeAreaRect(this, it) }
-            dialog.dismiss()
-            render()
-            reconnectIfRunning()
-        }, LinearLayout.LayoutParams(0, dp(56), 1f))
-        panel.addView(actions)
-        dialog.setContentView(panel, ViewGroup.LayoutParams(-1, -1))
-        editor.onRectChanged = { ClusterActivityOutput.updateSafeAreaPreview(previewOwner, it) }
-        clusterSafeAreaDialog = dialog
-        dialog.setOnDismissListener {
-            editor.onRectChanged = null
-            ClusterActivityOutput.endSafeAreaPreview(previewOwner)
-            if (clusterSafeAreaDialog === dialog) clusterSafeAreaDialog = null
-        }
-        dialog.show()
-        dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.9f).toInt(),
-            (resources.displayMetrics.heightPixels * 0.85f).toInt())
-        ClusterActivityOutput.beginSafeAreaPreview(previewOwner, initial, this)
-    }
 
     internal fun reconnectIfRunning() {
         if (CarPlayBackgroundSession.hasSession()) connect(AirPlayPersistence.loadWirelessEnabled(this))
@@ -1371,23 +1199,6 @@ class DiPlayActivity : ComponentActivity() {
 
 
     private fun refreshStatus() = homeScreen.refreshStatus()
-    internal fun authorizeClusterRouting() {
-        val app = applicationContext
-        Thread({
-            val result = runCatching {
-                com.shilapi.xcertplay.adb.LocalAdb(com.shilapi.xcertplay.adb.AdbKeys.load(app)).use {
-                    it.connect(mayAsk = true)
-                }
-            }.getOrNull()
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) {
-                    toast(if (result == com.shilapi.xcertplay.adb.LocalAdb.Access.READY)
-                        getString(R.string.adb_access_ready) else getString(R.string.adb_not_approved))
-                    if (result == com.shilapi.xcertplay.adb.LocalAdb.Access.READY) ClusterActivityOutput.retry()
-                }
-            }
-        }, "adb-cluster-authorize").start()
-    }
 
     @JvmName("chooseReportDestination")
     internal fun chooseReportDestination() = diagnostics.chooseReportDestination()
@@ -1730,7 +1541,6 @@ class DiPlayActivity : ComponentActivity() {
             intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
                 !intent.hasExtra("page")
 
-        internal const val BYD_VEHICLE_TAG = "DiPlay-BYD13"
         internal const val VEHICLE_VALIDATION_RETRY_MILLIS = 500L
         /** Issue #172: 开机自启动热点失败后的补试等待时长（等系统网络服务就绪）。 */
         internal const val HOTSPOT_BOOT_RETRY_DELAY_MILLIS = 60_000L

@@ -25,7 +25,6 @@ import com.shilapi.xcertplay.network.ManualHotspotManager
 import com.shilapi.xcertplay.network.MdnsSniffer
 import com.shilapi.xcertplay.network.PhoneProbe
 import com.shilapi.xcertplay.network.WifiP2pGroupManager
-import com.shilapi.xcertplay.network.WifiScanPause
 import com.shilapi.xcertplay.network.WirelessHotspotBackend
 import com.shilapi.xcertplay.network.WirelessHotspotInfo
 import com.shilapi.xcertplay.network.WirelessHotspotManager
@@ -74,7 +73,6 @@ internal class WirelessCarPlayConnection(
     private val phase get() = runtime.phase
 
     @Volatile private var hotspot: WirelessHotspotManager? = null
-    @Volatile private var wifiScanPause: WifiScanPause? = null
     @Volatile private var bonjour: CarPlayBonjour? = null
     private val wirelessResourceLock = Any()
     private val wirelessFailureReported = AtomicBoolean(false)
@@ -121,8 +119,6 @@ internal class WirelessCarPlayConnection(
 
     fun close(service: CarPlayVpnService?) {
         runtime.teardown.closeBestEffort("wireless stack") { closeWirelessStack(service) }
-        runtime.teardown.closeBestEffort("Wi-Fi scan pause") { wifiScanPause?.close() }
-        wifiScanPause = null
     }
 
     fun clearEndpoint() {
@@ -264,7 +260,6 @@ internal class WirelessCarPlayConnection(
             if (isStaleWirelessRun(generation)) {
                 return
             }
-            pauseWifiScans(hotspotInfo.backend)
             val startedHotspot = hotspot
             wirelessConnectionProof.begin(generation) {
                 if (!isStaleWirelessRun(generation)) startedHotspot?.onCarPlayConfirmed()
@@ -1296,11 +1291,6 @@ internal class WirelessCarPlayConnection(
     private fun isStaleWirelessRun(generation: Int): Boolean =
         closed || phase != Phase.WIRELESS || generation != wirelessGeneration.get() || wirelessFailureReported.get()
 
-    // Kept across reconnects within this controller: resuming between attempts would start a scan.
-    private fun pauseWifiScans(backend: WirelessHotspotBackend) = synchronized(runtime.controllerLock) {
-        if (closed || !WifiScanPause.eligible(backend)) return@synchronized
-        (wifiScanPause ?: WifiScanPause(appContext, runtime::debugLog).also { wifiScanPause = it }).pause()
-    }
 
     private fun closeWirelessStack(service: CarPlayVpnService? = runtime.vpnService, generation: Int? = null) =
         synchronized(wirelessResourceLock) {

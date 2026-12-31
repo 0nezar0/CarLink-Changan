@@ -251,7 +251,7 @@
     <string name="carlink_about_lic_glide">BSD, part MIT and Apache License 2.0.</string>
     <string name="carlink_about_lic_slf4j">MIT license.</string>
     <string name="carlink_about_lic_apache_name">Apache License 2.0</string>
-    <string name="carlink_about_lic_apache">Material Symbols (also the BYD HUD maneuver icons, adapted), AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API and libsu.</string>
+    <string name="carlink_about_lic_apache">Material Symbols, AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API and libsu.</string>
 
     <!-- Credits sheet -->
     <string name="carlink_about_credit_diplay">The CarPlay engine, by shihabal3amri. Based on xcertplay by shilapi, which credits LIVI and Showcase for protocol research.</string>

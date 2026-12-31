@@ -74,19 +74,6 @@ class AapTransport(
     internal val aapAudio: AapAudio
     internal val aapVideo: AapVideo
 
-    /**
-     * The dashboard stream. Lost or broken frames ask the phone for a fresh keyframe with an
-     * unsolicited focus notification on that channel only, never the main screen's recovery.
-     */
-    internal val clusterVideo: AapVideo by lazy {
-        AapVideo(
-            com.andrerinas.openheadunit.App.provide(context).clusterVideoDecoder, settings,
-            codecName = VideoDecoder.CodecType.H264.settingsValue, forceSoftware = false,
-        ) {
-            send(VideoFocusEvent(gain = true, unsolicited = true, channel = Channel.ID_CLUSTER_VID))
-        }
-    }
-    private val clusterVideoUsed: Boolean get() = settings.clusterMapEnabled
 
     /**
      * Dashboard focus is held until the main screen is streaming. Granted during the handshake, the
@@ -515,16 +502,6 @@ class AapTransport(
         sendThread?.quit()
         aapAudio.releaseAllFocus()
         aapVideo.release()
-        if (clusterVideoUsed) {
-            clusterVideo.release()
-            com.andrerinas.openheadunit.App.provide(context).clusterVideoDecoder.stop("session ended")
-            // The dashboard window can outlive DiAuto's screen, so the session closes it.
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    com.andrerinas.openheadunit.hud.ClusterMapScreen.dismiss()
-                }
-            }
-        }
 
         // Never let a half-finished cycle outlive the transport that owed the regain: the claim is
         // session state, and a stuck one would refuse every cycle of the next session.

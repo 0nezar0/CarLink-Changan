@@ -180,7 +180,6 @@ object LegacySessionSettings {
         }
         s.nightModeManualStart = LegacySettingsPrefs.nightStartMinute(c)
         s.nightModeManualEnd = LegacySettingsPrefs.nightEndMinute(c)
-        s.bydNavigationEnabled = com.shilapi.xcertplay.hud.BydOutputSettings.run { available(c) && enabled(c) }
         s.rightHandDrive = LegacySettingsPrefs.rightHandDrive(c)
         s.useGpsForNavigation = LegacySettingsPrefs.sendCarLocation(c) && locationGranted(c)
         s.musicViaBluetooth = LegacySettingsPrefs.soundThroughCarBluetooth(c)

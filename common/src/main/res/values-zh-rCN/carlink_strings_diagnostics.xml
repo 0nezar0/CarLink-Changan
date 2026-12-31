@@ -201,7 +201,7 @@
     <string name="carlink_about_lic_glide">BSD，部分为 MIT 和 Apache License 2.0。</string>
     <string name="carlink_about_lic_slf4j">MIT 许可。</string>
     <string name="carlink_about_lic_apache_name">Apache License 2.0</string>
-    <string name="carlink_about_lic_apache">Material Symbols（也用于 BYD HUD 转向图标，已修改）、AndroidX、Jetpack Compose、Material Components、Kotlin、Conscrypt、ZXing、JmDNS、DexMaker、Shizuku API 和 libsu。</string>
+    <string name="carlink_about_lic_apache">Material Symbols、AndroidX、Jetpack Compose、Material Components、Kotlin、Conscrypt、ZXing、JmDNS、DexMaker、Shizuku API 和 libsu。</string>
     <string name="carlink_about_credit_diplay">CarPlay 引擎，由 shihabal3amri 开发。基于 shilapi 的 xcertplay，后者感谢 LIVI 和 Showcase 对协议的研究。</string>
     <string name="carlink_about_credit_diauto">Android Auto 引擎，由 shihabal3amri 开发。独立分叉自 Open Headunit 及其贡献者。</string>
     <string name="carlink_about_credit_openheadunit">原名 Headunit Revived。© 2025 André Rinas 及其贡献者。</string>

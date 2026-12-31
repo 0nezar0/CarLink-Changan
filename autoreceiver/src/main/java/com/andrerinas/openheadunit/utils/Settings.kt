@@ -116,52 +116,6 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean(com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.SETTING_KEY, false)
         set(value) { prefs.edit().putBoolean(com.andrerinas.openheadunit.aap.HeadUnitServerProbePolicy.SETTING_KEY, value).apply() }
 
-    var bydNavigationEnabled: Boolean
-        get() = prefs.getBoolean("byd-navigation-enabled", false)
-        set(value) { prefs.edit().putBoolean("byd-navigation-enabled", value).apply() }
-
-    // Instrument-cluster ("dashboard") map from Android Auto. Declared to the phone at connection
-    // time, so changes apply on the next connection. See hud/ClusterMapConfig.
-    var clusterMapEnabled: Boolean
-        get() = prefs.getBoolean("cluster-map-enabled", false)
-        set(value) { prefs.edit().putBoolean("cluster-map-enabled", value).apply() }
-
-    var clusterMapSize: Int
-        get() = prefs.getInt("cluster-map-size", 0)
-        set(value) { prefs.edit().putInt("cluster-map-size", value).apply() }
-
-    var clusterMapDetail: Int
-        get() = prefs.getInt("cluster-map-detail", 1)
-        set(value) { prefs.edit().putInt("cluster-map-detail", value).apply() }
-
-    var clusterMarkerX: Int
-        get() = prefs.getInt("cluster-marker-x", 0)
-        set(value) { prefs.edit().putInt("cluster-marker-x", value).apply() }
-
-    var clusterMarkerY: Int
-        get() = prefs.getInt("cluster-marker-y", 0)
-        set(value) { prefs.edit().putInt("cluster-marker-y", value).apply() }
-
-    var clusterMapWidth: Int
-        get() = prefs.getInt("cluster-map-width", 0)
-        set(value) { prefs.edit().putInt("cluster-map-width", value).apply() }
-
-    /** The cluster theme picked on the car, which decides where its map window is (DiLink 5.1). */
-    var clusterTheme: Int
-        get() = prefs.getInt("cluster-theme", 0)
-        set(value) { prefs.edit().putInt("cluster-theme", value).apply() }
-
-    /** DiPlay's turn card drawn over the dashboard map. */
-    var clusterTurnCardOverlay: Boolean
-        get() = prefs.getBoolean("cluster-turn-card-overlay", true)
-        set(value) { prefs.edit().putBoolean("cluster-turn-card-overlay", value).apply() }
-    // Traffic side for BYD cluster/HUD roundabouts. Legacy Android Auto turn events carry the exit
-    // number but not the circulation direction, which the cluster needs to show that exit.
-    // false = traffic keeps right (counter-clockwise roundabouts), the common case.
-    var bydLeftHandTraffic: Boolean
-        get() = prefs.getBoolean("byd-left-hand-traffic", false)
-        set(value) { prefs.edit().putBoolean("byd-left-hand-traffic", value).apply() }
-
     var showNavigationNotifications: Boolean
         get() = prefs.getBoolean("show-navigation-notifications", false)
         set(value) {
@@ -313,7 +267,7 @@ class Settings(private val context: Context) {
         set(value) { prefs.edit().putInt("inset-right", value).apply() }
 
     var insetBottom: Int
-        get() = prefs.getInt("inset-bottom", 0) // DiLink fullscreen is handled by BydFullscreen (no letterbox inset)
+        get() = prefs.getInt("inset-bottom", 0)
         set(value) { prefs.edit().putInt("inset-bottom", value).apply() }
 
     // Cached Surface Dimensions (used to avoid mismatch flicker on next start)
@@ -654,7 +608,7 @@ class Settings(private val context: Context) {
 
     /** BYD manages A2DP outside Android's normal Bluetooth profile reporting. */
     var musicViaBluetooth: Boolean
-        get() = prefs.getBoolean("music-via-bluetooth", Build.MODEL == "DiLink5.1")
+        get() = prefs.getBoolean("music-via-bluetooth", false)
         set(value) { prefs.edit().putBoolean("music-via-bluetooth", value).apply() }
 
     val effectivePlaybackFocusMode: PlaybackFocusPolicy.Mode

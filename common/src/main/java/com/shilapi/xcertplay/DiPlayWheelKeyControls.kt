@@ -12,22 +12,19 @@ import com.shilapi.xcertplay.host.R
 // One place for the key service setup, above every feature that needs it.
 internal fun DiPlayActivity.wheelKeysSettingsInternal(card: LinearLayout) {
     // The joystick and map zoom use BYD's media and custom keys.
-    val byd = CarHotspotSetup.isBydHeadUnit(this)
     val zoomAvailable = wheelMapZoomAvailable()
     val vehicleKeysOn = WheelZoomSettings.joystick(this) ||
         (zoomAvailable && WheelZoomSettings.enabled(this))
     if (WheelZoomSettings.siriKey(this) || vehicleKeysOn) wheelKeyServiceControls(card)
     siriKeyControls(card)
     // Keep previously configured controls reachable even if package detection misses the car.
-    if (byd || zoomAvailable || WheelZoomSettings.joystick(this)) wheelKeyControls(card)
+    if (zoomAvailable || WheelZoomSettings.joystick(this)) wheelKeyControls(card)
 }
 
 // Map zoom only works where the dashboard map card used to show these controls.
 internal fun DiPlayActivity.wheelMapZoomAvailable(): Boolean {
-    if (!AirPlayPersistence.loadClusterMapEnabled(this)) return false
-    val adbCluster = AdbClusterRouter.enabled(this)
-    if (DiLink51ClusterLayout.supported() && !adbCluster) return false
-    return adbCluster || ClusterMapPresentation.findDisplay(this) != null
+    // Map zoom needed the instrument-cluster display, which Lite no longer drives.
+    return false
 }
 
 internal fun DiPlayActivity.wheelKeyControls(card: LinearLayout) {

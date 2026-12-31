@@ -560,7 +560,6 @@ class AapService : Service(), UsbReceiver.Listener {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        com.andrerinas.openheadunit.hud.BydNavigationOutputs.stop()
         AppLog.i("AapService: onTaskRemoved — attempting restart")
         try {
             val restartIntent = Intent(this, AapService::class.java)
@@ -572,7 +571,6 @@ class AapService : Service(), UsbReceiver.Listener {
     }
 
     override fun onDestroy() {
-        com.andrerinas.openheadunit.hud.BydNavigationOutputs.stop()
         AppLog.i("AapService destroying... (wakeLock held=${bootWakeLock?.isHeld == true})")
         isDestroying = true
         running = false

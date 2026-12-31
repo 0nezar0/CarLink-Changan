@@ -39,9 +39,9 @@ class AboutFragment : Fragment() {
         sb.append("<a href=\"https://github.com/mikereidis/headunit\">https://github.com/mikereidis/headunit</a><br/><br/>")
         sb.append("<h3>DiAuto ${com.andrerinas.openheadunit.BuildConfig.VERSION_NAME}</h3>")
         sb.append("<a href=\"https://github.com/shihabal3amri/DiAuto\">DiAuto source and releases</a><br/>")
-        sb.append("An independent Android Auto receiver for BYD DiLink. Based on ")
+        sb.append("An independent Android Auto receiver. Based on ")
         sb.append("<a href=\"https://github.com/andreknieriem/open-headunit\">Open Headunit</a>. ")
-        sb.append("Thanks to its authors and contributors. Not affiliated with Google or BYD.<br/><br/>")
+        sb.append("Thanks to its authors and contributors. Not affiliated with Google.<br/><br/>")
 
         sb.append(parseMarkdownToHtml(readAsset("CHANGELOG.md")))
         sb.append("<br/><br/>")

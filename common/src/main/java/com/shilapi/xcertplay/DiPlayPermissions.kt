@@ -60,7 +60,6 @@ internal class DiPlayPermissions(private val activity: DiPlayActivity) {
 
     fun autoApplyPermissions() = activity.startUsbPermissionSetup()
     fun cancelUsbPermissionSetup() = activity.cancelUsbPermissionSetup()
-    fun showClusterAccessSetup() = activity.showClusterAccessSetup()
     fun promptEnableUsbAutoConfirm() = activity.promptEnableUsbAutoConfirm()
     fun openOverlayPermission() = activity.openOverlayPermission()
     fun permissionHelp(title: String, body: String) = activity.permissionHelp(title, body)
@@ -73,48 +72,6 @@ internal class DiPlayPermissions(private val activity: DiPlayActivity) {
         if (runCatching { startActivity(intent) }.isFailure) {
             android.widget.Toast.makeText(this, R.string.center_map_no_permission_screen, android.widget.Toast.LENGTH_LONG).show()
         }
-    }
-    private fun DiPlayActivity.showClusterAccessSetup() {
-        val command = "adb shell appops set $packageName GET_USAGE_STATS allow"
-        val body = column().apply { setPadding(dp(24), dp(12), dp(24), dp(12)) }
-        body.addView(label(getString(R.string.one_time_setup_on_this_car), 20, TEXT, true))
-        body.addView(label(getString(R.string.usage_access_lets_diplay_follow_the_instrument_theme_and_m), 15, MUTED))
-        body.addView(label(getString(R.string.s_1_connect_a_computer_with_adb_installed_to_the_car_using), 16, TEXT))
-        body.addView(label(command, 16, TEXT).apply {
-            typeface = android.graphics.Typeface.MONOSPACE
-            setTextIsSelectable(true)
-            setPadding(0, dp(16), 0, dp(16))
-        })
-        body.addView(button(getString(R.string.copy_command), false) {
-            if (diagnostics.copyToClipboard(getString(R.string.clipboard_usage_access), command)) {
-                toast(getString(R.string.copied_to_the_car_clipboard_run_the_command_on_your_comput))
-            } else {
-                toast(getString(R.string.clipboard_copy_failed))
-            }
-        }, matchButton(0, 56))
-        body.addView(label(getString(R.string.cluster_adb_multi_device, packageName), 14, MUTED))
-        body.addView(label(getString(R.string.s_3_tap_check_and_enable_below_this_enables_the_cluster_ma), 16, TEXT))
-        val status = label(if (Build.VERSION.SDK_INT >= 21 && DiLink51ClusterMonitor.hasAccess(this)) getString(R.string.permission_enabled_ready) else getString(R.string.permission_not_enabled), 16, TEXT)
-        body.addView(status)
-        val dialog = themedAlertDialogBuilder().setTitle(getString(R.string.automatic_cluster_map_setup))
-            .setView(ScrollView(this).apply { addView(body) })
-            .setNegativeButton(getString(R.string.close), null)
-            .setPositiveButton(getString(R.string.check_and_enable), null).create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (Build.VERSION.SDK_INT >= 21 && DiLink51ClusterMonitor.hasAccess(this)) {
-                    AirPlayPersistence.saveClusterMapEnabled(this, true)
-                    DiLink51ClusterLayout.saveAutomatic(this, true)
-                    dialog.dismiss()
-                    render()
-                    toast(getString(R.string.automatic_map_enabled_open_the_cluster_map_card_or_select))
-                    reconnectIfRunning()
-                } else {
-                    status.text = getString(R.string.still_waiting_for_usage_access_check_that_the_command_ran)
-                }
-            }
-        }
-        dialog.show()
     }
 
     private fun DiPlayActivity.promptEnableUsbAutoConfirm() {

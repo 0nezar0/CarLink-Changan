@@ -15,7 +15,6 @@ import com.shilapi.xcertplay.orchestration.CarPlayController
 import com.shilapi.xcertplay.orchestration.CarPlayRuntimeConfig
 import com.shilapi.xcertplay.orchestration.CarPlayStatus
 import com.shilapi.xcertplay.transport.Iap2LocationProvider
-import com.shilapi.xcertplay.transport.VehicleSpeedLocationProvider
 import java.util.concurrent.ExecutorService
 
 /**
@@ -88,21 +87,14 @@ internal class CarPlayHostSession(
             savePairRecord = { record -> AirPlayPersistence.saveLockdownRecord(this, record) },
             clearPairRecord = { AirPlayPersistence.clearLockdownRecord(this) },
             locationProvider = locationProvider,
-            vehicleStatusProvider = if (com.shilapi.xcertplay.hud.BydOutputSettings.batteryToIphoneActive(this)) {
-                com.shilapi.xcertplay.hud.BydNavigationOutputs.batteryStatus(applicationContext)
-            } else {
-                null
-            },
+            vehicleStatusProvider = null,
         )
     }
 
     fun locationProvider(config: CarPlayRuntimeConfig): Iap2LocationProvider? = with(activity) {
         when {
             !config.locationReportingEnabled -> null
-            config.identification.vehicleSpeedEnabled -> VehicleSpeedLocationProvider(
-                AndroidCarPlayLocationProvider(this),
-                com.shilapi.xcertplay.hud.BydNavigationOutputs.wheelSpeed(applicationContext),
-            )
+            config.identification.vehicleSpeedEnabled -> AndroidCarPlayLocationProvider(this)
             else -> AndroidCarPlayLocationProvider(this)
         }
     }

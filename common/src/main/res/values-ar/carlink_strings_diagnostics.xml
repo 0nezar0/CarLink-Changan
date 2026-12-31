@@ -226,7 +226,7 @@
     <string name="carlink_about_lic_glide">BSD، وجزء منها MIT ورخصة Apache 2.0.</string>
     <string name="carlink_about_lic_slf4j">رخصة MIT.</string>
     <string name="carlink_about_lic_apache_name">رخصة Apache 2.0</string>
-    <string name="carlink_about_lic_apache">Material Symbols (ومنها أيقونات مناورات شاشة BYD الأمامية بعد تعديلها) وAndroidX وJetpack Compose وMaterial Components وKotlin وConscrypt وZXing وJmDNS وDexMaker وواجهة Shizuku وlibsu.</string>
+    <string name="carlink_about_lic_apache">Material Symbols وAndroidX وJetpack Compose وMaterial Components وKotlin وConscrypt وZXing وJmDNS وDexMaker وواجهة Shizuku وlibsu.</string>
     <string name="carlink_about_credit_diplay">محرك CarPlay، من shihabal3amri. مبني على xcertplay لـ shilapi، الذي ينسب بحث البروتوكول إلى LIVI وShowcase.</string>
     <string name="carlink_about_credit_diauto">محرك Android Auto، من shihabal3amri. فرع مستقل من Open Headunit ومساهميه.</string>
     <string name="carlink_about_credit_openheadunit">كان يُعرف سابقاً بـ Headunit Revived. © 2025 André Rinas والمساهمون.</string>

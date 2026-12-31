@@ -80,7 +80,6 @@ internal class AapProtocolCoordinator(
      * that [VideoDecoder.setSurface] is always called before the first video frame arrives.
      */
     private fun onConnected() {
-        com.andrerinas.openheadunit.hud.BydNavigationOutputs.start(service)
         usb.finishSwitch()
         foreground.updateNotification()
         wireless.acquireWifiLock()
@@ -108,7 +107,6 @@ internal class AapProtocolCoordinator(
      * 4. Scheduling a reconnect attempt if applicable (see [scheduleReconnectIfNeeded])
      */
     private fun onDisconnected(state: CommManager.ConnectionState.Disconnected) {
-        com.andrerinas.openheadunit.hud.BydNavigationOutputs.stop()
         usb.finishSwitch()
         wireless.releaseWifiLock()
 

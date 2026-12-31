@@ -21,9 +21,6 @@ import com.shilapi.xcertplay.DiPlayActivity.Companion.HOTSPOT_BOOT_RETRY_DELAY_M
 import com.shilapi.xcertplay.adb.LocalAdb
 import com.shilapi.xcertplay.compat.isRealSdkAtLeast
 import com.shilapi.xcertplay.host.R
-import com.shilapi.xcertplay.hud.BydAdbAccess
-import com.shilapi.xcertplay.hud.BydNavigationOutputs
-import com.shilapi.xcertplay.hud.BydOutputSettings
 import com.shilapi.xcertplay.network.CarHotspotSettings
 import com.shilapi.xcertplay.network.CarHotspotTethering
 import com.shilapi.xcertplay.network.WifiP2pChannels
@@ -34,113 +31,6 @@ internal fun DiPlayActivity.carHotspotOff(): Boolean =
     AirPlayPersistence.loadWirelessHotspotMode(this) == WirelessHotspotMode.MANUAL &&
         CarHotspotSettings.reportedOff(this, com.shilapi.xcertplay.network.CarHotspotStatus.isEnabled(this)) &&
         !(CarHotspotSettings.enabled(this) && CarHotspotTethering.permitted(this))
-
-internal fun DiPlayActivity.bydAdbSettings(parent: LinearLayout) {
-    if (AirPlayPersistence.loadWirelessHotspotMode(this) != WirelessHotspotMode.MANUAL) return
-    if (CarHotspotSetup.isDirectHotspotSupported(this)) {
-        val title = if (CarHotspotSetup.isLegacyEcarxHeadUnit(this)) {
-            getString(R.string.settings_ecarx_hotspot_title)
-        } else {
-            getString(R.string.settings_legacy_hotspot_title)
-        }
-        val desc = if (CarHotspotSetup.isLegacyEcarxHeadUnit(this)) {
-            getString(R.string.settings_ecarx_hotspot_description)
-        } else {
-            getString(R.string.settings_legacy_hotspot_description)
-        }
-        filteredSection(parent, SettingsSection.BYD_ADB, title, R.drawable.ic_dp_permissions) { card ->
-            toggle(card, getString(R.string.auto_car_hotspot_title), desc, CarHotspotSettings.enabled(this)) {
-                CarHotspotSettings.setEnabled(this, it)
-                if (!it) {
-                    startupHotspotCancelled = true
-                } else {
-                    startupHotspotCancelled = false
-                    if (isRealSdkAtLeast(Build.VERSION_CODES.M) && !CarHotspotTethering.permitted(this)) {
-                        runCatching {
-                            startActivity(
-                                Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")),
-                            )
-                        }.recoverCatching {
-                            startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS))
-                        }.onFailure { error ->
-                            Log.w("DiPlay-Hotspot", "Could not open WRITE_SETTINGS screen", error)
-                        }
-                    }
-                }
-                markReconnectNeeded()
-            }
-        }
-        return
-    }
-    if (!CarHotspotSetup.isBydHeadUnit(this)) {
-        Log.i("DiPlay-Hotspot", "settings hidden: BYD head unit not detected")
-        return
-    }
-    if (settingsCatalog.searchIndexSink != null) {
-        // Index discoverable names without starting the asynchronous permission probe.
-        settingsCatalog.searchIndexSink?.addAll(listOf(
-            getString(R.string.byd_adb_features),
-            getString(R.string.auto_car_hotspot_title),
-            getString(R.string.btn_auto_apply_permissions),
-        ))
-        return
-    }
-    val controls = column().apply { visibility = View.GONE }
-    bydAdbControls = controls
-    parent.addView(controls)
-    Thread({
-        val access = runCatching { CarHotspotSetup.check(applicationContext) }
-            .onFailure { Log.w("DiPlay-Hotspot", "settings ADB check failed", it) }
-            .getOrDefault(LocalAdb.Access.UNREACHABLE)
-        Log.i("DiPlay-Hotspot", "settings eligibility: byd=true adb=$access visible=${CarHotspotSettings.visible(true, access)}")
-        runOnUiThread {
-            if (bydAdbControls !== controls || isFinishing || isDestroyed) return@runOnUiThread
-            if (CarHotspotSettings.visible(true, access)) {
-                controls.visibility = View.VISIBLE
-                renderBydAdbControls(controls, access)
-            }
-        }
-    }, "diplay-hotspot-adb-check").start()
-}
-
-internal fun DiPlayActivity.renderBydAdbControlsInternal(controls: LinearLayout, access: LocalAdb.Access) {
-    controls.removeAllViews()
-    adbSwitches.keys.retainAll(setOf(R.string.open_after_the_car_starts))
-    adbStatus = null
-    controls.visibility = if (CarHotspotSettings.visible(true, access)) View.VISIBLE else View.GONE
-    if (controls.visibility == View.GONE) return
-    if (AirPlayPersistence.loadWirelessHotspotMode(this) != WirelessHotspotMode.MANUAL) {
-        controls.visibility = View.GONE
-        return
-    }
-    section(controls, getString(R.string.byd_adb_features), R.drawable.ic_dp_permissions) { card ->
-        if (AirPlayPersistence.loadWirelessHotspotMode(this) == WirelessHotspotMode.MANUAL) {
-            adbToggle(card, R.string.auto_car_hotspot_title, R.string.auto_car_hotspot_description,
-                read = { CarHotspotSettings.enabled(this) },
-                permissions = {
-                    buildList {
-                        add(CarHotspotSetup.Permission.HOTSPOT)
-                        if (AirPlayPersistence.loadAutoStartOnBoot(this@renderBydAdbControlsInternal)) {
-                            add(CarHotspotSetup.Permission.BOOT_LAUNCH)
-                        }
-                    }
-                }) {
-                CarHotspotSettings.setEnabled(this, it)
-                if (!it) startupHotspotCancelled = true
-            }
-        }
-        adbStatus = label(getString(if (access == LocalAdb.Access.READY)
-            R.string.adb_access_ready else R.string.adb_not_approved), 14, MUTED).also(card::addView)
-        val allReady = UsbPermissionSetup.snapshot(this).values.all { it }
-        if (!allReady) {
-            card.addView(button(getString(R.string.btn_auto_apply_permissions), false) { autoApplyPermissions() }, matchButton(8, 54))
-        } else {
-            card.addView(label(getString(R.string.btn_permissions_ready), 14, READY).apply {
-                setPadding(0, dp(6), 0, dp(4))
-            })
-        }
-    }
-}
 
 internal fun DiPlayActivity.adbToggle(parent: LinearLayout, title: Int, description: Int, read: () -> Boolean,
     needsAdb: () -> Boolean = { true },
@@ -159,14 +49,10 @@ internal fun DiPlayActivity.requestAdbSwitchChange(permissions: List<CarHotspotS
         updateAdbSwitches()
         return
     }
-    cancelAutomaticVehicleValidationForUserOperation(
-        resumeAfter = automaticVehicleValidationInProgress || automaticVehicleValidationPending,
-    )
     val app = applicationContext
     adbSwitchChangePending = true
     updateAdbSwitches()
     adbStatus?.setText(R.string.adb_checking_may_ask)
-    if (page == "settings" && bydVehicleAdvancedExpanded) render()
     Thread({
         var access = LocalAdb.Access.UNREACHABLE
         val ready = runCatching {
@@ -188,10 +74,8 @@ internal fun DiPlayActivity.requestAdbSwitchChange(permissions: List<CarHotspotS
             if (ready) save()
             updateAdbSwitches()
             toast(getString(message))
-            runPendingAutomaticVehicleValidation()
             // Re-enable the vehicle controls disabled while this authorization was outstanding.
-            if (page == "settings" && bydVehicleAdvancedExpanded) render()
-        }
+                }
     }, "diplay-adb-switch").start()
 }
 
@@ -313,9 +197,6 @@ internal fun DiPlayActivity.openCarWifiSettings() {
         val className = resolved.activityInfo?.name.orEmpty()
         if (!isRealHotspotTarget(className)) continue
         val target = resolved.activityInfo?.packageName
-        if (target == "com.byd.carsettings") {
-            runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)) }
-        }
         if (runCatching { startActivity(candidate) }.isSuccess) return
     }
 
@@ -324,9 +205,6 @@ internal fun DiPlayActivity.openCarWifiSettings() {
 
 internal fun DiPlayActivity.openCarClientWifiSettings() {
     val wifi = Intent(Settings.ACTION_WIFI_SETTINGS)
-    if (packageManager.resolveActivity(wifi, 0)?.activityInfo?.packageName == "com.byd.carsettings") {
-        runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)) }
-    }
     openSystem(wifi)
 }
 

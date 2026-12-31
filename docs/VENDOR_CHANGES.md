@@ -68,3 +68,38 @@ and a +6 dB playback level (stream volume stops at 150 %).
 | `AapTransport.handshake` (version request) | Three requests on every link | One over the network, waiting the whole time: the phone's head unit server stops answering after a duplicate. USB keeps three. |
 | `CommManager.destroy` | Cancelled its scope for good | Only the work in flight ends, so a later session still closes its socket and says goodbye. |
 | `connection/UsedAccessoryReset` (new), `AapUsbConnection.connectAccessory` / `resetAndConnect` / `onHandshakeFailed`, `CommManager.takeUsbHandshakeFailure`, `DiAutoReceiver.resetUsbPort`, `LegacyUsbHostCompat.resetDevice` (overload), `UsbPortReset` (new) | A second accessory switch after two failed handshakes, which was never reached | An accessory left in an ended session has its port reset, so a phone or AI Box connects again without being unplugged. |
+
+## BYD support removed
+
+The owner's car is a Changan, and BYD support is not wanted in Lite. The owner asked for
+everything related to BYD cars to be removed, so BYD-only engine files were deleted and the BYD
+branches of shared engine files were cut. Shared paths (CarPlay, Android Auto, hotspot, Wi-Fi
+Direct, USB/Bluetooth dongle, ADB, the centre map card and launcher maps) keep their behaviour.
+
+| Where | Change | Why |
+|---|---|---|
+| `shared` `hud/Byd*` (navigation outputs, HUD bridge, standalone HUD, cluster outputs, vehicle probe, battery, wheel speed, parked state, ADB access, call keys), `DiLink3ClusterModeSession`, `DiLink3ClusterRecoveryJournal`, `NavigationOutputWorker`, `OemClusterHoldSession`, `CarPlayCallKeyPolicy`, `CarPlayCallWrites`, `CarPlayCallWatchOwnership`, `ClusterTurnGuidance` | Deleted, with their tests | BYD HUD, cluster and vehicle-data code |
+| `shared` `hud/BydHudRouteState`, `hud/BydManeuverCodes` | Renamed `RouteGuidanceState`, `HudManeuverCodes`; `ClusterSongState` moved out of `BydClusterSong` | The navigation widget (`CarPlayGlance`) reads them |
+| `shared` `network/WifiScanPause`, `WifiScanPauseSession` | Deleted | Paused Wi-Fi scans on BYD DiLink 3 (Android 10) through the BYD ADB shell |
+| `shared` `assets/byd-hud-icons`, `BYD_HUD_ICONS_NOTICE.md` | Deleted | BYD HUD icons |
+| `shared` `orchestration/CarPlayController`, `WirelessCarPlayConnection` | Removed the BYD navigation output and Wi-Fi scan pause calls | Callers of the deleted code |
+| `shared` `airplay/CarPlayMediaButton` | Removed BYD key codes 353, 331, 304, 312, 327, 328 | BYD steering-wheel key codes; Changan uses the standard media and voice keys |
+| `shared` `AndroidManifest.xml` | Removed the `com.byd.*` and `com.ts.car.someip.service` queries | Only BYD services were looked up |
+| `autoreceiver` `hud/Byd*`, `DiLink51ClusterMonitor`, `ClusterMapScreen`, `ClusterMapConfig`, `ClusterTurnCardView`, `ClusterActivityState`, `DashboardGuidance`, `LatestNavigationOutput`, `protocol/messages/ClusterDisplayServices`, `utils/BydFullscreen`, `com/byd/spi/ipc/cursor/BinderCursor.java` | Deleted | BYD HUD, dashboard map and fullscreen code, and the BYD binder library |
+| `autoreceiver` `AapNavigation`, `AapService`, `AapProtocolCoordinator`, `AapTransport`, `AapMessageHandlerType`, `AapProjectionActivity`, `ServiceDiscoveryResponse`, `MainActivity`, `SettingsFragment`, `Settings` | Removed the BYD navigation, dashboard map stream and fullscreen hooks, and the BYD dashboard settings | Callers of the deleted code; the dashboard stream was only declared for the BYD cluster |
+| `autoreceiver` `KeyCode` | Removed the BYD voice long-press (312) mapping | BYD framework key code, gated to BYD |
+| `autoreceiver` `ProjectionRendererPolicy`, `Settings.musicViaBluetooth` | Removed the DiLink 5.1 defaults | BYD model check; other models keep the same default |
+| `autoreceiver` `DiagnosticReport` | Removed the BYD vehicle interface inventory | BYD vehicle probe |
+| `autoreceiver` `ConnectionSetupFragment`, `SettingsFragment` | Removed the `com.byd.carsettings` workaround before opening Wi-Fi settings | Only ran when BYD's settings handled the intent |
+| `autoreceiver` `AboutFragment` | Removed "for BYD DiLink" and "or BYD" from the About text | BYD wording |
+| `autoreceiver` `AndroidManifest.xml` | Removed the BYD and SOME/IP queries | Only BYD services were looked up |
+| `common` `BydVehicleSettingsBackend`, `DiLink4ClusterDisplay`, `DiLink51ClusterLayout`, `DiLink51ClusterMonitor`, `AdbClusterActivity`, `AdbClusterRouter`, `ClusterMapPresentation`, `ClusterActivityState`, `ClusterTurnCardView`, `ClusterVideoTexture`, `ClusterSafeAreaPreviewFrame`, `CarPlayCallKeys`, `DiPlayVehicleDataControls`, `assets/car_brands/byd.png` | Deleted, with their tests | BYD cluster displays, vehicle data and call keys |
+| `common` `CarPlayHostCluster` | No longer shows a cluster presentation; the cluster stream is only copied to the centre card and launcher maps | The presentations were on BYD cluster displays |
+| `common` `CarPlayHostActivity.clusterDisplayConfig` | Always requests the virtual 1280x720 stream when the cluster map is on | The physical-display branches matched BYD cluster displays only |
+| `common` `CarPlayHostSession`, `CarPlayHostAirPlaySetup`, `CarPlayVideo`, `CarPlayHostActivity`, `WheelKeyService`, `CarPlayMediaKeys`, `DiPlaySessionService` | Removed BYD battery, wheel speed, parked-state, call-key and dashboard-note hooks | They read BYD vehicle data or BYD keys, and were off by default |
+| `common` `CarHotspotSetup` | Removed `isBydHeadUnit`; direct hotspot no longer excludes BYD | BYD detection; on non-BYD units the result is unchanged |
+| `common` `AirPlayPersistence` | Default OEM label "BYD" → "CarLink"; navigation stream default no longer 14 on BYD; cluster content default no longer depends on ADB cluster | BYD defaults |
+| `common` `HomeScreenMonitor` | Usage-access check moved here from `DiLink51ClusterMonitor`; removed BYD launcher packages | The check is generic and the centre card uses it |
+| `common` `DiPlayActivity`, `DiPlaySettingsPages`, `DiPlayNavigationSections`, `DiPlayHotspotControls`, `DiPlayConnectionSections`, `DiPlayPermissions`, `DiPlayDiagnosticReport`, `DiPlayWheelKeyControls`, `LocalizedOptions` | Removed the BYD navigation, vehicle data, BYD ADB, cluster display and cluster access screens | BYD-only settings of the engine screens |
+| `common` `AndroidManifest.xml` | Removed `AdbClusterActivity` and the `com.byd.carsettings` query | BYD cluster activity |
+| `mobile` debug manifest, `mobile/multidex-config.pro` | Removed the BYD HUD demo, its receiver and permission, and the BYD song tool keep rules | BYD debug tools |

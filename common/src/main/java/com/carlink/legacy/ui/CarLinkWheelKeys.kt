@@ -6,11 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
-import com.shilapi.xcertplay.AdbClusterRouter
 import com.shilapi.xcertplay.AirPlayPersistence
-import com.shilapi.xcertplay.CarHotspotSetup
-import com.shilapi.xcertplay.ClusterMapPresentation
-import com.shilapi.xcertplay.DiLink51ClusterLayout
 import com.shilapi.xcertplay.WheelKey
 import com.shilapi.xcertplay.WheelKeyService
 import com.shilapi.xcertplay.WheelZoomSettings
@@ -75,14 +71,12 @@ class CarLinkWheelKeys(private val activity: Activity, private val onChanged: ()
     companion object {
         /** Map zoom needs the instrument cluster's map. */
         fun zoomAvailable(c: Context): Boolean {
-            if (!AirPlayPersistence.loadClusterMapEnabled(c)) return false
-            val adbCluster = AdbClusterRouter.enabled(c)
-            if (DiLink51ClusterLayout.supported() && !adbCluster) return false
-            return adbCluster || ClusterMapPresentation.findDisplay(c) != null
+            // Map zoom needed the instrument-cluster display, which Lite no longer drives.
+            return false
         }
 
         /** The CarPlay joystick is made for BYD's keys; one that is already on stays reachable. */
-        fun joystickOffered(c: Context) = CarHotspotSetup.isBydHeadUnit(c) || zoomAvailable(c) || WheelZoomSettings.joystick(c)
+        fun joystickOffered(c: Context) = zoomAvailable(c) || WheelZoomSettings.joystick(c)
 
         fun name(role: WheelZoomSettings.Role): Int = when (role) {
             WheelZoomSettings.Role.MODE -> R.string.wheel_key_role_mode

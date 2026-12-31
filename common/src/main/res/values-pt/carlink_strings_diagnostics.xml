@@ -206,7 +206,7 @@
     <string name="carlink_about_lic_glide">BSD, em parte MIT e Apache License 2.0.</string>
     <string name="carlink_about_lic_slf4j">Licença MIT.</string>
     <string name="carlink_about_lic_apache_name">Apache License 2.0</string>
-    <string name="carlink_about_lic_apache">Material Symbols (também os ícones de manobra do HUD da BYD, adaptados), AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API e libsu.</string>
+    <string name="carlink_about_lic_apache">Material Symbols, AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API e libsu.</string>
     <string name="carlink_about_credit_diplay">O motor do CarPlay, de shihabal3amri. Baseado no xcertplay de shilapi, que agradece a LIVI e Showcase pela investigação do protocolo.</string>
     <string name="carlink_about_credit_diauto">O motor do Android Auto, de shihabal3amri. Uma ramificação independente do Open Headunit e dos respetivos colaboradores.</string>
     <string name="carlink_about_credit_openheadunit">Anteriormente Headunit Revived. © 2025 André Rinas e colaboradores.</string>

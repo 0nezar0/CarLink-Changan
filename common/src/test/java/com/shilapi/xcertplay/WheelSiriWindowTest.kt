@@ -17,7 +17,6 @@ import android.widget.TextView
 import com.shilapi.xcertplay.host.R
 import com.shilapi.xcertplay.airplay.AirPlaySession
 import com.shilapi.xcertplay.airplay.CarPlayMediaButton
-import com.shilapi.xcertplay.hud.BydCarPlayCall
 import com.shilapi.xcertplay.hud.CarPlayCallState
 import com.shilapi.xcertplay.iap2.message.Iap2Messages
 import com.shilapi.xcertplay.orchestration.CarPlayController
@@ -44,7 +43,6 @@ class WheelSiriWindowTest {
     private lateinit var controller: CarPlayController
 
     @Before fun setUp() {
-        BydCarPlayCall.end()
         CarPlayBackgroundSession.clear()
         host = Robolectric.buildActivity(CarPlayHostActivity::class.java).get()
         settings = Robolectric.buildActivity(DiPlayActivity::class.java).get()
@@ -69,7 +67,6 @@ class WheelSiriWindowTest {
         for ((activity, name) in listOf(host to "mainHandler", settings to "handler")) {
             (activity.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(activity) as Handler).removeCallbacksAndMessages(null)
         }
-        BydCarPlayCall.end()
         CarPlayBackgroundSession.clear()
         host.getSharedPreferences("xcertplay_airplay", Context.MODE_PRIVATE).edit().clear().commit()
     }
@@ -126,13 +123,11 @@ class WheelSiriWindowTest {
 
     @Test fun unassignedExistingVoiceKeysKeepTheirReleaseBehavior() {
         WheelZoomSettings.setSiriKey(host, false)
-        for (code in listOf(KeyEvent.KEYCODE_VOICE_ASSIST,
-            CarPlayMediaButton.KEYCODE_BYD_AUTO_MEDIA_VOICE,
-            CarPlayMediaButton.KEYCODE_BYD_AUTO_MEDIA_VOICE_LONG)) {
+        for (code in listOf(KeyEvent.KEYCODE_VOICE_ASSIST)) {
             assertTrue(host.dispatchWindowKey(key(code, true)))
             assertTrue(host.dispatchWindowKey(key(code, false)))
         }
-        verify(controller, times(3)).requestSiri()
+        verify(controller, times(1)).requestSiri()
     }
 
     @Test fun assigningALegacyVoiceKeyBetweenDownAndUpKeepsTheOriginalAction() {
@@ -143,18 +138,6 @@ class WheelSiriWindowTest {
         WheelZoomSettings.setSiriKey(host, true)
         assertTrue(host.dispatchWindowKey(key(code, false)))
         verify(controller, times(1)).requestSiri()
-    }
-
-    @Test fun carPlayCallStateBlocksAssignedSiriWhileAndroidModeIsNormal() {
-        BydCarPlayCall.onFrame(Iap2Messages.buildRaw(CarPlayCallState.CALL_STATE_UPDATE) {
-            u8(2, 4); string(4, "active-call")
-        })
-        assertEquals(AudioManager.MODE_NORMAL, host.getSystemService(AudioManager::class.java).mode)
-        assertTrue(inCall(host))
-        host.dispatchWindowKey(key(KeyEvent.KEYCODE_F6, true))
-        BydCarPlayCall.end()
-        host.dispatchWindowKey(key(KeyEvent.KEYCODE_F6, false))
-        verify(controller, never()).requestSiri()
     }
 
     @Test fun windowLearningConsumesRepeatsAndReleaseAfterAssignmentFinishes() {
@@ -211,7 +194,6 @@ class WheelSiriWindowTest {
         val joystickKey = WheelKey(KeyEvent.KEYCODE_F8, 0, "external-wheel")
         WheelZoomSettings.assign(settings, WheelZoomSettings.Role.JOYSTICK, joystickKey)
         AirPlayPersistence.saveClusterMapEnabled(settings, false)
-        assertFalse(CarHotspotSetup.isBydHeadUnit(settings))
 
         val controls = wheelControls()
         val joystick = views(controls).filterIsInstance<Switch>().single {
@@ -231,36 +213,6 @@ class WheelSiriWindowTest {
 
         assertFalse(WheelZoomSettings.joystick(settings))
         assertEquals(joystickKey, WheelZoomSettings.key(settings, WheelZoomSettings.Role.JOYSTICK))
-    }
-
-    @Test fun nonBydUnitWithThePreviouslySupportedClusterDisplayKeepsWheelControls() {
-        settings.setTheme(android.R.style.Theme_Material_NoActionBar)
-        WheelZoomSettings.setSiriKey(settings, false)
-        AirPlayPersistence.saveClusterMapEnabled(settings, true)
-        val displayId = ShadowDisplayManager.addDisplay("w1920dp-h720dp-mdpi", 5)
-        shadowOf(settings.getSystemService(DisplayManager::class.java).getDisplay(displayId)).apply {
-            setName(DiLink4ClusterDisplay.NAME)
-            setFlags(Display.FLAG_PRESENTATION)
-        }
-        try {
-            assertFalse(CarHotspotSetup.isBydHeadUnit(settings))
-            assertEquals(displayId, ClusterMapPresentation.findDisplay(settings)?.displayId)
-            val controls = wheelControls()
-            val zoom = views(controls).filterIsInstance<Switch>().single {
-                it.contentDescription == settings.getString(R.string.wheel_map_zoom)
-            }
-            assertFalse(zoom.isChecked)
-            assertTrue(views(controls).filterIsInstance<Switch>().any {
-                it.contentDescription == settings.getString(R.string.wheel_joystick)
-            })
-
-            zoom.performClick()
-
-            assertTrue(WheelZoomSettings.enabled(settings))
-            assertSharedServiceSetupOnce(wheelControls())
-        } finally {
-            ShadowDisplayManager.removeDisplay(displayId)
-        }
     }
 
     private fun wheelControls() = LinearLayout(settings).also { controls ->

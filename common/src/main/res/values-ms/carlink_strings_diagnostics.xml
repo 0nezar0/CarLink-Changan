@@ -201,7 +201,7 @@
     <string name="carlink_about_lic_glide">BSD, sebahagian MIT dan Apache License 2.0.</string>
     <string name="carlink_about_lic_slf4j">Lesen MIT.</string>
     <string name="carlink_about_lic_apache_name">Apache License 2.0</string>
-    <string name="carlink_about_lic_apache">Material Symbols (termasuk ikon manuver HUD BYD, disesuaikan), AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API dan libsu.</string>
+    <string name="carlink_about_lic_apache">Material Symbols, AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API dan libsu.</string>
     <string name="carlink_about_credit_diplay">Enjin CarPlay, oleh shihabal3amri. Berdasarkan xcertplay oleh shilapi, yang menghargai LIVI dan Showcase untuk penyelidikan protokol.</string>
     <string name="carlink_about_credit_diauto">Enjin Android Auto, oleh shihabal3amri. Cabang bebas Open Headunit dan penyumbangnya.</string>
     <string name="carlink_about_credit_openheadunit">Dahulunya Headunit Revived. © 2025 André Rinas dan penyumbang.</string>

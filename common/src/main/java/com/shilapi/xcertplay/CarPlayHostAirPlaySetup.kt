@@ -20,11 +20,11 @@ import com.shilapi.xcertplay.airplay.CarPlayUiScale
 import com.shilapi.xcertplay.airplay.MediaRouteArbiter
 import com.shilapi.xcertplay.compat.isRealSdkAtLeast
 import com.shilapi.xcertplay.host.R
-import com.shilapi.xcertplay.hud.BydOutputSettings
 import com.shilapi.xcertplay.media.AndroidMediaSink
 import com.shilapi.xcertplay.orchestration.CarPlayRuntimeConfig
 import com.shilapi.xcertplay.orchestration.CarPlayTransport
 import com.shilapi.xcertplay.orchestration.MfiTarget
+import com.shilapi.xcertplay.transport.EvChargingConnectors
 import com.shilapi.xcertplay.transport.Iap2IdentificationConfig
 import com.shilapi.xcertplay.transport.UsbDeviceId
 
@@ -56,9 +56,9 @@ internal fun CarPlayHostActivity.createRuntimeConfigInternal(): CarPlayRuntimeCo
         hardwareVersion = "1.0",
         carPlayUsbInterfaceNumber = 3,
         locationInformationEnabled = locationReportingEnabled,
-        vehicleStatusEnabled = BydOutputSettings.batteryToIphoneActive(this),
-        chargingConnectors = BydOutputSettings.chargingConnectors(this),
-        vehicleSpeedEnabled = locationReportingEnabled && BydOutputSettings.wheelSpeedToIphoneActive(this),
+        vehicleStatusEnabled = false,
+        chargingConnectors = EvChargingConnectors.CCS2_TYPE2,
+        vehicleSpeedEnabled = false,
     ),
     label = "CarLink Box", // CarLink
     hostName = "diplay-" + DiPlayBootstrap.deviceId(airPlayIdentity).replace(":", "").lowercase(),
@@ -333,7 +333,7 @@ internal fun CarPlayHostActivity.createAirPlayConfigInternal(size: CarPlayHostAc
         model = normalizedModel(),
         oemLabel = oemLabel,
         icons = listOf(loadAirPlayIcon()),
-        videoInCar = BydOutputSettings.videoWhileParkedActive(this),
+        videoInCar = false,
         mainBufferedAudio = AirPlayPersistence.loadMainBufferedAudio(this),
         disableAudioOutput = AirPlayPersistence.loadCarBluetoothAudio(this),
     )

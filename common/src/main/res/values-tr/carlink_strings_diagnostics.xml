@@ -206,7 +206,7 @@
     <string name="carlink_about_lic_glide">BSD, kısmen MIT ve Apache License 2.0.</string>
     <string name="carlink_about_lic_slf4j">MIT lisansı.</string>
     <string name="carlink_about_lic_apache_name">Apache License 2.0</string>
-    <string name="carlink_about_lic_apache">Material Symbols (BYD HUD manevra simgeleri de dahil, uyarlanmış), AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API ve libsu.</string>
+    <string name="carlink_about_lic_apache">Material Symbols, AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API ve libsu.</string>
     <string name="carlink_about_credit_diplay">CarPlay motoru, shihabal3amri tarafından. shilapi’nin xcertplay’ine dayanır; protokol araştırması için LIVI ve Showcase’e teşekkür eder.</string>
     <string name="carlink_about_credit_diauto">Android Auto motoru, shihabal3amri tarafından. Open Headunit ve katkıda bulunanlarının bağımsız bir çatalı.</string>
     <string name="carlink_about_credit_openheadunit">Eskiden Headunit Revived. © 2025 André Rinas ve katkıda bulunanlar.</string>

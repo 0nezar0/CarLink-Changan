@@ -10,7 +10,6 @@ import com.shilapi.xcertplay.compat.isRealSdkAtLeast
 import android.view.Gravity
 import android.view.View
 import android.widget.*
-import com.shilapi.xcertplay.hud.BydOutputSettings
 import com.shilapi.xcertplay.DiPlayActivity.Companion.RIPPLE
 import com.shilapi.xcertplay.DiPlayActivity.Companion.SETTINGS_BLOCK_GAP_DP
 import com.shilapi.xcertplay.host.R
@@ -365,12 +364,6 @@ internal fun DiPlayActivity.audioSettings(content: LinearLayout) {
 internal fun DiPlayActivity.navigationSettings(content: LinearLayout) {
     settingsPageTitle(content, getString(R.string.settings_navigation), getString(R.string.settings_navigation_summary))
     renderSections(content, SettingsInformationArchitecture.sectionsByCategory.getValue(SettingsCategory.NAVIGATION))
-    // The BYD card is hidden without its receiver; say so instead of leaving a gap.
-    if (!BydOutputSettings.available(this)) {
-        content.addView(label(getString(R.string.settings_byd_navigation_unavailable), 15, MUTED).apply {
-            setPadding(dp(4), 0, dp(4), dp(SETTINGS_BLOCK_GAP_DP))
-        })
-    }
 }
 
 internal fun DiPlayActivity.vehicleSettings(content: LinearLayout) {
@@ -400,19 +393,4 @@ internal fun DiPlayActivity.advancedSettings(content: LinearLayout) {
     }
     content.addView(caution, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
     renderSections(content, SettingsInformationArchitecture.sectionsByCategory.getValue(SettingsCategory.ADVANCED))
-    advancedVehicleDataSettings(content)
-}
-
-internal fun DiPlayActivity.advancedVehicleDataSettings(content: LinearLayout) {
-    section(content, getString(R.string.settings_vehicle), R.drawable.ic_dp_dashboard) { card ->
-        card.addView(button(getString(if (bydVehicleAdvancedExpanded)
-            R.string.hide_advanced_vehicle_data else R.string.advanced_vehicle_data), false) {
-            bydVehicleAdvancedExpanded = !bydVehicleAdvancedExpanded
-            render()
-        }, matchButton(0, 56))
-        if (bydVehicleAdvancedExpanded) {
-            advancedVehicleData(card)
-            if (!BydOutputSettings.available(this)) clusterSongSwitch(card)
-        }
-    }
 }

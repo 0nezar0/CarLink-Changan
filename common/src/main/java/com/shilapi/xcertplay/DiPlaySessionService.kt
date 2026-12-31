@@ -117,7 +117,6 @@ class DiPlaySessionService : Service() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (activeId != generation) return
         // BYD's recents force-stops the package ~10 ms after removing the task: end guidance first.
-        com.shilapi.xcertplay.hud.BydNavigationOutputs.endNow()
         if (activeMode == MODE_CARPLAY) {
             CarPlayBackgroundSession.stop()
         } else {
