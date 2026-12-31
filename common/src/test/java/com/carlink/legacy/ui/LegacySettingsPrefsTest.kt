@@ -173,7 +173,7 @@ class LegacySettingsPrefsTest {
 
     @Test
     fun aSavedBydBrandFallsBackToChangan() {
-        ctx.own().edit().putString("car_brand", "byd").commit()
+        own().edit().putString("car_brand", "byd").commit()
         assertEquals(LegacySettingsPrefs.BRAND_CHANGAN, LegacySettingsPrefs.carBrand(ctx))
         assertTrue("a backup that names BYD still restores",
             LegacySettingsPrefs.importBackupJson(ctx, """{"schema":1,"car_brand":"byd","lite_mode":"on"}"""))
