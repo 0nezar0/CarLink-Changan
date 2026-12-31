@@ -149,7 +149,7 @@ class CarLinkAboutLayout(
         sourceCard.addView(hairline())
         sourceCard.addView(linkRow(
             title = context.getString(R.string.carlink_about_legal),
-            subtitle = "CarPlay · Android Auto · Changan · BYD",
+            subtitle = "CarPlay · Android Auto · Changan",
             iconRes = R.drawable.carlink_ic_info,
             onClick = { showTrademarksSheet() },
         ))
@@ -191,7 +191,6 @@ class CarLinkAboutLayout(
             R.string.carlink_about_trademarks,
             R.string.carlink_about_not_certified,
             R.string.carlink_about_changan_notice,
-            R.string.carlink_about_byd,
         ).joinToString("\n\n") { context.getString(it) }
         CarLinkSheet(context, context.getString(R.string.carlink_about_legal), body)
             .button(context.getString(R.string.carlink_home_cancel))

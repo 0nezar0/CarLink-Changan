@@ -189,7 +189,6 @@
     <string name="carlink_about_legal">Tanda dagangan</string>
     <string name="carlink_about_trademarks">CarPlay ialah tanda dagangan Apple Inc. Android Auto ialah tanda dagangan Google LLC. CarLink Box tidak berafiliasi dengan atau disokong oleh Apple atau Google.</string>
     <string name="carlink_about_not_certified">Enjin CarPlay (DiPlay) bukan produk yang diperakui Apple.</string>
-    <string name="carlink_about_byd">BYD dan DiLink milik pemegangnya. CarLink Box tidak berafiliasi dengan atau disokong oleh BYD.</string>
     <string name="carlink_about_licenses_intro">CarLink Box menggabungkan enjin CarPlay DiPlay (GNU GPL v3) dan enjin Android Auto DiAuto (GNU AGPL v3). Kerja gabungan diedarkan di bawah GNU Affero General Public License, versi 3. Anda boleh menyalin, mengubah dan berkongsinya di bawah terma tersebut. Ia datang tanpa jaminan.</string>
     <string name="carlink_about_licenses_source">Lesen memberi anda hak kepada kod sumber lengkap.</string>
     <string name="carlink_about_lic_diplay">GNU GPL v3. Versi diubah suai daripada xcertplay oleh shilapi (GNU GPL v3).</string>

@@ -14,7 +14,7 @@
     <string name="carlink_setup_plan_access">Consenti l’accesso</string>
     <string name="carlink_setup_plan_access_detail">Bluetooth, Wi-Fi e alcuni interruttori, tutti insieme</string>
     <string name="carlink_setup_plan_car">Scegli l’auto</string>
-    <string name="carlink_setup_plan_car_detail">La sua marca; una BYD ottiene i componenti extra DiLink</string>
+    <string name="carlink_setup_plan_car_detail">La sua marca</string>
     <string name="carlink_setup_plan_pair">Associa il telefono</string>
     <string name="carlink_setup_plan_pair_detail">Una volta, dalle impostazioni Bluetooth del telefono</string>
     <string name="carlink_setup_permissions_eyebrow">Accesso</string>

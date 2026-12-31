@@ -14,7 +14,7 @@
     <string name="carlink_setup_plan_access">Benarkan akses</string>
     <string name="carlink_setup_plan_access_detail">Bluetooth, Wi-Fi dan beberapa suis, semuanya sekali gus</string>
     <string name="carlink_setup_plan_car">Pilih kereta anda</string>
-    <string name="carlink_setup_plan_car_detail">Jenamanya; BYD mendapat tambahan DiLink</string>
+    <string name="carlink_setup_plan_car_detail">Jenamanya</string>
     <string name="carlink_setup_plan_pair">Pasangkan telefon anda</string>
     <string name="carlink_setup_plan_pair_detail">Sekali, dari tetapan Bluetooth telefon</string>
     <string name="carlink_setup_permissions_eyebrow">Akses</string>

@@ -230,8 +230,6 @@
     <string name="carlink_settings_group_location">Location</string>
     <string name="carlink_settings_location">Send car location</string>
     <string name="carlink_settings_location_detail">Share the car’s GPS with the phone for steadier directions</string>
-    <string name="carlink_settings_byd">Directions on HUD and dashboard</string>
-    <string name="carlink_settings_byd_detail">Show the next turn on the BYD instrument cluster and head-up display</string>
 
     <!-- Car -->
     <string name="carlink_settings_group_car">Your car</string>
@@ -298,11 +296,10 @@
     <string name="carlink_settings_floating_switcher_permission_detail">Android needs this before CarLink Box can show the button</string>
     <!-- Settings › Car › Car brand (core settings/CarBrand), also the setup's car step. Brand names come from CarBrand.displayName. -->
     <string name="carlink_settings_car_brand">Car brand</string>
-    <string name="carlink_settings_car_brand_detail">BYD: adds its DiLink extras. Other brands only label this car, except Changan.</string>
+    <string name="carlink_settings_car_brand_detail">The brand only labels this car, except Changan.</string>
     <string name="carlink_settings_car_brand_sheet_body">Pick the make of this car. CarPlay and Android Auto work the same in every car.</string>
     <!-- What the detection found: a generic screen, or a BYD DiLink unit. -->
     <string name="carlink_settings_car_generic">Generic</string>
-    <string name="carlink_settings_car_byd">BYD (DiLink)</string>
     <string name="carlink_settings_car_detected">Detected: %1$s</string>
     <!-- The car brand when the driver never chose one and the screen is not a BYD. -->
     <string name="carlink_settings_car_not_chosen">Other / Generic</string>
@@ -310,9 +307,6 @@
     <string name="carlink_settings_car_popular">Popular brands</string>
     <string name="carlink_settings_car_luxury">Luxury</string>
     <string name="carlink_settings_car_motorcycles">Motorcycles</string>
-    <string name="carlink_settings_car_byd_extras">DiLink extras</string>
-    <string name="carlink_settings_car_byd_not_dilink">This screen is not a BYD DiLink unit, so the BYD extras cannot work here. Choose your car\'s make, or Other.</string>
-    <string name="carlink_settings_car_explain_byd">BYD adds the DiLink extras: directions on the HUD and the instrument cluster, and BYD steering-wheel keys.</string>
     <string name="carlink_settings_car_explain_other">CarPlay and Android Auto work the same as in any car. The brand only labels this car in CarLink Box.</string>
     <string name="carlink_settings_car_explain_changan">CarPlay and Android Auto work as in any car. Changan also shows its logo on CarPlay\'s back-to-car button. Choosing this entry hides the notification bar by default, with a full app list in Settings if you hide it only in apps you pick. Sound plays through CarLink Box by default: it comes out without the wheel’s Bluetooth key, and the wheel’s Next, Previous and play/pause work in CarPlay and Android Auto. CarPlay’s width and Android Auto’s pixel density are automatic, and CarPlay uses HEVC.</string>
     <!-- Settings › Car › Steering-wheel buttons (core settings/WheelKeys). -->

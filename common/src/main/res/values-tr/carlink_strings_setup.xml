@@ -14,7 +14,7 @@
     <string name="carlink_setup_plan_access">Erişime izin ver</string>
     <string name="carlink_setup_plan_access_detail">Bluetooth, Wi-Fi ve birkaç anahtar, hepsi birden</string>
     <string name="carlink_setup_plan_car">Aracınızı seçin</string>
-    <string name="carlink_setup_plan_car_detail">Markası; bir BYD, DiLink eklerini alır</string>
+    <string name="carlink_setup_plan_car_detail">Markası</string>
     <string name="carlink_setup_plan_pair">Telefonunuzu eşleştirin</string>
     <string name="carlink_setup_plan_pair_detail">Bir kez, telefonun Bluetooth ayarlarından</string>
     <string name="carlink_setup_permissions_eyebrow">Erişim</string>

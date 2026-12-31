@@ -14,7 +14,7 @@
     <string name="carlink_setup_plan_access">授予权限</string>
     <string name="carlink_setup_plan_access_detail">蓝牙、Wi-Fi 和几项开关，一次完成</string>
     <string name="carlink_setup_plan_car">选择您的车辆</string>
-    <string name="carlink_setup_plan_car_detail">选择品牌；BYD 会获得其 DiLink 附加功能</string>
+    <string name="carlink_setup_plan_car_detail">选择品牌</string>
     <string name="carlink_setup_plan_pair">配对您的手机</string>
     <string name="carlink_setup_plan_pair_detail">只需一次，在手机的蓝牙设置中完成</string>
     <string name="carlink_setup_permissions_eyebrow">权限</string>

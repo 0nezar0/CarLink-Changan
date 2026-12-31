@@ -40,7 +40,6 @@ import com.shilapi.xcertplay.host.BuildConfig
 import com.shilapi.xcertplay.WheelKeyService
 import com.shilapi.xcertplay.WheelZoomSettings
 import com.shilapi.xcertplay.host.R
-import com.shilapi.xcertplay.hud.BydOutputSettings
 import java.util.Locale
 
 /**
@@ -172,7 +171,6 @@ class CarLinkSettingsLayout(
             R.string.carlink_settings_resume_music to R.drawable.carlink_ic_play_arrow_filled,
             R.string.carlink_settings_resume_assistant to R.drawable.carlink_ic_mic,
             R.string.carlink_settings_duck_directions to R.drawable.carlink_ic_navigation,
-            R.string.carlink_settings_byd to R.drawable.carlink_ic_directions_car,
             R.string.carlink_settings_car_brand to R.drawable.carlink_ic_directions_car,
             R.string.carlink_settings_carlink_size to R.drawable.carlink_ic_text_fields,
             R.string.carlink_settings_setup_again to R.drawable.carlink_ic_settings,
@@ -909,16 +907,6 @@ class CarLinkSettingsLayout(
                 renderContent()
             },
         ))
-        // As in modern CarLink: only on a BYD.
-        if (LegacySettingsPrefs.carBrand(context) == LegacySettingsPrefs.BRAND_BYD || BydOutputSettings.available(context)) {
-            card.addView(hairline())
-            card.addView(toggleRow(
-                title = context.getString(R.string.carlink_settings_byd),
-                subtitle = context.getString(R.string.carlink_settings_byd_detail),
-                checked = BydOutputSettings.enabled(context),
-                onToggle = { BydOutputSettings.setEnabled(context, it); renderContent() },
-            ))
-        }
         addCard(card)
     }
 
@@ -938,7 +926,6 @@ class CarLinkSettingsLayout(
             subtitle = context.getString(R.string.carlink_settings_car_brand_detail),
             choices = listOf(
                 choice(LegacySettingsPrefs.BRAND_CHANGAN, R.string.carlink_settings_car_brand_changan),
-                Choice(LegacySettingsPrefs.BRAND_BYD, "BYD"),
                 choice(LegacySettingsPrefs.BRAND_OTHER, R.string.carlink_legacy_brand_other),
             ),
             current = LegacySettingsPrefs.carBrand(context),

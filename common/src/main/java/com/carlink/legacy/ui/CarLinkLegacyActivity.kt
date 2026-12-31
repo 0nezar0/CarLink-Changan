@@ -44,8 +44,6 @@ import com.shilapi.xcertplay.adb.LocalAdb
 import com.shilapi.xcertplay.bluetooth.CarPlayBluetoothManager
 import com.shilapi.xcertplay.host.BuildConfig
 import com.shilapi.xcertplay.host.R
-import com.shilapi.xcertplay.hud.BydNavigationOutputs
-import com.shilapi.xcertplay.hud.BydOutputSettings
 import com.shilapi.xcertplay.mirroring.PhoneKind
 import com.shilapi.xcertplay.resolveAppNightForContext
 
@@ -151,11 +149,6 @@ class CarLinkLegacyActivity : Activity() {
         // Opened from the recent apps, the intent is an old one and its phone may be gone.
         val fresh = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
         if (fresh) linkedPhone = PhoneLinkReceiver.take(intent)
-        // Only on a BYD: an old screen of another car has nothing here to put right.
-        if (BydOutputSettings.available(this)) {
-            runCatching { BydNavigationOutputs.onAppOpened(applicationContext) }
-                .onFailure { android.util.Log.w("CarLink", "BYD outputs not restored", it) }
-        }
         WheelKeyService.restoreIfNeeded(this)
         DiPlayBootstrap.restoreUsbBluetooth(this)
         runCatching { UsbBtPairingUiRouter.installOn(CarPlayBluetoothManager.get(this)) }

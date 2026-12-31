@@ -14,7 +14,7 @@
     <string name="carlink_setup_plan_access">Zugriff erlauben</string>
     <string name="carlink_setup_plan_access_detail">Bluetooth, WLAN und ein paar Schalter, alles auf einmal</string>
     <string name="carlink_setup_plan_car">Wählen Sie Ihr Auto</string>
-    <string name="carlink_setup_plan_car_detail">Seine Marke; ein BYD erhält die DiLink-Erweiterungen</string>
+    <string name="carlink_setup_plan_car_detail">Seine Marke</string>
     <string name="carlink_setup_plan_pair">Koppeln Sie Ihr Telefon</string>
     <string name="carlink_setup_plan_pair_detail">Einmal, in den Bluetooth-Einstellungen des Telefons</string>
     <string name="carlink_setup_permissions_eyebrow">Zugriff</string>

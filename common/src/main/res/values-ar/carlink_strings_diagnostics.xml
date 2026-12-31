@@ -214,7 +214,6 @@
     <string name="carlink_about_legal">العلامات التجارية</string>
     <string name="carlink_about_trademarks">CarPlay علامة تجارية لشركة Apple Inc. وAndroid Auto علامة تجارية لشركة Google LLC. CarLink Box غير تابع لـ Apple أو Google ولا يحظى بتركيتهما.</string>
     <string name="carlink_about_not_certified">محرك CarPlay (DiPlay) ليس منتجاً معتمداً من Apple.</string>
-    <string name="carlink_about_byd">BYD وDiLink ملك لأصحابهما. CarLink Box غير تابع لـ BYD ولا يحظى بتركيتها.</string>
     <string name="carlink_about_licenses_intro">يجمع CarLink Box محرك CarPlay من DiPlay (GNU GPL v3) ومحرك Android Auto من DiAuto (GNU AGPL v3). يُوزَّع العمل المدمج بموجب رخصة GNU Affero العامة، الإصدار 3. يمكنك نسخه وتعديله ومشاركته وفق تلك الشروط. يأتي دون أي ضمان.</string>
     <string name="carlink_about_licenses_source">تخوّلك الرخصة الحصول على الشيفرة المصدرية كاملة.</string>
     <string name="carlink_about_lic_diplay">GNU GPL v3. نسخة معدّلة من xcertplay لـ shilapi (GNU GPL v3).</string>

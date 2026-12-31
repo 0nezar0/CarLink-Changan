@@ -5,7 +5,6 @@ import com.carlink.legacy.connection.AudioLevels
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.airplay.AirPlayDisplaySettings
 import com.shilapi.xcertplay.AppThemeMode
-import com.shilapi.xcertplay.CarHotspotSetup
 import com.shilapi.xcertplay.CarPlayNightMode
 import com.shilapi.xcertplay.CarPlayNightSchedule
 import com.shilapi.xcertplay.DiPlayPreferences
@@ -93,7 +92,7 @@ object LegacySettingsPrefs {
             }
         }
         // The engine labels CarPlay's back-to-car button "BYD" on every car.
-        if (!stored.contains("oem_label") && !CarHotspotSetup.isBydHeadUnit(c)) AirPlayPersistence.saveOemLabel(c, "CarLink")
+        if (!stored.contains("oem_label")) AirPlayPersistence.saveOemLabel(c, "CarLink")
         // Modern CarLink's own screens are dark until the driver chooses otherwise.
         if (!stored.contains("app_theme_mode")) AirPlayPersistence.saveAppThemeMode(c, AppThemeMode.DARK)
         // CarLink's Home replaces the engine's first-run guide, which would open over CarPlay.
@@ -362,16 +361,17 @@ object LegacySettingsPrefs {
     fun setLiteRendering(c: Context, v: Boolean) { p(c).edit().putBoolean("lite_rendering", v).apply() }
 
     const val BRAND_CHANGAN = "changan"
-    const val BRAND_BYD = "byd"
     const val BRAND_OTHER = "other"
 
     const val LITE_AUTO = "auto"
     const val LITE_OFF = "off"
     const val LITE_ON = "on"
 
-    private val BRANDS = listOf(BRAND_CHANGAN, BRAND_BYD, BRAND_OTHER)
+    private val BRANDS = listOf(BRAND_CHANGAN, BRAND_OTHER)
     /** 19008 and earlier had an entry of its own for one Changan model; it is plain Changan now. */
     private const val BRAND_OLD_CHANGAN = "changan_cs75"
+    /** Backups of earlier versions could name BYD; Lite has no BYD support, so it reads as the default. */
+    private const val BRAND_OLD_BYD = "byd"
 
     fun carBrand(c: Context): String = p(c).getString("car_brand", null)?.takeIf { it in BRANDS } ?: BRAND_CHANGAN
     fun setCarBrand(c: Context, v: String) { p(c).edit().putString("car_brand", v).apply() }
@@ -509,7 +509,9 @@ object LegacySettingsPrefs {
             val value = obj.getBoolean(key)
             changes += { c -> set(c, value) }
         }
-        text("car_brand", BRANDS + BRAND_OLD_CHANGAN, ::setCarBrand)
+        text("car_brand", BRANDS + BRAND_OLD_CHANGAN + BRAND_OLD_BYD) { c, v ->
+            setCarBrand(c, if (v == BRAND_OLD_BYD) BRAND_CHANGAN else v)
+        }
         text("hide_bar_mode", listOf(HIDE_BAR_OFF, HIDE_BAR_ALL, HIDE_BAR_SELECTED), ::setHideBarMode)
         switch("nav_bar", ::setNavigationBar)
         text("nav_bar_side", listOf(SIDE_LEFT, SIDE_RIGHT, SIDE_BOTH), ::setNavigationBarSide)

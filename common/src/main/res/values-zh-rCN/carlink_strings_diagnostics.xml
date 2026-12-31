@@ -189,7 +189,6 @@
     <string name="carlink_about_legal">商标</string>
     <string name="carlink_about_trademarks">CarPlay 是 Apple Inc. 的商标。Android Auto 是 Google LLC 的商标。CarLink Box 与 Apple 或 Google 没有任何关联，也未获其认可。</string>
     <string name="carlink_about_not_certified">CarPlay 引擎（DiPlay）不是经 Apple 认证的产品。</string>
-    <string name="carlink_about_byd">BYD 和 DiLink 归其权利人所有。CarLink Box 与 BYD 没有任何关联，也未获其认可。</string>
     <string name="carlink_about_licenses_intro">CarLink Box 结合了 DiPlay CarPlay 引擎（GNU GPL v3）和 DiAuto Android Auto 引擎（GNU AGPL v3）。组合作品根据 GNU Affero General Public License 第 3 版分发。您可以在这些条款下复制、修改和分享。本品不提供任何担保。</string>
     <string name="carlink_about_licenses_source">该许可赋予您获取完整源代码的权利。</string>
     <string name="carlink_about_lic_diplay">GNU GPL v3。基于 shilapi 的 xcertplay（GNU GPL v3）的修改版本。</string>

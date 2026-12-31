@@ -194,7 +194,6 @@
     <string name="carlink_about_legal">Védjegyek</string>
     <string name="carlink_about_trademarks">A CarPlay az Apple Inc. védjegye. Az Android Auto a Google LLC védjegye. A CarLink Box nem áll kapcsolatban az Apple-lel vagy a Google-lal, és azok nem támogatják.</string>
     <string name="carlink_about_not_certified">A CarPlay-motor (DiPlay) nem Apple-tanúsítvánnyal rendelkező termék.</string>
-    <string name="carlink_about_byd">A BYD és a DiLink a jogosultjáé. A CarLink Box nem áll kapcsolatban a BYD-vel, és az nem támogatja.</string>
     <string name="carlink_about_licenses_intro">A CarLink Box a DiPlay CarPlay-motort (GNU GPL v3) és a DiAuto Android Auto-motort (GNU AGPL v3) egyesíti. A kombinált mű a GNU Affero General Public License 3. verziója alatt kerül terjesztésre. Ezen feltételek mellett másolhatja, módosíthatja és megoszthatja. Jótállás nélkül kerül rendelkezésre bocsátásra.</string>
     <string name="carlink_about_licenses_source">A licenc a teljes forráskódra jogosítja.</string>
     <string name="carlink_about_lic_diplay">GNU GPL v3. A shilapi-féle xcertplay módosított változata (GNU GPL v3).</string>

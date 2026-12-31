@@ -138,7 +138,7 @@ class LegacySettingsPrefsTest {
 
     @Test
     fun backupAndRestoreRoundTripsSettings() {
-        LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_BYD)
+        LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_OTHER)
         LegacySettingsPrefs.setLiteMode(ctx, LegacySettingsPrefs.LITE_ON)
         LegacySettingsPrefs.setInterfaceScale(ctx, 115)
         LegacySettingsPrefs.setHideAppStatusBar(ctx, true)
@@ -150,7 +150,7 @@ class LegacySettingsPrefsTest {
         LegacySettingsPrefs.setHideAppStatusBar(ctx, false)
 
         assertTrue(LegacySettingsPrefs.importBackupJson(ctx, json))
-        assertEquals(LegacySettingsPrefs.BRAND_BYD, LegacySettingsPrefs.carBrand(ctx))
+        assertEquals(LegacySettingsPrefs.BRAND_OTHER, LegacySettingsPrefs.carBrand(ctx))
         assertEquals(LegacySettingsPrefs.LITE_ON, LegacySettingsPrefs.liteMode(ctx))
         assertEquals(115, LegacySettingsPrefs.interfaceScale(ctx))
         assertTrue(LegacySettingsPrefs.hideAppStatusBar(ctx))
@@ -159,16 +159,26 @@ class LegacySettingsPrefsTest {
 
     @Test
     fun anAlteredBackupChangesNothing() {
-        LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_BYD)
+        LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_OTHER)
         assertFalse(LegacySettingsPrefs.importBackupJson(ctx, """{"schema":1,"car_brand":"changan","media_db":999}"""))
-        assertEquals(LegacySettingsPrefs.BRAND_BYD, LegacySettingsPrefs.carBrand(ctx))
+        assertEquals(LegacySettingsPrefs.BRAND_OTHER, LegacySettingsPrefs.carBrand(ctx))
         assertTrue("a key this version no longer has is skipped",
             LegacySettingsPrefs.importBackupJson(ctx, """{"schema":1,"car_brand":"changan","screen_type":"car"}"""))
         assertEquals(LegacySettingsPrefs.BRAND_CHANGAN, LegacySettingsPrefs.carBrand(ctx))
-        LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_BYD)
+        LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_OTHER)
         assertTrue("a backup of 19008 or earlier",
             LegacySettingsPrefs.importBackupJson(ctx, """{"schema":1,"car_brand":"changan_cs75"}"""))
         assertEquals(LegacySettingsPrefs.BRAND_CHANGAN, LegacySettingsPrefs.carBrand(ctx))
+    }
+
+    @Test
+    fun aSavedBydBrandFallsBackToChangan() {
+        ctx.own().edit().putString("car_brand", "byd").commit()
+        assertEquals(LegacySettingsPrefs.BRAND_CHANGAN, LegacySettingsPrefs.carBrand(ctx))
+        assertTrue("a backup that names BYD still restores",
+            LegacySettingsPrefs.importBackupJson(ctx, """{"schema":1,"car_brand":"byd","lite_mode":"on"}"""))
+        assertEquals(LegacySettingsPrefs.BRAND_CHANGAN, LegacySettingsPrefs.carBrand(ctx))
+        assertEquals(LegacySettingsPrefs.LITE_ON, LegacySettingsPrefs.liteMode(ctx))
     }
 
     @Test

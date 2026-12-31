@@ -14,7 +14,7 @@
     <string name="carlink_setup_plan_access">Hozzáférés engedélyezése</string>
     <string name="carlink_setup_plan_access_detail">Bluetooth, Wi-Fi és néhány kapcsoló, mind egyszerre</string>
     <string name="carlink_setup_plan_car">Válassza ki az autóját</string>
-    <string name="carlink_setup_plan_car_detail">A márkája; a BYD megkapja a DiLink-kiegészítőket</string>
+    <string name="carlink_setup_plan_car_detail">A márkája</string>
     <string name="carlink_setup_plan_pair">Párosítsa a telefonját</string>
     <string name="carlink_setup_plan_pair_detail">Egyszer, a telefon Bluetooth-beállításaiból</string>
     <string name="carlink_setup_permissions_eyebrow">Hozzáférés</string>

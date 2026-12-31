@@ -14,7 +14,7 @@
     <string name="carlink_setup_plan_access">السماح بالوصول</string>
     <string name="carlink_setup_plan_access_detail">Bluetooth وWi-Fi وبضعة مفاتيح، دفعة واحدة</string>
     <string name="carlink_setup_plan_car">اختر سيارتك</string>
-    <string name="carlink_setup_plan_car_detail">ماركتها؛ وسيارات BYD تحصل على إضافات DiLink</string>
+    <string name="carlink_setup_plan_car_detail">ماركتها</string>
     <string name="carlink_setup_plan_pair">أقرن جوالك</string>
     <string name="carlink_setup_plan_pair_detail">مرة واحدة، من إعدادات Bluetooth في الجوال</string>
     <string name="carlink_setup_permissions_eyebrow">الوصول</string>

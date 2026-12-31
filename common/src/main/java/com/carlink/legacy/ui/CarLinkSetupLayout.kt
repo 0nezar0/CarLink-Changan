@@ -304,7 +304,7 @@ class CarLinkSetupLayout(context: Context, private val palette: CarLinkPalette, 
                 line(card, R.drawable.carlink_ic_wifi, s(R.string.carlink_setup_network_same_wifi), s(R.string.carlink_setup_network_same_wifi_hint),
                     state.sameWifi?.let(::ltrValue) ?: s(R.string.carlink_settings_not_set), if (state.sameWifi != null) palette.success else palette.primary) { callbacks.editNetwork(true) }
             }
-            SetupStep.CAR -> for ((brand, name) in BRANDS) line(card, R.drawable.carlink_ic_directions_car, name?.let { s(it) } ?: "BYD", null,
+            SetupStep.CAR -> for ((brand, name) in BRANDS) line(card, R.drawable.carlink_ic_directions_car, s(name!!), null,
                 selected = state.brand == brand) { callbacks.brand(brand) }
             SetupStep.SIZE -> for ((size, names) in SIZES) line(card, R.drawable.carlink_ic_aspect_ratio, s(names.first), s(names.second),
                 selected = state.size == size) { callbacks.size(size) }
@@ -321,7 +321,7 @@ class CarLinkSetupLayout(context: Context, private val palette: CarLinkPalette, 
             }
             SetupStep.DONE -> {
                 line(card, R.drawable.carlink_ic_smartphone, s(R.string.carlink_setup_done_phone), state.phoneName ?: s(R.string.carlink_setup_done_phone_none))
-                line(card, R.drawable.carlink_ic_directions_car, s(R.string.carlink_setup_done_car), BRANDS.first { it.first == state.brand }.second?.let { s(it) } ?: "BYD")
+                line(card, R.drawable.carlink_ic_directions_car, s(R.string.carlink_setup_done_car), s(BRANDS.firstOrNull { it.first == state.brand }?.second ?: R.string.carlink_settings_car_brand_changan))
                 val missing = state.permissions.count { !it.granted }
                 line(card, R.drawable.carlink_ic_lock, s(R.string.carlink_setup_done_access),
                     if (missing == 0) s(R.string.carlink_setup_done_access_all) else s(R.string.carlink_setup_done_access_missing, missing))
@@ -344,7 +344,6 @@ class CarLinkSetupLayout(context: Context, private val palette: CarLinkPalette, 
     private companion object {
         val BRANDS = listOf(
             LegacySettingsPrefs.BRAND_CHANGAN to R.string.carlink_settings_car_brand_changan,
-            LegacySettingsPrefs.BRAND_BYD to null,
             LegacySettingsPrefs.BRAND_OTHER to R.string.carlink_legacy_brand_other,
         )
         val SIZES = listOf(
