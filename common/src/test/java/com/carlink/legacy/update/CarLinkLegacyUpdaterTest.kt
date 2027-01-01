@@ -205,6 +205,11 @@ class CarLinkLegacyUpdaterTest {
             assertNull(shadowOf(a).nextStartedActivity)
             u.inSession = { false }
             call(u, "advanceWaiting")
+            assertTrue(texts(u).toString(), texts(u).contains(a.getString(R.string.carlink_update_permission_title)))
+            assertNull(shadowOf(a).nextStartedActivity)
+            shadowOf(a.packageManager).setCanRequestPackageInstalls(true)
+            u.onPause()
+            u.onResume()
             var opened: Intent? = null
             waitIdle {
                 if (opened == null) opened = shadowOf(a).nextStartedActivity
