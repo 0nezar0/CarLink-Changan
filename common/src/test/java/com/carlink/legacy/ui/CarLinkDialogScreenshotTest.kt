@@ -14,7 +14,6 @@ import com.carlink.legacy.connection.CarLinkConnector
 import com.carlink.legacy.connection.LegacyWirelessPath
 import com.carlink.legacy.diagnostics.LogLine
 import com.carlink.legacy.diagnostics.LogSource
-import com.shilapi.xcertplay.DiPlayUpdateDialogs
 import com.shilapi.xcertplay.host.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -166,9 +165,16 @@ class CarLinkDialogScreenshotTest {
                     .show()
             }
             render("update", settings) {
-                DiPlayUpdateDialogs.available(a, "1.0.2", "- تحسين استقرار الاتصال\n- تحسين عرض النوافذ",
-                    a.getString(R.string.update_parked_notice), a.getString(R.string.update_download),
-                    a.getString(android.R.string.cancel)) {}
+                com.carlink.legacy.update.CarLinkUpdateDialog(
+                    a, a.getString(R.string.carlink_update_available_title),
+                    a.getString(R.string.carlink_update_version, "v1.0.3"),
+                    a.getString(R.string.carlink_update_installed, "v1.0.2"))
+                    .notes("- تحسين استقرار الاتصال\n- تحسين عرض النوافذ")
+                    .show(
+                        com.carlink.legacy.update.CarLinkUpdateAction(R.string.carlink_update_download) {},
+                        com.carlink.legacy.update.CarLinkUpdateAction(R.string.carlink_update_later) {},
+                        com.carlink.legacy.update.CarLinkUpdateAction(R.string.carlink_update_ignore) {},
+                    )
             }
             val diagView = diagnostics.view
             render("report", diagView) { call("report") }

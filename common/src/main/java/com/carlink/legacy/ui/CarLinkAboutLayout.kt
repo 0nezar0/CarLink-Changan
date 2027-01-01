@@ -32,6 +32,9 @@ class CarLinkAboutLayout(
         fun onCheckForUpdate()
         /** A label for an update the automatic check already found, or null when up to date. */
         fun updateAvailableLabel(): String?
+        /** The status line of the main edition's About row; null keeps the default line. */
+        fun updateDescription(): String? = null
+        fun onUpdateChannelChanged() {}
     }
 
     constructor(context: Context, palette: CarLinkPalette, updates: Updates, onBack: () -> Unit) :
@@ -313,11 +316,12 @@ class CarLinkAboutLayout(
     private fun showUpdates() {
         val updates = updates ?: return
         val card = glassCard()
+        updatesCard = card
         card.addView(cardHeader(context.getString(R.string.carlink_about_updates)))
         val waiting = updates.updateAvailableLabel()
         card.addView(linkRow(
             title = context.getString(R.string.carlink_update_check_now),
-            subtitle = if (waiting != null) context.getString(R.string.carlink_update_available, waiting)
+            subtitle = updates.updateDescription() ?: if (waiting != null) context.getString(R.string.carlink_update_available, waiting)
                 else context.getString(R.string.carlink_update_check_now_detail),
             iconRes = R.drawable.carlink_ic_refresh,
             onClick = { updates.onCheckForUpdate() },
@@ -332,13 +336,27 @@ class CarLinkAboutLayout(
         toggle(R.string.carlink_update_auto, R.string.carlink_update_auto_detail,
             LegacySettingsPrefs.updateAutoCheck(context)) { LegacySettingsPrefs.setUpdateAutoCheck(context, it) }
         toggle(R.string.carlink_update_tests, R.string.carlink_update_tests_detail,
-            LegacySettingsPrefs.updateIncludeTests(context)) { LegacySettingsPrefs.setUpdateIncludeTests(context, it) }
+            LegacySettingsPrefs.updateIncludeTests(context)) {
+            LegacySettingsPrefs.setUpdateIncludeTests(context, it)
+            updates.onUpdateChannelChanged()
+        }
         // After the developer card and before the source card, where modern CarLink's narrow About puts Updates.
         val at = list.indexOfChild(sourceCard)
         list.addView(card, at, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = context.dpPx(14)
         })
+    }
+
+    private var updatesCard: LinearLayout? = null
+
+    /** Redraws the Updates card when a check starts or finishes. */
+    fun refreshUpdates() {
+        val card = updatesCard ?: return
+        card.post {
+            val current = updatesCard
+            if (current != null && current.parent === list) rebuildUpdates(current)
+        }
     }
 
     private fun rebuildUpdates(card: LinearLayout) {

@@ -72,6 +72,7 @@ class CarLinkLegacyActivity : Activity() {
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "carlink-home") }
     /** The in-app updater (Lite releases), created when first needed and closed with the activity. */
     private var updaterOrNull: com.carlink.legacy.update.CarLinkLegacyUpdater? = null
+    private var aboutLayout: CarLinkAboutLayout? = null
     private var homeState: CarLinkHomeLayout.State? = null
     private var homePath = LegacyWirelessPath.WIFI_DIRECT
     private var homeChanges = 0
@@ -227,7 +228,13 @@ class CarLinkLegacyActivity : Activity() {
     private fun updater(): com.carlink.legacy.update.CarLinkLegacyUpdater {
         updaterOrNull?.let { return it }
         val created = com.carlink.legacy.update.CarLinkLegacyUpdater(this)
-        created.onReleaseAvailable = { main.post { if (alive && screen == "settings") renderScreen() } }
+        created.onReleaseAvailable = {
+            main.post {
+                if (alive && screen == "about") aboutLayout?.refreshUpdates()
+            }
+        }
+        created.inSession = { sessionRunning() || AutoKitLink.inSession }
+        created.canOfferAutomatically = { alive && screen != "setup" && !askingPermissions }
         updaterOrNull = created
         return created
     }
@@ -294,7 +301,7 @@ class CarLinkLegacyActivity : Activity() {
         setup?.onResume()
         settingsLayout?.refresh() // back from Android's own settings
         updater().checkAutomatically()
-        updaterOrNull?.onResume() // offer the install again after the unknown-sources page
+        updaterOrNull?.onResume() // continue the install after the unknown-sources page
         LinkClock.watchAndroidAuto(this)
         main.removeCallbacks(tick)
         main.post(tick)
@@ -317,6 +324,7 @@ class CarLinkLegacyActivity : Activity() {
     }
 
     override fun onPause() {
+        updaterOrNull?.onPause()
         UsbBtPairingUiRouter.unregister(this)
         main.removeCallbacks(tick)
         super.onPause()
@@ -405,16 +413,20 @@ class CarLinkLegacyActivity : Activity() {
         } else if (screen == "about") {
             homeLayout = null
             settingsLayout = null
-            showScreen(CarLinkAboutLayout(this, pal, object : CarLinkAboutLayout.Updates {
+            val about = CarLinkAboutLayout(this, pal, object : CarLinkAboutLayout.Updates {
                 override fun onCheckForUpdate() {
                     val u = updater()
                     if (u.availableLabel() != null) u.openAvailable() else u.check(manual = true)
                 }
                 override fun updateAvailableLabel(): String? = updaterOrNull?.availableLabel()
+                override fun updateDescription(): String = updater().aboutDescription()
+                override fun onUpdateChannelChanged() { updaterOrNull?.channelChanged() }
             }) {
                 screen = "settings"
                 renderScreen()
-            })
+            }
+            aboutLayout = about
+            showScreen(about)
         } else if (screen == "diagnostics") {
             homeLayout = null
             settingsLayout = null
