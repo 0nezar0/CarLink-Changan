@@ -358,4 +358,5 @@
     <string name="carlink_diag_hotspot_iphone">Dieser Bildschirm ist im Hotspot eines iPhones</string>
     <string name="carlink_diag_hotspot_iphone_body">Das WLAN dieses Bildschirms ist mit %1$s verbunden. CarPlay zeigt sein Bild nicht über den eigenen Hotspot des iPhones. Verwende den Hotspot des Autos oder ein WLAN, das beide nutzen.</string>
     <string name="carlink_diag_transport_self">Auf diesem Gerät · Selbstmodus</string>
+    <string name="carlink_fulllog_preview_failed">Die Protokollvorschau konnte nicht erstellt werden. Schließen Sie dieses Fenster und versuchen Sie es erneut.</string>
 </resources>
