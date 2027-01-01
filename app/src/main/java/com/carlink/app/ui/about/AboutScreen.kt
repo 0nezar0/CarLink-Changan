@@ -280,10 +280,15 @@ private fun ProjectCard() {
         val sideBySide = maxWidth >= 440.dp
         val credit = @Composable { modifier: Modifier ->
             Column(modifier) {
-                Text(stringResource(R.string.carlink_about_project_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = scheme.onSurface)
-                Spacer(Modifier.height(if (isCar) 8.dp else 4.dp))
+                Text(stringResource(R.string.carlink_about_developer_label).uppercase(),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = scheme.primary)
+                Spacer(Modifier.height(if (isCar) 8.dp else 6.dp))
+                Text(stringResource(R.string.carlink_about_developer_name),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = scheme.onSurface,
+                    modifier = Modifier.semantics { heading() })
+                Spacer(Modifier.height(if (isCar) 8.dp else 6.dp))
                 // Keep the Latin adapter names and their parentheses together when an RTL line wraps.
                 val adapters = stringResource(R.string.carlink_about_project_adapters).let { text ->
                     if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl)
@@ -294,10 +299,6 @@ private fun ProjectCard() {
                 Text(adapters,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal),
                     color = scheme.onSurfaceVariant)
-                Spacer(Modifier.height(if (isCar) 8.dp else 4.dp))
-                Text(stringResource(R.string.carlink_about_programming_credit),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal),
-                    color = scheme.onSurface)
             }
         }
         val code = @Composable {
