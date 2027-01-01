@@ -35,4 +35,5 @@
     <string name="carlink_legacy_about_developer_heading">Pembangun</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_developer_work">Sokongan AutoKit dan AI Box, ciri untuk Changan dan kereta serupa, serta penyesuaian untuk skrin lama.</string>
+    <string name="carlink_about_updates">Kemas kini</string>
 </resources>

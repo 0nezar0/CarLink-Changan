@@ -34,4 +34,5 @@
     <string name="carlink_legacy_about_developer_heading">开发者</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_developer_work">AutoKit 和 AI Box 支持、长安及类似车型的功能，以及对旧车机的适配。</string>
+    <string name="carlink_about_updates">更新</string>
 </resources>

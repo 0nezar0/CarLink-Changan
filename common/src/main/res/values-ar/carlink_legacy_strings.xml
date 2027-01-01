@@ -34,4 +34,5 @@
     <string name="carlink_legacy_about_developer_heading">المطوّر</string>
     <string name="carlink_legacy_about_developer_name">نزار الحازمي</string>
     <string name="carlink_legacy_about_developer_work">دعم قطع AutoKit وAI Box، ومزايا شانجان ومثيلاتها، وتكييف التطبيق للشاشات القديمة.</string>
+    <string name="carlink_about_updates">التحديثات</string>
 </resources>

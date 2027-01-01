@@ -35,4 +35,5 @@
     <string name="carlink_legacy_about_developer_heading">Entwickler</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_developer_work">Unterstützung für AutoKit und AI Box, Funktionen für Changan und ähnliche Autos und Anpassung an alte Autoradios.</string>
+    <string name="carlink_about_updates">Updates</string>
 </resources>

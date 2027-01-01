@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import com.shilapi.xcertplay.host.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -137,7 +138,57 @@ class CarLinkLegacyUiScreenshotTest {
                 settings.selectTab(tab)
                 renderToPng(settings, w, h, "settings-${tab.name.lowercase()}-ar-$tag.png")
             }
+            assertTrue("About ends the category list at $tag", texts(settings).contains(ctx.getString(R.string.carlink_settings_about)))
         }
+    }
+
+    @Test
+    fun aboutScreenShowsTheUpdaterWhereTheMainEditionHasIt() {
+        for ((tag, w, h) in sizes) {
+            val ctx = rtlContext(w, h)
+            val about = CarLinkAboutLayout(ctx, CarLinkPalette.Dark, object : CarLinkAboutLayout.Updates {
+                override fun onCheckForUpdate() {}
+                override fun updateAvailableLabel(): String? = null
+            }) {}
+            renderToPng(about, w, h, "about-updates-ar-$tag.png")
+            val shown = texts(about)
+            assertTrue(shown.contains(ctx.getString(R.string.carlink_about_updates)))
+            assertTrue(shown.contains(ctx.getString(R.string.carlink_update_check_now)))
+            assertTrue(shown.contains(ctx.getString(R.string.carlink_update_auto)))
+            assertTrue(shown.contains(ctx.getString(R.string.carlink_update_tests)))
+
+            val settings = CarLinkSettingsLayout(ctx, CarLinkPalette.Dark, noopSettings())
+            settings.openTab(CarLinkSettingsLayout.Tab.GENERAL)
+            assertTrue("the updater left Settings", !texts(settings).contains(ctx.getString(R.string.carlink_update_check_now)))
+        }
+    }
+
+    private fun noopSettings() = object : CarLinkSettingsLayout.Callbacks {
+        override fun onBack() {}
+        override fun onOpenAbout() {}
+        override fun onLearnWheelKey(role: com.shilapi.xcertplay.WheelZoomSettings.Role) {}
+        override fun wheelKeyBeingLearnt(): com.shilapi.xcertplay.WheelZoomSettings.Role? = null
+        override fun onEnableWheelKeys() {}
+        override fun onOpenAutoKit() {}
+        override fun onLaunchAiBox() {}
+        override fun onOpenDiagnostics() {}
+        override fun onPickIphone() {}
+        override fun onEditNetwork(sameWifi: Boolean) {}
+        override fun onSetupAgain() {}
+        override fun onChooseLanguage() {}
+        override fun onAppearanceChanged() {}
+        override fun onLocationWanted() {}
+        override fun onScaleChanged() = Unit
+        override fun onBackup() = Unit
+        override fun onRestore() = Unit
+    }
+
+    /** Every text a view shows, its child views included. */
+    private fun texts(view: View): List<String> {
+        val out = ArrayList<String>()
+        if (view is android.widget.TextView) out += view.text.toString()
+        if (view is android.view.ViewGroup) for (i in 0 until view.childCount) out += texts(view.getChildAt(i))
+        return out
     }
 
     @Test

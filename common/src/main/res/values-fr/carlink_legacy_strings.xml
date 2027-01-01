@@ -35,4 +35,5 @@
     <string name="carlink_legacy_about_developer_heading">Développeur</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_developer_work">Prise en charge d’AutoKit et d’AI Box, fonctions pour Changan et voitures similaires, et adaptation aux anciens écrans.</string>
+    <string name="carlink_about_updates">Mises à jour</string>
 </resources>
