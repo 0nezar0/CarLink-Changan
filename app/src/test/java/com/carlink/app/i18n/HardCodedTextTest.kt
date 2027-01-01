@@ -22,7 +22,7 @@ class HardCodedTextTest {
         // Android's own value for an unknown network, compared with, never shown.
         "ui/home/HomeFlow.kt" to setOf("<unknown ssid>"),
         // A release's name.
-        "update/ReleaseInfo.kt" to setOf("CarLink Box \$version"), // the version label shown as stored
+        "update/ReleaseInfo.kt" to setOf("CarLinkBox \$version"), // the version label shown as stored
         "update/UpdateFiles.kt" to setOf("CarLink Box"), // the folder name in Downloads, not shown as a text
         // A failed download's cause for the log; the dialog has its own words (UpdateDialog).
         "update/UpdateHttp.kt" to setOf("updates use HTTPS only", "HTTP \${answer.code}"),

@@ -36,10 +36,10 @@
     <string name="carlink_box_adb_ready">已就绪</string>
     <string name="carlink_box_adb_unavailable">此车机不支持</string>
     <string name="carlink_box_aibox_enable">AI Box 支持</string>
-    <string name="carlink_box_aibox_enable_detail">关闭：CarLink Box 忽略 AI Box。开启后请拔插一次盒子。</string>
+    <string name="carlink_box_aibox_enable_detail">关闭：CarLinkBox 忽略 AI Box。开启后请拔插一次盒子。</string>
     <string name="carlink_box_autokit_codec_detail">由 AutoKit 固件自动选择编解码器；接收到的编解码器和软件版本会记录在完整报告中。</string>
     <string name="carlink_box_autokit_enable">AutoKit 支持</string>
-    <string name="carlink_box_autokit_enable_detail">关闭：CarLink Box 忽略 AutoKit 盒子。开启后请拔插一次盒子。</string>
+    <string name="carlink_box_autokit_enable_detail">关闭：CarLinkBox 忽略 AutoKit 盒子。开启后请拔插一次盒子。</string>
     <string name="carlink_box_autokit_not_attached">未连接 AutoKit 盒子。</string>
     <string name="carlink_box_autokit_open">打开 AutoKit</string>
     <string name="carlink_box_autokit_open_detail">切回后台运行的 AutoKit，或为已连接的盒子打开它。按主页键保持后台运行；按返回键关闭。</string>
@@ -51,7 +51,7 @@
     <string name="carlink_box_codec_auto">自动</string>
     <string name="carlink_box_codec_detail">默认选择 HEVC；不支持时回退 H.264。如需更高兼容性请选择 H.264。下次连接生效。</string>
     <string name="carlink_box_floating">盒子悬浮按钮</string>
-    <string name="carlink_box_floating_detail">在盒子的 CarPlay 和 Android Auto 上方显示一个小按钮：日夜模式、尺寸、调暗、打开 CarLink Box 或车机桌面、断开盒子。与悬浮切换器独立，需要悬浮窗权限。</string>
+    <string name="carlink_box_floating_detail">在盒子的 CarPlay 和 Android Auto 上方显示一个小按钮：日夜模式、尺寸、调暗、打开 CarLinkBox 或车机桌面、断开盒子。与悬浮切换器独立，需要悬浮窗权限。</string>
     <string name="carlink_box_fps">帧率</string>
     <string name="carlink_box_guard">AI Box 画面恢复</string>
     <string name="carlink_box_guard_detail">丢弃无效视频单元并请求干净的关键帧。下次连接生效。</string>

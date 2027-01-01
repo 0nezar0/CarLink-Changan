@@ -36,10 +36,10 @@
     <string name="carlink_box_adb_ready">Pronto</string>
     <string name="carlink_box_adb_unavailable">Non disponibile su questa unità</string>
     <string name="carlink_box_aibox_enable">Supporto AI Box</string>
-    <string name="carlink_box_aibox_enable_detail">Spento: CarLink Box ignora l\'AI Box. Attivalo, poi scollega e ricollega il box.</string>
+    <string name="carlink_box_aibox_enable_detail">Spento: CarLinkBox ignora l\'AI Box. Attivalo, poi scollega e ricollega il box.</string>
     <string name="carlink_box_autokit_codec_detail">Il firmware AutoKit sceglie il codec; codec ricevuto e versione software sono registrati nel report completo.</string>
     <string name="carlink_box_autokit_enable">Supporto AutoKit</string>
-    <string name="carlink_box_autokit_enable_detail">Spento: CarLink Box ignora il dongle AutoKit. Attivalo, poi scollega e ricollega il dongle.</string>
+    <string name="carlink_box_autokit_enable_detail">Spento: CarLinkBox ignora il dongle AutoKit. Attivalo, poi scollega e ricollega il dongle.</string>
     <string name="carlink_box_autokit_not_attached">Il dongle AutoKit non è collegato.</string>
     <string name="carlink_box_autokit_open">Apri AutoKit</string>
     <string name="carlink_box_autokit_open_detail">Torna ad AutoKit in background o aprilo per un dongle collegato. Home lo mantiene attivo; Indietro lo chiude.</string>
@@ -51,7 +51,7 @@
     <string name="carlink_box_codec_auto">Automatico</string>
     <string name="carlink_box_codec_detail">HEVC è selezionato per impostazione predefinita; usa H.264 se non supportato. Scegli H.264 per compatibilità. Si applica alla prossima connessione.</string>
     <string name="carlink_box_floating">Pulsante fluttuante del box</string>
-    <string name="carlink_box_floating_detail">Un piccolo pulsante sopra CarPlay e Android Auto del box: giorno/notte, dimensione, attenuazione, apri CarLink Box o schermo auto, disconnetti. Separato dal selettore fluttuante. Richiede il permesso di sovrapposizione.</string>
+    <string name="carlink_box_floating_detail">Un piccolo pulsante sopra CarPlay e Android Auto del box: giorno/notte, dimensione, attenuazione, apri CarLinkBox o schermo auto, disconnetti. Separato dal selettore fluttuante. Richiede il permesso di sovrapposizione.</string>
     <string name="carlink_box_fps">Frequenza fotogrammi</string>
     <string name="carlink_box_guard">Ripristino immagine AI Box</string>
     <string name="carlink_box_guard_detail">Rifiuta le unità video non valide e richiede un fotogramma chiave pulito. Si applica alla prossima connessione.</string>

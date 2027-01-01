@@ -33,10 +33,10 @@ class AboutProjectTest {
         rule.setContent {
             CarLinkTheme(profile = profile, themeMode = ThemeMode.DARK) { AboutContent(previewFacts, onBack = {}) }
         }
-        assertEquals("CarLink Box", context.getString(R.string.carlink_box_app_name))
+        assertEquals("CarLinkBox", context.getString(R.string.carlink_box_app_name))
         assertEquals("امسح الرمز لزيارة صفحة النسخة", context.getString(R.string.carlink_about_project_qr))
         // The product name belongs to the identity section only.
-        val titles = rule.onAllNodesWithText("CarLink Box")
+        val titles = rule.onAllNodesWithText("CarLinkBox")
         assertEquals(1, titles.fetchSemanticsNodes().size)
         val label = rule.onNodeWithText("المطور")
         val title = rule.onNodeWithText(context.getString(R.string.carlink_about_developer_name))
@@ -54,7 +54,9 @@ class AboutProjectTest {
         }
         rule.onNodeWithText(context.getString(R.string.carlink_about_thanks_body, ltr("F-e-n-y-x")))
             .assertExists()
-        rule.onNodeWithText(context.getString(R.string.carlink_about_edition_credit)).assertExists()
+        // The Changan edition credit line was removed: the developer card already names him.
+        rule.onNodeWithText("نسخة شانجان", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("CS75 Plus", substring = true).assertDoesNotExist()
         rule.onNodeWithContentDescription(
             context.getString(R.string.carlink_about_qr_a11y, "github.com/F-e-n-y-x/CarLink"),
             useUnmergedTree = true).assertExists()

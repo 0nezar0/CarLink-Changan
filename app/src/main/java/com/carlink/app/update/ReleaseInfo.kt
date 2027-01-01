@@ -118,7 +118,7 @@ object ReleaseParser {
         return ParsedRelease.Usable(ReleaseInfo(
             tag = tag.trim(),
             version = version,
-            title = release.optString("name").takeIf { it.isNotBlank() && it != "null" } ?: "CarLink Box $version",
+            title = release.optString("name").takeIf { it.isNotBlank() && it != "null" } ?: "CarLinkBox $version",
             notes = release.optString("body").takeIf { it != "null" }.orEmpty(),
             apkUrl = apk.url,
             apkSize = apk.size.coerceAtLeast(0L),

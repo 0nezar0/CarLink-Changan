@@ -36,10 +36,10 @@
     <string name="carlink_box_adb_ready">Hazır</string>
     <string name="carlink_box_adb_unavailable">Bu ünitede kullanılamıyor</string>
     <string name="carlink_box_aibox_enable">AI Box desteği</string>
-    <string name="carlink_box_aibox_enable_detail">Kapalı: CarLink Box, AI Box\'ı yok sayar. Açın, ardından kutuyu çıkarıp yeniden takın.</string>
+    <string name="carlink_box_aibox_enable_detail">Kapalı: CarLinkBox, AI Box\'ı yok sayar. Açın, ardından kutuyu çıkarıp yeniden takın.</string>
     <string name="carlink_box_autokit_codec_detail">Kodeği AutoKit yazılımı seçer; alınan kodek ve yazılım sürümü tam rapora kaydedilir.</string>
     <string name="carlink_box_autokit_enable">AutoKit desteği</string>
-    <string name="carlink_box_autokit_enable_detail">Kapalı: CarLink Box, AutoKit dongle\'ını yok sayar. Açın, ardından dongle\'ı çıkarıp yeniden takın.</string>
+    <string name="carlink_box_autokit_enable_detail">Kapalı: CarLinkBox, AutoKit dongle\'ını yok sayar. Açın, ardından dongle\'ı çıkarıp yeniden takın.</string>
     <string name="carlink_box_autokit_not_attached">AutoKit dongle bağlı değil.</string>
     <string name="carlink_box_autokit_open">AutoKit\'i aç</string>
     <string name="carlink_box_autokit_open_detail">Arka planda çalışan AutoKit\'e dönün veya bağlı dongle için açın. Ana ekran çalışır bırakır; Geri kapatır.</string>
@@ -51,7 +51,7 @@
     <string name="carlink_box_codec_auto">Otomatik</string>
     <string name="carlink_box_codec_detail">Varsayılan olarak HEVC seçilir; desteklenmezse H.264 kullanılır. Uyumluluk için H.264 seçin. Sonraki bağlantıda uygulanır.</string>
     <string name="carlink_box_floating">Kutu yüzen düğmesi</string>
-    <string name="carlink_box_floating_detail">Kutunun CarPlay ve Android Auto ekranı üzerinde küçük bir düğme: gündüz/gece, boyut, karartma, CarLink Box veya araç ekranını açma, bağlantıyı kesme. Yüzen değiştiriciden ayrıdır. Diğer uygulamaların üzerinde gösterme izni gerekir.</string>
+    <string name="carlink_box_floating_detail">Kutunun CarPlay ve Android Auto ekranı üzerinde küçük bir düğme: gündüz/gece, boyut, karartma, CarLinkBox veya araç ekranını açma, bağlantıyı kesme. Yüzen değiştiriciden ayrıdır. Diğer uygulamaların üzerinde gösterme izni gerekir.</string>
     <string name="carlink_box_fps">Kare hızı</string>
     <string name="carlink_box_guard">AI Box görüntü kurtarma</string>
     <string name="carlink_box_guard_detail">Geçersiz video birimlerini reddeder ve temiz bir anahtar kare ister. Sonraki bağlantıda uygulanır.</string>

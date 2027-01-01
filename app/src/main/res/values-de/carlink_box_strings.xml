@@ -36,10 +36,10 @@
     <string name="carlink_box_adb_ready">Bereit</string>
     <string name="carlink_box_adb_unavailable">Auf diesem Gerät nicht verfügbar</string>
     <string name="carlink_box_aibox_enable">AI-Box-Unterstützung</string>
-    <string name="carlink_box_aibox_enable_detail">Aus: CarLink Box ignoriert die AI Box. Einschalten, dann die Box abziehen und erneut einstecken.</string>
+    <string name="carlink_box_aibox_enable_detail">Aus: CarLinkBox ignoriert die AI Box. Einschalten, dann die Box abziehen und erneut einstecken.</string>
     <string name="carlink_box_autokit_codec_detail">Die AutoKit-Firmware wählt den Codec; empfangener Codec und Softwareversion stehen im vollständigen Bericht.</string>
     <string name="carlink_box_autokit_enable">AutoKit-Unterstützung</string>
-    <string name="carlink_box_autokit_enable_detail">Aus: CarLink Box ignoriert den AutoKit-Dongle. Einschalten, dann den Dongle abziehen und erneut einstecken.</string>
+    <string name="carlink_box_autokit_enable_detail">Aus: CarLinkBox ignoriert den AutoKit-Dongle. Einschalten, dann den Dongle abziehen und erneut einstecken.</string>
     <string name="carlink_box_autokit_not_attached">Der AutoKit-Dongle ist nicht verbunden.</string>
     <string name="carlink_box_autokit_open">AutoKit öffnen</string>
     <string name="carlink_box_autokit_open_detail">Zurück zu AutoKit im Hintergrund oder für einen verbundenen Dongle öffnen. Home lässt es weiterlaufen; Zurück schließt es.</string>
@@ -51,7 +51,7 @@
     <string name="carlink_box_codec_auto">Automatisch</string>
     <string name="carlink_box_codec_detail">Standardmäßig wird HEVC gewählt; bei fehlender Unterstützung H.264. Wählen Sie H.264 für maximale Kompatibilität. Gilt ab der nächsten Verbindung.</string>
     <string name="carlink_box_floating">Schwebende Box-Taste</string>
-    <string name="carlink_box_floating_detail">Eine kleine Taste über CarPlay und Android Auto der Box: Tag/Nacht, Größe, Abdunkeln, CarLink Box oder Autobildschirm öffnen, Box trennen. Unabhängig vom Umschalter. Benötigt die Berechtigung über anderen Apps.</string>
+    <string name="carlink_box_floating_detail">Eine kleine Taste über CarPlay und Android Auto der Box: Tag/Nacht, Größe, Abdunkeln, CarLinkBox oder Autobildschirm öffnen, Box trennen. Unabhängig vom Umschalter. Benötigt die Berechtigung über anderen Apps.</string>
     <string name="carlink_box_fps">Bildrate</string>
     <string name="carlink_box_guard">AI-Box-Bildwiederherstellung</string>
     <string name="carlink_box_guard_detail">Ungültige Videoeinheiten verwerfen und ein sauberes Schlüsselbild anfordern. Gilt ab der nächsten Verbindung.</string>

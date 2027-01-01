@@ -36,10 +36,10 @@
     <string name="carlink_box_adb_ready">Pronto</string>
     <string name="carlink_box_adb_unavailable">Indisponível nesta central</string>
     <string name="carlink_box_aibox_enable">Suporte a AI Box</string>
-    <string name="carlink_box_aibox_enable_detail">Desativado: o CarLink Box ignora o AI Box. Ative e depois desconecte e reconecte o box.</string>
+    <string name="carlink_box_aibox_enable_detail">Desativado: o CarLinkBox ignora o AI Box. Ative e depois desconecte e reconecte o box.</string>
     <string name="carlink_box_autokit_codec_detail">O firmware do AutoKit escolhe o codec; o codec recebido e a versão do software ficam no relatório completo.</string>
     <string name="carlink_box_autokit_enable">Suporte a AutoKit</string>
-    <string name="carlink_box_autokit_enable_detail">Desativado: o CarLink Box ignora o dongle AutoKit. Ative e depois desconecte e reconecte o dongle.</string>
+    <string name="carlink_box_autokit_enable_detail">Desativado: o CarLinkBox ignora o dongle AutoKit. Ative e depois desconecte e reconecte o dongle.</string>
     <string name="carlink_box_autokit_not_attached">O dongle AutoKit não está conectado.</string>
     <string name="carlink_box_autokit_open">Abrir AutoKit</string>
     <string name="carlink_box_autokit_open_detail">Volta ao AutoKit em segundo plano ou abre para um dongle conectado. Início mantém ativo; Voltar fecha.</string>
@@ -51,7 +51,7 @@
     <string name="carlink_box_codec_auto">Automático</string>
     <string name="carlink_box_codec_detail">HEVC é selecionado por padrão; usa H.264 se não houver suporte. Selecione H.264 para compatibilidade. Aplica na próxima conexão.</string>
     <string name="carlink_box_floating">Botão flutuante do box</string>
-    <string name="carlink_box_floating_detail">Um pequeno botão sobre o CarPlay e Android Auto do box: dia/noite, tamanho, escurecimento, abrir CarLink Box ou tela do carro, desconectar. Separado do alternador flutuante. Precisa de permissão para exibir sobre outros apps.</string>
+    <string name="carlink_box_floating_detail">Um pequeno botão sobre o CarPlay e Android Auto do box: dia/noite, tamanho, escurecimento, abrir CarLinkBox ou tela do carro, desconectar. Separado do alternador flutuante. Precisa de permissão para exibir sobre outros apps.</string>
     <string name="carlink_box_fps">Taxa de quadros</string>
     <string name="carlink_box_guard">Recuperação de imagem do AI Box</string>
     <string name="carlink_box_guard_detail">Rejeita unidades de vídeo inválidas e solicita um quadro-chave limpo. Aplica na próxima conexão.</string>
