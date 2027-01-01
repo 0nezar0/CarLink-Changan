@@ -148,11 +148,17 @@ class CarLinkAboutLayout(
         })
         developerText.addView(bodyText(context.getString(R.string.carlink_legacy_about_developer_work), primary = true))
         developerText.addView(TextView(context).apply {
+            text = context.getString(R.string.carlink_about_project_title)
+            setTextColor(palette.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            setPadding(0, context.dpPx(6), 0, context.dpPx(2))
+        })
+        developerText.addView(TextView(context).apply {
             text = context.getString(R.string.carlink_about_programming_credit)
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            setPadding(0, context.dpPx(4), 0, 0)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         })
 
         val wide = dm.widthPixels / dm.density >= 520f
@@ -175,7 +181,7 @@ class CarLinkAboutLayout(
         projectCode.addView(TextView(context).apply {
             text = caption
             setTextColor(palette.textSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             gravity = Gravity.CENTER
             setPadding(0, context.dpPx(6), 0, 0)
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -188,7 +194,9 @@ class CarLinkAboutLayout(
             developerRow.addView(developerText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = context.dpPx(20)
             })
-            developerRow.addView(projectCode, LinearLayout.LayoutParams(context.dpPx(200), LinearLayout.LayoutParams.WRAP_CONTENT))
+            developerRow.addView(projectCode, LinearLayout.LayoutParams(
+                context.dpPx(if (dm.widthPixels / dm.density >= 700f) 240 else 200),
+                LinearLayout.LayoutParams.WRAP_CONTENT))
         } else {
             developerRow.addView(developerText, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))

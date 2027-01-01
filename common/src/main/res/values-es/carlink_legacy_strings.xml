@@ -34,7 +34,7 @@
     <string name="carlink_legacy_about_developer_heading">Desarrollador</string>
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_developer_work">Compatibilidad con AutoKit y AI Box, funciones para Changan y coches similares, y adaptación a pantallas antiguas.</string>
-    <string name="carlink_about_programming_credit">Programación y desarrollo de la edición CarLinkBox: Nezar Alhazmi</string>
-    <string name="carlink_about_project_qr">Página de descarga del proyecto</string>
+    <string name="carlink_about_programming_credit">Desarrollado por Nezar Alhazmi</string>
+    <string name="carlink_about_project_qr">Escanea el código para visitar la página de esta edición</string>
     <string name="carlink_about_updates">Actualizaciones</string>
 </resources>

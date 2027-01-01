@@ -224,7 +224,10 @@ class CarLinkLegacyUiScreenshotTest {
             val about = CarLinkAboutLayout(ctx, CarLinkPalette.Dark) {}
             renderToPng(about, w, h, "about-project-ar-$tag.png")
             val shown = texts(about)
-            assertTrue("credit at $tag", shown.contains("برمجة وتطوير نسخة CarLinkBox: نزار الحازمي"))
+            val creditAt = shown.indexOf("تطوير وبرمجة: نزار الحازمي")
+            assertTrue("credit at $tag", creditAt > 0)
+            assertEquals("title at $tag", "CarLink Box Lite", shown[creditAt - 1])
+            assertEquals("امسح الرمز لزيارة صفحة النسخة", ctx.getString(R.string.carlink_about_project_qr))
             assertTrue("caption at $tag", shown.contains(ctx.getString(R.string.carlink_about_project_qr)))
             for (kept in listOf(R.string.carlink_legacy_about_developer_name, R.string.carlink_legacy_about_developer_work,
                 R.string.carlink_legacy_base_note)) {
