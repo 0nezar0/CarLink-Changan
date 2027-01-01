@@ -238,4 +238,18 @@ class LegacySettingsPrefsTest {
         own().edit().putBoolean("lite_rendering", false).apply()
         assertEquals(LegacySettingsPrefs.RENDERING_FULL, LegacySettingsPrefs.renderingChoice(ctx))
     }
+
+    @Test
+    fun automaticVisualEffectsSurviveABackupAndOldBackupsStayExplicit() {
+        LegacySettingsPrefs.setRenderingChoice(ctx, LegacySettingsPrefs.RENDERING_AUTO)
+        val backup = LegacySettingsPrefs.exportBackupJson(ctx)
+        LegacySettingsPrefs.setRenderingChoice(ctx, LegacySettingsPrefs.RENDERING_LITE)
+        assertTrue(LegacySettingsPrefs.importBackupJson(ctx, backup))
+        assertEquals(LegacySettingsPrefs.RENDERING_AUTO, LegacySettingsPrefs.renderingChoice(ctx))
+
+        // A backup written before Automatic existed has only the boolean: it restores as Full or Lite.
+        val old = org.json.JSONObject(backup).apply { remove("rendering_choice"); put("lite_rendering", false) }.toString()
+        assertTrue(LegacySettingsPrefs.importBackupJson(ctx, old))
+        assertEquals(LegacySettingsPrefs.RENDERING_FULL, LegacySettingsPrefs.renderingChoice(ctx))
+    }
 }

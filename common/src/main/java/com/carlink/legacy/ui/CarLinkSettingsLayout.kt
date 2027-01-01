@@ -664,46 +664,55 @@ class CarLinkSettingsLayout(
         wirelessCard.addView(choiceRow(
             title = context.getString(R.string.carlink_settings_method),
             subtitle = context.getString(R.string.carlink_settings_method_detail),
-            choices = listOf(
-                choice(LegacySettingsPrefs.METHOD_AUTOMATIC, R.string.carlink_settings_method_auto),
-                choice(LegacySettingsPrefs.METHOD_SAME_WIFI, R.string.carlink_settings_method_same_wifi, R.string.carlink_settings_method_same_wifi_detail),
-                choice(LegacySettingsPrefs.METHOD_CAR_HOTSPOT, R.string.carlink_settings_method_hotspot, R.string.carlink_settings_method_hotspot_detail),
-                choice(LegacySettingsPrefs.METHOD_WIFI_DIRECT, R.string.carlink_settings_method_direct, R.string.carlink_settings_method_direct_detail),
-            ),
+            choices = buildList {
+                add(choice(LegacySettingsPrefs.METHOD_AUTOMATIC, R.string.carlink_settings_method_auto, R.string.carlink_settings_method_auto_detail))
+                add(choice(LegacySettingsPrefs.METHOD_SAME_WIFI, R.string.carlink_settings_method_same_wifi, R.string.carlink_settings_method_same_wifi_detail))
+                add(choice(LegacySettingsPrefs.METHOD_CAR_HOTSPOT, R.string.carlink_settings_method_hotspot, R.string.carlink_settings_method_hotspot_detail))
+                // As in modern CarLink: Wi-Fi Direct only where the screen has it, or when it is the saved choice.
+                if (context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_WIFI_DIRECT) ||
+                    method == LegacySettingsPrefs.METHOD_WIFI_DIRECT) {
+                    add(choice(LegacySettingsPrefs.METHOD_WIFI_DIRECT, R.string.carlink_settings_method_direct, R.string.carlink_settings_method_direct_detail))
+                }
+            },
             current = method,
             onPick = { LegacySettingsPrefs.setConnectionMethod(context, it) },
         ))
-        wirelessCard.addView(hairline())
-        wirelessCard.addView(actionRow(
-            title = context.getString(R.string.carlink_settings_hotspot),
-            subtitle = context.getString(R.string.carlink_settings_hotspot_detail),
-            value = AirPlayPersistence.loadManualHotspotSsid(context).ifEmpty { "›" },
-            onClick = { callbacks.onEditNetwork(sameWifi = false) },
-        ))
-        wirelessCard.addView(hairline())
-        wirelessCard.addView(actionRow(
-            title = context.getString(R.string.carlink_settings_same_wifi),
-            subtitle = context.getString(R.string.carlink_settings_same_wifi_detail),
-            value = AirPlayPersistence.loadExistingWifiSsid(context).ifEmpty { "›" },
-            onClick = { callbacks.onEditNetwork(sameWifi = true) },
-        ))
-        wirelessCard.addView(hairline())
-        // As in modern CarLink: only beside the explicit choice.
-        if (showAdvanced && method == LegacySettingsPrefs.METHOD_SAME_WIFI) {
-            wirelessCard.addView(toggleRow(
-                title = context.getString(R.string.carlink_settings_same_wifi_wired),
-                subtitle = context.getString(R.string.carlink_settings_same_wifi_wired_detail),
-                checked = LegacySettingsPrefs.sameWifiWired(context),
-                onToggle = { LegacySettingsPrefs.setSameWifiWired(context, it); renderContent() },
+        // Network details only where the chosen method can use them, as in modern CarLink.
+        if (method == LegacySettingsPrefs.METHOD_AUTOMATIC || method == LegacySettingsPrefs.METHOD_CAR_HOTSPOT) {
+            wirelessCard.addView(hairline())
+            wirelessCard.addView(actionRow(
+                title = context.getString(R.string.carlink_settings_hotspot),
+                subtitle = context.getString(R.string.carlink_settings_hotspot_detail),
+                value = AirPlayPersistence.loadManualHotspotSsid(context).ifEmpty { context.getString(R.string.carlink_settings_not_set) },
+                onClick = { callbacks.onEditNetwork(sameWifi = false) },
             ))
             wirelessCard.addView(hairline())
+            wirelessCard.addView(actionRow(
+                title = context.getString(R.string.carlink_settings_car_hotspot_button),
+                subtitle = context.getString(R.string.carlink_settings_hotspot_notice),
+                value = "›",
+                onClick = { openSystemSettings(listOf("com.android.settings.WIFI_TETHER_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS)) },
+            ))
         }
-        wirelessCard.addView(actionRow(
-            title = context.getString(R.string.carlink_settings_car_hotspot_button),
-            subtitle = context.getString(R.string.carlink_settings_hotspot_notice),
-            value = "›",
-            onClick = { openSystemSettings(listOf("com.android.settings.WIFI_TETHER_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS)) },
-        ))
+        if (method == LegacySettingsPrefs.METHOD_AUTOMATIC || method == LegacySettingsPrefs.METHOD_SAME_WIFI) {
+            wirelessCard.addView(hairline())
+            wirelessCard.addView(actionRow(
+                title = context.getString(R.string.carlink_settings_same_wifi),
+                subtitle = context.getString(R.string.carlink_settings_same_wifi_detail),
+                value = AirPlayPersistence.loadExistingWifiSsid(context).ifEmpty { context.getString(R.string.carlink_settings_not_set) },
+                onClick = { callbacks.onEditNetwork(sameWifi = true) },
+            ))
+            // As in modern CarLink: only beside the explicit choice.
+            if (showAdvanced && method == LegacySettingsPrefs.METHOD_SAME_WIFI) {
+                wirelessCard.addView(hairline())
+                wirelessCard.addView(toggleRow(
+                    title = context.getString(R.string.carlink_settings_same_wifi_wired),
+                    subtitle = context.getString(R.string.carlink_settings_same_wifi_wired_detail),
+                    checked = LegacySettingsPrefs.sameWifiWired(context),
+                    onToggle = { LegacySettingsPrefs.setSameWifiWired(context, it); renderContent() },
+                ))
+            }
+        }
         // Last in Wireless, as in modern CarLink: Advanced, and only where Android Auto itself is installed.
         if (showAdvanced && CarLinkConnector.androidAutoInstalled(context)) {
             val canRun = CarLinkConnector.androidAutoCanRunCar(context)
@@ -819,7 +828,7 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_settings_daynight),
             subtitle = context.getString(R.string.carlink_settings_daynight_detail),
             choices = listOf(
-                choice(LegacySettingsPrefs.DAY_NIGHT_AUTO, R.string.carlink_settings_daynight_auto),
+                choice(LegacySettingsPrefs.DAY_NIGHT_AUTO, R.string.carlink_settings_daynight_auto, R.string.carlink_settings_daynight_auto_detail),
                 choice(LegacySettingsPrefs.DAY_NIGHT_DAY, R.string.carlink_settings_daynight_day, R.string.carlink_settings_daynight_day_detail),
                 choice(LegacySettingsPrefs.DAY_NIGHT_NIGHT, R.string.carlink_settings_daynight_night, R.string.carlink_settings_daynight_night_detail),
                 choice(LegacySettingsPrefs.DAY_NIGHT_SCHEDULE, R.string.carlink_settings_daynight_schedule, R.string.carlink_settings_daynight_schedule_detail),
@@ -845,8 +854,8 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_settings_sound),
             subtitle = context.getString(R.string.carlink_settings_sound_detail),
             choices = listOf(
-                choice(false, R.string.carlink_settings_sound_carlink),
-                choice(true, R.string.carlink_settings_sound_bluetooth),
+                choice(false, R.string.carlink_settings_sound_carlink, R.string.carlink_settings_sound_carlink_detail),
+                choice(true, R.string.carlink_settings_sound_bluetooth, R.string.carlink_settings_sound_bluetooth_detail),
             ),
             current = LegacySettingsPrefs.soundThroughCarBluetooth(context),
             onPick = { LegacySettingsPrefs.setSoundThroughCarBluetooth(context, it) },
@@ -904,8 +913,8 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_settings_call_stream),
             subtitle = context.getString(R.string.carlink_settings_call_stream_detail),
             choices = listOf(
-                choice(false, R.string.carlink_settings_call_stream_phone),
-                choice(true, R.string.carlink_settings_call_stream_media),
+                choice(false, R.string.carlink_settings_call_stream_phone, R.string.carlink_settings_call_stream_phone_detail),
+                choice(true, R.string.carlink_settings_call_stream_media, R.string.carlink_settings_call_stream_media_detail),
             ),
             current = LegacySettingsPrefs.callAudioAsMedia(context),
             onPick = { LegacySettingsPrefs.setCallAudioAsMedia(context, it) },
@@ -942,11 +951,16 @@ class CarLinkSettingsLayout(
         val card = glassCard()
         card.addView(sectionHeader(context.getString(R.string.carlink_settings_group_car)))
         val rhd = LegacySettingsPrefs.rightHandDrive(context)
-        card.addView(actionRow(
+        // A list of Left and Right, as in modern CarLink, instead of flipping on each tap.
+        card.addView(choiceRow(
             title = context.getString(R.string.carlink_settings_driving_side),
             subtitle = context.getString(R.string.carlink_settings_driving_side_detail),
-            value = context.getString(if (rhd) R.string.carlink_settings_drive_right else R.string.carlink_settings_drive_left),
-            onClick = { LegacySettingsPrefs.setRightHandDrive(context, !rhd); renderContent() },
+            choices = listOf(
+                choice(false, R.string.carlink_settings_drive_left, R.string.carlink_settings_drive_left_detail),
+                choice(true, R.string.carlink_settings_drive_right, R.string.carlink_settings_drive_right_detail),
+            ),
+            current = rhd,
+            onPick = { LegacySettingsPrefs.setRightHandDrive(context, it) },
         ))
         card.addView(hairline())
         card.addView(choiceRow(
@@ -1078,9 +1092,9 @@ class CarLinkSettingsLayout(
             subtitle = context.getString(R.string.carlink_settings_appearance_detail),
             choices = listOf(
                 // The main edition's order: follow the system, dark, light.
-                choice(AppThemeMode.SYSTEM, R.string.carlink_settings_appearance_follow),
-                choice(AppThemeMode.DARK, R.string.carlink_settings_appearance_dark),
-                choice(AppThemeMode.LIGHT, R.string.carlink_settings_appearance_light),
+                choice(AppThemeMode.SYSTEM, R.string.carlink_settings_appearance_follow, R.string.carlink_settings_appearance_follow_detail),
+                choice(AppThemeMode.DARK, R.string.carlink_settings_appearance_dark, R.string.carlink_settings_appearance_dark_detail),
+                choice(AppThemeMode.LIGHT, R.string.carlink_settings_appearance_light, R.string.carlink_settings_appearance_light_detail),
             ),
             current = AirPlayPersistence.loadAppThemeMode(context).takeIf { it == AppThemeMode.DARK || it == AppThemeMode.LIGHT } ?: AppThemeMode.SYSTEM,
             onPick = { AirPlayPersistence.saveAppThemeMode(context, it); post { callbacks.onAppearanceChanged() } },
@@ -1106,9 +1120,11 @@ class CarLinkSettingsLayout(
             subtitle = context.getString(R.string.carlink_settings_rendering_detail),
             // The main edition's choices and order: Automatic, Full, Lite.
             choices = listOf(
-                choice(LegacySettingsPrefs.RENDERING_AUTO, R.string.carlink_settings_rendering_auto),
-                choice(LegacySettingsPrefs.RENDERING_FULL, R.string.carlink_settings_rendering_full),
-                choice(LegacySettingsPrefs.RENDERING_LITE, R.string.carlink_settings_rendering_lite),
+                choice(LegacySettingsPrefs.RENDERING_AUTO, R.string.carlink_settings_rendering_auto,
+                    if (android.os.Build.VERSION.SDK_INT < 21 || LiteMode.inEffect(context)) R.string.carlink_settings_rendering_auto_detail_lite
+                    else R.string.carlink_settings_rendering_auto_detail_full),
+                choice(LegacySettingsPrefs.RENDERING_FULL, R.string.carlink_settings_rendering_full, R.string.carlink_settings_rendering_full_detail),
+                choice(LegacySettingsPrefs.RENDERING_LITE, R.string.carlink_settings_rendering_lite, R.string.carlink_settings_rendering_lite_detail),
             ),
             current = LegacySettingsPrefs.renderingChoice(context),
             onPick = { LegacySettingsPrefs.setRenderingChoice(context, it); callbacks.onAppearanceChanged() },
@@ -1502,7 +1518,7 @@ class CarLinkSettingsLayout(
 
     private fun dbLabel(db: Int): String =
         if (db == 0) context.getString(R.string.carlink_settings_level_normal)
-        else "${if (db > 0) "+" else ""}${db} dB"
+        else context.getString(R.string.carlink_settings_level_db, if (db > 0) "+$db" else "−${-db}")
 
     private fun openSystemSettings(actions: List<String>) {
         for (a in actions) {

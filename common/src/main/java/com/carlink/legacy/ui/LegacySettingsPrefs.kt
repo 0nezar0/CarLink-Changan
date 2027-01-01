@@ -521,6 +521,8 @@ object LegacySettingsPrefs {
         obj.put("theme", AirPlayPersistence.loadAppThemeMode(c).name)
         obj.put("interface_scale", interfaceScale(c))
         obj.put("lite_rendering", liteRendering(c))
+        // Automatic is the absence of a saved choice, which the boolean above cannot say.
+        obj.put("rendering_choice", renderingChoice(c))
         obj.put("floating_switcher", floatingButton(c))
         obj.put("hide_app_status_bar", hideAppStatusBar(c))
         return obj.toString(2)
@@ -583,6 +585,8 @@ object LegacySettingsPrefs {
             setInterfaceScale(c, if (v == OLD_SMALL_SCALE) 90 else v)
         }
         switch("lite_rendering", ::setLiteRendering)
+        // Backups from before this key hold only the boolean, which stays an explicit Full or Lite.
+        text("rendering_choice", listOf(RENDERING_AUTO, RENDERING_FULL, RENDERING_LITE), ::setRenderingChoice)
         switch("floating_switcher", ::setFloatingButton)
         switch("hide_app_status_bar", ::setHideAppStatusBar)
         changes.takeIf { it.isNotEmpty() }
