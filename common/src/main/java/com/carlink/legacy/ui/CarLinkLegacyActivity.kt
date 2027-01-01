@@ -45,7 +45,6 @@ import com.shilapi.xcertplay.bluetooth.CarPlayBluetoothManager
 import com.shilapi.xcertplay.host.BuildConfig
 import com.shilapi.xcertplay.host.R
 import com.shilapi.xcertplay.mirroring.PhoneKind
-import com.shilapi.xcertplay.resolveAppNightForContext
 
 /**
  * Main entry point for CarLink Box (Android 4.4.2 / API 19+).
@@ -290,7 +289,7 @@ class CarLinkLegacyActivity : Activity() {
             return
         }
         UsbBtPairingUiRouter.register(this)
-        if (renderedNight != resolveAppNightForContext(this)) renderScreen()
+        if (renderedNight != palette().dark) renderScreen()
         diagnostics?.refreshChecks()
         setup?.onResume()
         settingsLayout?.refresh() // back from Android's own settings

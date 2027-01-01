@@ -107,8 +107,14 @@ data class CarLinkPalette(
         fun of(night: Boolean, solid: Boolean = false): CarLinkPalette =
             if (night) { if (solid) SolidDark else Dark } else { if (solid) SolidLight else Light }
 
-        fun of(context: Context): CarLinkPalette =
-            of(resolveAppNightForContext(context), LegacySettingsPrefs.liteRendering(context))
+        fun of(context: Context): CarLinkPalette {
+            // Lite is dark until the driver chooses another appearance, including popups opened
+            // before or outside the main CarLink screen.
+            val saved = context.getSharedPreferences("xcertplay_airplay", Context.MODE_PRIVATE)
+                .contains("app_theme_mode")
+            val night = if (saved) resolveAppNightForContext(context) else true
+            return of(night, LegacySettingsPrefs.liteRendering(context))
+        }
     }
 }
 
@@ -141,3 +147,37 @@ internal fun withAlpha(color: Int, alphaFraction: Float): Int {
     val a = (Color.alpha(color) * alphaFraction.coerceIn(0f, 1f)).toInt().coerceIn(0, 255)
     return Color.argb(a, Color.red(color), Color.green(color), Color.blue(color))
 }
+
+/** The opaque panel behind popups, using the colours of CarLink's own screens. */
+internal fun popupBackground(context: Context, palette: CarLinkPalette): GradientDrawable =
+    GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        if (LegacySettingsPrefs.liteRendering(context)) intArrayOf(palette.background, palette.background)
+        else intArrayOf(palette.atmosphereFill, palette.background),
+    ).apply {
+        setStroke(maxOf(1, context.dpPx(1)), palette.glassStrokeTop)
+    }
+
+/** Maps the engine's update-dialog colours to the palette used by CarLink's screens. */
+internal fun carLinkUpdateColor(context: Context, color: Int): Int =
+    carLinkUpdateColor(context, CarLinkPalette.of(context), color)
+
+internal fun carLinkUpdateColor(context: Context, p: CarLinkPalette, color: Int): Int =
+    when (color) {
+        Color.rgb(14, 205, 250), Color.rgb(14, 229, 244), Color.rgb(0, 155, 253),
+        Color.rgb(80, 233, 255), Color.rgb(0, 163, 255), Color.rgb(24, 229, 233),
+        Color.rgb(45, 219, 255), Color.rgb(33, 200, 249), Color.rgb(6, 163, 229) -> p.primary
+        Color.rgb(224, 245, 255) -> p.textPrimary
+        Color.rgb(164, 191, 220) -> p.textSecondary
+        Color.rgb(105, 133, 164) -> p.textTertiary
+        Color.rgb(1, 17, 37) -> p.onPrimary
+        Color.rgb(15, 82, 120), Color.rgb(0, 120, 188), Color.rgb(0, 109, 169) -> p.hairline
+        Color.rgb(0, 150, 244), Color.rgb(4, 189, 245) -> p.glassStrokeTop
+        Color.rgb(6, 42, 66), Color.rgb(4, 31, 57), Color.rgb(5, 43, 72) -> p.glassFill
+        Color.rgb(5, 66, 103), Color.rgb(3, 35, 62) -> p.glassInner
+        Color.rgb(7, 72, 116) -> p.primaryContainer
+        Color.rgb(5, 38, 65), Color.rgb(4, 36, 61) ->
+            if (LegacySettingsPrefs.liteRendering(context)) p.background else p.atmosphereFill
+        Color.rgb(1, 15, 34) -> p.background
+        else -> color
+    }

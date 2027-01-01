@@ -22,6 +22,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import com.shilapi.xcertplay.host.R
+import com.carlink.legacy.ui.carLinkUpdateColor // CarLink
 import java.util.Locale
 
 /**
@@ -42,9 +43,9 @@ internal object DiPlayUpdateDialogs {
 
     private fun rounded(activity: Activity, colors: IntArray, radius: Int,
                         strokeColor: Int = Color.TRANSPARENT, strokeWidth: Int = 1) =
-        GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+        GradientDrawable(GradientDrawable.Orientation.TL_BR, colors.map { carLinkUpdateColor(activity, it) }.toIntArray()).apply { // CarLink
             cornerRadius = dp(activity, radius).toFloat()
-            if (strokeColor != Color.TRANSPARENT) setStroke(dp(activity, strokeWidth), strokeColor)
+            if (strokeColor != Color.TRANSPARENT) setStroke(dp(activity, strokeWidth), carLinkUpdateColor(activity, strokeColor)) // CarLink
         }
 
     private fun solid(activity: Activity, color: Int, radius: Int, outline: Int = Color.TRANSPARENT) =
@@ -54,7 +55,7 @@ internal object DiPlayUpdateDialogs {
                      bold: Boolean = false) = TextView(activity).apply {
         this.text = value
         textSize = size * 0.78f
-        setTextColor(color)
+        setTextColor(carLinkUpdateColor(activity, color)) // CarLink
         includeFontPadding = true
         if (bold) setTypeface(null, Typeface.BOLD)
         gravity = Gravity.CENTER_VERTICAL
@@ -64,7 +65,7 @@ internal object DiPlayUpdateDialogs {
         View(activity).apply { layoutParams = LinearLayout.LayoutParams(1, dp(activity, height)) }
 
     private fun line(activity: Activity) = View(activity).apply {
-        setBackgroundColor(DIVIDER)
+        setBackgroundColor(carLinkUpdateColor(activity, DIVIDER)) // CarLink
         layoutParams = LinearLayout.LayoutParams(-1, dp(activity, 1))
     }
 
@@ -79,7 +80,7 @@ internal object DiPlayUpdateDialogs {
         minimumWidth = 0
         minimumHeight = 0
         setPadding(dp(activity, 8), 0, dp(activity, 8), 0)
-        setTextColor(if (primary) DARK else WHITE)
+        setTextColor(carLinkUpdateColor(activity, if (primary) DARK else WHITE)) // CarLink
         background = if (primary)
             rounded(activity, intArrayOf(Color.rgb(14, 229, 244), Color.rgb(0, 155, 253)),
                 17, Color.rgb(80, 233, 255), 1)
@@ -252,7 +253,7 @@ internal object DiPlayUpdateDialogs {
     ) {
         private fun activate(index: Int) {
             steps.forEachIndexed { i, view ->
-                view.setTextColor(if (i == index) WHITE else if (i < index) CYAN else FADED)
+                view.setTextColor(carLinkUpdateColor(view.context, if (i == index) WHITE else if (i < index) CYAN else FADED)) // CarLink
                 val bullet = if (i < index) "✓" else if (i == index) "◉" else "○"
                 view.text = bullet + "   " + view.tag.toString()
             }
@@ -350,7 +351,9 @@ internal object DiPlayUpdateDialogs {
                 root.addView(detail)
             }
             if (index < 2) {
-                val connector = View(activity).apply { setBackgroundColor(DIVIDER) }
+                // CarLink
+                val connector = View(activity).apply { setBackgroundColor(carLinkUpdateColor(activity, DIVIDER)) }
+
                 root.addView(connector, LinearLayout.LayoutParams(dp(activity, 1), dp(activity, 19))
                     .apply { leftMargin = dp(activity, 7) })
             }
@@ -381,6 +384,7 @@ internal object DiPlayUpdateDialogs {
     /** Canvas-only vector graphics so no modern vector framework is needed on API 19. */
     internal class IconView(activity: Activity, private val symbol: Int) : View(activity) {
         var step: Int = 0
+        private val carLinkColors = com.carlink.legacy.ui.CarLinkPalette.of(activity) // CarLink
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
@@ -388,7 +392,7 @@ internal object DiPlayUpdateDialogs {
             val cx = width / 2f
             val cy = height / 2f
             fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Int, stroke: Float) {
-                paint.color = color
+                paint.color = com.carlink.legacy.ui.carLinkUpdateColor(context, carLinkColors, color) // CarLink
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = stroke * u
                 canvas.drawLine(cx + x1 * u, cy + y1 * u,
@@ -403,7 +407,7 @@ internal object DiPlayUpdateDialogs {
                     i += 2
                 }
                 path.close()
-                paint.color = color
+                paint.color = com.carlink.legacy.ui.carLinkUpdateColor(context, carLinkColors, color) // CarLink
                 paint.style = Paint.Style.FILL
                 canvas.drawPath(path, paint)
             }
@@ -416,7 +420,7 @@ internal object DiPlayUpdateDialogs {
                     shape(floatArrayOf(3f, 0f, 25f, -12f, 25f, 16f, 3f, 28f),
                         Color.rgb(33, 200, 249))
                     paint.style = Paint.Style.FILL
-                    paint.color = CYAN
+                    paint.color = com.carlink.legacy.ui.carLinkUpdateColor(context, carLinkColors, CYAN) // CarLink
                     canvas.drawCircle(cx + 25f * u, cy + 25f * u, 16f * u, paint)
                     line(25f, 33f, 25f, 17f, DARK, 3.5f)
                     line(19f, 23f, 25f, 17f, DARK, 3.5f)
@@ -425,9 +429,9 @@ internal object DiPlayUpdateDialogs {
                 ICON_DOWNLOAD, ICON_READY -> {
                     paint.style = Paint.Style.STROKE
                     paint.strokeWidth = 7f * u
-                    paint.color = Color.rgb(7, 72, 116)
+                    paint.color = com.carlink.legacy.ui.carLinkUpdateColor(context, carLinkColors, Color.rgb(7, 72, 116)) // CarLink
                     canvas.drawCircle(cx, cy, 41f * u, paint)
-                    paint.color = CYAN
+                    paint.color = com.carlink.legacy.ui.carLinkUpdateColor(context, carLinkColors, CYAN) // CarLink
                     canvas.drawArc(RectF(cx - 41f * u, cy - 41f * u,
                             cx + 41f * u, cy + 41f * u),
                         -90f, if (symbol == ICON_READY) 360f else 250f, false, paint)
@@ -446,7 +450,7 @@ internal object DiPlayUpdateDialogs {
                 else -> {
                     paint.style = Paint.Style.STROKE
                     paint.strokeWidth = 4f * u
-                    paint.color = CYAN
+                    paint.color = com.carlink.legacy.ui.carLinkUpdateColor(context, carLinkColors, CYAN) // CarLink
                     canvas.drawCircle(cx, cy, 30f * u, paint)
                     paint.style = Paint.Style.FILL
                     canvas.drawCircle(cx, cy - 14f * u, 4f * u, paint)

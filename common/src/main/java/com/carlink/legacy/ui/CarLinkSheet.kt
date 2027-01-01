@@ -82,7 +82,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = glassCardDrawable(context, palette, radiusDp = 16f,
-                fill = if (selected == true) palette.primaryContainer else palette.glassInner)
+                fill = if (selected == true) palette.primaryContainer else palette.glassFill)
             val h = context.dpPx(12)
             val v = context.dpPx(9)
             setPadding(h, v, h, v)
@@ -120,7 +120,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
         val tile = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = glassCardDrawable(context, palette, radiusDp = 18f,
-                fill = if (selected) palette.primaryContainer else palette.glassInner)
+                fill = if (selected) palette.primaryContainer else palette.glassFill)
             val pad = context.dpPx(12)
             setPadding(pad, pad, pad, pad)
             minimumHeight = context.dpPx(48)
@@ -284,7 +284,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
                             bottomMargin = context.dpPx(4)
                         })
                     addView(innerScroll(context, logView).apply {
-                        background = glassCardDrawable(context, palette, radiusDp = 10f, fill = palette.glassInner)
+                        background = glassCardDrawable(context, palette, radiusDp = 10f, fill = palette.glassFill)
                     }, LinearLayout.LayoutParams(-1, 0, 1f))
                 }
                 row.addView(right, LinearLayout.LayoutParams(0, contentHeight, 1f))
@@ -306,7 +306,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
                         bottomMargin = context.dpPx(4)
                     })
                 column.addView(innerScroll(context, logView).apply {
-                    background = glassCardDrawable(context, palette, radiusDp = 10f, fill = palette.glassInner)
+                    background = glassCardDrawable(context, palette, radiusDp = 10f, fill = palette.glassFill)
                 }, LinearLayout.LayoutParams(-1, (dm.heightPixels * 0.24f).toInt()))
             }
         }
@@ -328,7 +328,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
         // Names, passwords and addresses are Latin text in every language.
         textDirection = View.TEXT_DIRECTION_ANY_RTL
-        background = glassCardDrawable(context, palette, radiusDp = 14f, fill = palette.glassInner)
+        background = glassCardDrawable(context, palette, radiusDp = 14f, fill = palette.glassFill)
         val pad = context.dpPx(10)
         setPadding(context.dpPx(12), pad, context.dpPx(12), pad)
         structured = true
@@ -360,7 +360,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             setTextColor(if (main) palette.onPrimary else palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            background = if (main) ionPillDrawable(context, palette) else glassCardDrawable(context, palette, radiusDp = 999f, fill = palette.glassInner)
+            background = if (main) ionPillDrawable(context, palette) else glassCardDrawable(context, palette, radiusDp = 999f, fill = palette.glassFill)
             val h = context.dpPx(16)
             val v = context.dpPx(7)
             setPadding(h, v, h, v)
@@ -432,8 +432,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
                 super.onMeasure(widthMeasureSpec, spec)
             }
         }.apply {
-            background = GradientDrawable().apply {
-                setColor(palette.surface or (0xFF shl 24))
+            background = popupBackground(context, palette).apply {
                 cornerRadii = floatArrayOf(radius, radius, radius, radius, bottom, bottom, bottom, bottom)
             }
             addView(column)
