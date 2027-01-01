@@ -290,8 +290,8 @@
     <string name="carlink_about_thanks_body">Un ringraziamento speciale a %1$s, lo sviluppatore di CarLink Box, per questo meraviglioso lavoro.</string>
     <string name="carlink_about_thanks_builds_on">Grazie anche a DiPlay e DiAuto / Open Headunit, i progetti su cui si basa CarLink Box.</string>
     <string name="carlink_about_edition_credit">Edizione per Changan CS75 Plus: Nezar Alhazmi.</string>
-    <string name="carlink_about_programming_credit">Programmazione e sviluppo dell’edizione CarLinkBox: Nezar Alhazmi</string>
-    <string name="carlink_about_project_qr">Pagina di download del progetto</string>
+    <string name="carlink_about_programming_credit">Sviluppato da Nezar Alhazmi</string>
+    <string name="carlink_about_project_qr">Scansiona il codice per visitare la pagina di questa edizione</string>
     <string name="carlink_about_thanks_qr">CarLink Box · F-e-n-y-x</string>
     <string name="carlink_about_changan_notice">Avviso: il nome e il logo Changan sono marchi di Changan Automobile, usati qui solo per identificare l’auto. CarLink Box non ha alcun collegamento ufficiale con l’azienda.</string>
     <string name="carlink_about_credit_carlink">L’app CarLink Box, di %1$s. %2$s</string>

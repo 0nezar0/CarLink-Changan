@@ -290,8 +290,8 @@
     <string name="carlink_about_thanks_body">Külön köszönet %1$snek, a CarLink Box fejlesztőjének, ezért a csodálatos munkáért.</string>
     <string name="carlink_about_thanks_builds_on">Köszönet DiPlaynek és a DiAuto / Open Headunitnak is, azoknak a projekteknek, amelyekre a CarLink Box épül.</string>
     <string name="carlink_about_edition_credit">Changan CS75 Plus kiadás: Nezar Alhazmi.</string>
-    <string name="carlink_about_programming_credit">A CarLinkBox kiadás programozása és fejlesztése: Nezar Alhazmi</string>
-    <string name="carlink_about_project_qr">A projekt letöltési oldala</string>
+    <string name="carlink_about_programming_credit">Fejlesztette: Nezar Alhazmi</string>
+    <string name="carlink_about_project_qr">Olvassa be a kódot a kiadás oldalának megnyitásához</string>
     <string name="carlink_about_thanks_qr">CarLink Box · F-e-n-y-x</string>
     <string name="carlink_about_changan_notice">Megjegyzés: a Changan név és logó a Changan Automobile védjegyei, itt csak az autó azonosítására szolgálnak. A CarLinknek nincs hivatalos kapcsolata a vállalattal.</string>
     <string name="carlink_about_credit_carlink">A CarLink Box alkalmazás, %1$stől. %2$s</string>
