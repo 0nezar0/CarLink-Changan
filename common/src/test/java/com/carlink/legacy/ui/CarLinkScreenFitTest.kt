@@ -287,12 +287,12 @@ class CarLinkScreenFitTest {
             for (language in listOf("ar", "en")) for ((w, h, font) in screens) {
                 val c = context(language, w, h, font)
                 val panel = connectionTypeSheet(c, com.carlink.legacy.connection.LegacyWirelessPath.SAME_WIFI).buildPanel()
-                found += problems(panel, minOf(w, 760), h, "connection-type-$supported-$language-" + w + "x" + h + "-" + font)
+                found += problems(panel, minOf(w, 664), h, "connection-type-$supported-$language-" + w + "x" + h + "-" + font)
             }
             for (language in listOf("ar", "en")) for ((w, h) in listOf(800 to 480, 1024 to 600, 1280 to 480)) {
                 val c = context(language, w, h, 1f, d = 1.0f)
                 val panel = connectionTypeSheet(c, com.carlink.legacy.connection.LegacyWirelessPath.SAME_WIFI).buildPanel()
-                found += problems(panel, minOf(w, 760), h, "connection-type-$supported-$language-" + w + "x" + h + "-mdpi")
+                found += problems(panel, minOf(w, 664), h, "connection-type-$supported-$language-" + w + "x" + h + "-mdpi")
             }
         }
         assertEquals(found.joinToString("\n"), 0, found.size)
@@ -334,7 +334,7 @@ class CarLinkScreenFitTest {
                 .button(c.getString(com.shilapi.xcertplay.host.R.string.carlink_settings_bluetooth)) { true }
                 .button(c.getString(com.shilapi.xcertplay.host.R.string.carlink_home_cancel))
             val panel = sheet.buildPanel()
-            val sheetW = minOf(w, 760)
+            val sheetW = minOf(w, 664)
             found += problems(panel, sheetW, h, "sheet-$language-${w}x$h-$font-mdpi")
             val app = RuntimeEnvironment.getApplication()
             com.shilapi.xcertplay.DiPlayPreferences.savePhone(app, "AA:BB:CC:DD:EE:02", "Family iPhone")

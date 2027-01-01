@@ -127,6 +127,13 @@ class CarLinkDialogScreenshotTest {
                     File(out, "dialog-$name-ar-${screen.tag}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     bmp.recycle()
                     println("Dialog $name ${screen.tag}: ${panel.width}x${panel.height}")
+                    if (name == "report") {
+                        val code = all(panel).filterIsInstance<android.widget.ImageView>()
+                            .firstOrNull { it.drawable is android.graphics.drawable.BitmapDrawable }
+                        assertTrue("Report has no QR code", code != null && code.width > 0 && code.height > 0)
+                        val link = decodeReportQr((code!!.drawable as android.graphics.drawable.BitmapDrawable).bitmap)
+                        assertTrue(link.contains("/issues/new"))
+                    }
                     assertTrue("$name is outside ${screen.tag}: ${panel.width}x${panel.height}",
                         panel.left >= 0 && panel.top >= 0 && panel.right <= screen.w && panel.bottom <= screen.h)
                     dialog.dismiss()

@@ -230,8 +230,9 @@ class CarLinkLegacyUiScreenshotTest {
             val home = CarLinkHomeLayout(ctx, CarLinkPalette.Dark, noop)
             home.render(CarLinkHomeLayout.State(phoneName = "iPhone", engineLabel = "CarPlay", bluetoothOn = true,
                 networkLabel = ctx.getString(com.shilapi.xcertplay.host.R.string.carlink_home_net_direct)))
-            val panel = connectionTypeSheet(ctx, com.carlink.legacy.connection.LegacyWirelessPath.WIFI_DIRECT).buildPanel()
-            val sheetW = minOf(w, (760 * density).toInt())
+            val sheet = connectionTypeSheet(ctx, com.carlink.legacy.connection.LegacyWirelessPath.WIFI_DIRECT)
+            val panel = sheet.buildPanel()
+            val sheetW = sheet.panelWidth()
             val holder = android.widget.FrameLayout(ctx).apply {
                 addView(home, android.widget.FrameLayout.LayoutParams(-1, -1))
                 addView(View(ctx).apply { setBackgroundColor(0x8C000000.toInt()) }, android.widget.FrameLayout.LayoutParams(-1, -1))
@@ -316,8 +317,9 @@ class CarLinkLegacyUiScreenshotTest {
             val home = CarLinkHomeLayout(ctx, CarLinkPalette.Dark, noop)
             home.render(CarLinkHomeLayout.State(phoneName = "Family iPhone", engineLabel = "CarPlay", bluetoothOn = true,
                 networkLabel = ctx.getString(com.shilapi.xcertplay.host.R.string.carlink_home_net_direct)))
-            val panel = phonesSheet(ctx, SavedPhones.list(ctx), {}, {}, {}).buildPanel()
-            val sheetW = minOf(w, (760 * density).toInt())
+            val sheet = phonesSheet(ctx, SavedPhones.list(ctx), {}, {}, {})
+            val panel = sheet.buildPanel()
+            val sheetW = sheet.panelWidth()
             val holder = android.widget.FrameLayout(ctx).apply {
                 addView(home, android.widget.FrameLayout.LayoutParams(-1, -1))
                 addView(View(ctx).apply { setBackgroundColor(0x8C000000.toInt()) }, android.widget.FrameLayout.LayoutParams(-1, -1))
