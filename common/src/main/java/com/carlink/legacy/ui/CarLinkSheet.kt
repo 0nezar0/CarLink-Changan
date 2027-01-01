@@ -232,8 +232,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
         centered = true
         val dm = context.resources.displayMetrics
         val landscape = isWide(context)
-        val wideLog = landscape && log != null && dm.widthPixels / dm.density >= 950f
-        maxWidthDp = if (landscape) (if (wideLog) 1000 else if (log != null) 760 else 600) else 420
+        maxWidthDp = if (landscape) (if (log != null) 760 else 600) else 420
 
         val size = bitmap.width
         val image = ImageView(context).apply {
@@ -272,24 +271,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             }
             row.addView(image, LinearLayout.LayoutParams(size, size).apply { marginEnd = context.dpPx(16) })
             val right: View
-            if (logView != null && wideLog) {
-                // A wide car screen shows the code, all of the explanation and the log side by side.
-                info.setPadding(0, 0, 0, 0)
-                right = LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    addView(innerScroll(context, info).apply { reserveScrollBarSpace() },
-                        LinearLayout.LayoutParams(0, -1, 1.1f).apply { marginEnd = context.dpPx(16) })
-                    addView(LinearLayout(context).apply {
-                        orientation = LinearLayout.VERTICAL
-                        if (logTitle != null) addView(label(logTitle, 13f, palette.textPrimary, bold = true),
-                            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = context.dpPx(6) })
-                        addView(innerScroll(context, logView).apply {
-                            background = glassCardDrawable(context, palette, radiusDp = 10f, fill = palette.glassInner)
-                        }, LinearLayout.LayoutParams(-1, 0, 1f))
-                    }, LinearLayout.LayoutParams(0, -1, 1f))
-                }
-                row.addView(right, LinearLayout.LayoutParams(0, size, 1f))
-            } else if (logView != null) {
+            if (logView != null) {
                 val contentHeight = maxOf(size, minOf((dm.heightPixels * 0.62f).toInt(),
                     dm.heightPixels - context.dpPx(140)))
                 right = LinearLayout(context).apply {
@@ -365,7 +347,7 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
     /** The first button is the main one. [onClick] returns false to keep the sheet open. */
     fun button(text: String, onClick: () -> Boolean = { true }) = apply {
         val line = buttons ?: ButtonRow(context, context.dpPx(8), Gravity.START).apply {
-            setPadding(0, context.dpPx(6), 0, 0)
+            setPadding(0, context.dpPx(10), 0, 0)
             buttons = this
             column.addView(this)
         }
