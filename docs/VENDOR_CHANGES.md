@@ -40,17 +40,17 @@ and a +6 dB playback level (stream volume stops at 150 %).
 
 | File | Upstream | CarLink |
 |---|---|---|
-| `common`, `autoreceiver`: `res/values*/` texts | "DiPlay", "DiAuto", "Open Headunit" | "CarLink Box" in every text a driver can read. Credits and licence texts keep the project names. |
-| `CarPlayHostAirPlaySetup.kt` (iAP2 `name`, `label`, AirPlay `deviceName`) | "DiPlay" | "CarLink Box": the name the iPhone shows. Device ID, host name and serial number are unchanged, so a pairing stays the same accessory. |
-| `openheadunit/utils/Settings.kt` (`vehicleDisplayName` default) | "DiAuto" | "CarLink Box": the name Android Auto shows. |
-| `DiPlaySessionService.kt`, `NavigationWidget.kt`, `AapForeground.kt`, `DummyVpnService.kt` | Engine names in notifications | "CarLink Box". |
+| `common`, `autoreceiver`: `res/values*/` texts | "DiPlay", "DiAuto", "Open Headunit" | "CarLinkBox Lite" in every text a driver can read. Credits and licence texts keep the project names. |
+| `CarPlayHostAirPlaySetup.kt` (iAP2 `name`, `label`, AirPlay `deviceName`) | "DiPlay" | "CarLinkBox Lite": the name the iPhone shows. Device ID, host name and serial number are unchanged, so a pairing stays the same accessory. |
+| `openheadunit/utils/Settings.kt` (`vehicleDisplayName` default) | "DiAuto" | "CarLinkBox Lite": the name Android Auto shows. |
+| `DiPlaySessionService.kt`, `NavigationWidget.kt`, `AapForeground.kt`, `DummyVpnService.kt` | Engine names in notifications | "CarLinkBox Lite". |
 | Both `DiagnosticExportStore.kt`, `DiPlayDiagnostics.kt`, `DiagnosticsFragment.kt`, `BluetoothDiagnosticActivity.kt` | Reports in `Downloads/DiPlay` and `Downloads/DiAuto` | `Downloads/CarLink Box`. |
-| `res/values*/themes.xml`, `autoreceiver` `diauto.xml` colours | Blue DiPlay palette | CarLink Box graphite with the green accent of this edition. |
+| `res/values*/themes.xml`, `autoreceiver` `diauto.xml` colours | Blue DiPlay palette | CarLinkBox Lite graphite with the green accent of this edition. |
 | `openheadunit/utils/AutomaticDensity.kt` (new), `HeadUnitScreenConfig.getDensityDpi` (Automatic branch), `ServiceDiscoveryResponse.kt` (one log line) | The device's own density | Lowered to keep at least 748x450 dp, and sized like a car screen on a phone, so Android Auto shows the map and the media card together (open-headunit #1108). A typed DPI is announced as is. |
 | `DiPlayApplication.onCreate` (one line), `CarPlayHostActivity.applySavedNightMode` (new) | - | CarLink's floating button over the projection: installed for the process, and day/night applied to the running CarPlay session. |
 | `common/AndroidManifest.xml`, `aa_touch_injector.xml`, `CarPlayHostActivity.showDiPlayHome`, `onResume` | - | The engine's and the receiver's own Home, settings and first-run screens are no longer reachable: `DiPlayActivity` is not exported, the receiver's `MainActivity` is an alias of CarLink's screen. |
 | `CarPlayHostActivity.hostGestures`, `AapProjectionActivity.showExitDialog` / `exitMenu` (new) | - | The menu gesture and Back open CarLink's panel instead of the engines' menus. |
-| `raw/ic_car_home.png` (was a car maker's logo), `ic_stat_aa`, `ic_diplay_notification`, `ic_launcher_round` | - | CarLink Box's icon in the notifications and as the round icon. |
+| `raw/ic_car_home.png` (was a car maker's logo), `ic_stat_aa`, `ic_diplay_notification`, `ic_launcher_round` | - | CarLinkBox Lite's icon in the notifications and as the round icon. |
 | `AutomaticDensity.sizeFactor`, `HeadUnitScreenConfig.automaticDensityDpi`, `CarPlayHostActivity.reconnectWithSavedSize` (new) | - | The interface size chosen in CarLink's Settings or floating panel. |
 | `CarPlayBackgroundSession.active` (setter) | - | Tells CarLink when the CarPlay session begins and ends, for "Connected for" and the phones' records in Diagnostics. |
 | `AapProjectionActivity.waiting`, `overlayState` (setter), `OverlayState` (public) | - | The wait for Android Auto's picture, and for a lost link to come back, looks like CarLink's Home; the receiver's loading overlay still decides when it shows. |
