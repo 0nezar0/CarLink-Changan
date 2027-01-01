@@ -10,7 +10,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.carlink.app.R
 import com.carlink.app.ui.components.ltr
-import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.ui.theme.CarLinkTheme
 import com.carlink.app.ui.theme.ThemeMode
 import com.carlink.app.ui.theme.UiProfile
@@ -53,11 +52,11 @@ class AboutProjectTest {
             if (scroll) node.performScrollTo()
             node.assertIsDisplayed()
         }
-        rule.onNodeWithText(context.getString(R.string.carlink_about_thanks_body, ltr(AppInfo.ORIGINAL_CARLINK_AUTHOR)))
+        rule.onNodeWithText(context.getString(R.string.carlink_about_thanks_body, ltr("F-e-n-y-x")))
             .assertExists()
         rule.onNodeWithText(context.getString(R.string.carlink_about_edition_credit)).assertExists()
         rule.onNodeWithContentDescription(
-            context.getString(R.string.carlink_about_qr_a11y, AppInfo.ORIGINAL_CARLINK_SOURCE.removePrefix("https://")),
+            context.getString(R.string.carlink_about_qr_a11y, "github.com/F-e-n-y-x/CarLink"),
             useUnmergedTree = true).assertExists()
     }
 
