@@ -40,10 +40,7 @@ class FullLogPreviewTest {
     }
 
     @Test fun limitsThePreviewAndHandlesAnEmptyConnectionLog() {
-        assertEquals("", fullLogPreview("CarLink report
-
-==== System log (CarLink processes) ====
-" + entry(1)))
+        assertEquals("", fullLogPreview(listOf("CarLink report", "", "==== System log (CarLink processes) ====", entry(1)).joinToString(System.lineSeparator())))
         val many = (1..200).joinToString("\n") { entry(it) }
         val lines = fullLogPreview(many).lines()
         assertEquals(150, lines.size)
