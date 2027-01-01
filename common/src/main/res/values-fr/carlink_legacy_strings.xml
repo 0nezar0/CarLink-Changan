@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CarLink Box Lite</string>
+    <string name="app_name">CarLinkBox Lite</string>
     <string name="carlink_legacy_tagline">CarPlay, Android Auto et boîtiers USB pour Android 4.4+</string>
     <string name="carlink_box_section_title">Boîtiers USB</string>
     <string name="carlink_autokit_button">Boîtier AutoKit</string>

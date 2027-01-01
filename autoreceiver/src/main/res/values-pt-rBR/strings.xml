@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CarLink Box Lite</string>
+    <string name="app_name">CarLinkBox Lite</string>
     <string name="menu">Menu</string>
     <string name="settings">Configurações</string>
 
@@ -12,7 +12,7 @@
     <string name="video">Android Auto</string>
     <string name="self_mode">Self Mode</string>
     <string name="to_android_auto">Ir para o Android Auto</string>
-    <string name="title">CarLink Box</string>
+    <string name="title">CarLinkBox Lite</string>
     <string name="remove">Remover</string>
     <string name="usb">USB</string>
     <string name="wifi">Wi-Fi</string>
@@ -151,9 +151,9 @@
     <string name="usb_auto_connect">Conexão automática USB</string>
     <string name="usb_auto_connect_description">Conecta-se automaticamente a um dispositivo USB conhecido assim que o aplicativo é aberto.</string>
     <string name="auto_start_bt_label">Início automático por Bluetooth</string>
-    <string name="auto_start_bt_description">Abrir automaticamente o CarLink Box quando um dispositivo Bluetooth específico se conectar.</string>
+    <string name="auto_start_bt_description">Abrir automaticamente o CarLinkBox Lite quando um dispositivo Bluetooth específico se conectar.</string>
     <string name="auto_start_wifi_label">Início automático por Wi-Fi</string>
-    <string name="auto_start_wifi_description">Abre o CarLink Box automaticamente quando conectado a um SSID Wi-Fi específico.</string>
+    <string name="auto_start_wifi_description">Abre o CarLinkBox Lite automaticamente quando conectado a um SSID Wi-Fi específico.</string>
     <string name="auto_start_wifi_ssid_label">SSID Wi-Fi</string>
     <string name="auto_start_wifi_ssid_description">Conectar apenas se estiver associado a este SSID Wi-Fi</string>
     <string name="auto_start_wifi_warning">Recurso legacy: Pode não funcionar de forma confiável no Android 8+ devido a restrições em segundo plano. Certifique-se de que o app esteja excluído da otimização de bateria.</string>
@@ -178,7 +178,7 @@
     <string name="bt_permission_denied_title">Permissão de Bluetooth necessária</string>
     <string name="bt_permission_denied_message">A permissão de Bluetooth é necessária para selecionar dispositivos pareados. Conceda-a nas configurações do app.</string>
     <string name="overlay_permission_title">Permissão de início em segundo plano</string>
-    <string name="overlay_permission_description">Para permitir que o CarLink Box abra automaticamente quando o Bluetooth conectar, ative a permissão \"Sobrepor a outros apps\" na próxima tela.</string>
+    <string name="overlay_permission_description">Para permitir que o CarLinkBox Lite abra automaticamente quando o Bluetooth conectar, ative a permissão \"Sobrepor a outros apps\" na próxima tela.</string>
     <string name="open_settings">Configurações</string>
     <string name="wireless_connection_settings">Conexão sem fio</string>
     <string name="right_hand_drive">Direção à direita</string>
@@ -319,7 +319,7 @@
     <string name="wifi_disconnect_toast">Android Auto desconectado: Se usar AA sem fio, desative \"Alternar entre redes\" ou \"Aceleração de rede\" nas configurações WiFi do telefone</string>
     <string name="reset_usb_option">Redefinir conexão USB</string>
     <string name="reset_usb_timeout">Dispositivo USB não encontrado. Verifique a conexão.</string>
-    <string name="notification_service_running">CarLink Box está em execução</string>
+    <string name="notification_service_running">CarLinkBox Lite está em execução</string>
     <string name="notification_projection_active">Android Auto está projetado</string>
     <string name="shortcut_connect_title">Conectar</string>
     <string name="shortcut_connect_desc">Conectar ao último dispositivo conhecido</string>
@@ -566,7 +566,7 @@
     <string name="settings_backup_saved_to">Backup das configurações salvo em:\n%1$s</string>
     <string name="share_settings_backup">Compartilhar backup</string>
     <string name="import_settings">Importar configurações</string>
-    <string name="import_settings_description">Restaurar configurações a partir de um backup do CarLink Box</string>
+    <string name="import_settings_description">Restaurar configurações a partir de um backup do CarLinkBox Lite</string>
     <string name="import_settings_app_folder">Importar da pasta de backup do app</string>
     <string name="import_settings_downloads">Importar de Downloads</string>
     <string name="import_settings_choose_file">Escolher arquivo de backup</string>
@@ -574,8 +574,8 @@
     <string name="settings_imported">Configurações importadas: %1$d aplicadas, %2$d ignoradas</string>
     <string name="settings_import_failed">Falha ao importar configurações: %1$s</string>
     <string name="no_settings_backups_title">Nenhum backup encontrado</string>
-    <string name="no_settings_backups_message">Nenhum backup do CarLink Box foi encontrado na pasta de backup do app. Exporte um backup primeiro e depois importe-o daqui.</string>
-    <string name="no_settings_backups_downloads_message">Nenhum backup do CarLink Box foi encontrado em Downloads. Exporte um backup para Downloads primeiro e depois importe-o daqui.</string>
+    <string name="no_settings_backups_message">Nenhum backup do CarLinkBox Lite foi encontrado na pasta de backup do app. Exporte um backup primeiro e depois importe-o daqui.</string>
+    <string name="no_settings_backups_downloads_message">Nenhum backup do CarLinkBox Lite foi encontrado em Downloads. Exporte um backup para Downloads primeiro e depois importe-o daqui.</string>
     <string name="no_file_picker_title">Nenhum seletor de arquivos disponível</string>
     <string name="no_file_picker_message">Este dispositivo não tem um seletor de arquivos compatível. Você pode usar Downloads ou a pasta de backup do app.</string>
     <string name="storage_permission_denied_backup">Permissão de armazenamento negada. Não foi possível usar Downloads.</string>
@@ -672,7 +672,7 @@
     <string name="onb_next">Próximo</string>
     <string name="onb_skip">Pular</string>
     <string name="onb_ready_finish">Concluir</string>
-    <string name="onb_welcome_title">Bem-vindo ao CarLink Box</string>
+    <string name="onb_welcome_title">Bem-vindo ao CarLinkBox Lite</string>
     <string name="onb_welcome_body">Esta configuração rápida analisa seu dispositivo e escolhe as melhores configurações de vídeo, tela e modo escuro para você. Você pode alterar tudo mais tarde nas Configurações.</string>
     <string name="onb_safety_title">Segurança em primeiro lugar</string>
     <string name="onb_safety_accept">Li e aceito os termos</string>
@@ -808,7 +808,7 @@
     <string name="rename_notice_message">O Headunit Revived está crescendo, graças a vocês, e está se tornando algo próprio: Open Headunit. Vamos adotar o novo nome ao longo das próximas atualizações, então você ainda pode ver o nome antigo em alguns lugares por um tempo.\n\nO mesmo app, as mesmas pessoas por trás dele, e todas as suas configurações continuam exatamente como estão.</string>
     <string name="rename_notice_button">Entendi</string>
 
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"CarLink Box\" if you use those apps.</string>
+    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"CarLinkBox Lite\" if you use those apps.</string>
     <string-array name="vehicle_brands">
         <item>Google</item>
         <item>Android</item>
@@ -866,8 +866,8 @@
     <string name="github_issues_url">https://github.com/shihabal3amri/DiAuto/issues</string>
     <string name="support_rules_english_title">All posts in English</string>
     <string name="boot_loop_paused_title">Wireless start-up paused</string>
-    <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after CarLink Box started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
-    <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after CarLink Box started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
+    <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after CarLinkBox Lite started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
+    <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after CarLinkBox Lite started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
     <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
     <string name="external_bt_nativeaa">Native Wireless cannot work on this head unit</string>
     <string name="external_bt_nativeaa_desc">This head unit uses its own Bluetooth module (%1$s) instead of the one Android exposes to apps. Your phone pairs with that module, so anything this app sends over Bluetooth never reaches it — the connection will look like it is working and then stall.\n\nThis is a hardware limitation and cannot be worked around from the app. Please use USB, or the \"Wireless Helper\" or \"Auto (Headunit Server)\" mode, which do not need the Bluetooth handshake.</string>

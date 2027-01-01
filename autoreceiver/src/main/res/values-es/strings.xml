@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CarLink Box Lite</string>
+    <string name="app_name">CarLinkBox Lite</string>
     <string name="menu">Menú</string>
     <string name="settings">Configuración</string>
 
@@ -12,7 +12,7 @@
     <string name="video">Android Auto</string>
     <string name="self_mode">Modo Autónomo</string>
     <string name="to_android_auto">Ir a Android Auto</string>
-    <string name="title">CarLink Box</string>
+    <string name="title">CarLinkBox Lite</string>
     <string name="remove">Eliminar</string>
     <string name="usb">USB</string>
     <string name="wifi">Wi-Fi</string>
@@ -151,9 +151,9 @@
     <string name="usb_auto_connect">Conexión automática USB</string>
     <string name="usb_auto_connect_description">Se conecta automáticamente a un dispositivo USB conocido tan pronto como se abre la aplicación.</string>
     <string name="auto_start_bt_label">Auto-inicio por Bluetooth</string>
-    <string name="auto_start_bt_description">Abrir automáticamente CarLink Box cuando se conecte un dispositivo Bluetooth específico.</string>
+    <string name="auto_start_bt_description">Abrir automáticamente CarLinkBox Lite cuando se conecte un dispositivo Bluetooth específico.</string>
     <string name="auto_start_wifi_label">Inicio automático por Wi-Fi</string>
-    <string name="auto_start_wifi_description">Abre CarLink Box automáticamente al conectarse a un SSID Wi-Fi específico.</string>
+    <string name="auto_start_wifi_description">Abre CarLinkBox Lite automáticamente al conectarse a un SSID Wi-Fi específico.</string>
     <string name="auto_start_wifi_ssid_label">SSID Wi-Fi</string>
     <string name="auto_start_wifi_ssid_description">Conectar solo cuando se está conectado a este SSID Wi-Fi</string>
     <string name="auto_start_wifi_warning">Función heredada: Es posible que esto no funcione de manera confiable en Android 8+ debido a restricciones en segundo plano. Asegúrese de que la aplicación esté excluida de la optimización de batería.</string>
@@ -178,7 +178,7 @@
     <string name="bt_permission_denied_title">Permiso de Bluetooth requerido</string>
     <string name="bt_permission_denied_message">Se necesita el permiso de Bluetooth para seleccionar dispositivos emparejados. Concédalo en los ajustes de la app.</string>
     <string name="overlay_permission_title">Permiso de inicio en segundo plano</string>
-    <string name="overlay_permission_description">Para permitir que CarLink Box se abra automáticamente cuando se conecta Bluetooth, habilite el permiso \"Mostrar sobre otras aplicaciones\" en la siguiente pantalla.</string>
+    <string name="overlay_permission_description">Para permitir que CarLinkBox Lite se abra automáticamente cuando se conecta Bluetooth, habilite el permiso \"Mostrar sobre otras aplicaciones\" en la siguiente pantalla.</string>
     <string name="open_settings">Ajustes</string>
     <string name="wireless_connection_settings">Conexión inalámbrica</string>
     <string name="right_hand_drive">Conducción por la derecha</string>
@@ -317,7 +317,7 @@
     <string name="connection_interrupted">Conexión perdida</string>
     <string name="connection_interrupted_detail">Reintentando…</string>
     <string name="wifi_disconnect_toast">Android Auto desconectado: Si usas AA inalámbrico, desactiva \"Cambiar entre redes\" o \"Aceleración de red\" en ajustes WiFi del teléfono</string>
-    <string name="notification_service_running">CarLink Box está en ejecución</string>
+    <string name="notification_service_running">CarLinkBox Lite está en ejecución</string>
     <string name="notification_projection_active">Android Auto está proyectado</string>
     <string name="shortcut_connect_title">Conectar</string>
     <string name="shortcut_connect_desc">Conectar al último dispositivo conocido</string>
@@ -564,7 +564,7 @@
     <string name="export_settings_downloads">Guardar en Descargas</string>
     <string name="export_settings_app_folder">Guardar en la carpeta de copias de la app</string>
     <string name="import_settings">Importar configuración</string>
-    <string name="import_settings_description">Restaurar configuración desde una copia de seguridad de CarLink Box</string>
+    <string name="import_settings_description">Restaurar configuración desde una copia de seguridad de CarLinkBox Lite</string>
     <string name="import_settings_choose_file">Elegir archivo de copia</string>
     <string name="import_settings_downloads">Importar desde Descargas</string>
     <string name="import_settings_app_folder">Importar desde la carpeta de copias de la app</string>
@@ -586,8 +586,8 @@
     <string name="no_file_picker_title">No hay selector de archivos disponible</string>
     <string name="no_file_picker_message">Este dispositivo no tiene un selector de archivos compatible. Puede usar Descargas o la carpeta de copias de la app en su lugar.</string>
     <string name="no_settings_backups_title">No se encontraron copias de seguridad</string>
-    <string name="no_settings_backups_message">No se encontraron copias de CarLink Box en la carpeta de copias de la app. Exporte primero una copia a esa carpeta y luego impórtela desde aquí.</string>
-    <string name="no_settings_backups_downloads_message">No se encontraron copias de CarLink Box en Descargas. Exporte primero una copia a Descargas y luego impórtela desde aquí.</string>
+    <string name="no_settings_backups_message">No se encontraron copias de CarLinkBox Lite en la carpeta de copias de la app. Exporte primero una copia a esa carpeta y luego impórtela desde aquí.</string>
+    <string name="no_settings_backups_downloads_message">No se encontraron copias de CarLinkBox Lite en Descargas. Exporte primero una copia a Descargas y luego impórtela desde aquí.</string>
 
     <!-- Keymap: back key label -->
     <string name="key_back">Atrás</string>
@@ -681,7 +681,7 @@
     <string name="onb_next">Siguiente</string>
     <string name="onb_skip">Omitir</string>
     <string name="onb_ready_finish">Finalizar</string>
-    <string name="onb_welcome_title">Te damos la bienvenida a CarLink Box</string>
+    <string name="onb_welcome_title">Te damos la bienvenida a CarLinkBox Lite</string>
     <string name="onb_welcome_body">Esta configuración rápida analiza tu dispositivo y elige los mejores ajustes de vídeo, pantalla y modo noche para ti. Puedes cambiar todo más tarde en Configuración.</string>
     <string name="onb_safety_title">La seguridad primero</string>
     <string name="onb_safety_accept">He leído y acepto los términos</string>
@@ -815,7 +815,7 @@
     <string name="rename_notice_message">Headunit Revived está creciendo, gracias a ustedes, y se está convirtiendo en algo propio: Open Headunit. Vamos a ir cambiando al nuevo nombre en las próximas actualizaciones, así que es posible que sigas viendo el nombre anterior en algunos lugares por un tiempo.\n\nLa misma app, la misma gente detrás, y todos tus ajustes se quedan exactamente como están.</string>
     <string name="rename_notice_button">Entendido</string>
 
-    <string name="onb_vehicle_help_sideload">Elegir una marca de coche muestra su logotipo en el botón de salida de Android Auto, pero oculta las aplicaciones instaladas fuera de Play Store. Mantén Google u CarLink Box si las usas.</string>
+    <string name="onb_vehicle_help_sideload">Elegir una marca de coche muestra su logotipo en el botón de salida de Android Auto, pero oculta las aplicaciones instaladas fuera de Play Store. Mantén Google u CarLinkBox Lite si las usas.</string>
     <string-array name="vehicle_brands">
         <item>Google</item>
         <item>Android</item>
@@ -873,8 +873,8 @@
     <string name="github_issues_url">https://github.com/shihabal3amri/DiAuto/issues</string>
     <string name="support_rules_english_title">All posts in English</string>
     <string name="boot_loop_paused_title">Inicio inalámbrico pausado</string>
-    <string name="boot_loop_paused_generic">El dispositivo se reinició tres veces seguidas poco después de iniciar la conexión inalámbrica de CarLink Box, por lo que esta vez se dejó desactivada. USB sigue funcionando. Abre la aplicación para volver a activarla.</string>
-    <string name="boot_loop_paused_native_wifi_direct">El dispositivo se reinició tres veces tras iniciar la conexión inalámbrica de CarLink Box, por lo que se dejó desactivada. En algunas unidades, el chip Wi-Fi bloquea el sistema al conectar un teléfono a Wi-Fi Direct. Prueba el modo de punto de acceso de la unidad. USB sigue funcionando.</string>
+    <string name="boot_loop_paused_generic">El dispositivo se reinició tres veces seguidas poco después de iniciar la conexión inalámbrica de CarLinkBox Lite, por lo que esta vez se dejó desactivada. USB sigue funcionando. Abre la aplicación para volver a activarla.</string>
+    <string name="boot_loop_paused_native_wifi_direct">El dispositivo se reinició tres veces tras iniciar la conexión inalámbrica de CarLinkBox Lite, por lo que se dejó desactivada. En algunas unidades, el chip Wi-Fi bloquea el sistema al conectar un teléfono a Wi-Fi Direct. Prueba el modo de punto de acceso de la unidad. USB sigue funcionando.</string>
     <string name="vehicle_make_hint">Una marca de coche muestra su logotipo en el botón de salida de Android Auto, pero oculta las aplicaciones instaladas fuera de Play Store. Vuelve a Google para mostrarlas.</string>
     <string name="external_bt_nativeaa">La conexión inalámbrica nativa no funciona en esta unidad</string>
     <string name="external_bt_nativeaa_desc">Esta unidad usa su propio módulo Bluetooth (%1$s), distinto del que Android ofrece a las aplicaciones. El teléfono se empareja con ese módulo y no recibe lo que envía la aplicación: la conexión parece avanzar y luego se bloquea.\n\nEs una limitación del hardware. Usa USB, Wireless Helper o Auto (Headunit Server), que no requieren negociación Bluetooth.</string>
@@ -904,7 +904,7 @@
     <string name="setup_wi_fi_direct">Wi-Fi Direct</string>
     <string name="setup_wifi_direct_hint">Alternativa · Requiere activar el Wi-Fi del coche. Una conexión de 2,4 GHz puede entrecortarse.</string>
     <string name="setup_configure_hotspot">2 · Configura el punto de acceso del coche</string>
-    <string name="setup_hotspot_instructions">Activa el punto de acceso en los ajustes del coche y selecciona 5 GHz si es posible. Copia exactamente el nombre y la contraseña. Déjalo encendido al conectar. No necesitas conectarte manualmente desde el teléfono: CarLink Box envía los datos por Bluetooth al pulsar Conectar teléfono.</string>
+    <string name="setup_hotspot_instructions">Activa el punto de acceso en los ajustes del coche y selecciona 5 GHz si es posible. Copia exactamente el nombre y la contraseña. Déjalo encendido al conectar. No necesitas conectarte manualmente desde el teléfono: CarLinkBox Lite envía los datos por Bluetooth al pulsar Conectar teléfono.</string>
     <string name="setup_hotspot_on">El punto de acceso está encendido · Comprueba que está seleccionado 5 GHz.</string>
     <string name="setup_hotspot_off">El punto de acceso está apagado · Enciéndelo antes de conectar.</string>
     <string name="setup_hotspot_unknown">Estado del punto de acceso no disponible · Compruébalo en los ajustes del coche.</string>
@@ -921,12 +921,12 @@
     <string name="setup_prepare_car">2 · Prepara el coche</string>
     <string name="setup_wifi_direct_instructions">Activa el Wi-Fi del coche. Permite Ubicación y Dispositivos cercanos cuando se solicite, y activa la ubicación si Android lo pide. Si hay cortes, prueba el punto de acceso del coche a 5 GHz.</string>
     <string name="setup_pair_and_connect">3 · Empareja y conecta</string>
-    <string name="setup_pair_instructions">Mantén Bluetooth y Wi-Fi activados en tu teléfono Android. Empareja el teléfono con el Bluetooth del coche. Vuelve a CarLink Box, pulsa Conectar teléfono y selecciónalo. Acepta los avisos de Android Auto en el teléfono. No necesitas un plan de internet para el coche; los datos móviles dependen de los ajustes del teléfono.</string>
+    <string name="setup_pair_instructions">Mantén Bluetooth y Wi-Fi activados en tu teléfono Android. Empareja el teléfono con el Bluetooth del coche. Vuelve a CarLinkBox Lite, pulsa Conectar teléfono y selecciónalo. Acepta los avisos de Android Auto en el teléfono. No necesitas un plan de internet para el coche; los datos móviles dependen de los ajustes del teléfono.</string>
     <string name="setup_open_bluetooth_settings">Abrir ajustes de Bluetooth</string>
     <string name="setup_review_app_permissions">Revisar permisos de la aplicación</string>
-    <string name="setup_done_return_to_diauto">Listo · Volver a CarLink Box</string>
+    <string name="setup_done_return_to_diauto">Listo · Volver a CarLinkBox Lite</string>
     <string name="setup_prefer_a_cable">¿Prefieres un cable?</string>
-    <string name="setup_usb_instructions">Usa un cable USB de datos y el puerto USB de datos del coche. Desbloquea el teléfono y pulsa Conectar por USB en la pantalla principal de CarLink Box. No necesitas configurar un punto de acceso.</string>
+    <string name="setup_usb_instructions">Usa un cable USB de datos y el puerto USB de datos del coche. Desbloquea el teléfono y pulsa Conectar por USB en la pantalla principal de CarLinkBox Lite. No necesitas configurar un punto de acceso.</string>
     <string name="setup_hotspot_copy_hint">Copia el nombre y la contraseña de los ajustes del punto de acceso del coche. Guardarlos aquí no modifica el punto de acceso.</string>
     <string name="setup_hotspot_name">Nombre del punto de acceso</string>
     <string name="setup_hotspot_password">Contraseña del punto de acceso</string>
@@ -965,7 +965,7 @@
     <string name="cluster_marker_vertical">Marcador: arriba / abajo</string>
     <string name="cluster_marker_centre">Centro</string>
     <string name="cluster_map_hint">Pon el tablero en navegación pequeña o a pantalla completa con el menú del volante. El mapa se mantiene mientras Android Auto esté conectado, también detrás de la cámara u otras apps. Waze y Google Maps admiten el mapa del tablero; la tarjeta de giro depende de la app.</string>
-    <string name="cluster_map_overlay_hint">Si el mapa del tablero se cierra al abrir la cámara u otra app, permite que CarLink Box se muestre sobre otras apps. Opcional: muchas unidades lo mantienen sin esto.</string>
+    <string name="cluster_map_overlay_hint">Si el mapa del tablero se cierra al abrir la cámara u otra app, permite que CarLinkBox Lite se muestre sobre otras apps. Opcional: muchas unidades lo mantienen sin esto.</string>
     <string name="cluster_map_overlay_grant">Permitir mostrar sobre otras apps</string>
     <string name="cluster_map_overlay_unavailable">Esta unidad no tiene pantalla para este permiso.</string>
     <string name="da_connection_setup">Configuración de conexión</string>
@@ -991,7 +991,7 @@
     <string name="cluster_theme_map">Mapa</string>
     <string name="cluster_theme_simple">Sencillo</string>
     <string name="cluster_turn_card_overlay">Tarjeta de giro sobre el mapa del cuadro</string>
-    <string name="cluster_turn_card_overlay_description">Muestra el próximo giro, la distancia y la calle sobre el mapa del cuadro, como CarLink Box.</string>
+    <string name="cluster_turn_card_overlay_description">Muestra el próximo giro, la distancia y la calle sobre el mapa del cuadro, como CarLinkBox Lite.</string>
     <string name="turn_card_now">Ahora</string>
     <string name="turn_card_distance_m">%1$d m</string>
     <string name="turn_card_distance_km">%1$.1f km</string>
@@ -1000,6 +1000,6 @@
     <string name="turn_card_info_duration_hm">%1$dh %2$dmin</string>
     <string name="turn_card_info_duration_m">%1$dmin</string>
     <string name="turn_card_info_km">%1$.1f km</string>
-    <string name="cluster_usage_access_hint">En el modo Escenario el mapa lateral aparece en todas las tarjetas del cuadro. Permite a CarLink Box el «Acceso a datos de uso» para que solo aparezca en la tarjeta del mapa. Si el botón no abre nada, se puede conceder por ADB: appops set com.andrerinas.headunitrevived GET_USAGE_STATS allow</string>
+    <string name="cluster_usage_access_hint">En el modo Escenario el mapa lateral aparece en todas las tarjetas del cuadro. Permite a CarLinkBox Lite el «Acceso a datos de uso» para que solo aparezca en la tarjeta del mapa. Si el botón no abre nada, se puede conceder por ADB: appops set com.andrerinas.headunitrevived GET_USAGE_STATS allow</string>
     <string name="cluster_usage_access_grant">Permitir acceso a datos de uso</string>
 </resources>

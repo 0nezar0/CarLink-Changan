@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="da_brand">CarLink Box</string>
+    <string name="da_brand">CarLinkBox Lite</string>
     <string name="da_tagline">TU TELÉFONO. TU VIAJE.</string>
     <string name="da_headline">Un viaje familiar.</string>
     <string name="da_description">Tus mapas, música y conversaciones.\nAndroid Auto, aquí en la pantalla de tu coche.</string>
@@ -34,5 +34,5 @@
     <string name="da_saved_hint">Los cambios de vídeo se aplican en la próxima conexión.</string>
     <string name="da_settings_subtitle">Ajusta la pantalla, el sonido y la conexión.</string>
     <string name="da_bluetooth_music">Música por Bluetooth del coche</string>
-    <string name="da_bluetooth_music_hint">Mantén la música en el reproductor Bluetooth del coche. CarLink Box no modifica su foco de audio; el sonido de navegación y del asistente sigue disponible. Vuelve a conectar Android Auto tras cambiar esta opción.</string>
+    <string name="da_bluetooth_music_hint">Mantén la música en el reproductor Bluetooth del coche. CarLinkBox Lite no modifica su foco de audio; el sonido de navegación y del asistente sigue disponible. Vuelve a conectar Android Auto tras cambiar esta opción.</string>
 </resources>

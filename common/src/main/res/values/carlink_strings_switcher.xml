@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The floating button over CarPlay and Android Auto and the panel it opens. -->
-    <string name="carlink_switcher_bubble">CarLink Box switcher</string>
+    <string name="carlink_switcher_bubble">CarLinkBox Lite switcher</string>
     <string name="carlink_switcher_switch_title">Switch phone</string>
-    <string name="carlink_switcher_home">CarLink Box Home</string>
+    <string name="carlink_switcher_home">CarLinkBox Lite Home</string>
     <string name="carlink_switcher_close">Close</string>
     <string name="carlink_switcher_night">Night mode</string>
     <string name="carlink_switcher_dimmer">Dimmer</string>

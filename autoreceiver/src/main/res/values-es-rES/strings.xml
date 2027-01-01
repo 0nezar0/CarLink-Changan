@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CarLink Box Lite</string>
+    <string name="app_name">CarLinkBox Lite</string>
     <string name="menu">Menú</string>
     <string name="settings">Configuración</string>
 
@@ -12,7 +12,7 @@
     <string name="video">Android Auto</string>
     <string name="self_mode">Modo autónomo</string>
     <string name="to_android_auto">A Android Auto</string>
-    <string name="title">CarLink Box</string>
+    <string name="title">CarLinkBox Lite</string>
     <string name="remove">Eliminar</string>
     <string name="usb">USB</string>
     <string name="dpi">Densidad de píxeles (DPI)</string>
@@ -144,9 +144,9 @@
     <string name="usb_auto_connect">Conexión automática USB</string>
     <string name="usb_auto_connect_description">Se conecta automáticamente a un dispositivo USB conocido tan pronto como se abre la aplicación.</string>
     <string name="auto_start_bt_label">Autoinicio por Bluetooth</string>
-    <string name="auto_start_bt_description">Abrir CarLink Box automáticamente al conectar un dispositivo Bluetooth.</string>
+    <string name="auto_start_bt_description">Abrir CarLinkBox Lite automáticamente al conectar un dispositivo Bluetooth.</string>
     <string name="auto_start_wifi_label">Inicio automático por WiFi</string>
-    <string name="auto_start_wifi_description">Abrir CarLink Box automáticamente al conectarse a una red WiFi específica.</string>
+    <string name="auto_start_wifi_description">Abrir CarLinkBox Lite automáticamente al conectarse a una red WiFi específica.</string>
     <string name="auto_start_wifi_ssid_label">SSID WiFi</string>
     <string name="auto_start_wifi_ssid_description">Conectar solo cuando se detecte este SSID WiFi</string>
     <string name="auto_start_wifi_warning">Característica heredada: Es posible que esto no funcione correctamente en Android 8+ debido a restricciones de fondo. Asegúrese de excluir la aplicación de la optimización de batería.</string>
@@ -171,7 +171,7 @@
     <string name="bt_permission_denied_title">Permiso de Bluetooth requerido</string>
     <string name="bt_permission_denied_message">Se necesita el permiso de Bluetooth para seleccionar dispositivos emparejados. Concédalo en los ajustes de la app.</string>
     <string name="overlay_permission_title">Permiso de inicio en segundo plano</string>
-    <string name="overlay_permission_description">Para permitir que CarLink Box se abra automáticamente, active \"Mostrar sobre otras aplicaciones\".</string>
+    <string name="overlay_permission_description">Para permitir que CarLinkBox Lite se abra automáticamente, active \"Mostrar sobre otras aplicaciones\".</string>
     <string name="open_settings">Ajustes</string>
     <string name="wireless_connection_settings">Conexión inalámbrica</string>
     <string name="right_hand_drive">Conducción por la derecha</string>
@@ -310,7 +310,7 @@
     <string name="connection_interrupted">Conexión perdida</string>
     <string name="connection_interrupted_detail">Reintentando…</string>
     <string name="wifi_disconnect_toast">Android Auto desconectado: Si usas AA inalámbrico, desactiva \"Cambiar entre redes\" o \"Aceleración de red\" en ajustes WiFi del móvil</string>
-    <string name="notification_service_running">CarLink Box ejecutándose</string>
+    <string name="notification_service_running">CarLinkBox Lite ejecutándose</string>
     <string name="notification_projection_active">Android Auto proyectado</string>
     <string name="shortcut_connect_title">Conectar</string>
     <string name="shortcut_connect_desc">Conectar al último dispositivo</string>
@@ -556,7 +556,7 @@
     <string name="export_settings_downloads">Guardar en Descargas</string>
     <string name="export_settings_app_folder">Guardar en la carpeta de copias de la app</string>
     <string name="import_settings">Importar ajustes</string>
-    <string name="import_settings_description">Restaurar ajustes desde una copia de seguridad de CarLink Box</string>
+    <string name="import_settings_description">Restaurar ajustes desde una copia de seguridad de CarLinkBox Lite</string>
     <string name="import_settings_choose_file">Elegir archivo de copia</string>
     <string name="import_settings_downloads">Importar desde Descargas</string>
     <string name="import_settings_app_folder">Importar desde la carpeta de copias de la app</string>
@@ -578,8 +578,8 @@
     <string name="no_file_picker_title">No hay selector de archivos disponible</string>
     <string name="no_file_picker_message">Este dispositivo no tiene un selector de archivos compatible. Puedes usar Descargas o la carpeta de copias de la app en su lugar.</string>
     <string name="no_settings_backups_title">No se han encontrado copias de seguridad</string>
-    <string name="no_settings_backups_message">No se han encontrado copias de CarLink Box en la carpeta de copias de la app. Exporta primero una copia a esa carpeta y luego impórtala desde aquí.</string>
-    <string name="no_settings_backups_downloads_message">No se han encontrado copias de CarLink Box en Descargas. Exporta primero una copia a Descargas y luego impórtala desde aquí.</string>
+    <string name="no_settings_backups_message">No se han encontrado copias de CarLinkBox Lite en la carpeta de copias de la app. Exporta primero una copia a esa carpeta y luego impórtala desde aquí.</string>
+    <string name="no_settings_backups_downloads_message">No se han encontrado copias de CarLinkBox Lite en Descargas. Exporta primero una copia a Descargas y luego impórtala desde aquí.</string>
 
     <!-- Keymap: back key label -->
     <string name="key_back">Atrás</string>
@@ -670,7 +670,7 @@
     <string name="onb_next">Siguiente</string>
     <string name="onb_skip">Omitir</string>
     <string name="onb_ready_finish">Finalizar</string>
-    <string name="onb_welcome_title">Bienvenido a CarLink Box</string>
+    <string name="onb_welcome_title">Bienvenido a CarLinkBox Lite</string>
     <string name="onb_welcome_body">Esta configuración rápida analiza tu dispositivo y elige los mejores ajustes de vídeo, pantalla y modo oscuro para ti. Puedes cambiarlo todo más tarde en Configuración.</string>
     <string name="onb_safety_title">La seguridad primero</string>
     <string name="onb_safety_accept">He leído y acepto los términos</string>

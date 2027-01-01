@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CarLink Box Lite</string>
+    <string name="app_name">CarLinkBox Lite</string>
     <string name="carlink_legacy_tagline">CarPlay, Android Auto és USB-dobozok Android 4.4+ rendszerhez</string>
     <string name="carlink_box_section_title">USB-dobozok</string>
     <string name="carlink_autokit_button">AutoKit doboz</string>

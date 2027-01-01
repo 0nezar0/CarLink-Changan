@@ -37,10 +37,10 @@
     <string name="carlink_box_adb_ready">Sedia</string>
     <string name="carlink_box_adb_unavailable">Tidak tersedia pada unit ini</string>
     <string name="carlink_box_aibox_enable">Sokongan AI Box</string>
-    <string name="carlink_box_aibox_enable_detail">Mati: CarLink Box mengabaikan AI Box. Hidupkan, kemudian cabut dan pasang semula kotak.</string>
+    <string name="carlink_box_aibox_enable_detail">Mati: CarLinkBox Lite mengabaikan AI Box. Hidupkan, kemudian cabut dan pasang semula kotak.</string>
     <string name="carlink_box_autokit_codec_detail">Perisian tegar AutoKit memilih kodek; kodek yang diterima dan versi perisian direkodkan dalam laporan penuh.</string>
     <string name="carlink_box_autokit_enable">Sokongan AutoKit</string>
-    <string name="carlink_box_autokit_enable_detail">Mati: CarLink Box mengabaikan dongle AutoKit. Hidupkan, kemudian cabut dan pasang semula dongle.</string>
+    <string name="carlink_box_autokit_enable_detail">Mati: CarLinkBox Lite mengabaikan dongle AutoKit. Hidupkan, kemudian cabut dan pasang semula dongle.</string>
     <string name="carlink_box_autokit_not_attached">Dongle AutoKit tidak disambungkan.</string>
     <string name="carlink_box_autokit_open">Buka AutoKit</string>
     <string name="carlink_box_autokit_open_detail">Kembali ke AutoKit di latar belakang atau buka untuk dongle yang disambungkan. Home mengekalkannya berjalan; Kembali menutupnya.</string>
@@ -52,7 +52,7 @@
     <string name="carlink_box_codec_auto">Automatik</string>
     <string name="carlink_box_codec_detail">HEVC dipilih secara lalai; menggunakan H.264 jika tidak disokong. Pilih H.264 untuk keserasian. Berkuat kuasa pada sambungan seterusnya.</string>
     <string name="carlink_box_floating">Butang terapung kotak</string>
-    <string name="carlink_box_floating_detail">Butang kecil di atas CarPlay dan Android Auto kotak: siang/malam, saiz, malap, buka CarLink Box atau skrin kereta, putuskan kotak. Berasingan daripada penukar terapung. Memerlukan kebenaran paparan di atas aplikasi lain.</string>
+    <string name="carlink_box_floating_detail">Butang kecil di atas CarPlay dan Android Auto kotak: siang/malam, saiz, malap, buka CarLinkBox Lite atau skrin kereta, putuskan kotak. Berasingan daripada penukar terapung. Memerlukan kebenaran paparan di atas aplikasi lain.</string>
     <string name="carlink_box_fps">Kadar bingkai</string>
     <string name="carlink_box_guard">Pemulihan gambar AI Box</string>
     <string name="carlink_box_guard_detail">Menolak unit video tidak sah dan meminta bingkai kunci bersih. Berkuat kuasa pada sambungan seterusnya.</string>
@@ -90,10 +90,10 @@
     <string name="carlink_box_step_reaching">Menghubungi kotak</string>
     <string name="carlink_box_step_answered">Kotak menjawab</string>
     <string name="carlink_box_permission_title">Kebenaran USB tidak diberikan</string>
-    <string name="carlink_box_permission_body">Sistem tidak membenarkan CarLink Box menggunakan kotak %1$s. Cabut, sambung semula dan benarkan akses.</string>
+    <string name="carlink_box_permission_body">Sistem tidak membenarkan CarLinkBox Lite menggunakan kotak %1$s. Cabut, sambung semula dan benarkan akses.</string>
     <string name="carlink_box_pair_again_title">iPhone menolak kotak</string>
     <string name="carlink_box_pair_again_body">iPhone menghentikan CarPlay melalui kotak %1$s beberapa kali. Lupakan kotak dalam CarPlay dan Bluetooth pada iPhone kemudian gandingkan semula.</string>
     <string name="carlink_box_floating_size">Saiz</string>
-    <string name="carlink_box_app_name">CarLink Box Lite</string>
+    <string name="carlink_box_app_name">CarLinkBox Lite</string>
     <string name="carlink_box_panel_home">Utama</string>
 </resources>

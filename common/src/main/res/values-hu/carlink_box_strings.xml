@@ -37,10 +37,10 @@
     <string name="carlink_box_adb_ready">Kész</string>
     <string name="carlink_box_adb_unavailable">Nem érhető el ezen a fejegységen</string>
     <string name="carlink_box_aibox_enable">AI Box támogatás</string>
-    <string name="carlink_box_aibox_enable_detail">Ki: a CarLink Box figyelmen kívül hagyja az AI Boxot. Kapcsolja be, majd húzza ki és dugja vissza a boxot.</string>
+    <string name="carlink_box_aibox_enable_detail">Ki: a CarLinkBox Lite figyelmen kívül hagyja az AI Boxot. Kapcsolja be, majd húzza ki és dugja vissza a boxot.</string>
     <string name="carlink_box_autokit_codec_detail">Az AutoKit firmware választja a kodeket; a kapott kodek és a szoftververzió a teljes jelentésben látható.</string>
     <string name="carlink_box_autokit_enable">AutoKit támogatás</string>
-    <string name="carlink_box_autokit_enable_detail">Ki: a CarLink Box figyelmen kívül hagyja az AutoKit adaptert. Kapcsolja be, majd húzza ki és dugja vissza.</string>
+    <string name="carlink_box_autokit_enable_detail">Ki: a CarLinkBox Lite figyelmen kívül hagyja az AutoKit adaptert. Kapcsolja be, majd húzza ki és dugja vissza.</string>
     <string name="carlink_box_autokit_not_attached">Az AutoKit adapter nincs csatlakoztatva.</string>
     <string name="carlink_box_autokit_open">AutoKit megnyitása</string>
     <string name="carlink_box_autokit_open_detail">Visszatérés a háttérben futó AutoKithez, vagy megnyitás csatlakoztatott adapterhez. A Főképernyő futva hagyja; a Vissza bezárja.</string>
@@ -52,7 +52,7 @@
     <string name="carlink_box_codec_auto">Automatikus</string>
     <string name="carlink_box_codec_detail">Alapértelmezés szerint HEVC; támogatás hiányában H.264. Kompatibilitáshoz válassza a H.264-et. A következő csatlakozáskor lép életbe.</string>
     <string name="carlink_box_floating">Lebegő box gomb</string>
-    <string name="carlink_box_floating_detail">Kis gomb a box CarPlay és Android Auto felülete felett: nappal/éjszaka, méret, sötétítés, CarLink Box vagy az autó képernyőjének megnyitása, bontás. Különáll a lebegő váltótól. Más alkalmazások feletti megjelenítési engedélyt igényel.</string>
+    <string name="carlink_box_floating_detail">Kis gomb a box CarPlay és Android Auto felülete felett: nappal/éjszaka, méret, sötétítés, CarLinkBox Lite vagy az autó képernyőjének megnyitása, bontás. Különáll a lebegő váltótól. Más alkalmazások feletti megjelenítési engedélyt igényel.</string>
     <string name="carlink_box_fps">Képfrissítés</string>
     <string name="carlink_box_guard">AI Box kép-helyreállítás</string>
     <string name="carlink_box_guard_detail">Elutasítja az érvénytelen videóegységeket és tiszta kulcsképkockát kér. A következő csatlakozáskor lép életbe.</string>
@@ -90,10 +90,10 @@
     <string name="carlink_box_step_reaching">Box elérése</string>
     <string name="carlink_box_step_answered">A box válaszolt</string>
     <string name="carlink_box_permission_title">Nincs USB-engedély</string>
-    <string name="carlink_box_permission_body">A rendszer nem engedte a CarLink Box számára a(z) %1$s box használatát. Húzza ki, csatlakoztassa újra és engedélyezze.</string>
+    <string name="carlink_box_permission_body">A rendszer nem engedte a CarLinkBox Lite számára a(z) %1$s box használatát. Húzza ki, csatlakoztassa újra és engedélyezze.</string>
     <string name="carlink_box_pair_again_title">Az iPhone elutasítja a boxot</string>
     <string name="carlink_box_pair_again_body">Az iPhone többször megszakította a CarPlay-t a(z) %1$s boxon. Felejtse el a boxot az iPhone CarPlay és Bluetooth beállításaiban, majd párosítsa újra.</string>
     <string name="carlink_box_floating_size">Méret</string>
-    <string name="carlink_box_app_name">CarLink Box Lite</string>
+    <string name="carlink_box_app_name">CarLinkBox Lite</string>
     <string name="carlink_box_panel_home">Kezdőlap</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CarLink Box Lite</string>
+    <string name="app_name">CarLinkBox Lite</string>
     <string name="carlink_legacy_tagline">Android 4.4+ için CarPlay, Android Auto ve USB kutuları</string>
     <string name="carlink_box_section_title">USB Kutuları</string>
     <string name="carlink_autokit_button">AutoKit Kutusu</string>
