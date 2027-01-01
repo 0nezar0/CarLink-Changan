@@ -284,7 +284,14 @@ private fun ProjectCard() {
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onSurface)
                 Spacer(Modifier.height(if (isCar) 8.dp else 4.dp))
-                Text(stringResource(R.string.carlink_about_project_adapters),
+                // Keep the Latin adapter names and their parentheses together when an RTL line wraps.
+                val adapters = stringResource(R.string.carlink_about_project_adapters).let { text ->
+                    if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl)
+                        text.replace("(AutoKit)", ltr("(AutoKit)"))
+                            .replace("(AI Box)", ltr("(AI\u00A0Box)"))
+                    else text
+                }
+                Text(adapters,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal),
                     color = scheme.onSurfaceVariant)
                 Spacer(Modifier.height(if (isCar) 8.dp else 4.dp))
