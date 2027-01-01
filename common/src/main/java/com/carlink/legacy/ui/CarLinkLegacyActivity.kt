@@ -623,7 +623,9 @@ class CarLinkLegacyActivity : Activity() {
         val path = LegacySessionSettings.path(this)
         readPath = path
         val autoKitAttached = LegacyAutoKitActivity.findAttachedBox(this) != null
-        val aiBoxAttached = LegacyAiBoxMode.findCandidate(this) != null
+        // The engine switches the box to accessory mode (2d00/2d01) almost at once, so look for it the way
+        // modern CarLink does, which remembers the box's 4ee1 identity from just before the switch.
+        val aiBoxAttached = com.carlink.legacy.aibox.LegacyAndroidBoxSeen.pluggedForHome(this)
         val androidAuto = when {
             CarPlayBackgroundSession.hasSession() -> false
             connector.androidAutoRunning() || connector.androidAutoWaiting() -> true

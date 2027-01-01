@@ -35,6 +35,15 @@ object LegacyAndroidBoxSeen {
         return BOX in products || (accessory && accessoryIsBox)
     }
 
+    /**
+     * Home's view of the AI Box, as modern CarLink's `androidBoxPlugged`: an AI Box on USB, also after the
+     * engine switched it to accessory mode, while AI Box support is on. Display only: the device list is
+     * read, nothing is opened or claimed, and the connection path is unchanged. A Pixel phone has the same
+     * 4ee1 identity and is shown as the box too while the switch is on (no reliable way to tell them apart
+     * before access), as in modern CarLink.
+     */
+    fun pluggedForHome(context: Context): Boolean = LegacyAiBoxMode.isEnabled(context) && scan(context)
+
     /** Reads USB now and updates the state. True when an AI Box is plugged in. */
     fun scan(context: Context): Boolean = runCatching {
         val usb = context.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return false
