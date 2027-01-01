@@ -9,6 +9,7 @@ marked `CarLink` in the source.
 | `shared` `AirPlayDisplaySettings.WIDTH_PHYSICAL_MM_STEP` | 50 → 5 mm, as in current DiPlay | At 50 mm CarLink's Small (220) and Medium (180) both became 200 mm |
 | `shared` `MicrophoneUplink`, `CarLinkMicrophone` | PCM hook before a frame is sent | Microphone level for CarPlay |
 | `autoreceiver` `MicRecorder.microphonePcm` | Same hook | Microphone level for Android Auto |
+| `autoreceiver` `AapMediaSession.kt` (`onAaPlaybackStatusFromPhone`, `onAaMediaMetadataFromPhone`, `lastLoggedPlayState`), `// CarLink` | `[PHONE_PLAY]` lines: the phone's play state when it changes, with the position, and that the song changed (never its name) | After Next the song can stop; the log did not say when the phone itself paused. Log only. As main 690e45569. |
 | `autoreceiver` `App.ensureReceiver` | Starts the receiver in a running process | The first Android Auto start no longer needs an app restart |
 | `autoreceiver` `DiAutoReceiver.startSelf` | Starts the receiver's own Self Mode | Home's "Run Android Auto on this screen" |
 | `autoreceiver` `UsbAttachedActivity`, `AapService` (`ACTION_CHECK_USB`), `AapUsbConnection.startChosen` | Without USB permission the service asks for the chosen device and goes on after the answer | CarLink opens this screen itself, so Android has granted nothing, and "Cannot open device" was all that happened |
