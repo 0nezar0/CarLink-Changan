@@ -324,6 +324,7 @@ class CarLinkLegacyActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        updaterOrNull?.onRequestPermissionsResult(requestCode)
         if (requestCode == 4401 || requestCode == PERMISSIONS_FROM_HOME) askingPermissions = false
         if (requestCode == CarLinkSetup.PERMISSIONS) setup?.onPermissionResult(permissions)
         // Android no longer shows its question after "don't ask again": only its settings page helps then.

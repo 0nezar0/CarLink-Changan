@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="updates" path="diplay-updates/" />
+    <!-- Lite's own download folder (CarLinkLegacyUpdater). -->
+    <cache-path name="carlink_updates" path="carlink-updates/" />
+    <!-- LegacyUpdateFiles: public Download/CarLink Box Lite (Android 9 and older with storage access). -->
+    <external-path name="carlink_update_public" path="Download/CarLink Box Lite/" />
+    <!-- LegacyUpdateFiles: Lite's own Android/data/<package>/files/Download/CarLink Box Lite. -->
+    <external-files-path name="carlink_update_own" path="Download/CarLink Box Lite/" />
+    <!-- LegacyUpdateFiles: last resort when no external storage can be written. -->
+    <cache-path name="carlink_update_cache" path="updates/CarLink Box Lite/" />
 </paths>

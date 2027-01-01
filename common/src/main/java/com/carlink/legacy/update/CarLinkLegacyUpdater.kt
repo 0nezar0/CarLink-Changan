@@ -41,6 +41,8 @@ class CarLinkLegacyUpdater(private val activity: Activity) {
     @Volatile private var activeDownload: UpdateDownload? = null
     private var awaitingInstallPermission: File? = null
     private var publicInstallCopy: File? = null
+    /** The release waiting for the storage-access answer (Android 6 to 9). */
+    private var awaitingStoragePermission: LegacyUpdateCheck.LiteRelease? = null
     private var downloadDialog: DiPlayUpdateDialogs.ProgressHandle? = null
 
     /** The release the last check found, kept as a settings row until the driver opens it. */
@@ -126,6 +128,30 @@ class CarLinkLegacyUpdater(private val activity: Activity) {
     private fun download(release: LegacyUpdateCheck.LiteRelease) {
         if (closed || busy) return
         if (CarPlayBackgroundSession.hasSession()) { showNotice(R.string.update_disconnect_first); return }
+        // Android 6 to 9: the APK is saved to the public Downloads/CarLink Box Lite only with storage
+        // access, asked once here; denied still downloads (Lite's own folder), as in the main edition.
+        if (LegacyUpdateFiles.needsStoragePermission(activity)) {
+            awaitingStoragePermission = release
+            val asked = runCatching {
+                activity.requestPermissions(arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), STORAGE_PERMISSION_REQUEST)
+            }.isSuccess
+            if (asked) return
+            awaitingStoragePermission = null
+        }
+        startDownload(release)
+    }
+
+    /** The storage-access question was answered (granted or not): continue the download that asked. */
+    fun onRequestPermissionsResult(requestCode: Int) {
+        if (requestCode != STORAGE_PERMISSION_REQUEST) return
+        val release = awaitingStoragePermission ?: return
+        awaitingStoragePermission = null
+        startDownload(release)
+    }
+
+    private fun startDownload(release: LegacyUpdateCheck.LiteRelease) {
+        if (closed || busy) return
+        if (CarPlayBackgroundSession.hasSession()) { showNotice(R.string.update_disconnect_first); return }
         val request = UpdateDownload()
         activeDownload = request
         busy = true
@@ -160,7 +186,16 @@ class CarLinkLegacyUpdater(private val activity: Activity) {
                 verifyPackage(file, release)
                 request.checkOpen()
                 onUi { downloadDialog?.preparing(activity) }
+                // Keep the verified APK in Downloads/CarLink Box Lite, on every Android version, so it
+                // can be found and installed by hand with a file manager.
                 val sharedCopy = try {
+                    val dir = LegacyUpdateFiles.folder(activity)
+                    runCatching { LegacyUpdateFiles.stale(dir, installedCode()).forEach { it.delete() } }
+                    LegacyUpdateFiles.save(file, dir)
+                } catch (error: Exception) {
+                    android.util.Log.w("LiteUpdate", "Update folder unavailable", error)
+                    null
+                } ?: try {
                     DiPlayApkInstaller.createPublicCopy(activity, file) { verifyPackage(it, release) }
                 } catch (error: Exception) {
                     android.util.Log.w("LiteUpdate", "Public APK copy unavailable", error)
@@ -246,7 +281,10 @@ class CarLinkLegacyUpdater(private val activity: Activity) {
             }
             return
         }
-        val result = DiPlayApkInstaller.launch(activity, file, publicInstallCopy)
+        // Hand the installer the copy in the update folder when there is one: the provider serves that
+        // folder (and Lite's download cache), so Android 7+ gets a content:// URI it accepts.
+        val shared = publicInstallCopy?.takeIf { it.isFile }
+        val result = DiPlayApkInstaller.launch(activity, shared ?: file, publicInstallCopy)
         if (result.launched) awaitingInstallPermission = null else showInstallerUnavailable(result.error)
     }
 
@@ -288,6 +326,7 @@ class CarLinkLegacyUpdater(private val activity: Activity) {
         closed = true
         activeDownload?.cancel()
         awaitingInstallPermission = null
+        awaitingStoragePermission = null
         availableRelease = null
         onReleaseAvailable = null
         downloadDialog?.dismiss()
@@ -319,6 +358,11 @@ class CarLinkLegacyUpdater(private val activity: Activity) {
         activity.runOnUiThread {
             if (!closed && !activity.isFinishing && !activity.isDestroyed) action()
         }
+    }
+
+    companion object {
+        /** requestPermissions code for storage access before a download. */
+        const val STORAGE_PERMISSION_REQUEST = 4412
     }
 
     private fun toast(message: Int) { Toast.makeText(activity, message, Toast.LENGTH_SHORT).show() }
