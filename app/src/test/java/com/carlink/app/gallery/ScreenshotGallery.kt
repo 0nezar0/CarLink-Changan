@@ -88,6 +88,8 @@ val galleryConfigs = listOf(
     // The user's Redmi Pad Pro in landscape (2560×1600px, about 1458×911dp).
     GalleryConfig("tablet-landscape", UiProfile.HANDHELD, "w1458dp-h911dp-land-hdpi",
         themes = listOf(ThemeMode.DARK, ThemeMode.LIGHT), optIn = true),
+    GalleryConfig("headunit-800x480", UiProfile.CAR, "w800dp-h480dp-land-mdpi",
+        entries = setOf("about/project-ar")),
     // A cheap head unit: 1024×600px at 160dpi (a 600/810 car canvas), full effects and lite rendering.
     GalleryConfig("headunit-1024x600", UiProfile.CAR, "w1024dp-h600dp-land-mdpi", entries = lowEndEntries),
     GalleryConfig("headunit-1024x600-lite", UiProfile.CAR, "w1024dp-h600dp-land-mdpi", lite = true,

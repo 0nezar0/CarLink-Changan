@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.carlink.app.R
@@ -27,18 +28,24 @@ class AboutProjectTest {
 
     private fun check(profile: UiProfile, scroll: Boolean) {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals("برمجة وتطوير نسخة CarLinkBox: نزار الحازمي",
+        assertEquals("تطوير وبرمجة: نزار الحازمي",
             context.getString(R.string.carlink_about_programming_credit))
         assertEquals("https://0nezar0.github.io/carlink-releases/box/", CARLINK_PROJECT_URL)
         rule.setContent {
             CarLinkTheme(profile = profile, themeMode = ThemeMode.DARK) { AboutContent(previewFacts, onBack = {}) }
         }
+        assertEquals("CarLink Box", context.getString(R.string.carlink_about_project_title))
+        assertEquals("امسح الرمز لزيارة صفحة النسخة", context.getString(R.string.carlink_about_project_qr))
+        // The identity section above the card shows the same product name.
+        val titles = rule.onAllNodesWithText(context.getString(R.string.carlink_about_project_title))
+        assertEquals(2, titles.fetchSemanticsNodes().size)
+        val title = titles[1]
         val credit = rule.onNodeWithText(context.getString(R.string.carlink_about_programming_credit))
         val caption = rule.onNodeWithText(context.getString(R.string.carlink_about_project_qr), useUnmergedTree = true)
         val code = rule.onNodeWithContentDescription(
             context.getString(R.string.carlink_about_qr_a11y, "0nezar0.github.io/carlink-releases/box/"),
             useUnmergedTree = true)
-        for (node in listOf(credit, code, caption)) {
+        for (node in listOf(title, credit, code, caption)) {
             if (scroll) node.performScrollTo()
             node.assertIsDisplayed()
         }
@@ -51,6 +58,10 @@ class AboutProjectTest {
     }
 
     @Test fun carShowsThisEditionsCreditAndProjectCode() = check(UiProfile.CAR, scroll = false)
+
+    @Test
+    @Config(qualifiers = "ar-rSA-ldrtl-w800dp-h480dp-land-mdpi")
+    fun smallHeadUnitShowsThisEditionsCreditAndProjectCode() = check(UiProfile.CAR, scroll = false)
 
     @Test
     @Config(qualifiers = "ar-rSA-ldrtl-w400dp-h860dp-port-xxhdpi")

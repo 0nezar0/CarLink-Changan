@@ -37,6 +37,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import com.carlink.app.R
 import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.ui.components.CarLinkMark
@@ -277,8 +279,15 @@ private fun ProjectCard() {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val sideBySide = maxWidth >= 440.dp
         val credit = @Composable { modifier: Modifier ->
-            Text(stringResource(R.string.carlink_about_programming_credit),
-                style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, modifier = modifier)
+            Column(modifier) {
+                Text(stringResource(R.string.carlink_about_project_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = scheme.onSurface)
+                Spacer(Modifier.height(if (isCar) 8.dp else 4.dp))
+                Text(stringResource(R.string.carlink_about_programming_credit),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal),
+                    color = scheme.onSurface)
+            }
         }
         val code = @Composable {
             val caption = stringResource(R.string.carlink_about_project_qr)
@@ -291,7 +300,13 @@ private fun ProjectCard() {
                 QrCode(CARLINK_PROJECT_URL, qrSize,
                     stringResource(R.string.carlink_about_qr_a11y, CARLINK_PROJECT_URL.removePrefix("https://")))
                 Spacer(Modifier.height(8.dp))
-                Text(caption, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+                Text(caption,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = if (isCar) 20.sp
+                                   else 13.sp,
+                        lineHeight = if (isCar) 26.sp
+                                     else 18.sp),
+                    color = scheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
