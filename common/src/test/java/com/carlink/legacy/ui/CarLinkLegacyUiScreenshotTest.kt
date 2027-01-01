@@ -191,6 +191,7 @@ class CarLinkLegacyUiScreenshotTest {
     fun aboutScreenShowsTheUpdaterWhereTheMainEditionHasIt() {
         for ((tag, w, h) in sizes) {
             val ctx = rtlContext(w, h)
+            ctx.applicationInfo.flags = ctx.applicationInfo.flags or android.content.pm.ApplicationInfo.FLAG_SUPPORTS_RTL
             val about = CarLinkAboutLayout(ctx, CarLinkPalette.Dark, object : CarLinkAboutLayout.Updates {
                 override fun onCheckForUpdate() {}
                 override fun updateAvailableLabel(): String? = null
