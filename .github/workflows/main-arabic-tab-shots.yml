@@ -1,0 +1,90 @@
+# Renders the main edition (v2.5.5, trial/wheel-ok-key-10223) settings tabs and About in Arabic
+# on a 1920x720 head unit, for comparing them with Lite. Manual only (workflow_dispatch).
+# The main edition's sources are only patched inside this job's checkout, never committed.
+# Nothing here goes into an APK.
+name: Main edition Arabic tab screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: trial/wheel-ok-key-10223
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Robolectric cache key
+        id: robolectric
+        run: echo "key=$(scripts/ci/robolectric.sh key)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Robolectric's Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ github.job }}-${{ steps.robolectric.outputs.key }}
+          restore-keys: ${{ github.job }}-robolectric-
+
+      - name: Add a 1920x720 config and Arabic AutoKit and AI Box entries
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+from pathlib import Path
+g = Path("app/src/test/java/com/carlink/app/gallery/ScreenshotGallery.kt")
+t = g.read_text()
+anchor = '    GalleryConfig("headunit-ultrawide", UiProfile.CAR, "w1920dp-h720dp-land-mdpi", entries = setOf("home/ready-phone",'
+assert t.count(anchor) == 1
+t = t.replace(anchor, '    GalleryConfig("cs75-1920x720", UiProfile.CAR, "w1920dp-h720dp-land-mdpi"),\n' + anchor)
+g.write_text(t)
+e = Path("app/src/test/java/com/carlink/app/gallery/GalleryEntries.kt")
+t = e.read_text()
+anchor = '    GalleryEntry("settings", "connection-ar", locale = "ar") {'
+assert t.count(anchor) == 1
+add = '''    GalleryEntry("settings", "autokit-ar", locale = "ar") {
+    SettingsContent(settingsPreviewUi(carBrand = CarBrand.CHANGAN_CS75_PLUS), SettingsPreviewActions, onBack = {},
+        startCategory = SettingsCategory.AUTOKIT)
+},
+GalleryEntry("settings", "ai-box-ar", locale = "ar") {
+    SettingsContent(settingsPreviewUi(carBrand = CarBrand.CHANGAN_CS75_PLUS), SettingsPreviewActions, onBack = {},
+        startCategory = SettingsCategory.AI_BOX)
+},
+'''
+t = t.replace(anchor, add + anchor)
+e.write_text(t)
+          PY
+
+      - name: Record the gallery
+        run: |
+          set -euo pipefail
+          touch "$RUNNER_TEMP/gallery-start"
+          scripts/ci/robolectric.sh run ./gradlew --no-daemon :app:recordScreenshots -Pcarlink.gallery.areas=settings,about -Pcarlink.only='_cs75-1920x720_' --stacktrace
+
+      - name: Collect the images that were just rendered
+        run: |
+          set -euo pipefail
+          mkdir -p out-shots
+          find docs/screenshots -type f \( -name '*.webp' -o -name '*.png' \) -newer "$RUNNER_TEMP/gallery-start" \
+            | while read -r f; do rel="${f#docs/screenshots/}"; mkdir -p "out-shots/$(dirname "$rel")"; cp "$f" "out-shots/$rel"; done
+          echo "images: $(find out-shots -type f | wc -l)"
+          find out-shots -type f
+
+      - name: Upload the images
+        uses: actions/upload-artifact@v5
+        with:
+          name: main-arabic-1920x720
+          path: out-shots
+          retention-days: 1
+          if-no-files-found: error
