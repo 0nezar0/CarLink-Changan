@@ -211,6 +211,53 @@ class CarLinkLegacyUiScreenshotTest {
     }
 
     @Test
+    fun aboutScreenShowsThisEditionsCreditAndProjectCode() {
+        val cases = listOf(
+            Triple("1920x720", 1920 to 720, 1f),
+            Triple("800x480", 800 to 480, 1f),
+            Triple("portrait-1080x2340", 1080 to 2340, 3f),
+        )
+        for ((tag, size, density) in cases) {
+            val (w, h) = size
+            val ctx = rtlContext(w, h, density)
+            ctx.applicationInfo.flags = ctx.applicationInfo.flags or android.content.pm.ApplicationInfo.FLAG_SUPPORTS_RTL
+            val about = CarLinkAboutLayout(ctx, CarLinkPalette.Dark) {}
+            renderToPng(about, w, h, "about-project-ar-$tag.png")
+            val shown = texts(about)
+            assertTrue("credit at $tag", shown.contains("برمجة وتطوير نسخة CarLinkBox: نزار الحازمي"))
+            assertTrue("caption at $tag", shown.contains(ctx.getString(R.string.carlink_about_project_qr)))
+            for (kept in listOf(R.string.carlink_legacy_about_developer_name, R.string.carlink_legacy_about_developer_work,
+                R.string.carlink_legacy_base_note)) {
+                assertTrue("existing credit at $tag", shown.contains(ctx.getString(kept)))
+            }
+
+            val qr = about.findViewWithTag<android.widget.ImageView>(CarLinkAboutLayout.PROJECT_QR_TAG)
+            org.junit.Assert.assertNotNull("QR at $tag", qr)
+            assertTrue("QR size at $tag", qr.width > 0 && qr.width == qr.height)
+            val drawn = Bitmap.createBitmap(qr.width, qr.height, Bitmap.Config.ARGB_8888)
+            qr.draw(Canvas(drawn))
+            assertEquals("https://0nezar0.github.io/carlink-releases/lite/", decodeReportQr(drawn))
+            drawn.recycle()
+
+            val position = IntArray(2)
+            val origin = IntArray(2)
+            qr.getLocationInWindow(position)
+            about.getLocationInWindow(origin)
+            assertTrue("QR inside width at $tag", position[0] >= origin[0] && position[0] + qr.width <= origin[0] + w)
+            if (tag == "1920x720") {
+                assertTrue("QR visible on the car screen", position[1] + qr.height <= origin[1] + h)
+            } else if (tag == "portrait-1080x2340") {
+                // The phone puts the code under the credit; show it scrolled into view as well.
+                val root = about.getChildAt(0) as android.view.ViewGroup
+                val scroll = (0 until root.childCount).map { root.getChildAt(it) }
+                    .filterIsInstance<android.widget.ScrollView>().first()
+                scroll.scrollTo(0, (ctx.resources.displayMetrics.density * 200).toInt())
+                renderToPng(about, w, h, "about-project-scrolled-ar-$tag.png")
+            }
+        }
+    }
+
+    @Test
     fun connectionTypeSheetRendersOnHeadUnitAndPhonePortrait() {
         val noop = object : CarLinkHomeLayout.Callbacks {
             override fun onPrimaryConnect() {}

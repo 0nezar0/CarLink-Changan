@@ -137,15 +137,67 @@ class CarLinkAboutLayout(
 
         // 2. Who makes this app, and their own work in it
         val developerCard = glassCard()
-        developerCard.addView(cardHeader(context.getString(R.string.carlink_legacy_about_developer_heading)))
-        developerCard.addView(TextView(context).apply {
+        val developerText = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        developerText.addView(cardHeader(context.getString(R.string.carlink_legacy_about_developer_heading)))
+        developerText.addView(TextView(context).apply {
             text = context.getString(R.string.carlink_legacy_about_developer_name)
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 18f else 20f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             setPadding(0, 0, 0, context.dpPx(4))
         })
-        developerCard.addView(bodyText(context.getString(R.string.carlink_legacy_about_developer_work), primary = true))
+        developerText.addView(bodyText(context.getString(R.string.carlink_legacy_about_developer_work), primary = true))
+        developerText.addView(TextView(context).apply {
+            text = context.getString(R.string.carlink_about_programming_credit)
+            setTextColor(palette.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            setPadding(0, context.dpPx(4), 0, 0)
+        })
+
+        val wide = dm.widthPixels / dm.density >= 520f
+        val qrSize = context.dpPx(if (wide) (if (heightDp <= 340f) 120 else 144) else 160)
+        val caption = context.getString(R.string.carlink_about_project_qr)
+        val projectCode = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openUrl(PROJECT_URL) }
+        }
+        projectCode.addView(ImageView(context).apply {
+            tag = PROJECT_QR_TAG
+            setImageBitmap(CarLinkQr.bitmap(PROJECT_URL, maxOf(1, qrSize)))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            contentDescription = caption
+        }, LinearLayout.LayoutParams(qrSize, qrSize))
+        projectCode.addView(TextView(context).apply {
+            text = caption
+            setTextColor(palette.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            gravity = Gravity.CENTER
+            setPadding(0, context.dpPx(6), 0, 0)
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        val developerRow = LinearLayout(context).apply {
+            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            gravity = if (wide) Gravity.CENTER_VERTICAL else Gravity.CENTER_HORIZONTAL
+        }
+        if (wide) {
+            developerRow.addView(developerText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = context.dpPx(20)
+            })
+            developerRow.addView(projectCode, LinearLayout.LayoutParams(context.dpPx(200), LinearLayout.LayoutParams.WRAP_CONTENT))
+        } else {
+            developerRow.addView(developerText, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            developerRow.addView(projectCode, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = context.dpPx(14)
+            })
+        }
+        developerCard.addView(developerRow)
         addCard(list, developerCard)
 
         // 3. What it is built on, its source, licenses and trademarks
@@ -352,6 +404,8 @@ class CarLinkAboutLayout(
     }
 
     companion object {
+        const val PROJECT_URL = "https://0nezar0.github.io/carlink-releases/lite/"
+        const val PROJECT_QR_TAG = "carlink-about-project-qr"
         const val CARLINK_UPSTREAM_URL = "https://github.com/F-e-n-y-x/CarLink"
         const val DIPLAY_LEGACY_URL = "https://github.com/chery-coder/DiPlay-Legacy-Android"
         const val DIAUTO_URL = "https://github.com/shihabal3amri/DiAuto"
