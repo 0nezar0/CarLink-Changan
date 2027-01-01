@@ -456,8 +456,13 @@ object LegacySettingsPrefs {
     fun setHideAppStatusBar(c: Context, v: Boolean) { p(c).edit().putBoolean("hide_app_status_bar", v).apply() }
 
     // On a wheel whose OK/centre key the car reports as play/pause, turn this on so the key is left to
-    // the car and chooses on the car's own screen instead of pausing the projection. Default off.
-    fun wheelCarKeepsPlayPause(c: Context): Boolean = p(c).getBoolean("wheel_car_keeps_play_pause", false)
+    // the car and chooses on the car's own screen instead of pausing the projection. Until the driver
+    // chooses, it is on for Changan, whose wheels have no play/pause button, and off for other cars.
+    fun wheelCarKeepsPlayPause(c: Context): Boolean {
+        val prefs = p(c)
+        return if (prefs.contains("wheel_car_keeps_play_pause")) prefs.getBoolean("wheel_car_keeps_play_pause", false)
+        else carBrand(c) == BRAND_CHANGAN
+    }
     fun setWheelCarKeepsPlayPause(c: Context, v: Boolean) { p(c).edit().putBoolean("wheel_car_keeps_play_pause", v).apply() }
 
     // The in-app updater checks for a new Lite release a little after launch. Default on.

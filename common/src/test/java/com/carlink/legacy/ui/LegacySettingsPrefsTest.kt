@@ -41,6 +41,32 @@ class LegacySettingsPrefsTest {
     }
 
     @Test
+    fun wheelPlayPauseFollowsCarBrandUntilDriverChooses() {
+        LegacySettingsPrefs.seedEngine(ctx)
+        assertTrue(LegacySettingsPrefs.wheelCarKeepsPlayPause(ctx))
+        LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_OTHER)
+        assertFalse(LegacySettingsPrefs.wheelCarKeepsPlayPause(ctx))
+        LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_CHANGAN)
+        assertTrue(LegacySettingsPrefs.wheelCarKeepsPlayPause(ctx))
+        assertFalse(own().contains("wheel_car_keeps_play_pause"))
+    }
+
+    @Test
+    fun driverChoiceForWheelPlayPauseWinsOverCarBrand() {
+        LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_CHANGAN)
+        LegacySettingsPrefs.setWheelCarKeepsPlayPause(ctx, false)
+        for (brand in listOf(LegacySettingsPrefs.BRAND_CHANGAN, LegacySettingsPrefs.BRAND_OTHER)) {
+            LegacySettingsPrefs.setCarBrand(ctx, brand)
+            assertFalse(LegacySettingsPrefs.wheelCarKeepsPlayPause(ctx))
+        }
+        LegacySettingsPrefs.setWheelCarKeepsPlayPause(ctx, true)
+        for (brand in listOf(LegacySettingsPrefs.BRAND_OTHER, LegacySettingsPrefs.BRAND_CHANGAN)) {
+            LegacySettingsPrefs.setCarBrand(ctx, brand)
+            assertTrue(LegacySettingsPrefs.wheelCarKeepsPlayPause(ctx))
+        }
+    }
+
+    @Test
     fun settingsReachTheEngine() {
         LegacySettingsPrefs.setStartOnBoot(ctx, true)
         assertTrue(AirPlayPersistence.loadAutoStartOnBoot(ctx))
