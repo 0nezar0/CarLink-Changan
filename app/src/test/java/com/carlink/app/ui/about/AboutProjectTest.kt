@@ -42,7 +42,8 @@ class AboutProjectTest {
         val title = titles[1]
         assertEquals("يدعم قطعة الأوتوكيت (AutoKit) وقطعة البوكس (AI Box)",
             context.getString(R.string.carlink_about_project_adapters))
-        val adapters = rule.onNodeWithText(context.getString(R.string.carlink_about_project_adapters))
+        val adapters = rule.onNodeWithText(context.getString(R.string.carlink_about_project_adapters)
+            .replace("(AutoKit)", ltr("(AutoKit)")).replace("(AI Box)", ltr("(AI\u00A0Box)")))
         val credit = rule.onNodeWithText(context.getString(R.string.carlink_about_programming_credit))
         val caption = rule.onNodeWithText(context.getString(R.string.carlink_about_project_qr), useUnmergedTree = true)
         val code = rule.onNodeWithContentDescription(
