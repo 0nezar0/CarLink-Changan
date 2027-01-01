@@ -155,7 +155,10 @@ class CarLinkAboutLayout(
             setPadding(0, context.dpPx(6), 0, context.dpPx(2))
         })
         developerText.addView(TextView(context).apply {
-            text = context.getString(R.string.carlink_about_project_adapters)
+            val adapters = context.getString(R.string.carlink_about_project_adapters)
+            // Android 4.4 needs an embedding (not an isolate) to keep these Latin names and their parentheses intact.
+            text = if (isRtl) adapters.replace("(AutoKit)", ltrValue("(AutoKit)"))
+                .replace("(AI Box)", ltrValue("(AI\u00A0Box)")) else adapters
             setTextColor(palette.textSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
