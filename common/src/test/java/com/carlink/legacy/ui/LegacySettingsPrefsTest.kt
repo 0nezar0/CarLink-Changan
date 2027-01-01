@@ -212,8 +212,8 @@ class LegacySettingsPrefsTest {
         assertEquals(listOf(90, 100, 115, 130), LegacySettingsPrefs.INTERFACE_SCALES)
 
         LegacySettingsPrefs.setInterfaceScale(ctx, 115)
-        val old = LegacySettingsPrefs.exportBackupJson(ctx).replace("\"interface_scale\":115", "\"interface_scale\":85")
-        assertTrue(old.contains("\"interface_scale\":85"))
+        val old = org.json.JSONObject(LegacySettingsPrefs.exportBackupJson(ctx)).put("interface_scale", 85).toString()
+        assertEquals(85, org.json.JSONObject(old).getInt("interface_scale"))
         assertTrue("an old backup with 85 % still restores", LegacySettingsPrefs.importBackupJson(ctx, old))
         assertEquals(90, LegacySettingsPrefs.interfaceScale(ctx))
     }
