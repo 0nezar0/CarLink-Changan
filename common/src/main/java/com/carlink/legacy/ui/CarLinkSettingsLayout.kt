@@ -656,18 +656,6 @@ class CarLinkSettingsLayout(
             checked = LegacySettingsPrefs.startOnBoot(context),
             onToggle = { LegacySettingsPrefs.setStartOnBoot(context, it); renderContent() },
         ))
-        // Advanced, and only where Android Auto itself is installed, as in modern CarLink.
-        if (showAdvanced && CarLinkConnector.androidAutoInstalled(context)) {
-            val canRun = CarLinkConnector.androidAutoCanRunCar(context)
-            startCard.addView(hairline())
-            startCard.addView(toggleRow(
-                title = context.getString(R.string.carlink_settings_aa_on_screen),
-                subtitle = context.getString(if (canRun) R.string.carlink_settings_aa_on_screen_detail
-                    else R.string.carlink_settings_aa_on_screen_unsupported),
-                checked = canRun && LegacySettingsPrefs.androidAutoOnScreen(context),
-                onToggle = { if (canRun) LegacySettingsPrefs.setAndroidAutoOnScreen(context, it); renderContent() },
-            ))
-        }
         addCard(startCard)
 
         val wirelessCard = glassCard()
@@ -716,6 +704,18 @@ class CarLinkSettingsLayout(
             value = "›",
             onClick = { openSystemSettings(listOf("com.android.settings.WIFI_TETHER_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS)) },
         ))
+        // Last in Wireless, as in modern CarLink: Advanced, and only where Android Auto itself is installed.
+        if (showAdvanced && CarLinkConnector.androidAutoInstalled(context)) {
+            val canRun = CarLinkConnector.androidAutoCanRunCar(context)
+            wirelessCard.addView(hairline())
+            wirelessCard.addView(toggleRow(
+                title = context.getString(R.string.carlink_settings_aa_on_screen),
+                subtitle = context.getString(if (canRun) R.string.carlink_settings_aa_on_screen_detail
+                    else R.string.carlink_settings_aa_on_screen_unsupported),
+                checked = canRun && LegacySettingsPrefs.androidAutoOnScreen(context),
+                onToggle = { if (canRun) LegacySettingsPrefs.setAndroidAutoOnScreen(context, it); renderContent() },
+            ))
+        }
         addCard(wirelessCard)
 
         val phonesCard = glassCard()
@@ -1077,9 +1077,10 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_settings_appearance),
             subtitle = context.getString(R.string.carlink_settings_appearance_detail),
             choices = listOf(
+                // The main edition's order: follow the system, dark, light.
+                choice(AppThemeMode.SYSTEM, R.string.carlink_settings_appearance_follow),
                 choice(AppThemeMode.DARK, R.string.carlink_settings_appearance_dark),
                 choice(AppThemeMode.LIGHT, R.string.carlink_settings_appearance_light),
-                choice(AppThemeMode.SYSTEM, R.string.carlink_settings_appearance_follow),
             ),
             current = AirPlayPersistence.loadAppThemeMode(context).takeIf { it == AppThemeMode.DARK || it == AppThemeMode.LIGHT } ?: AppThemeMode.SYSTEM,
             onPick = { AirPlayPersistence.saveAppThemeMode(context, it); post { callbacks.onAppearanceChanged() } },
@@ -1089,10 +1090,11 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_settings_carlink_size),
             subtitle = context.getString(R.string.carlink_settings_carlink_size_detail),
             choices = listOf(
-                Choice(85, context.getString(R.string.carlink_settings_size_small) + " · 85%"),
-                Choice(100, context.getString(R.string.carlink_settings_size_medium) + " · 100%"),
-                Choice(115, context.getString(R.string.carlink_settings_size_large) + " · 115%"),
-                Choice(130, context.getString(R.string.carlink_settings_size_extra_large) + " · 130%"),
+                // The main edition's sizes and names; the percent is each choice's detail.
+                Choice(90, context.getString(R.string.carlink_settings_size_small), "90%"),
+                Choice(100, context.getString(R.string.carlink_settings_size_default), "100%"),
+                Choice(115, context.getString(R.string.carlink_settings_size_large), "115%"),
+                Choice(130, context.getString(R.string.carlink_settings_size_extra_large), "130%"),
             ),
             current = LegacySettingsPrefs.interfaceScale(context),
             onPick = { LegacySettingsPrefs.setInterfaceScale(context, it); callbacks.onScaleChanged() },
@@ -1102,12 +1104,14 @@ class CarLinkSettingsLayout(
         appCard.addView(choiceRow(
             title = context.getString(R.string.carlink_settings_rendering),
             subtitle = context.getString(R.string.carlink_settings_rendering_detail),
+            // The main edition's choices and order: Automatic, Full, Lite.
             choices = listOf(
-                choice(false, R.string.carlink_settings_rendering_full),
-                choice(true, R.string.carlink_settings_rendering_lite),
+                choice(LegacySettingsPrefs.RENDERING_AUTO, R.string.carlink_settings_rendering_auto),
+                choice(LegacySettingsPrefs.RENDERING_FULL, R.string.carlink_settings_rendering_full),
+                choice(LegacySettingsPrefs.RENDERING_LITE, R.string.carlink_settings_rendering_lite),
             ),
-            current = LegacySettingsPrefs.liteRendering(context),
-            onPick = { LegacySettingsPrefs.setLiteRendering(context, it); callbacks.onAppearanceChanged() },
+            current = LegacySettingsPrefs.renderingChoice(context),
+            onPick = { LegacySettingsPrefs.setRenderingChoice(context, it); callbacks.onAppearanceChanged() },
         ))
         appCard.addView(hairline())
         appCard.addView(toggleRow(
@@ -1277,19 +1281,6 @@ class CarLinkSettingsLayout(
             onToggle = { next -> LegacyAiBoxMode.setEnabled(context, next); renderContent() },
         ))
         aiCard.addView(hairline())
-        if (boxAccess == null) checkBoxAccess(ask = false)
-        aiCard.addView(actionRow(
-            title = context.getString(R.string.carlink_box_adb),
-            subtitle = context.getString(R.string.carlink_box_adb_detail),
-            value = context.getString(when (boxAccess) {
-                AiBoxUsbGrant.Access.READY -> R.string.carlink_box_adb_ready
-                AiBoxUsbGrant.Access.NOT_APPROVED -> R.string.carlink_box_adb_not_approved
-                AiBoxUsbGrant.Access.UNAVAILABLE -> R.string.carlink_box_adb_unavailable
-                null -> R.string.carlink_box_adb_checking
-            }),
-            onClick = { if (!checkingBoxAccess) { boxAccess = null; checkBoxAccess(ask = true); renderContent() } },
-        ))
-        aiCard.addView(hairline())
         aiCard.addView(choiceRow(
             title = context.getString(R.string.carlink_box_fps),
             subtitle = context.getString(R.string.carlink_box_next_connection),
@@ -1308,6 +1299,20 @@ class CarLinkSettingsLayout(
             ),
             current = LegacyAiBoxSettings.codec(context),
             onPick = { LegacyAiBoxSettings.setCodec(context, it) },
+        ))
+        aiCard.addView(hairline())
+        // After frame rate and codec, as in modern CarLink's AI Box tab.
+        if (boxAccess == null) checkBoxAccess(ask = false)
+        aiCard.addView(actionRow(
+            title = context.getString(R.string.carlink_box_adb),
+            subtitle = context.getString(R.string.carlink_box_adb_detail),
+            value = context.getString(when (boxAccess) {
+                AiBoxUsbGrant.Access.READY -> R.string.carlink_box_adb_ready
+                AiBoxUsbGrant.Access.NOT_APPROVED -> R.string.carlink_box_adb_not_approved
+                AiBoxUsbGrant.Access.UNAVAILABLE -> R.string.carlink_box_adb_unavailable
+                null -> R.string.carlink_box_adb_checking
+            }),
+            onClick = { if (!checkingBoxAccess) { boxAccess = null; checkBoxAccess(ask = true); renderContent() } },
         ))
         aiCard.addView(hairline())
         aiCard.addView(choiceRow(

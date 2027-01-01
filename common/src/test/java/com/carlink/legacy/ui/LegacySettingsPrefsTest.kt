@@ -146,7 +146,7 @@ class LegacySettingsPrefsTest {
 
         LegacySettingsPrefs.setCarBrand(ctx, LegacySettingsPrefs.BRAND_OTHER)
         LegacySettingsPrefs.setLiteMode(ctx, LegacySettingsPrefs.LITE_OFF)
-        LegacySettingsPrefs.setInterfaceScale(ctx, 85)
+        LegacySettingsPrefs.setInterfaceScale(ctx, 90)
         LegacySettingsPrefs.setHideAppStatusBar(ctx, false)
 
         assertTrue(LegacySettingsPrefs.importBackupJson(ctx, json))
@@ -197,10 +197,45 @@ class LegacySettingsPrefsTest {
         assertEquals(1.125f, CarLinkScale.factor(130, 360f), 0.001f)
         assertEquals(1f, CarLinkScale.factor(130, 300f), 0.001f)
         assertEquals(0.85f, CarLinkScale.factor(85, 300f), 0.001f)
-        LegacySettingsPrefs.setInterfaceScale(ctx, 85)
+        LegacySettingsPrefs.setInterfaceScale(ctx, 90)
         val density = ctx.resources.displayMetrics.density
-        assertEquals(density * 0.85f, CarLinkScale.wrap(ctx).resources.displayMetrics.density, 0.01f)
-        assertEquals(density * 0.85f, CarLinkScale.themed(ctx).resources.displayMetrics.density, 0.01f)
+        assertEquals(density * 0.90f, CarLinkScale.wrap(ctx).resources.displayMetrics.density, 0.01f)
+        assertEquals(density * 0.90f, CarLinkScale.themed(ctx).resources.displayMetrics.density, 0.01f)
         assertEquals("the projection keeps its own", density, ctx.resources.displayMetrics.density, 0f)
+    }
+
+    @Test
+    fun oldSmallCarLinkSizeReadsAsTheMainEditionsSmall() {
+        // Saved by Lite before Small became 90 %, as in the main edition.
+        own().edit().putInt("interface_scale", 85).apply()
+        assertEquals(90, LegacySettingsPrefs.interfaceScale(ctx))
+        assertEquals(listOf(90, 100, 115, 130), LegacySettingsPrefs.INTERFACE_SCALES)
+
+        LegacySettingsPrefs.setInterfaceScale(ctx, 115)
+        val old = LegacySettingsPrefs.exportBackupJson(ctx).replace("\"interface_scale\":115", "\"interface_scale\":85")
+        assertTrue(old.contains("\"interface_scale\":85"))
+        assertTrue("an old backup with 85 % still restores", LegacySettingsPrefs.importBackupJson(ctx, old))
+        assertEquals(90, LegacySettingsPrefs.interfaceScale(ctx))
+    }
+
+    @Test
+    fun visualEffectsOfferAutomaticLikeTheMainEdition() {
+        assertEquals(LegacySettingsPrefs.RENDERING_AUTO, LegacySettingsPrefs.renderingChoice(ctx))
+        val before = LegacySettingsPrefs.liteRendering(ctx)
+
+        LegacySettingsPrefs.setRenderingChoice(ctx, LegacySettingsPrefs.RENDERING_AUTO)
+        assertEquals("Automatic draws what the old default drew", before, LegacySettingsPrefs.liteRendering(ctx))
+
+        LegacySettingsPrefs.setRenderingChoice(ctx, LegacySettingsPrefs.RENDERING_FULL)
+        assertEquals(LegacySettingsPrefs.RENDERING_FULL, LegacySettingsPrefs.renderingChoice(ctx))
+        assertFalse(LegacySettingsPrefs.liteRendering(ctx))
+
+        LegacySettingsPrefs.setRenderingChoice(ctx, LegacySettingsPrefs.RENDERING_LITE)
+        assertEquals(LegacySettingsPrefs.RENDERING_LITE, LegacySettingsPrefs.renderingChoice(ctx))
+        assertTrue(LegacySettingsPrefs.liteRendering(ctx))
+
+        // A choice saved by an earlier Lite stays as it was saved.
+        own().edit().putBoolean("lite_rendering", false).apply()
+        assertEquals(LegacySettingsPrefs.RENDERING_FULL, LegacySettingsPrefs.renderingChoice(ctx))
     }
 }

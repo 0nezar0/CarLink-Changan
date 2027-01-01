@@ -357,7 +357,31 @@ object LegacySettingsPrefs {
 
     /** On by default before Android 5: those head units are the slowest, with the weakest panels. */
     fun liteRendering(c: Context): Boolean =
-        p(c).getBoolean("lite_rendering", android.os.Build.VERSION.SDK_INT < 21 || com.carlink.legacy.connection.LiteMode.inEffect(c))
+        p(c).getBoolean("lite_rendering", automaticLiteRendering(c))
+
+    /** What Automatic picks, which was Lite's default before the choice was saved. */
+    private fun automaticLiteRendering(c: Context): Boolean =
+        android.os.Build.VERSION.SDK_INT < 21 || com.carlink.legacy.connection.LiteMode.inEffect(c)
+
+    const val RENDERING_AUTO = "auto"
+    const val RENDERING_FULL = "full"
+    const val RENDERING_LITE = "lite"
+
+    /**
+     * Settings > General > Visual effects, as in the main edition: Automatic, Full or Lite.
+     * A choice saved before Automatic existed stays as it was saved; nothing saved means Automatic,
+     * which draws exactly what the old default drew.
+     */
+    fun renderingChoice(c: Context): String = when {
+        !p(c).contains("lite_rendering") -> RENDERING_AUTO
+        p(c).getBoolean("lite_rendering", false) -> RENDERING_LITE
+        else -> RENDERING_FULL
+    }
+
+    fun setRenderingChoice(c: Context, v: String) {
+        if (v == RENDERING_AUTO) p(c).edit().remove("lite_rendering").apply()
+        else setLiteRendering(c, v == RENDERING_LITE)
+    }
     fun setLiteRendering(c: Context, v: Boolean) { p(c).edit().putBoolean("lite_rendering", v).apply() }
 
     const val BRAND_CHANGAN = "changan"
@@ -384,8 +408,15 @@ object LegacySettingsPrefs {
     fun liteEngaged(c: Context): Boolean = p(c).getBoolean("lite_engaged", false)
     fun setLiteEngaged(c: Context) { p(c).edit().putBoolean("lite_engaged", true).apply() }
 
-    val INTERFACE_SCALES = listOf(85, 100, 115, 130)
-    fun interfaceScale(c: Context): Int = p(c).getInt("interface_scale", 100).takeIf { it in INTERFACE_SCALES } ?: 100
+    /** The main edition's CarLink sizes: Small 90 %, Default 100 %, Large 115 %, Extra large 130 %. */
+    val INTERFACE_SCALES = listOf(90, 100, 115, 130)
+    /** Lite used to offer Small as 85 %; it reads as the main edition's 90 % now. */
+    private const val OLD_SMALL_SCALE = 85
+    fun interfaceScale(c: Context): Int {
+        val saved = p(c).getInt("interface_scale", 100)
+        if (saved == OLD_SMALL_SCALE) return 90
+        return saved.takeIf { it in INTERFACE_SCALES } ?: 100
+    }
     fun setInterfaceScale(c: Context, v: Int) { p(c).edit().putInt("interface_scale", v).apply() }
 
     fun labUnlocked(c: Context): Boolean = p(c).getBoolean("lab_unlocked", false)
@@ -548,7 +579,9 @@ object LegacySettingsPrefs {
         switch("rhd", ::setRightHandDrive)
         switch("aa_back", ::setAndroidAutoBack)
         text("theme", AppThemeMode.values().map { it.name }) { c, v -> AirPlayPersistence.saveAppThemeMode(c, AppThemeMode.valueOf(v)) }
-        number("interface_scale", INTERFACE_SCALES, ::setInterfaceScale)
+        number("interface_scale", INTERFACE_SCALES + OLD_SMALL_SCALE) { c, v ->
+            setInterfaceScale(c, if (v == OLD_SMALL_SCALE) 90 else v)
+        }
         switch("lite_rendering", ::setLiteRendering)
         switch("floating_switcher", ::setFloatingButton)
         switch("hide_app_status_bar", ::setHideAppStatusBar)
