@@ -273,13 +273,16 @@ class CarLinkLegacyUpdaterTest {
                             panel.left >= 0 && panel.top >= 0 && panel.right <= screen.w && panel.bottom <= screen.h)
                         val labels = all(panel).filterIsInstance<TextView>().joinToString("\n") { it.text }
                         assertFalse(labels, labels.contains("DiPlay"))
+                        if (name == "install-failed-no-copy") {
+                            assertTrue(labels, labels.contains("\n" + LegacyUpdateCheck.PAGE_URL))
+                        }
                     } catch (e: Throwable) {
                         failures += name + " " + screen.tag + ": " + e
                     } finally {
                         dialog.dismiss()
                     }
                 }
-                call(u, "showRelease", r)
+                call(u, "showRelease", r.copy(notes = r.notes.replace("## New\n", "")))
                 capture("available", shown(u))
 
                 val downloading = CarLinkUpdateDialog(a,

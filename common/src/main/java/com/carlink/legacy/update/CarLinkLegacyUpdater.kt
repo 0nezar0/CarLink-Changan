@@ -555,7 +555,11 @@ class CarLinkLegacyUpdater(private val activity: Activity) {
         var text = activity.getString(error.message)
         d.body(text)
         if (file != null) d.manual(file.absolutePath)
-        else if (error.keepsApk || tls) d.body(activity.getString(R.string.carlink_update_download_page, LegacyUpdateCheck.PAGE_URL))
+        else if (error.keepsApk || tls) {
+            // A separate line keeps the URL intact inside right-to-left text.
+            val page = activity.getString(R.string.carlink_update_download_page, "\n" + LegacyUpdateCheck.PAGE_URL)
+            d.body(page.replace(" \n", "\n"))
+        }
         val close = action(R.string.carlink_update_close) { later() }
         val retry = action(R.string.carlink_update_try_again) { download(release) }
         when {
