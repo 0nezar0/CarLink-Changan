@@ -41,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
@@ -124,15 +126,15 @@ fun qrBitmap(content: String, dark: Int, light: Int): ImageBitmap? = runCatching
  * (#E8EDF3, not pure white) at night. Never mirrored in RTL.
  */
 @Composable
-fun QrCode(content: String, size: Dp, contentDescription: String, modifier: Modifier = Modifier) {
+fun QrCode(content: String, size: Dp, contentDescription: String, modifier: Modifier = Modifier, white: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     val darkTheme = scheme.background.luminance() < 0.5f
-    val field = if (darkTheme) scheme.onSurface else scheme.surfaceContainerLowest
-    val modules = if (darkTheme) scheme.background else scheme.onSurface
+    val field = if (white) Color.White else if (darkTheme) scheme.onSurface else scheme.surfaceContainerLowest
+    val modules = if (white) Color.Black else if (darkTheme) scheme.background else scheme.onSurface
     val bitmap = remember(content, field, modules) { qrBitmap(content, modules.toArgb(), field.toArgb()) }
     Box(
-        modifier.size(size).clip(MaterialTheme.shapes.small).background(field)
-            .padding(size / 10)
+        modifier.size(size).clip(if (white) RectangleShape else MaterialTheme.shapes.small).background(field)
+            .padding(if (white) size / 16 else size / 10)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {

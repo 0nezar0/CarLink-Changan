@@ -358,4 +358,5 @@
     <string name="carlink_diag_hotspot_iphone">Bu ekran bir iPhone erişim noktasında</string>
     <string name="carlink_diag_hotspot_iphone_body">Bu ekranın Wi-Fi’si %1$s ağına bağlı. CarPlay, iPhone’un kendi erişim noktası üzerinden görüntüsünü göstermez. Aracın erişim noktasını veya ikisinin paylaştığı bir Wi-Fi ağını kullanın.</string>
     <string name="carlink_diag_transport_self">Bu cihazda · Kendi kendine mod</string>
+    <string name="carlink_fulllog_preview_failed">Günlük önizlemesi hazırlanamadı. Bu pencereyi kapatıp tekrar deneyin.</string>
 </resources>

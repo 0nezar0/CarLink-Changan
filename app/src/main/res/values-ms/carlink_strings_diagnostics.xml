@@ -358,4 +358,5 @@
     <string name="carlink_diag_hotspot_iphone">Skrin ini pada hotspot iPhone</string>
     <string name="carlink_diag_hotspot_iphone_body">Wi-Fi skrin ini disertai dengan %1$s. CarPlay tidak memaparkan gambarnya melalui hotspot iPhone itu sendiri. Guna hotspot kereta, atau rangkaian Wi-Fi yang dikongsi kedua-duanya.</string>
     <string name="carlink_diag_transport_self">Pada peranti ini · Mod kendiri</string>
+    <string name="carlink_fulllog_preview_failed">Pratonton log tidak dapat disediakan. Tutup tetingkap ini dan cuba lagi.</string>
 </resources>
