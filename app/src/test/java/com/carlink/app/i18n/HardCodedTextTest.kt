@@ -55,6 +55,8 @@ class HardCodedTextTest {
         "settings/AiBoxAndroidAutoSettings.kt" to setOf("CUSTOM \${box.customPercent}%"),
         "settings/LiteMode.kt" to setOf("; Lite mode: \$FPS fps, direct video, same resolution"),
         "ui/diagnostics/FullLogQr.kt" to setOf("The full log could not be prepared (\${it.javaClass.simpleName})."),
+        // Product name found in the translated text, only to keep it together in right-to-left lines.
+        "ui/about/AboutScreen.kt" to setOf("(AI Box)"),
         // AutoKit box wire configuration payload, not user-facing UI text.
         "autokit/CarPlayBoxMessages.kt" to setOf(
             "oemIconVisible = 1\\nname = \$name\\nmodel = Magic-Car-Link-1.00\\noemIconPath = /etc/oem_icon.png\\n",
