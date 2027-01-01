@@ -32,11 +32,9 @@
     <!-- The floating panel over the projection, as in modern CarLink. -->
     <string name="carlink_switcher_stereo_home_value">Başlatıcı</string>
     <string name="carlink_switcher_connected_for">Bağlı · %1$s</string>
-    <string name="carlink_legacy_about_developer_heading">Geliştirici</string>
-    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_legacy_about_developer_work">AutoKit ve AI Box desteği, Changan ve benzeri araçlara özel özellikler ve eski ekranlara uyarlama.</string>
+    <string name="carlink_about_developer_label">Geliştirici</string>
+    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">AutoKit ve AI Box adaptörlerini destekler</string>
-    <string name="carlink_about_programming_credit">Geliştiren: Nezar Alhazmi</string>
     <string name="carlink_about_project_qr">Bu sürümün sayfasını ziyaret etmek için tarayın</string>
     <string name="carlink_about_updates">Güncellemeler</string>
 </resources>

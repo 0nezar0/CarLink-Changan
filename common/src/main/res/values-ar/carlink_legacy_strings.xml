@@ -31,11 +31,9 @@
     <!-- The floating panel over the projection, as in modern CarLink. -->
     <string name="carlink_switcher_stereo_home_value">المشغّل</string>
     <string name="carlink_switcher_connected_for">متصل · %1$s</string>
-    <string name="carlink_legacy_about_developer_heading">المطوّر</string>
-    <string name="carlink_legacy_about_developer_name">نزار الحازمي</string>
-    <string name="carlink_legacy_about_developer_work">دعم قطع AutoKit وAI Box، ومزايا شانجان ومثيلاتها، وتكييف التطبيق للشاشات القديمة.</string>
+    <string name="carlink_about_developer_label">المطور</string>
+    <string name="carlink_about_developer_name">نزار الحازمي</string>
     <string name="carlink_about_project_adapters">يدعم قطعة الأوتوكيت (AutoKit) وقطعة البوكس (AI Box)</string>
-    <string name="carlink_about_programming_credit">تطوير وبرمجة: نزار الحازمي</string>
     <string name="carlink_about_project_qr">امسح الرمز لزيارة صفحة النسخة</string>
     <string name="carlink_about_updates">التحديثات</string>
 </resources>

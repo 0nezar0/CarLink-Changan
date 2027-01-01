@@ -32,11 +32,9 @@
     <!-- The floating panel over the projection, as in modern CarLink. -->
     <string name="carlink_switcher_stereo_home_value">Pelancar</string>
     <string name="carlink_switcher_connected_for">Disambungkan · %1$s</string>
-    <string name="carlink_legacy_about_developer_heading">Pembangun</string>
-    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_legacy_about_developer_work">Sokongan AutoKit dan AI Box, ciri untuk Changan dan kereta serupa, serta penyesuaian untuk skrin lama.</string>
+    <string name="carlink_about_developer_label">Pembangun</string>
+    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">Menyokong penyesuai AutoKit dan AI Box</string>
-    <string name="carlink_about_programming_credit">Dibangunkan oleh Nezar Alhazmi</string>
     <string name="carlink_about_project_qr">Imbas untuk melawat halaman edisi ini</string>
     <string name="carlink_about_updates">Kemas kini</string>
 </resources>

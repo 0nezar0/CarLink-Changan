@@ -261,20 +261,20 @@ class CarLinkLegacyUiScreenshotTest {
             val about = CarLinkAboutLayout(ctx, CarLinkPalette.Dark) {}
             renderToPng(about, w, h, "about-project-ar-$tag.png")
             val shown = texts(about)
-            val creditAt = shown.indexOf("تطوير وبرمجة: نزار الحازمي")
-            assertTrue("credit at $tag", creditAt > 0)
+            val creditAt = shown.indexOf("نزار الحازمي")
+            assertTrue("credit at $tag", creditAt > 0 && creditAt + 1 < shown.size)
+            assertEquals("label at $tag", "المطور", shown[creditAt - 1])
             assertEquals("adapters at $tag", "يدعم قطعة الأوتوكيت (AutoKit) وقطعة البوكس (AI Box)",
                 ctx.getString(R.string.carlink_about_project_adapters))
             assertEquals("adapters at $tag", "يدعم قطعة الأوتوكيت " + ltrValue("(AutoKit)") + " وقطعة البوكس " +
-                ltrValue("(AI\u00A0Box)"), shown[creditAt - 1])
-            assertTrue("title at $tag", creditAt > 1)
-            assertEquals("title at $tag", "CarLink Box Lite", shown[creditAt - 2])
+                ltrValue("(AI\u00A0Box)"), shown[creditAt + 1])
+            assertEquals("title once at $tag", 1, shown.count { it == "CarLink Box Lite" })
+            assertEquals("developer once at $tag", 1, shown.count { it.contains("نزار الحازمي") })
+            assertTrue("no repeated adapter support at $tag",
+                shown.drop(creditAt - 1).take(3).count { it.contains("AutoKit") } == 1)
             assertEquals("امسح الرمز لزيارة صفحة النسخة", ctx.getString(R.string.carlink_about_project_qr))
             assertTrue("caption at $tag", shown.contains(ctx.getString(R.string.carlink_about_project_qr)))
-            for (kept in listOf(R.string.carlink_legacy_about_developer_name, R.string.carlink_legacy_about_developer_work,
-                R.string.carlink_legacy_base_note)) {
-                assertTrue("existing credit at $tag", shown.contains(ctx.getString(kept)))
-            }
+            assertTrue("existing credit at $tag", shown.contains(ctx.getString(R.string.carlink_legacy_base_note)))
 
             val qr = about.findViewWithTag<android.widget.ImageView>(CarLinkAboutLayout.PROJECT_QR_TAG)
             org.junit.Assert.assertNotNull("QR at $tag", qr)

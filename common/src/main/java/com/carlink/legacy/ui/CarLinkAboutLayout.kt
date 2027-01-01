@@ -138,21 +138,13 @@ class CarLinkAboutLayout(
         // 2. Who makes this app, and their own work in it
         val developerCard = glassCard()
         val developerText = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        developerText.addView(cardHeader(context.getString(R.string.carlink_legacy_about_developer_heading)))
+        developerText.addView(cardHeader(context.getString(R.string.carlink_about_developer_label)))
         developerText.addView(TextView(context).apply {
-            text = context.getString(R.string.carlink_legacy_about_developer_name)
+            text = context.getString(R.string.carlink_about_developer_name)
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 18f else 20f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            setPadding(0, 0, 0, context.dpPx(4))
-        })
-        developerText.addView(bodyText(context.getString(R.string.carlink_legacy_about_developer_work), primary = true))
-        developerText.addView(TextView(context).apply {
-            text = context.getString(R.string.carlink_about_project_title)
-            setTextColor(palette.textPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            setPadding(0, context.dpPx(6), 0, context.dpPx(2))
+            setPadding(0, 0, 0, context.dpPx(8))
         })
         developerText.addView(TextView(context).apply {
             val adapters = context.getString(R.string.carlink_about_project_adapters)
@@ -163,12 +155,6 @@ class CarLinkAboutLayout(
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             setPadding(0, 0, 0, context.dpPx(4))
-        })
-        developerText.addView(TextView(context).apply {
-            text = context.getString(R.string.carlink_about_programming_credit)
-            setTextColor(palette.textPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         })
 
         val wide = dm.widthPixels / dm.density >= 520f

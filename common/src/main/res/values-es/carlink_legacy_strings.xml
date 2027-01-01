@@ -31,11 +31,9 @@
     <!-- The floating panel over the projection, as in modern CarLink. -->
     <string name="carlink_switcher_stereo_home_value">Lanzador</string>
     <string name="carlink_switcher_connected_for">Conectado · %1$s</string>
-    <string name="carlink_legacy_about_developer_heading">Desarrollador</string>
-    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_legacy_about_developer_work">Compatibilidad con AutoKit y AI Box, funciones para Changan y coches similares, y adaptación a pantallas antiguas.</string>
+    <string name="carlink_about_developer_label">Desarrollador</string>
+    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">Compatible con adaptadores AutoKit y AI Box</string>
-    <string name="carlink_about_programming_credit">Desarrollado por Nezar Alhazmi</string>
     <string name="carlink_about_project_qr">Escanea el código para visitar la página de esta edición</string>
     <string name="carlink_about_updates">Actualizaciones</string>
 </resources>

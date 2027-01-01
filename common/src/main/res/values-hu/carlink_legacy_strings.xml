@@ -32,11 +32,9 @@
     <!-- The floating panel over the projection, as in modern CarLink. -->
     <string name="carlink_switcher_stereo_home_value">Indító</string>
     <string name="carlink_switcher_connected_for">Csatlakozva · %1$s</string>
-    <string name="carlink_legacy_about_developer_heading">Fejlesztő</string>
-    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_legacy_about_developer_work">AutoKit- és AI Box-támogatás, funkciók Changan és hasonló autókhoz, valamint igazítás a régi fejegységekhez.</string>
+    <string name="carlink_about_developer_label">Fejlesztő</string>
+    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">AutoKit és AI Box adapterek támogatása</string>
-    <string name="carlink_about_programming_credit">Fejlesztette: Nezar Alhazmi</string>
     <string name="carlink_about_project_qr">Olvassa be a kódot a kiadás oldalának megnyitásához</string>
     <string name="carlink_about_updates">Frissítések</string>
 </resources>

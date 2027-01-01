@@ -31,11 +31,9 @@
     <!-- The floating panel over the projection, as in modern CarLink. -->
     <string name="carlink_switcher_stereo_home_value">启动器</string>
     <string name="carlink_switcher_connected_for">已连接 · %1$s</string>
-    <string name="carlink_legacy_about_developer_heading">开发者</string>
-    <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_legacy_about_developer_work">AutoKit 和 AI Box 支持、长安及类似车型的功能，以及对旧车机的适配。</string>
+    <string name="carlink_about_developer_label">开发者</string>
+    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">支持 AutoKit 和 AI Box 适配器</string>
-    <string name="carlink_about_programming_credit">开发者：Nezar Alhazmi</string>
     <string name="carlink_about_project_qr">扫码访问此版本页面</string>
     <string name="carlink_about_updates">更新</string>
 </resources>
