@@ -6,6 +6,7 @@ import android.os.Parcel
 import android.util.Xml
 import android.view.KeyEvent
 import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.CommManager.ConnectionState
 import com.carlink.legacy.autokit.LegacyBoxLog
 import com.carlink.legacy.ui.LegacySettingsPrefs
@@ -410,7 +411,13 @@ internal object FceWheelKeys {
         LegacyBoxLog.add(TAG, "$name sent to ${if (s.box) "AutoKit " else ""}${s.engine}: ${if (sent) "ok" else "no session"} (source $source)")
     }
 
-    /** One press, straight to the phone: not a wheel key again, so no keymap, Bluetooth routing or debounce. */
+    /**
+     * One press to the phone. Android Auto gets it through [CommManager.sendKey] as the car's key service
+     * (source `carlink-car-keys`), the way the projection screen's own key events go: the same press also
+     * reaches that screen as a key event and is sent from there (`src=projection`), and sendKey's debounce
+     * keeps one copy of the two (600 ms for media keys). Sent straight with `send`, it skipped the debounce,
+     * and the phone got Next and Previous twice (car log 2027-01-01: 5 to 15 ms apart).
+     */
     private fun press(s: Session, key: Int): Boolean = when (s.engine) {
         Engine.CARPLAY -> CarPlayMediaButton.forKeyCode(key)
             ?.let { CarPlayBackgroundSession.snapshot()?.controller?.sendMediaButton(it) } == true
@@ -418,8 +425,8 @@ internal object FceWheelKeys {
             val comm = App.provide(s.app).commManager
             val running = comm.connectionState.value is ConnectionState.TransportStarted
             if (running) {
-                comm.send(key, true)
-                comm.send(key, false)
+                comm.sendKey(key, true, null, CommManager.CAR_KEYS_SOURCE)
+                comm.sendKey(key, false, null, CommManager.CAR_KEYS_SOURCE)
             }
             running
         }
