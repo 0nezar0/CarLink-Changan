@@ -39,7 +39,7 @@ internal object DiPlayUpdateDialogs {
     private val DARK = Color.rgb(1, 17, 37)
 
     private fun dp(activity: Activity, value: Int) =
-        (value * activity.resources.displayMetrics.density * (if (value <= 1) 1f else 0.78f) + 0.5f).toInt()
+        (value * activity.resources.displayMetrics.density * (if (value <= 1) 1f else 0.78f) + 0.5f).toInt() // CarLink: compact dialogs
 
     private fun rounded(activity: Activity, colors: IntArray, radius: Int,
                         strokeColor: Int = Color.TRANSPARENT, strokeWidth: Int = 1) =
@@ -54,7 +54,7 @@ internal object DiPlayUpdateDialogs {
     private fun text(activity: Activity, value: String, size: Float, color: Int,
                      bold: Boolean = false) = TextView(activity).apply {
         this.text = value
-        textSize = size * 0.78f
+        textSize = size * 0.78f // CarLink: compact dialogs
         setTextColor(carLinkUpdateColor(activity, color)) // CarLink
         includeFontPadding = true
         if (bold) setTypeface(null, Typeface.BOLD)
@@ -73,7 +73,7 @@ internal object DiPlayUpdateDialogs {
                        onClick: () -> Unit) = Button(activity).apply {
         text = label
         isAllCaps = false
-        textSize = 14f
+        textSize = 14f // CarLink: compact dialogs
         setTypeface(null, Typeface.BOLD)
         minWidth = 0
         minHeight = 0
@@ -122,7 +122,7 @@ internal object DiPlayUpdateDialogs {
             background = rounded(activity, intArrayOf(Color.rgb(5, 66, 103), Color.rgb(3, 35, 62)),
                 19, Color.rgb(0, 120, 188))
         }
-        row.addView(emblem, LinearLayout.LayoutParams(dp(activity, 60), dp(activity, 60)).apply {
+        row.addView(emblem, LinearLayout.LayoutParams(dp(activity, 60), dp(activity, 60)).apply { // CarLink: compact dialogs
             rightMargin = dp(activity, 24)
         })
         val copy = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -193,7 +193,7 @@ internal object DiPlayUpdateDialogs {
         dialog.show()
         val metrics = activity.resources.displayMetrics
         dialog.window?.setLayout(
-            (metrics.widthPixels * 0.92f).toInt().coerceAtMost((514 * metrics.density).toInt()),
+            (metrics.widthPixels * 0.92f).toInt().coerceAtMost((514 * metrics.density).toInt()), // CarLink: compact dialogs
             ViewGroup.LayoutParams.WRAP_CONTENT)
         return dialog
     }
@@ -294,7 +294,7 @@ internal object DiPlayUpdateDialogs {
             gravity = Gravity.CENTER_VERTICAL
         }
         val indicator = IconView(activity, ICON_DOWNLOAD)
-        row.addView(indicator, LinearLayout.LayoutParams(dp(activity, 62), dp(activity, 62)).apply {
+        row.addView(indicator, LinearLayout.LayoutParams(dp(activity, 62), dp(activity, 62)).apply { // CarLink: compact dialogs
             rightMargin = dp(activity, 22)
         })
         val titles = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
