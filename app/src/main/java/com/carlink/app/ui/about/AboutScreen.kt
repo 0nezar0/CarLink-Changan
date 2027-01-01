@@ -170,7 +170,6 @@ internal fun AboutContent(
                     verticalArrangement = Arrangement.spacedBy(gap * 1.5f),
                 ) {
                     Identity(facts, stacked = true)
-                    ProjectCard()
                     ThanksCard()
                     SourceCard()
                 }
@@ -180,6 +179,8 @@ internal fun AboutContent(
                         .padding(top = 8.dp, bottom = dimens.gutter),
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
+                    // The identity card fills most of a short car screen; the wider pane has room for this at its top.
+                    ProjectCard()
                     UpdatesCard(facts, updates, updateActions)
                     InfoCards(facts, openLicenses, openCredits)
                 }
