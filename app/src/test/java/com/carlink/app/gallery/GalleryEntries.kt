@@ -340,6 +340,9 @@ private fun diagnosticsEntries(): List<GalleryEntry> = listOf(
 private fun aboutEntries(): List<GalleryEntry> = listOf(
     GalleryEntry("about", "main") { AboutContent(previewFacts, onBack = {}) },
     GalleryEntry("about", "main-ar", locale = "ar") { AboutContent(previewFacts, onBack = {}) },
+    GalleryEntry("about", "project-ar", configs = setOf("cs75-1920x720", "phone-portrait", "phone-landscape"), locale = "ar") {
+        AboutContent(previewFacts, onBack = {})
+    },
     GalleryEntry("about", "sheet-licenses", opensWindow = true) {
         AboutContent(previewFacts, onBack = {}, initialSheet = AboutSheet.LICENSES)
     },

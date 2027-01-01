@@ -290,6 +290,8 @@
     <string name="carlink_about_thanks_body">Bu harika çalışma için CarLink Box’in geliştiricisi %1$s’e özel teşekkürler.</string>
     <string name="carlink_about_thanks_builds_on">Ayrıca CarLink Box’in dayandığı projeler olan DiPlay ve DiAuto / Open Headunit’e teşekkürler.</string>
     <string name="carlink_about_edition_credit">Changan CS75 Plus sürümü: Nezar Alhazmi.</string>
+    <string name="carlink_about_programming_credit">CarLinkBox sürümünün programlanması ve geliştirilmesi: Nezar Alhazmi</string>
+    <string name="carlink_about_project_qr">Proje indirme sayfası</string>
     <string name="carlink_about_thanks_qr">CarLink Box · F-e-n-y-x</string>
     <string name="carlink_about_changan_notice">Uyarı: Changan adı ve logosu Changan Automobile’in ticari markalarıdır ve burada yalnızca arabayı tanımlamak amacıyla kullanılır. CarLink Box’in şirketle resmi bir bağlantısı yoktur.</string>
     <string name="carlink_about_credit_carlink">CarLink Box uygulaması, %1$s tarafından. %2$s</string>
