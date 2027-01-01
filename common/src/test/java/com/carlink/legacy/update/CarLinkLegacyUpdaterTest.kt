@@ -302,8 +302,17 @@ class CarLinkLegacyUpdaterTest {
                 capture("permission", shown(u))
                 call(u, "showInstalling", r, file)
                 capture("installing", shown(u))
+                // Show the public path the driver normally sees, without writing to shared storage.
+                val publicFile = object : File(file.absolutePath) {
+                    override fun isFile(): Boolean = true
+                }
+                set(u, "publicInstallCopy", publicFile)
                 call(u, "showFailure", r, LegacyUpdateError.INSTALL, false)
                 capture("install-failed", shown(u))
+                set(u, "publicInstallCopy", null)
+                set(u, "apk", null)
+                call(u, "showFailure", r, LegacyUpdateError.INSTALL, false)
+                capture("install-failed-no-copy", shown(u))
                 call(u, "showFailure", r, LegacyUpdateError.DOWNLOAD, false)
                 capture("download-failed", shown(u))
             } finally {
@@ -312,5 +321,84 @@ class CarLinkLegacyUpdaterTest {
             }
         }
         assertEquals(failures.joinToString("\n"), 0, failures.size)
+    }
+
+    @Test fun arabicScreenshotsOfTheAboutUpdatesSection() {
+        RuntimeEnvironment.setQualifiers("ar-w1920dp-h720dp-land-mdpi")
+        val controller = Robolectric.buildActivity(Activity::class.java).setup()
+        val a = controller.get()
+        a.applicationInfo.flags = a.applicationInfo.flags or android.content.pm.ApplicationInfo.FLAG_SUPPORTS_RTL
+        val w = 1920
+        val h = 720
+        val dm = a.resources.displayMetrics
+        dm.widthPixels = w
+        dm.heightPixels = h
+        val factor = com.carlink.legacy.ui.CarLinkScale.factor(
+            com.carlink.legacy.ui.LegacySettingsPrefs.interfaceScale(a), minOf(w, h) / dm.density)
+        com.carlink.legacy.ui.CarLinkScale.noteUnscaledDensity(a, dm.density)
+        val density = dm.density * factor
+        dm.density = density
+        dm.scaledDensity = density * a.resources.configuration.fontScale
+        dm.densityDpi = (160 * density).toInt()
+        val u = CarLinkLegacyUpdater(a)
+        try {
+            var available = false
+            val about = com.carlink.legacy.ui.CarLinkAboutLayout(a, com.carlink.legacy.ui.CarLinkPalette.Dark,
+                object : com.carlink.legacy.ui.CarLinkAboutLayout.Updates {
+                    override fun onCheckForUpdate() {}
+                    override fun updateAvailableLabel(): String? = u.availableLabel()
+                    override fun updateDescription(): String = u.aboutDescription()
+                    override fun onUpdateChannelChanged() { u.channelChanged() }
+                }) {}
+            a.setContentView(about)
+            about.layoutDirection = View.LAYOUT_DIRECTION_RTL
+            a.getSharedPreferences("carlink_legacy_updates", 0).edit()
+                .putLong("last_success", System.currentTimeMillis()).apply()
+
+            for (state in listOf("idle", "available")) {
+                available = state == "available"
+                set(u, "availableRelease", if (available) release("CarLinkBox Lite v1.0.3") else null)
+                about.refreshUpdates()
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                val ws = View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY)
+                val hs = View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
+                about.measure(ws, hs)
+                about.layout(0, 0, w, h)
+
+                val card = com.carlink.legacy.ui.CarLinkAboutLayout::class.java.getDeclaredField("updatesCard")
+                    .apply { isAccessible = true }.get(about) as ViewGroup
+                var parent = card.parent
+                while (parent != null && parent !is android.widget.ScrollView) parent = parent.parent
+                val scroll = parent as android.widget.ScrollView
+                val bounds = android.graphics.Rect(0, 0, card.width, card.height)
+                scroll.offsetDescendantRectToMyCoords(card, bounds)
+                scroll.scrollTo(0, (bounds.top - (12 * density).toInt()).coerceAtLeast(0))
+                about.measure(ws, hs)
+                about.layout(0, 0, w, h)
+
+                val visible = android.graphics.Rect()
+                assertTrue(card.getGlobalVisibleRect(visible))
+                assertEquals("updates card is fully visible", card.height, visible.height())
+                val labels = all(card).filterIsInstance<TextView>().map { it.text.toString() }
+                assertTrue(labels.toString(), labels.contains(u.aboutDescription()))
+                for (id in listOf(R.string.carlink_about_updates, R.string.carlink_update_check_now,
+                    R.string.carlink_update_auto, R.string.carlink_update_tests)) {
+                    assertTrue(labels.toString(), labels.contains(a.getString(id)))
+                }
+                if (available) {
+                    assertTrue(labels.toString(), labels.contains(a.getString(R.string.carlink_update_available, "v1.0.3")))
+                }
+                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                about.draw(Canvas(bmp))
+                val out = File("build/outputs/carlink-legacy-screenshots").apply { mkdirs() }
+                File(out, "updater-about-" + state + "-ar-1920x720.png").outputStream().use {
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                bmp.recycle()
+            }
+        } finally {
+            u.close()
+            controller.pause().stop().destroy()
+        }
     }
 }
