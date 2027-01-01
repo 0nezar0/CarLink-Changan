@@ -64,6 +64,18 @@ jobs:
           '''
           t = t.replace(anchor, add + anchor)
           e.write_text(t)
+          # This branch stores each entry's language but never applies it, so the "-ar" images came out in English.
+          s = Path("app/src/test/java/com/carlink/app/gallery/ScreenshotGallery.kt")
+          t = s.read_text()
+          nl = chr(10)
+          a = "            RuntimeEnvironment.setQualifiers(config.display)" + nl
+          assert t.count(a) == 1
+          t = t.replace(a, "")
+          a = "                for (entry in entries) {" + nl
+          assert t.count(a) == 1
+          ins = "                    RuntimeEnvironment.setQualifiers((entry.locale?.let { it + " + chr(39) + "-" + chr(39) + " } ?: " + chr(34) + chr(34) + ") + config.display)"
+          t = t.replace(a, a + ins + nl)
+          s.write_text(t)
           PY
 
       - name: Record the gallery
