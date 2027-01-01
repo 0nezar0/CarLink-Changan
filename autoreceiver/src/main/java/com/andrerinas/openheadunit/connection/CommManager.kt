@@ -638,7 +638,10 @@ class CommManager(
         // Only media keys can be held back, so nothing else pays for the Bluetooth probe.
         if (isMedia) {
             val routing = settings.mediaKeyRouting
-            if (!MediaKeyRoutingPolicy.shouldForward(routing, true, btMediaLinkForKeys())) {
+            // CarLink: a wheel key from the car's key service (source "carlink-car-keys") was already found to be
+            // CarLink's, so routing Never does not drop it. Other sources and the other modes are unchanged.
+            val carKeyWithNever = source == CAR_KEYS_SOURCE && routing == MediaKeyRoutingPolicy.Mode.NEVER
+            if (!carKeyWithNever && !MediaKeyRoutingPolicy.shouldForward(routing, true, btMediaLinkForKeys())) {
                 AppLog.v("CommManager: Not sending media key $logicalCode to Android Auto " +
                         "(routing=$routing, src=$source)")
                 return
@@ -1002,6 +1005,9 @@ class CommManager(
     }
 
     companion object {
+        /** CarLink: the source of a wheel key from the car's key service (FceWheelKeys). */
+        const val CAR_KEYS_SOURCE = "carlink-car-keys"
+
         /**
          * [ConnectionState.Error] message for the one handshake failure that says something
          * specific about the *peer* rather than about us: the TCP connection was accepted, the
