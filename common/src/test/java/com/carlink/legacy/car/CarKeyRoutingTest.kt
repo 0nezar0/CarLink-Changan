@@ -50,7 +50,7 @@ class CarKeyRoutingTest {
             override fun dispatchMessage(msg: Message) {
                 val bytes = msg.obj as ByteArray
                 // Read by reflection: the protobuf classes are not on the common module's test classpath.
-                val report = Class.forName("com.andrerinas.openheadunit.aap.protocol.proto.Input$InputReport")
+                val report = Class.forName("com.andrerinas.openheadunit.aap.protocol.proto.Input${"$"}InputReport")
                     .getMethod("parseFrom", ByteArray::class.java).invoke(null, bytes.copyOfRange(6, msg.arg2))
                 val keys = report.javaClass.getMethod("getKeyEvent").invoke(report)
                     .let { it.javaClass.getMethod("getKeysList").invoke(it) } as List<*>
