@@ -1567,7 +1567,7 @@ class CarLinkSettingsLayout(
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = context.dpPx(if (subtitle.isNotEmpty()) 81 else 48)
+            minimumHeight = context.dpPx(if (subtitle.isNotEmpty()) 61 else 48)
             setPadding(0, context.dpPx(4), 0, context.dpPx(4))
             isClickable = true
             isFocusable = true
@@ -1607,7 +1607,7 @@ class CarLinkSettingsLayout(
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = context.dpPx(if (subtitle.isNotEmpty()) 81 else 48)
+            minimumHeight = context.dpPx(if (subtitle.isNotEmpty()) 61 else 48)
             setPadding(0, context.dpPx(4), 0, context.dpPx(4))
             isClickable = true
             isFocusable = true
