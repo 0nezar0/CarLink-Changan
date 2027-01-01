@@ -642,7 +642,8 @@ class CommManager(
             // CarLink's, so routing Never does not drop it. Other sources and the other modes are unchanged.
             val carKeyWithNever = source == CAR_KEYS_SOURCE && routing == MediaKeyRoutingPolicy.Mode.NEVER
             if (!carKeyWithNever && !MediaKeyRoutingPolicy.shouldForward(routing, true, btMediaLinkForKeys())) {
-                AppLog.v("CommManager: Not sending media key $logicalCode to Android Auto " +
+                // CarLink: at info, so the diagnostic log shows a key edge that was not sent.
+                AppLog.i("CommManager: Not sending media key $logicalCode to Android Auto " +
                         "(routing=$routing, src=$source)")
                 return
             }
@@ -660,7 +661,8 @@ class CommManager(
         keyStates[logicalCode] = decision.state
 
         if (!decision.forward) {
-            AppLog.v("CommManager: Dropping key $logicalCode (isPress=$isPress, src=$source) - ${decision.dropReason}")
+            // CarLink: at info, so the diagnostic log shows a key edge the debounce dropped.
+            AppLog.i("CommManager: Dropping key $logicalCode (isPress=$isPress, src=$source) - ${decision.dropReason}")
             return
         }
 
