@@ -149,7 +149,7 @@ android {
         targetSdk = 37
         // Releases: set carlink.versionName and carlink.versionCode in gradle.properties.
         // versionCode is incremented by hand so the in-app updater keeps the installed series.
-        versionName = providers.gradleProperty("carlink.versionName").getOrElse("CS75 Plus 2023 v2.5.4")
+        versionName = providers.gradleProperty("carlink.versionName").getOrElse("v2.5.4")
         versionCode = providers.gradleProperty("carlink.versionCode")
             .map { it.toInt() }
             .getOrElse(10213)
