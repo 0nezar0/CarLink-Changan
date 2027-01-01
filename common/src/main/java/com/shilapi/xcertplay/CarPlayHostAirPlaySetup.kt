@@ -109,6 +109,8 @@ internal fun CarPlayHostActivity.decoderCanvasSupport(display: AirPlayDisplayCon
 internal fun CarPlayHostActivity.createAirPlayConfigInternal(size: CarPlayHostActivity.DisplaySize): AirPlayConfig {
     // The home settings page can change the name while this host stays alive.
     if (!menuOpen) oemLabel = AirPlayPersistence.loadOemLabel(this)
+    // CarLink: the host stays alive between connections; each new one reads the size saved in CarLink's settings.
+    if (!menuOpen) widthPhysicalMm = AirPlayPersistence.loadWidthPhysicalMm(this)
     val safeWidth = (size.width / 2 * 2).coerceAtLeast(2)
     val safeHeight = (size.height / 2 * 2).coerceAtLeast(2)
     val alignedSize = CarPlayHostActivity.DisplaySize(safeWidth, safeHeight)

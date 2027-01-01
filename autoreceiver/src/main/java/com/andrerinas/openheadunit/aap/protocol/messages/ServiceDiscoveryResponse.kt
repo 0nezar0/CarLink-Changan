@@ -22,6 +22,7 @@ class ServiceDiscoveryResponse(private val context: Context)
         private fun makeProto(context: Context): Message {
             val settings = App.provide(context).settings
             // Initialize HeadUnitScreenConfig with actual physical screen dimensions
+            com.andrerinas.openheadunit.utils.AutomaticDensity.loadSavedSize(context) // CarLink: saved interface size
             HeadUnitScreenConfig.init(context, context.resources.displayMetrics, settings)
 
             val services = mutableListOf<Control.Service>()

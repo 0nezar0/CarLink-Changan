@@ -22,6 +22,25 @@ object AutomaticDensity {
     /** The driver's interface size, 1 being Medium. The minimum above still caps it, so no size loses the split layout. */
     @Volatile var sizeFactor = 1f
 
+    /** CarLink: the saved size, for every connection, including a cable or a phone that reconnects by itself. */
+    fun loadSavedSize(context: android.content.Context) {
+        try {
+            val prefs = context.applicationContext.getSharedPreferences("carlink_legacy_settings", android.content.Context.MODE_PRIVATE)
+            val size = prefs.getString("aa_size", null) ?: return
+            val percent = when (size) {
+                "small" -> 100
+                "medium" -> 135
+                "large" -> 165
+                "extra_large" -> 200
+                "custom" -> prefs.getInt("aa_custom_percent", 100).coerceIn(50, 300)
+                else -> 135
+            }
+            sizeFactor = percent / 135f
+        } catch (_: ClassCastException) {
+            // Keep the value the connection already set if an unreadable preference is stored.
+        }
+    }
+
     /** [widthPx] x [heightPx] is the picture less its margins. */
     fun of(deviceDpi: Int, widthPx: Int, heightPx: Int, factor: Float = sizeFactor): Int {
         if (widthPx <= 0 || heightPx <= 0) return deviceDpi

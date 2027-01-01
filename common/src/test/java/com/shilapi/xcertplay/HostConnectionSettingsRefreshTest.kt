@@ -48,6 +48,21 @@ class HostConnectionSettingsRefreshTest {
         assertEquals(149, config.wifiP2pPreferredChannel)
     }
 
+    @Test fun nextCarPlayConnectionUsesTheSizeSavedWhileTheProjectionScreenStayedAlive() {
+        val prefs = com.carlink.legacy.ui.LegacySettingsPrefs
+        prefs.seedEngine(app)
+        val host = Robolectric.buildActivity(CarPlayHostActivity::class.java).setup()
+        val size = CarPlayHostActivity.DisplaySize(1920, 720)
+        assertEquals(180, host.get().createAirPlayConfig(size).main.widthPhysicalMm)
+        for ((choice, width) in listOf(prefs.SIZE_SMALL to 220, prefs.SIZE_LARGE to 150,
+            prefs.SIZE_EXTRA_LARGE to 120, prefs.SIZE_MEDIUM to 180)) {
+            host.pause()
+            prefs.setProjectionSize(app, choice)
+            host.resume()
+            assertEquals(width, host.get().createAirPlayConfig(size).main.widthPhysicalMm)
+        }
+    }
+
     private fun runtimeConfig(host: CarPlayHostActivity): CarPlayRuntimeConfig {
         CarPlayHostActivity::class.java.getDeclaredField("airPlayIdentity").apply { isAccessible = true }
             .set(host, AirPlayPersistence.loadIdentity(host))

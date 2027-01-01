@@ -63,6 +63,11 @@ object LegacySettingsPrefs {
      * the engine's preferences is the driver's and stays.
      */
     fun seedEngine(c: Context) {
+        seedEngineOnce(c)
+        migrateProjectionSizes(c)
+    }
+
+    private fun seedEngineOnce(c: Context) {
         val own = p(c)
         if (own.getBoolean(KEY_SEEDED, false)) return
         val stored = engine(c)
@@ -257,6 +262,29 @@ object LegacySettingsPrefs {
 
     fun androidAutoSize(c: Context): String = p(c).getString("aa_size", null)?.takeIf { it in ANDROID_AUTO_STEPS || it == SIZE_CUSTOM } ?: SIZE_MEDIUM
     fun setAndroidAutoSize(c: Context, v: String) { p(c).edit().putString("aa_size", v).apply() }
+    /**
+     * Once, when Display got one size for both engines: keeps exactly what each engine had saved.
+     * The two may differ (they were separate rows); the next choice in that row sets both.
+     */
+    fun migrateProjectionSizes(c: Context) {
+        val own = p(c)
+        if (own.getBoolean("projection_sizes_unified", false)) return
+        if (!engine(c).contains("display_width_physical_mm")) {
+            val old = own.getString("ui_size", null)?.takeIf { it in WIDTH_MM } ?: SIZE_MEDIUM
+            setInterfaceSize(c, old)
+        }
+        val edit = own.edit()
+        if (!own.contains("aa_size")) edit.putString("aa_size", SIZE_MEDIUM)
+        edit.putBoolean("projection_sizes_unified", true).apply()
+    }
+
+    /** The Display row's choice, written where each engine reads its next session's size. */
+    fun setProjectionSize(c: Context, size: String) {
+        if (size !in WIDTH_MM) return
+        setInterfaceSize(c, size)
+        setAndroidAutoSize(c, size)
+    }
+
     fun androidAutoSizeFactor(size: String): Float = ANDROID_AUTO_STEPS.getValue(size) / 135f
 
     fun androidAutoPercent(c: Context): Int = ANDROID_AUTO_STEPS[androidAutoSize(c)] ?: p(c).getInt("aa_custom_percent", 100).coerceIn(ANDROID_AUTO_PERCENT)
