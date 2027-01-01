@@ -52,6 +52,8 @@ class HostConnectionSettingsRefreshTest {
         val prefs = com.carlink.legacy.ui.LegacySettingsPrefs
         prefs.seedEngine(app)
         val host = Robolectric.buildActivity(CarPlayHostActivity::class.java).setup()
+        CarPlayHostActivity::class.java.getDeclaredField("airPlayIdentity").apply { isAccessible = true }
+            .set(host.get(), AirPlayIdentity.generate())
         val size = CarPlayHostActivity.DisplaySize(1920, 720)
         assertEquals(180, host.get().createAirPlayConfig(size).main.widthPhysicalMm)
         for ((choice, width) in listOf(prefs.SIZE_SMALL to 220, prefs.SIZE_LARGE to 150,
