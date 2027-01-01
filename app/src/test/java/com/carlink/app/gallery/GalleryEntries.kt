@@ -312,19 +312,39 @@ private fun diagnosticsEntries(): List<GalleryEntry> = listOf(
         com.carlink.app.ui.diagnostics.IssueQrSheet(com.carlink.app.ui.diagnostics.previewIssueReport(), onShareLog = {}, onCopyLog = {}, onDone = {})
     },
     // v1.7.11: QR for the full log, the stereo's own page on the phone (same network), in English and Arabic.
-    GalleryEntry("diagnostics", "full-log-qr", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait")) {
+    GalleryEntry("diagnostics", "full-log-qr", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait", "cs75-1920x720")) {
         DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
-        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.previewFullLogReady(), {}, {}, {}, {})
+        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.previewFullLogReady(), {}, {}, {}, {},
+            log = com.carlink.app.ui.diagnostics.FullLogPreview.Shown(listOf(
+                "2027-01-01 08:30:40.000  AA I  Connected to the phone",
+                "2027-01-01 08:30:39.000  AA I  Starting Android Auto",
+                "2027-01-01 08:30:38.000  CL I  Phone connected over USB",
+                "2027-01-01 08:30:37.000  CP I  Previous session ended",
+                "2027-01-01 08:30:36.000  CP I  Video stream stopped",
+                "2027-01-01 08:30:35.000  CL I  Waiting for a phone",
+                "2027-01-01 08:30:34.000  CP I  Video stream started",
+                "2027-01-01 08:30:33.000  CL I  Phone connected",
+            ).joinToString("\n")))
     },
-    GalleryEntry("diagnostics", "full-log-qr-ar", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait"), locale = "ar") {
+    GalleryEntry("diagnostics", "full-log-qr-ar", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait", "cs75-1920x720"), locale = "ar") {
         DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
-        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.previewFullLogReady(), {}, {}, {}, {})
+        com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.previewFullLogReady(), {}, {}, {}, {},
+            log = com.carlink.app.ui.diagnostics.FullLogPreview.Shown(listOf(
+                "2027-01-01 08:30:40.000  AA I  Connected to the phone",
+                "2027-01-01 08:30:39.000  AA I  Starting Android Auto",
+                "2027-01-01 08:30:38.000  CL I  Phone connected over USB",
+                "2027-01-01 08:30:37.000  CP I  Previous session ended",
+                "2027-01-01 08:30:36.000  CP I  Video stream stopped",
+                "2027-01-01 08:30:35.000  CL I  Waiting for a phone",
+                "2027-01-01 08:30:34.000  CP I  Video stream started",
+                "2027-01-01 08:30:33.000  CL I  Phone connected",
+            ).joinToString("\n")))
     },
-    GalleryEntry("diagnostics", "full-log-qr-no-network", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait")) {
+    GalleryEntry("diagnostics", "full-log-qr-no-network", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait", "cs75-1920x720")) {
         DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
         com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.FullLogQrUi.NoNetwork, {}, {}, {}, {})
     },
-    GalleryEntry("diagnostics", "full-log-qr-no-network-ar", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait"), locale = "ar") {
+    GalleryEntry("diagnostics", "full-log-qr-no-network-ar", opensWindow = true, configs = setOf("tablet", "car-landscape", "phone-portrait", "cs75-1920x720"), locale = "ar") {
         DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, previewLog()), GalleryDiagnosticsActions)
         com.carlink.app.ui.diagnostics.FullLogQrSheet(com.carlink.app.ui.diagnostics.FullLogQrUi.NoNetwork, {}, {}, {}, {})
     },
