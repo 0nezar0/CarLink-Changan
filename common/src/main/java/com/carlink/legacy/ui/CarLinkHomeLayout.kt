@@ -128,7 +128,7 @@ class CarLinkHomeLayout(
         val widthDp = dm.widthPixels / dm.density
         val heightDp = dm.heightPixels / dm.density
         val wide = widthDp >= 580f
-        val compactHeight = heightDp <= 520f
+        val compactHeight = CarLinkScale.unscaledHeightDp(context) <= 520f
 
         val outerPadH = context.dpPx(if (compactHeight) 18 else 28)
         val outerPadV = context.dpPx(if (compactHeight) 12 else 20)

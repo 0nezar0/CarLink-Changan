@@ -220,7 +220,7 @@ class CarLinkSettingsLayout(
         val wide = widthDp >= 560f
         wideLayout = wide
         valueMaxWidthPx = context.dpPx((widthDp * if (wide) 0.24f else 0.34f).toInt())
-        val compact = heightDp <= 520f
+        val compact = CarLinkScale.unscaledHeightDp(context) <= 520f
 
         val outerH = context.dpPx(if (compact) 16 else 24)
         val outerV = context.dpPx(if (compact) 10 else 18)

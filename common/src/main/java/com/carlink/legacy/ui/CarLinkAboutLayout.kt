@@ -56,7 +56,7 @@ class CarLinkAboutLayout(
 
         val dm = resources.displayMetrics
         val heightDp = dm.heightPixels / dm.density
-        val compact = heightDp <= 520f
+        val compact = CarLinkScale.unscaledHeightDp(context) <= 520f
 
         val outerH = context.dpPx(if (compact) 16 else 24)
         val outerV = context.dpPx(if (compact) 10 else 18)
