@@ -379,10 +379,11 @@ class CarLinkSettingsLayout(
         if (wide) {
             val panes = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                val railWeight = if (widthDp >= 900f) 0.28f else 0.32f
-                addView(railScroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, railWeight))
-                addView(View(context), LinearLayout.LayoutParams(context.dpPx(if (compact) 14 else 22), 1))
-                addView(contentScroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f - railWeight))
+                // The main edition's rail: 380 of its 810 dp canvas, at most 32 % of the width.
+                val railWidth = minOf(context.dpPx(204), (dm.widthPixels * 0.32f).toInt())
+                addView(railScroll, LinearLayout.LayoutParams(railWidth, LinearLayout.LayoutParams.MATCH_PARENT))
+                addView(View(context), LinearLayout.LayoutParams(context.dpPx(if (compact) 14 else 19), 1))
+                addView(contentScroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
             }
             root.addView(panes, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         } else {
@@ -1534,7 +1535,8 @@ class CarLinkSettingsLayout(
     private fun glassCard(): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         background = glassCardDrawable(context, palette, radiusDp = 18f)
-        val p = context.dpPx(14)
+        // The main edition's card padding, 40 of its 810 dp canvas.
+        val p = context.dpPx(21)
         setPadding(p, p, p, p)
     }
 
@@ -1565,7 +1567,7 @@ class CarLinkSettingsLayout(
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = context.dpPx(48)
+            minimumHeight = context.dpPx(if (subtitle.isNotEmpty()) 81 else 48)
             setPadding(0, context.dpPx(4), 0, context.dpPx(4))
             isClickable = true
             isFocusable = true
@@ -1605,7 +1607,7 @@ class CarLinkSettingsLayout(
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = context.dpPx(48)
+            minimumHeight = context.dpPx(if (subtitle.isNotEmpty()) 81 else 48)
             setPadding(0, context.dpPx(4), 0, context.dpPx(4))
             isClickable = true
             isFocusable = true
