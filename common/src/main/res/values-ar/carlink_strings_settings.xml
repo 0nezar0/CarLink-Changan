@@ -265,10 +265,10 @@
     <string name="carlink_settings_lab_toggle">إظهار إعدادات Lab</string>
     <string name="carlink_settings_lab_toggle_detail">خيارات تجريبية وتصحيح أخطاء، بإطار كهرماني</string>
     <string name="carlink_settings_about_open">حول CarLink Box</string>
-    <string name="carlink_update_check_now">التحقق من التحديث</string>
+    <string name="carlink_update_check_now">التحقق من التحديثات</string>
     <string name="carlink_update_check_now_detail">ابحث عن إصدار أحدث من CarLink Box Lite.</string>
     <string name="carlink_update_available">يوجد تحديث: %1$s</string>
-    <string name="carlink_update_auto">تحقّق تلقائياً</string>
+    <string name="carlink_update_auto">التحقق تلقائياً من التحديثات</string>
     <string name="carlink_update_auto_detail">ابحث عن إصدار جديد بعد كل تشغيل بقليل.</string>
     <string name="carlink_update_tests">جلب النسخ التجريبية</string>
     <string name="carlink_update_tests_detail">اعرض أيضاً النسخ التجريبية، لا المستقرة فقط.</string>

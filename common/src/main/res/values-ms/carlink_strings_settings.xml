@@ -251,10 +251,10 @@
     <string name="carlink_settings_lab_toggle">Tunjukkan tetapan Makmal</string>
     <string name="carlink_settings_lab_toggle_detail">Pilihan uji kaji dan nyahpepijat, berbingkai ambar</string>
     <string name="carlink_settings_about_open">Perihal CarLink Box</string>
-    <string name="carlink_update_check_now">Semak kemas kini</string>
+    <string name="carlink_update_check_now">Cari kemas kini</string>
     <string name="carlink_update_check_now_detail">Cari keluaran CarLink Box Lite yang lebih baharu.</string>
     <string name="carlink_update_available">Kemas kini tersedia: %1$s</string>
-    <string name="carlink_update_auto">Semak secara automatik</string>
+    <string name="carlink_update_auto">Cari kemas kini secara automatik</string>
     <string name="carlink_update_auto_detail">Cari keluaran baharu sebentar selepas setiap pelancaran.</string>
     <string name="carlink_update_tests">Dapatkan versi ujian</string>
     <string name="carlink_update_tests_detail">Tawarkan juga keluaran pra-keluaran (ujian), bukan yang stabil sahaja.</string>

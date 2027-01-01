@@ -252,10 +252,10 @@
     <string name="carlink_settings_lab_toggle">Laborbeállítások megjelenítése</string>
     <string name="carlink_settings_lab_toggle_detail">Kísérleti és hibakeresési opciók, borostyán kerettel</string>
     <string name="carlink_settings_about_open">A CarLink Box névjegye</string>
-    <string name="carlink_update_check_now">Frissítés keresése</string>
+    <string name="carlink_update_check_now">Frissítések keresése</string>
     <string name="carlink_update_check_now_detail">Újabb CarLink Box Lite kiadás keresése.</string>
     <string name="carlink_update_available">Elérhető frissítés: %1$s</string>
-    <string name="carlink_update_auto">Automatikus keresés</string>
+    <string name="carlink_update_auto">Frissítések automatikus keresése</string>
     <string name="carlink_update_auto_detail">Új kiadás keresése röviddel minden indítás után.</string>
     <string name="carlink_update_tests">Tesztverziók kérése</string>
     <string name="carlink_update_tests_detail">Előzetes (teszt) kiadások felajánlása is, nem csak a stabilak.</string>

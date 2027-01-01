@@ -252,10 +252,10 @@
     <string name="carlink_settings_lab_toggle">Mostrar ajustes de Laboratorio</string>
     <string name="carlink_settings_lab_toggle_detail">Opciones experimentales y de depuración, enmarcadas en ámbar</string>
     <string name="carlink_settings_about_open">Acerca de CarLink Box</string>
-    <string name="carlink_update_check_now">Buscar actualización</string>
+    <string name="carlink_update_check_now">Buscar actualizaciones</string>
     <string name="carlink_update_check_now_detail">Busca una versión más reciente de CarLink Box Lite.</string>
     <string name="carlink_update_available">Actualización disponible: %1$s</string>
-    <string name="carlink_update_auto">Buscar automáticamente</string>
+    <string name="carlink_update_auto">Buscar actualizaciones automáticamente</string>
     <string name="carlink_update_auto_detail">Busca una versión nueva poco después de cada inicio.</string>
     <string name="carlink_update_tests">Obtener versiones de prueba</string>
     <string name="carlink_update_tests_detail">Ofrecer también versiones preliminares (de prueba), no solo estables.</string>

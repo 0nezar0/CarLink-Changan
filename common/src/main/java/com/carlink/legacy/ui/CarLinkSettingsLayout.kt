@@ -70,10 +70,6 @@ class CarLinkSettingsLayout(
     interface Callbacks {
         fun onBack()
         fun onOpenAbout()
-        /** Check for a new Lite release now, and offer it. */
-        fun onCheckForUpdate()
-        /** A label for an update the automatic check already found, or null when up to date. */
-        fun updateAvailableLabel(): String?
         /** The next steering-wheel key pressed gets this role. */
         fun onLearnWheelKey(role: WheelZoomSettings.Role)
         fun wheelKeyBeingLearnt(): WheelZoomSettings.Role?
@@ -139,9 +135,6 @@ class CarLinkSettingsLayout(
             R.string.carlink_settings_rendering to R.drawable.carlink_ic_dashboard,
             R.string.carlink_settings_diagnostics to R.drawable.carlink_ic_monitor_heart,
             R.string.carlink_settings_version to R.drawable.carlink_ic_info,
-            R.string.carlink_update_check_now to R.drawable.carlink_ic_refresh,
-            R.string.carlink_update_auto to R.drawable.carlink_ic_refresh,
-            R.string.carlink_update_tests to R.drawable.carlink_ic_refresh,
             R.string.carlink_settings_about_open to R.drawable.carlink_ic_gavel,
             R.string.carlink_settings_advanced to R.drawable.carlink_ic_tune,
             R.string.carlink_home_kind_iphone to R.drawable.carlink_ic_phone_iphone,
@@ -1180,21 +1173,6 @@ class CarLinkSettingsLayout(
                 onToggle = { on -> LegacySettingsPrefs.setLabUnlocked(context, on); renderContent() },
             ))
         }
-        aboutCard.addView(hairline())
-        val waiting = callbacks.updateAvailableLabel()
-        aboutCard.addView(actionRow(
-            title = context.getString(R.string.carlink_update_check_now),
-            subtitle = if (waiting != null) context.getString(R.string.carlink_update_available, waiting)
-                else context.getString(R.string.carlink_update_check_now_detail),
-            value = "›",
-            onClick = { callbacks.onCheckForUpdate() },
-        ))
-        aboutCard.addView(hairline())
-        aboutCard.addView(settingToggle(R.string.carlink_update_auto, R.string.carlink_update_auto_detail,
-            LegacySettingsPrefs.updateAutoCheck(context)) { LegacySettingsPrefs.setUpdateAutoCheck(context, it) })
-        aboutCard.addView(hairline())
-        aboutCard.addView(settingToggle(R.string.carlink_update_tests, R.string.carlink_update_tests_detail,
-            LegacySettingsPrefs.updateIncludeTests(context)) { LegacySettingsPrefs.setUpdateIncludeTests(context, it) })
         aboutCard.addView(hairline())
         aboutCard.addView(actionRow(
             title = context.getString(R.string.carlink_settings_about_open),

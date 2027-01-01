@@ -405,7 +405,13 @@ class CarLinkLegacyActivity : Activity() {
         } else if (screen == "about") {
             homeLayout = null
             settingsLayout = null
-            showScreen(CarLinkAboutLayout(this, pal) {
+            showScreen(CarLinkAboutLayout(this, pal, object : CarLinkAboutLayout.Updates {
+                override fun onCheckForUpdate() {
+                    val u = updater()
+                    if (u.availableLabel() != null) u.openAvailable() else u.check(manual = true)
+                }
+                override fun updateAvailableLabel(): String? = updaterOrNull?.availableLabel()
+            }) {
                 screen = "settings"
                 renderScreen()
             })
@@ -437,11 +443,6 @@ class CarLinkLegacyActivity : Activity() {
                     screen = "about"
                     renderScreen()
                 }
-                override fun onCheckForUpdate() {
-                    val u = updater()
-                    if (u.availableLabel() != null) u.openAvailable() else u.check(manual = true)
-                }
-                override fun updateAvailableLabel(): String? = updaterOrNull?.availableLabel()
                 override fun onLearnWheelKey(role: WheelZoomSettings.Role) {
                     if (!wheelKeys.learn(role)) enableWheelKeys()
                 }
