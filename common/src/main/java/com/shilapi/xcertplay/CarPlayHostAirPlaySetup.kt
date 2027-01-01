@@ -85,6 +85,8 @@ internal fun CarPlayHostActivity.createRuntimeConfigInternal(): CarPlayRuntimeCo
     keepUsbBtStandbyAfterHandoff = keepUsbBtStandbyAfterHandoff,
     locationReportingEnabled = locationReportingEnabled,
     directUsbfsMode = AirPlayPersistence.loadDirectUsbfsMode(this),
+    // CarLink: Settings > Connection > Advanced > iPhone charging over USB
+    availableCurrentMilliAmps = com.carlink.legacy.connection.LegacyUsbCharging.milliAmps(this),
 )
 
 internal fun CarPlayHostActivity.largerCanvasSupport(display: AirPlayDisplayConfig): CanvasSupport =
