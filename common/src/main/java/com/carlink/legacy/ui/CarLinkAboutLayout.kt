@@ -234,6 +234,17 @@ class CarLinkAboutLayout(
         ))
         addCard(list, sourceCard)
 
+        // 4. Contact card
+        val contactCard = glassCard()
+        contactCard.addView(cardHeader(context.getString(R.string.carlink_about_contact)))
+        contactCard.addView(linkRow(
+            title = context.getString(R.string.carlink_about_contact),
+            subtitle = CONTACT_EMAIL,
+            iconRes = R.drawable.carlink_ic_info,
+            onClick = { openUrl("mailto:" + CONTACT_EMAIL) },
+        ))
+        addCard(list, contactCard)
+
         scroll.addView(list)
         root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -432,5 +443,6 @@ class CarLinkAboutLayout(
         const val DIPLAY_LEGACY_URL = "https://github.com/chery-coder/DiPlay-Legacy-Android"
         const val DIAUTO_URL = "https://github.com/shihabal3amri/DiAuto"
         const val LEGACY_BRANCH_URL = "https://github.com/0nezar0/CarLink-Changan/tree/legacy/android-4.4"
+        const val CONTACT_EMAIL = "alhazmi.n.car@gmail.com"
     }
 }

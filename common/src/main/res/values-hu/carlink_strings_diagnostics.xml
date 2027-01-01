@@ -188,6 +188,7 @@
     <string name="carlink_report_qr_a11y">QR-kód, amely megnyitja a problémajelentést a GitHubon</string>
     <string name="carlink_report_done">Kész</string>
     <string name="carlink_about_tagline">CarPlay és Android Auto egyetlen alkalmazásban.</string>
+    <string name="carlink_about_contact">Kapcsolat</string>
     <string name="carlink_about_licenses">Nyílt forráskódú licencek</string>
     <string name="carlink_about_licenses_body">A CarLinkBox Lite szabad szoftver a GNU AGPL v3 alatt.</string>
     <string name="carlink_about_source">Forráskód</string>

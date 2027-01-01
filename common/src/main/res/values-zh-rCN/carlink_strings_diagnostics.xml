@@ -183,6 +183,7 @@
     <string name="carlink_report_qr_a11y">用于在 GitHub 上打开问题报告的二维码</string>
     <string name="carlink_report_done">完成</string>
     <string name="carlink_about_tagline">在一个应用中使用 CarPlay 和 Android Auto。</string>
+    <string name="carlink_about_contact">联系</string>
     <string name="carlink_about_licenses">开源许可</string>
     <string name="carlink_about_licenses_body">CarLinkBox Lite 是遵循 GNU AGPL v3 的自由软件。</string>
     <string name="carlink_about_source">源代码</string>

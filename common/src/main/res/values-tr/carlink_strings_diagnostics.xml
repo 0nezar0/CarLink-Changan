@@ -188,6 +188,7 @@
     <string name="carlink_report_qr_a11y">Sorun raporunu GitHub’da açan kare kod</string>
     <string name="carlink_report_done">Bitti</string>
     <string name="carlink_about_tagline">CarPlay ve Android Auto tek uygulamada.</string>
+    <string name="carlink_about_contact">İletişim</string>
     <string name="carlink_about_licenses">Açık kaynak lisansları</string>
     <string name="carlink_about_licenses_body">CarLinkBox Lite, GNU AGPL v3 altındaki özgür bir yazılımdır.</string>
     <string name="carlink_about_source">Kaynak kodu</string>

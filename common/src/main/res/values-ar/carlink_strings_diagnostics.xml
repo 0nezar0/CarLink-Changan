@@ -208,6 +208,7 @@
     <string name="carlink_report_qr_a11y">رمز QR يفتح بلاغ المشكلة على GitHub</string>
     <string name="carlink_report_done">تم</string>
     <string name="carlink_about_tagline">CarPlay وAndroid Auto في تطبيق واحد.</string>
+    <string name="carlink_about_contact">تواصل</string>
     <string name="carlink_about_licenses">رخص المصدر المفتوح</string>
     <string name="carlink_about_licenses_body">CarLinkBox Lite برنامج حر بموجب GNU AGPL v3.</string>
     <string name="carlink_about_source">الشيفرة المصدرية</string>

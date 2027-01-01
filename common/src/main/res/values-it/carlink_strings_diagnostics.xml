@@ -188,6 +188,7 @@
     <string name="carlink_report_qr_a11y">Codice QR che apre la segnalazione del problema su GitHub</string>
     <string name="carlink_report_done">Fine</string>
     <string name="carlink_about_tagline">CarPlay e Android Auto in un’unica app.</string>
+    <string name="carlink_about_contact">Contatto</string>
     <string name="carlink_about_licenses">Licenze open source</string>
     <string name="carlink_about_licenses_body">CarLinkBox Lite è software libero sotto la GNU AGPL v3.</string>
     <string name="carlink_about_source">Codice sorgente</string>

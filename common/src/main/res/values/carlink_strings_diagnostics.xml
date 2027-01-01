@@ -225,6 +225,7 @@
 
     <!-- ===== About ===== -->
     <string name="carlink_about_tagline">CarPlay and Android Auto in one app.</string>
+    <string name="carlink_about_contact">Contact</string>
     <!-- The version as a tag under the name, e.g. "Version 0.1.0 (1)". -->
     <!-- Version name and build number, e.g. "0.1.0 (1)". -->
     <!-- Manufacturer and model, e.g. "BYD DiLink5". -->

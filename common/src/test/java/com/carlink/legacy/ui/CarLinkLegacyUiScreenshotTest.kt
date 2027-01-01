@@ -229,6 +229,51 @@ class CarLinkLegacyUiScreenshotTest {
         override fun onRestore() = Unit
     }
 
+    @Test
+    fun aboutScreenShowsTheSupportEmailAndOpensIt() {
+        val ctx = rtlContext(1920, 720)
+        ctx.applicationInfo.flags = ctx.applicationInfo.flags or android.content.pm.ApplicationInfo.FLAG_SUPPORTS_RTL
+        val about = CarLinkAboutLayout(ctx, CarLinkPalette.Dark, object : CarLinkAboutLayout.Updates {
+            override fun onCheckForUpdate() {}
+            override fun updateAvailableLabel(): String? = null
+        }) {}
+        renderToPng(about, 1920, 720, "about-contact-top-ar-1920x720.png")
+        assertEquals(View.LAYOUT_DIRECTION_RTL, about.layoutDirection)
+        val shown = texts(about)
+        assertTrue(shown.contains("alhazmi.n.car@gmail.com"))
+        assertTrue(shown.contains("تواصل"))
+        assertTrue(!shown.any { it.contains("@users.noreply.github.com") })
+
+        fun findEmail(view: View): View? {
+            if (view is android.widget.TextView && view.text.toString() == "alhazmi.n.car@gmail.com") return view
+            if (view is android.view.ViewGroup) {
+                for (i in 0 until view.childCount) {
+                    val found = findEmail(view.getChildAt(i))
+                    if (found != null) return found
+                }
+            }
+            return null
+        }
+        val email = checkNotNull(findEmail(about))
+        val root = about.getChildAt(0) as android.view.ViewGroup
+        val scroll = (0 until root.childCount).map { root.getChildAt(it) }
+            .filterIsInstance<android.widget.ScrollView>().first()
+        scroll.scrollTo(0, scroll.getChildAt(0).height)
+        renderToPng(about, 1920, 720, "about-contact-ar-1920x720.png")
+        val visible = android.graphics.Rect()
+        assertTrue("support email is visible", email.getLocalVisibleRect(visible))
+        assertEquals(email.height, visible.height())
+
+        val app = org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication())
+        while (app.nextStartedActivity != null) { }
+        var row: View = email
+        while (!row.isClickable) row = row.parent as View
+        assertTrue(row.performClick())
+        val intent = checkNotNull(app.nextStartedActivity)
+        assertEquals(android.content.Intent.ACTION_VIEW, intent.action)
+        assertEquals("mailto:alhazmi.n.car@gmail.com", intent.dataString)
+    }
+
     /** Every text a view shows, its child views included. */
     private fun texts(view: View): List<String> {
         val out = ArrayList<String>()
