@@ -76,7 +76,7 @@ class ProjectionSizeSettingsTest {
             AutomaticDensity.sizeFactor = 1f
             AutomaticDensity.loadSavedSize(ctx)
             assertEquals(percent / 135f, AutomaticDensity.sizeFactor, 0.0001f)
-            assertEquals(Math.round(160 * percent / 135f).toFloat(),
+            assertEquals(Math.round(160 * percent / 100f).toFloat(),
                 AutomaticDensity.of(160, 1920, 1080).toFloat(), 1f)
         }
         LegacySettingsPrefs.setAndroidAutoPercent(ctx, 180)

@@ -14,14 +14,18 @@ class AutomaticDensityTest {
             for (dpi in listOf(120, 160, 213, 240, 320, 420, 480, 640)) {
                 val out = AutomaticDensity.of(dpi, w, h)
                 assertTrue("$w x $h at $dpi gives $out", dp(w, out) >= 748 && dp(h, out) >= 450)
-                assertTrue(out <= dpi)
+                assertTrue(out <= Math.round(dpi * 1.35f))
             }
         }
     }
 
-    @Test fun `a head unit that already fits keeps its density`() {
-        assertEquals(160, AutomaticDensity.of(160, 1280, 720))
-        assertEquals(240, AutomaticDensity.of(240, 1920, 1080))
+    @Test fun `a head unit uses the main apps percentages of its density`() {
+        assertEquals(listOf(160, 216, 264, 320),
+            LegacySettingsPrefs.SIZES.map { AutomaticDensity.of(160, 1920, 1080, LegacySettingsPrefs.androidAutoSizeFactor(it)) })
+        assertEquals(listOf(160, 216, 256, 256),
+            LegacySettingsPrefs.SIZES.map { AutomaticDensity.of(160, 1920, 720, LegacySettingsPrefs.androidAutoSizeFactor(it)) })
+        assertEquals(listOf(195, 263, 322, 384),
+            LegacySettingsPrefs.SIZES.map { AutomaticDensity.of(450, 1920, 1080, LegacySettingsPrefs.androidAutoSizeFactor(it)) })
     }
 
     @Test fun `every interface size keeps the split layout and only different sizes are offered`() {
@@ -34,7 +38,7 @@ class AutomaticDensityTest {
             }
         }
         assertEquals(LegacySettingsPrefs.SIZES, LegacySettingsPrefs.differentSizes { AutomaticDensity.of(120, 1920, 1080, it) })
-        assertEquals(listOf(LegacySettingsPrefs.SIZE_SMALL, LegacySettingsPrefs.SIZE_MEDIUM, LegacySettingsPrefs.SIZE_LARGE),
+        assertEquals(listOf(LegacySettingsPrefs.SIZE_SMALL, LegacySettingsPrefs.SIZE_MEDIUM),
             LegacySettingsPrefs.differentSizes { AutomaticDensity.of(160, 800, 480, it) })
     }
 

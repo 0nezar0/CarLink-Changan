@@ -15,9 +15,8 @@ object AutomaticDensity {
     /** Head units are 120 to 240 dpi; anything sharper is a phone, a tablet or a phone-class panel. */
     private const val SHARP_DPI = 280
 
-    /** A sharp screen is laid out like a car screen 250 mm wide, at the main app's Medium size (135 %). */
+    /** A sharp screen is laid out like a car screen 250 mm wide, as in the main app. */
     private const val SHARP_WIDTH_MM = 250f
-    private const val SHARP_SIZE = 1.35f
 
     /** The driver's interface size, 1 being Medium. The minimum above still caps it, so no size loses the split layout. */
     @Volatile var sizeFactor = 1f
@@ -44,9 +43,11 @@ object AutomaticDensity {
     /** [widthPx] x [heightPx] is the picture less its margins. */
     fun of(deviceDpi: Int, widthPx: Int, heightPx: Int, factor: Float = sizeFactor): Int {
         if (widthPx <= 0 || heightPx <= 0) return deviceDpi
-        val medium = if (deviceDpi < SHARP_DPI) deviceDpi
-            else minOf(deviceDpi, (maxOf(widthPx, heightPx) * 25.4f / SHARP_WIDTH_MM * SHARP_SIZE).roundToInt())
-        val base = (medium * factor).roundToInt()
+        val automatic = if (deviceDpi < SHARP_DPI) deviceDpi
+            else minOf(deviceDpi, (maxOf(widthPx, heightPx) * 25.4f / SHARP_WIDTH_MM).roundToInt())
+        // CarLink: the main app's percentages of the automatic density (Small 100, Medium 135, Large 165, Extra large 200).
+        val percent = (factor * 135f).roundToInt()
+        val base = (automatic * percent / 100f).roundToInt()
         if (heightPx > widthPx) return base
         return minOf(base, widthPx * 160 / MIN_WIDTH_DP, heightPx * 160 / MIN_HEIGHT_DP)
     }
