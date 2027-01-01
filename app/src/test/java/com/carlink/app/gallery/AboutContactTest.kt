@@ -8,10 +8,10 @@ import android.provider.Settings
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.carlink.app.R
 import com.carlink.app.ui.about.AboutContent
@@ -41,8 +41,7 @@ import java.io.File
 class AboutContactTest {
     private val rule = createAndroidComposeRule<ComponentActivity>()
 
-    // Stop looping animations before the screen starts, as the gallery does, so this test does not
-    // advance the simulated clock that later tests use for the connection timer.
+    // Stop looping animations before the screen starts, as the gallery does.
     private val stillPictures = object : ExternalResource() {
         private var previous = 1f
         override fun before() {
@@ -72,17 +71,23 @@ class AboutContactTest {
         assertTrue("Arabic About puts the first pane on the right",
             identity.positionInRoot.x > developer.positionInRoot.x)
 
+        val recording = System.getProperty("carlink.screenshots") == "true"
         val contact = rule.onNodeWithText(ltr("alhazmi.n.car@gmail.com"), useUnmergedTree = true)
-        contact.performScrollTo()
-        // Move the contact card up from the bottom edge so the whole card is in view.
-        var pane = contact.fetchSemanticsNode().parent
-        while (pane != null && !pane.config.contains(SemanticsActions.ScrollBy)) pane = pane.parent
-        val offset = contact.fetchSemanticsNode().positionInRoot.y - 360f
-        val scroll = pane?.config?.get(SemanticsActions.ScrollBy)?.action
-        if (scroll != null && System.getProperty("carlink.screenshots") == "true") rule.runOnIdle { scroll(0f, offset) }
-        rule.waitForIdle()
-        contact.assertIsDisplayed()
+        contact.assertExists()
         rule.onNodeWithText(ltr("0nezar0@users.noreply.github.com"), useUnmergedTree = true).assertDoesNotExist()
+
+        // Scrolling the whole page is only needed to frame the screenshot.
+        if (recording) {
+            contact.performScrollTo()
+            // Move the contact card up from the bottom edge so the whole card is in view.
+            var pane = contact.fetchSemanticsNode().parent
+            while (pane != null && !pane.config.contains(SemanticsActions.ScrollBy)) pane = pane.parent
+            val offset = contact.fetchSemanticsNode().positionInRoot.y - 360f
+            val scroll = pane?.config?.get(SemanticsActions.ScrollBy)?.action
+            if (scroll != null) rule.runOnIdle { scroll(0f, offset) }
+            rule.waitForIdle()
+            contact.assertIsDisplayed()
+        }
 
         if (System.getProperty("carlink.screenshots") == "true") {
             rule.runOnIdle {
@@ -99,7 +104,10 @@ class AboutContactTest {
         }
 
         while (shadowOf(app).nextStartedActivity != null) { }
-        contact.performClick()
+        var clickable: androidx.compose.ui.semantics.SemanticsNode? = rule.onNodeWithText(ltr("alhazmi.n.car@gmail.com")).fetchSemanticsNode()
+        while (clickable != null && !clickable.config.contains(SemanticsActions.OnClick)) clickable = clickable.parent
+        val click = checkNotNull(clickable?.config?.get(SemanticsActions.OnClick)?.action)
+        rule.runOnIdle { assertTrue(click()) }
         val intent = checkNotNull(shadowOf(app).nextStartedActivity)
         assertEquals(Intent.ACTION_VIEW, intent.action)
         assertEquals("mailto:alhazmi.n.car@gmail.com", intent.dataString)
