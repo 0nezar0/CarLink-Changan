@@ -28,28 +28,28 @@ class AboutProjectTest {
 
     private fun check(profile: UiProfile, scroll: Boolean) {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals("تطوير وبرمجة: نزار الحازمي",
-            context.getString(R.string.carlink_about_programming_credit))
+        assertEquals("المطور", context.getString(R.string.carlink_about_developer_label))
+        assertEquals("نزار الحازمي", context.getString(R.string.carlink_about_developer_name))
         assertEquals("https://0nezar0.github.io/carlink-releases/box/", CARLINK_PROJECT_URL)
         rule.setContent {
             CarLinkTheme(profile = profile, themeMode = ThemeMode.DARK) { AboutContent(previewFacts, onBack = {}) }
         }
-        assertEquals("CarLink Box", context.getString(R.string.carlink_about_project_title))
+        assertEquals("CarLink Box", context.getString(R.string.carlink_box_app_name))
         assertEquals("امسح الرمز لزيارة صفحة النسخة", context.getString(R.string.carlink_about_project_qr))
-        // The identity section above the card shows the same product name.
-        val titles = rule.onAllNodesWithText(context.getString(R.string.carlink_about_project_title))
-        assertEquals(2, titles.fetchSemanticsNodes().size)
-        val title = titles[1]
+        // The product name belongs to the identity section only.
+        val titles = rule.onAllNodesWithText("CarLink Box")
+        assertEquals(1, titles.fetchSemanticsNodes().size)
+        val label = rule.onNodeWithText("المطور")
+        val title = rule.onNodeWithText(context.getString(R.string.carlink_about_developer_name))
         assertEquals("يدعم قطعة الأوتوكيت (AutoKit) وقطعة البوكس (AI Box)",
             context.getString(R.string.carlink_about_project_adapters))
         val adapters = rule.onNodeWithText(context.getString(R.string.carlink_about_project_adapters)
             .replace("(AutoKit)", ltr("(AutoKit)")).replace("(AI Box)", ltr("(AI\u00A0Box)")))
-        val credit = rule.onNodeWithText(context.getString(R.string.carlink_about_programming_credit))
         val caption = rule.onNodeWithText(context.getString(R.string.carlink_about_project_qr), useUnmergedTree = true)
         val code = rule.onNodeWithContentDescription(
             context.getString(R.string.carlink_about_qr_a11y, "0nezar0.github.io/carlink-releases/box/"),
             useUnmergedTree = true)
-        for (node in listOf(title, adapters, credit, code, caption)) {
+        for (node in listOf(label, title, adapters, code, caption)) {
             if (scroll) node.performScrollTo()
             node.assertIsDisplayed()
         }
