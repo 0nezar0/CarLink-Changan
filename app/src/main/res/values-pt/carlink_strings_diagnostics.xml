@@ -290,6 +290,7 @@
     <string name="carlink_about_thanks_body">Um agradecimento especial a %1$s, o programador do CarLink Box, por este excelente trabalho.</string>
     <string name="carlink_about_thanks_builds_on">Obrigado também ao DiPlay e ao DiAuto / Open Headunit, os projetos em que o CarLink Box se baseia.</string>
     <string name="carlink_about_edition_credit">Edição para Changan CS75 Plus: Nezar Alhazmi.</string>
+    <string name="carlink_about_project_adapters">Compatível com adaptadores AutoKit e AI Box</string>
     <string name="carlink_about_programming_credit">Desenvolvido por Nezar Alhazmi</string>
     <string name="carlink_about_project_qr">Leia o código para visitar a página desta edição</string>
     <string name="carlink_about_thanks_qr">CarLink Box · F-e-n-y-x</string>

@@ -284,6 +284,10 @@ private fun ProjectCard() {
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onSurface)
                 Spacer(Modifier.height(if (isCar) 8.dp else 4.dp))
+                Text(stringResource(R.string.carlink_about_project_adapters),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal),
+                    color = scheme.onSurfaceVariant)
+                Spacer(Modifier.height(if (isCar) 8.dp else 4.dp))
                 Text(stringResource(R.string.carlink_about_programming_credit),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal),
                     color = scheme.onSurface)
