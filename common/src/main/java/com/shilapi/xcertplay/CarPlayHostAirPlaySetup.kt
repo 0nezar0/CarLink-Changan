@@ -48,7 +48,7 @@ internal fun CarPlayHostActivity.createRuntimeConfigInternal(): CarPlayRuntimeCo
     remoteMfiServer = remoteMfiServer.trim().takeIf { it.isNotEmpty() },
     remoteMfiToken = remoteMfiToken.takeIf { it.isNotEmpty() },
     identification = Iap2IdentificationConfig(
-        name = "CarLink Box", // CarLink: the name the iPhone shows
+        name = "CarLinkBox Lite", // CarLink: the name the iPhone shows
         modelIdentifier = normalizedModel(),
         manufacturer = normalizedManufacturer(),
         serialNumber = "DIPLAY-" + DiPlayBootstrap.deviceId(airPlayIdentity).replace(":", ""),
@@ -60,7 +60,7 @@ internal fun CarPlayHostActivity.createRuntimeConfigInternal(): CarPlayRuntimeCo
         chargingConnectors = EvChargingConnectors.CCS2_TYPE2,
         vehicleSpeedEnabled = false,
     ),
-    label = "CarLink Box", // CarLink
+    label = "CarLinkBox Lite", // CarLink
     hostName = "diplay-" + DiPlayBootstrap.deviceId(airPlayIdentity).replace(":", "").lowercase(),
     hostMac = DiPlayBootstrap.deviceId(airPlayIdentity).split(":").map { it.toInt(16).toByte() }.toByteArray(),
     wirelessBluetoothDeviceAddress = DiPlayPreferences.phoneAddress(this),
@@ -318,7 +318,7 @@ internal fun CarPlayHostActivity.createAirPlayConfigInternal(size: CarPlayHostAc
         }
     }
     return AirPlayConfig(
-        deviceName = "CarLink Box", // CarLink
+        deviceName = "CarLinkBox Lite", // CarLink
         deviceId = DiPlayBootstrap.deviceId(airPlayIdentity),
         btMac = DiPlayBluetooth.localAddress(this) ?: DiPlayBootstrap.deviceId(airPlayIdentity),
         sourceVersion = "950.7.1",

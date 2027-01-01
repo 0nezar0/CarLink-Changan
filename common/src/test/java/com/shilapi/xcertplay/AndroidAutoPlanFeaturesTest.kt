@@ -61,13 +61,13 @@ class AndroidAutoPlanFeaturesTest {
 
     @Test
     fun sessionServiceProvidesDedicatedNotificationCopyPerProtocol() {
-        assertEquals("CarLink Box Lite", DiPlaySessionService.notificationTitle(DiPlaySessionService.MODE_CARPLAY))
+        assertEquals("CarLinkBox Lite", DiPlaySessionService.notificationTitle(DiPlaySessionService.MODE_CARPLAY))
         assertEquals("CarPlay connection running", DiPlaySessionService.notificationText(DiPlaySessionService.MODE_CARPLAY))
 
-        assertEquals("CarLink Box Lite · Android Auto", DiPlaySessionService.notificationTitle(DiPlaySessionService.MODE_ANDROID_AUTO))
+        assertEquals("CarLinkBox Lite · Android Auto", DiPlaySessionService.notificationTitle(DiPlaySessionService.MODE_ANDROID_AUTO))
         assertEquals("Android Auto connection running", DiPlaySessionService.notificationText(DiPlaySessionService.MODE_ANDROID_AUTO))
 
-        assertEquals("CarLink Box Lite · CarLife", DiPlaySessionService.notificationTitle(DiPlaySessionService.MODE_CARLIFE))
+        assertEquals("CarLinkBox Lite · CarLife", DiPlaySessionService.notificationTitle(DiPlaySessionService.MODE_CARLIFE))
         assertEquals("Baidu CarLife connection running", DiPlaySessionService.notificationText(DiPlaySessionService.MODE_CARLIFE))
     }
 

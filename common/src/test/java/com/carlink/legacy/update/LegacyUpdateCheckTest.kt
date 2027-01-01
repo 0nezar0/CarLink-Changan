@@ -26,7 +26,7 @@ class LegacyUpdateCheckTest {
             if (withSha) append("""{"name":"$name.sha256","size":64,"browser_download_url":"$base/$name.sha256"}""")
             append("]")
         }
-        return """{"tag_name":"$tag","name":"CarLink Box Lite","body":"notes","draft":$draft,"prerelease":$prerelease,"assets":$assets}"""
+        return """{"tag_name":"$tag","name":"CarLinkBox Lite","body":"notes","draft":$draft,"prerelease":$prerelease,"assets":$assets}"""
     }
 
     private fun list(vararg entries: String) = "[" + entries.joinToString(",") + "]"

@@ -108,7 +108,7 @@ class BluetoothDiagnosticActivity : ComponentActivity() {
     private fun requestProbe() {
         if (busy) return
         if (CarPlayBackgroundSession.hasSession()) {
-            record("请先在 CarLink Box 主页面断开当前会话，避免两个连接互相干扰。")
+            record("请先在 CarLinkBox Lite 主页面断开当前会话，避免两个连接互相干扰。")
             return
         }
         if (CarPlayBluetoothManager.get(this).usbDongle?.isSupported() == true) {

@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
-    <application android:label="CarLink Box Test" tools:replace="android:label">
+    <application android:label="CarLinkBox Lite Test" tools:replace="android:label">
     <!-- Android mode is the merged DiAuto receiver. Its two screens stay internal in release builds;
          debug builds re-export them so a workstation can drive the emulator pair with "am start"
          instead of plugging a phone in on every run.

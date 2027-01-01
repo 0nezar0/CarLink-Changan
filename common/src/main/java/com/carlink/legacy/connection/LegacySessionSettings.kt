@@ -146,7 +146,7 @@ object LegacySessionSettings {
         s.autoStartSelfMode = false
         s.autoConnectLastSession = false
         s.killOnDisconnect = false
-        s.vehicleDisplayName = "CarLink Box"
+        s.vehicleDisplayName = "CarLinkBox Lite"
         AutomaticDensity.sizeFactor = LegacySettingsPrefs.androidAutoPercent(c) / 135f
 
         val picture = LegacySettingsPrefs.picture(c)

@@ -54,7 +54,7 @@ class CarLinkReportQrTest {
             a.resources.displayMetrics.heightPixels = 720
             val callbacks = Proxy.newProxyInstance(CarLinkDiagnostics.Callbacks::class.java.classLoader,
                 arrayOf(CarLinkDiagnostics.Callbacks::class.java)) { _, _, _ -> null } as CarLinkDiagnostics.Callbacks
-            val d = CarLinkDiagnostics(a, CarLinkConnector(a) {}, { "CarLink Box" }, callbacks)
+            val d = CarLinkDiagnostics(a, CarLinkConnector(a) {}, { "CarLinkBox Lite" }, callbacks)
             CarLinkDiagnostics::class.java.getDeclaredField("log").apply { isAccessible = true }.set(d,
                 listOf(LogLine(1000L, LogSource.CARLINK, 'E', "Connection failed")))
             CarLinkDiagnostics::class.java.getDeclaredMethod("report").apply { isAccessible = true }.invoke(d)

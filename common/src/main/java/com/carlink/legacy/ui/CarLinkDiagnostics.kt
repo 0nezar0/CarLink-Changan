@@ -371,7 +371,7 @@ internal class CarLinkDiagnostics(
     private fun copy() = background({ LegacyConnectionLog.clip(fullReport()) }) { report ->
         // Some Android 4.4 head units have a clipboard that throws.
         val copied = runCatching {
-            (activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("CarLink Box", report))
+            (activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("CarLinkBox Lite", report))
         }.isSuccess
         toast(text(if (copied) R.string.carlink_diag_log_copied else R.string.carlink_diag_log_save_failed))
     }
@@ -401,7 +401,7 @@ internal class CarLinkDiagnostics(
             "Android Auto" else "CarPlay"
         return Uri.parse(BuildConfig.CARLINK_REPOSITORY_URL + "/issues/new").buildUpon()
             .appendQueryParameter("template", "bug_report.yml")
-            .appendQueryParameter("title", "CarLink Box ${BuildConfig.CARLINK_LEGACY_VERSION_NAME}: $engine")
+            .appendQueryParameter("title", "CarLinkBox Lite ${BuildConfig.CARLINK_LEGACY_VERSION_NAME}: $engine")
             .appendQueryParameter("version", "${BuildConfig.CARLINK_LEGACY_VERSION_NAME} (${BuildConfig.CARLINK_LEGACY_VERSION_CODE})")
             .appendQueryParameter("screen", "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, " +
                 activity.resources.displayMetrics.let { "${it.widthPixels}x${it.heightPixels}" })

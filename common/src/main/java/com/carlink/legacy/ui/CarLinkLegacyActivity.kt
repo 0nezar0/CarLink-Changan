@@ -874,7 +874,7 @@ class CarLinkLegacyActivity : Activity() {
 
     /** The settings and devices a shared log begins with; no names, addresses or passwords. */
     private fun reportHeader(): String = buildString {
-        appendLine("=== CarLink Box — Diagnostics ===")
+        appendLine("=== CarLinkBox Lite — Diagnostics ===")
         appendLine("SDK: ${Build.VERSION.SDK_INT} (${Build.VERSION.RELEASE})")
         appendLine("Model: ${Build.MANUFACTURER} ${Build.MODEL}")
         val c = this@CarLinkLegacyActivity

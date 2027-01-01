@@ -268,7 +268,7 @@ class CarLinkLegacyUiScreenshotTest {
                 ctx.getString(R.string.carlink_about_project_adapters))
             assertEquals("adapters at $tag", "يدعم قطعة الأوتوكيت " + ltrValue("(AutoKit)") + " وقطعة البوكس " +
                 ltrValue("(AI\u00A0Box)"), shown[creditAt + 1])
-            assertEquals("title once at $tag", 1, shown.count { it == "CarLink Box Lite" })
+            assertEquals("title once at $tag", 1, shown.count { it == "CarLinkBox Lite" })
             assertEquals("developer once at $tag", 1, shown.count { it.contains("نزار الحازمي") })
             assertTrue("no repeated adapter support at $tag",
                 shown.drop(creditAt - 1).take(3).count { it.contains("AutoKit") } == 1)

@@ -78,7 +78,7 @@ class CarLinkDialogScreenshotTest {
 
             val settings = CarLinkSettingsLayout(a, CarLinkPalette.Dark, noop())
             settings.openTab(CarLinkSettingsLayout.Tab.DISPLAY)
-            val diagnostics = CarLinkDiagnostics(a, CarLinkConnector(a) {}, { "CarLink Box" }, noop())
+            val diagnostics = CarLinkDiagnostics(a, CarLinkConnector(a) {}, { "CarLinkBox Lite" }, noop())
             val sample = (1..18).map {
                 LogLine(1_800_000_000_000L + it * 1000L, if (it % 2 == 0) LogSource.CARPLAY else LogSource.CARLINK,
                     'I', if (it % 3 == 0) "Connected to the phone" else "Connection step $it")

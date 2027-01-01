@@ -109,7 +109,7 @@ internal class AapForeground(
             .setSmallIcon(R.drawable.ic_stat_aa)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
-            .setContentTitle("CarLink Box Lite")
+            .setContentTitle("CarLinkBox Lite")
             .setContentText(contentText)
             .setContentIntent(PendingIntent.getActivity(
                 service, requestCode, notificationIntent,
