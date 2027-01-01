@@ -21,6 +21,7 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -89,6 +90,10 @@ class LegacyAutoKitActivity : Activity() {
     private var videoSink: AutoKitVideo? = null
     private var manager: LegacyCarPlayBoxManager? = null
     private var activeDevice: UsbDevice? = null
+    private var pendingDevice: UsbDevice? = null
+    private var surface: Surface? = null
+    private var surfaceW = 0
+    private var surfaceH = 0
     private var receiverRegistered = false
     private var videoSize: Pair<Int, Int>? = null
     private var androidAutoFill = false
@@ -118,6 +123,7 @@ class LegacyAutoKitActivity : Activity() {
                         manager?.onBoxDetached()
                         AutoKitRecovery.phoneLeft()
                         activeDevice = null
+                        pendingDevice = null
                         waiting.show(true)
                     }
                 }
@@ -154,14 +160,23 @@ class LegacyAutoKitActivity : Activity() {
         surfaceView = SurfaceView(this).apply {
             holder.addCallback(object : SurfaceHolder.Callback {
                 override fun surfaceCreated(holder: SurfaceHolder) {
-                    videoSink?.attachSurface(holder.surface)
+                    surface = holder.surface
                 }
                 override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-                    videoSink?.attachSurface(holder.surface)
-                    manager?.onSurfaceReady(width, height)
+                    surface = holder.surface
+                    surfaceW = width
+                    surfaceH = height
+                    if (manager != null && videoSink?.attachSurface(holder.surface) == true) {
+                        LegacyBoxLog.add("AutoKit", "screen shown; session continues")
+                    }
+                    maybeStartSession()
                 }
                 override fun surfaceDestroyed(holder: SurfaceHolder) {
-                    videoSink?.attachSurface(null)
+                    surface = null
+                    if (manager != null && !isFinishing) {
+                        videoSink?.detachSurface()
+                        LegacyBoxLog.add("AutoKit", "screen hidden; session continues in the background")
+                    }
                 }
             })
             setOnTouchListener { v, event -> handleTouch(v, event) }
@@ -271,7 +286,19 @@ class LegacyAutoKitActivity : Activity() {
     }
 
     private fun startBoxSession(device: UsbDevice) {
+        pendingDevice = device
+        maybeStartSession()
+    }
+
+    /** Starts the box session once a valid surface and layout size exist, matching modern AutoKitActivity. */
+    private fun maybeStartSession() {
+        if (isFinishing || manager?.isLive == true) return
+        val device = pendingDevice ?: return
+        val target = surface?.takeIf { it.isValid } ?: return
+        if (surfaceW <= 0 || surfaceH <= 0) return
         val usb = getSystemService(Context.USB_SERVICE) as? UsbManager ?: return
+        if (!usb.hasPermission(device)) return
+        pendingDevice = null
         activeDevice = device
         // A receiver that only waits for a phone would keep restarting Wi-Fi Direct next to the box.
         if (AapService.running && !CarLinkConnector.androidAutoRunning(this)) DiAutoReceiver.stop(this)
@@ -280,7 +307,7 @@ class LegacyAutoKitActivity : Activity() {
 
         lateinit var sink: AutoKitVideo
         sink = AutoKitVideo(
-            surface = surfaceView.holder.surface?.takeIf { it.isValid },
+            surface = target,
             holdUntilFullFrame = { AutoKitRecovery.phoneTypeOrRemembered(manager?.phoneType) == AutoKitCarPlayFrames.CARPLAY },
             onPicture = { main.post { onPicture(sink) } },
         )
@@ -291,17 +318,13 @@ class LegacyAutoKitActivity : Activity() {
             videoSink = sink,
             audioSink = audio,
             mic = mic,
-            displaySize = {
-                val w = root.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-                val h = root.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
-                w to h
-            },
+            displaySize = { root.width.coerceAtLeast(2) to root.height.coerceAtLeast(2) },
             densityDpi = {
-                val w = root.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-                val h = root.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+                val w = root.width.coerceAtLeast(2)
+                val h = root.height.coerceAtLeast(2)
                 AutoKitAndroidAutoDpi.effectiveDpi(
                     AutoKitAndroidAutoDpi.savedDpi(this),
-                    resources.displayMetrics.densityDpi, w, h
+                    resources.displayMetrics.densityDpi, w, h,
                 )
             },
             onPhaseChanged = { p -> main.post { if (videoSink === sink) onPhase(p) } },
@@ -316,13 +339,11 @@ class LegacyAutoKitActivity : Activity() {
         )
         manager = mgr
         val transport = AutoKitUsbTransport(usb, device)
-        if (!mgr.start(device.deviceName, transport)) return
-        // A box plugged in again finds this screen already drawn: Android reports no new surface, and the
-        // session ended after 16 seconds with "no screen" (car log 2026-12-30 20:15:09).
-        val drawn = surfaceView.holder
-        if (drawn.surface?.isValid == true && surfaceView.width > 0) {
-            drawn.surfaceFrame.let { mgr.onSurfaceReady(it.width(), it.height()) }
+        if (!mgr.start(device.deviceName, transport)) {
+            manager = null
+            return
         }
+        mgr.onSurfaceReady(surfaceW, surfaceH)
     }
 
     /**
