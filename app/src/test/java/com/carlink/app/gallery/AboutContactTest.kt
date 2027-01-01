@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.provider.Settings
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -23,8 +24,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -35,7 +39,23 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "ar-rSA-ldrtl-w1920dp-h720dp-land-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AboutContactTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val rule = createAndroidComposeRule<ComponentActivity>()
+
+    // Stop looping animations before the screen starts, as the gallery does, so this test does not
+    // advance the simulated clock that later tests use for the connection timer.
+    private val stillPictures = object : ExternalResource() {
+        private var previous = 1f
+        override fun before() {
+            val resolver = RuntimeEnvironment.getApplication().contentResolver
+            previous = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+            Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        }
+        override fun after() {
+            Settings.Global.putFloat(RuntimeEnvironment.getApplication().contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE, previous)
+        }
+    }
+    @get:Rule val rules: RuleChain = RuleChain.outerRule(stillPictures).around(rule)
 
     @Test fun aboutShowsTheSupportEmailAndOpensIt() {
         val app = ApplicationProvider.getApplicationContext<Application>()
@@ -59,7 +79,7 @@ class AboutContactTest {
         while (pane != null && !pane.config.contains(SemanticsActions.ScrollBy)) pane = pane.parent
         val offset = contact.fetchSemanticsNode().positionInRoot.y - 360f
         val scroll = pane?.config?.get(SemanticsActions.ScrollBy)?.action
-        if (scroll != null) rule.runOnIdle { scroll(0f, offset) }
+        if (scroll != null && System.getProperty("carlink.screenshots") == "true") rule.runOnIdle { scroll(0f, offset) }
         rule.waitForIdle()
         contact.assertIsDisplayed()
         rule.onNodeWithText(ltr("0nezar0@users.noreply.github.com"), useUnmergedTree = true).assertDoesNotExist()
