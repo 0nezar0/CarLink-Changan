@@ -262,7 +262,7 @@ internal fun IssueConfirmSheet(
             Spacer(Modifier.height(if (isCar) 20.dp else 14.dp))
             Note(R.drawable.carlink_ic_lock, stringResource(R.string.carlink_report_public))
             Spacer(Modifier.height(10.dp))
-            Note(R.drawable.carlink_ic_info, stringResource(R.string.carlink_report_email, ltr("0nezar0@users.noreply.github.com")))
+            Note(R.drawable.carlink_ic_info, stringResource(R.string.carlink_report_email, ltr(AppInfo.CONTACT_EMAIL)))
             Spacer(Modifier.height(10.dp))
             Note(R.drawable.carlink_ic_info, stringResource(R.string.carlink_report_sign_in))
             Spacer(Modifier.height(10.dp))

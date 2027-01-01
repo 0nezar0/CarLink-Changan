@@ -495,8 +495,8 @@ private fun InfoCards(facts: AboutFacts, onLicenses: () -> Unit, onCredits: () -
     val context = LocalContext.current
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_about_contact), icon = R.drawable.carlink_ic_info) }) {
         LinkRow(stringResource(R.string.carlink_about_contact),
-            { openLink(context, "mailto:${"0nezar0@users.noreply.github.com"}") },
-            ltr("0nezar0@users.noreply.github.com"), R.drawable.carlink_ic_info)
+            { openLink(context, "mailto:${AppInfo.CONTACT_EMAIL}") },
+            ltr(AppInfo.CONTACT_EMAIL), R.drawable.carlink_ic_info)
     }
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_about_open_source)) }) {
         LinkRow(stringResource(R.string.carlink_about_licenses), onLicenses, stringResource(R.string.carlink_about_licenses_body),
