@@ -45,17 +45,15 @@ class CarLinkLegacyUiScreenshotTest {
         ctx.resources.displayMetrics.heightPixels = heightPx
         ctx.resources.displayMetrics.density = density
         ctx.resources.displayMetrics.densityDpi = (160 * density).toInt()
-        // As CarLinkLegacyActivity.attachBaseContext draws them on the head unit.
-        val scaled = CarLinkScale.wrap(ctx)
-        if (scaled !== ctx) {
-            // A new context from wrap starts from the default screen; keep this one's size.
-            scaled.resources.displayMetrics.let {
-                it.widthPixels = widthPx
-                it.heightPixels = heightPx
-                it.scaledDensity = it.density * scaled.resources.configuration.fontScale
-            }
-        }
-        return scaled
+        // The density CarLinkLegacyActivity.attachBaseContext gives them on the head unit (CarLinkScale),
+        // set on this context so its size and language stay.
+        val factor = CarLinkScale.factor(LegacySettingsPrefs.interfaceScale(ctx),
+            minOf(widthPx, heightPx) / density)
+        CarLinkScale.noteUnscaledDensity(ctx, density)
+        ctx.resources.displayMetrics.density = density * factor
+        ctx.resources.displayMetrics.scaledDensity = density * factor * ctx.resources.configuration.fontScale
+        ctx.resources.displayMetrics.densityDpi = (160 * density * factor).toInt()
+        return ctx
     }
 
     private fun renderToPng(view: View, widthPx: Int, heightPx: Int, fileName: String) {

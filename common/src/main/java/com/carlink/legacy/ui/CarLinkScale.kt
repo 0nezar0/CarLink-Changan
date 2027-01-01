@@ -61,6 +61,11 @@ internal object CarLinkScale {
         return dm.heightPixels / density
     }
 
+    /** For previews that scale a context's density in place, so they keep its size and language. */
+    fun noteUnscaledDensity(c: Context, original: Float) {
+        synchronized(unscaledDensity) { unscaledDensity[c] = original }
+    }
+
     private fun remember(scaled: Context, original: Float): Context {
         synchronized(unscaledDensity) { unscaledDensity[scaled] = original }
         return scaled
