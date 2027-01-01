@@ -27,6 +27,9 @@ class AppVersionTest {
         assertEquals(AppVersion(1, 2, 3), AppVersion.parseVersionName("CS75 Plus 2023 v1.2.3"))
         assertEquals(AppVersion(1, 1), AppVersion.parseVersionName("CS75 Plus 2023 v1.1-hud-test2"))
         assertEquals(AppVersion(1, 0, 17), AppVersion.parseVersionName("1.0.17"))
+        // Builds without the car name in front: `v2.5.8`, and a field or HUD suffix.
+        assertEquals(AppVersion(2, 5, 8), AppVersion.parseVersionName("v2.5.8"))
+        assertEquals(AppVersion(2, 5, 7), AppVersion.parseVersionName("v2.5.7-hud-test"))
         assertNull(AppVersion.parseVersionName("CS75 Plus 2023"))
         assertNull(AppVersion.parseVersionName("Another car v1.1"))
     }
@@ -42,7 +45,8 @@ class AppVersionTest {
     @Test fun namesAndTags() {
         assertEquals("v1.1", AppVersion(1, 1).tag)
         assertEquals("v1.1.2", AppVersion(1, 1, 2).tag)
-        assertEquals("CS75 Plus 2023 v1.1", AppVersion(1, 1).toString())
+        assertEquals("v1.1", AppVersion(1, 1).toString())
+        assertEquals("v1.1.2", AppVersion(1, 1, 2).toString())
         assertEquals("CarLinkBox-CS75Plus2023-v1.1.apk", ReleaseRepo.apkName(AppVersion(1, 1)))
         assertEquals("CarLinkBox-CS75Plus2023-v1.1.apk.sha256", ReleaseRepo.checksumName(AppVersion(1, 1)))
         assertEquals(AppVersion(1, 1), ReleaseRepo.apkVersion("CarLinkBox-CS75Plus2023-v1.1.apk"))

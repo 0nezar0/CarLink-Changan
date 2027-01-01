@@ -65,7 +65,7 @@ android {
         // in-app updater (UpdateVerifier) would not treat it as part of the installed series.
         // scripts/check-version-code.sh and scripts/release.sh read the same properties;
         // docs/RELEASING.md. Overrides stay available for local APKs.
-        versionName = providers.gradleProperty("carlink.versionName").getOrElse("CS75 Plus 2023 v1.6")
+        versionName = providers.gradleProperty("carlink.versionName").getOrElse("v1.6")
         versionCode = providers.gradleProperty("carlink.versionCode")
             .map { it.toInt() }
             .getOrElse(10036)
