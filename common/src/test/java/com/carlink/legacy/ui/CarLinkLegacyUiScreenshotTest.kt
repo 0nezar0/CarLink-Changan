@@ -150,6 +150,43 @@ class CarLinkLegacyUiScreenshotTest {
         }
     }
 
+    /** The Advanced and Lab engine rows added from the main edition, with Show advanced on and Lab unlocked. */
+    @Test
+    fun settingsAdvancedCardsShowTheMainEditionEngineRows() {
+        val ctx = rtlContext(1920, 720)
+        LegacySettingsPrefs.setShowAdvanced(ctx, true)
+        LegacySettingsPrefs.setLabUnlocked(ctx, true)
+        val settings = CarLinkSettingsLayout(ctx, CarLinkPalette.Dark, noopSettings())
+        val scroll = CarLinkSettingsLayout::class.java.getDeclaredField("contentScrollView")
+            .apply { isAccessible = true }.get(settings) as android.widget.ScrollView
+        val expected = mapOf(
+            CarLinkSettingsLayout.Tab.CONNECTION to R.string.carlink_advanced_cp_usb_charging_title,
+            CarLinkSettingsLayout.Tab.DISPLAY to R.string.carlink_advanced_cp_scale_title,
+            CarLinkSettingsLayout.Tab.SOUND to R.string.carlink_advanced_aa_sink_title,
+            CarLinkSettingsLayout.Tab.CAR to R.string.carlink_advanced_aa_rotary_title,
+            CarLinkSettingsLayout.Tab.GENERAL to R.string.carlink_advanced_cp_debug_title,
+        )
+        for ((tab, title) in expected) {
+            settings.selectTab(tab)
+            assertTrue("$tab shows the added advanced rows", texts(settings).contains(ctx.getString(title)))
+            renderToPng(settings, 1920, 720, "settings-advanced-${tab.name.lowercase()}-top-ar-1920x720.png")
+            val content = scroll.getChildAt(0)
+            var y = 600
+            var page = 1
+            while (y < content.height - 120) {
+                scroll.scrollTo(0, y)
+                renderToPng(settings, 1920, 720, "settings-advanced-${tab.name.lowercase()}-p$page-ar-1920x720.png")
+                y += 600
+                page++
+            }
+        }
+        settings.selectTab(CarLinkSettingsLayout.Tab.AUTOKIT)
+        assertTrue(texts(settings).contains(ctx.getString(R.string.carlink_box_info_title)))
+        renderToPng(settings, 1920, 720, "settings-autokit-ar-1920x720.png")
+        LegacySettingsPrefs.setShowAdvanced(ctx, false)
+        LegacySettingsPrefs.setLabUnlocked(ctx, false)
+    }
+
     @Test
     fun aboutScreenShowsTheUpdaterWhereTheMainEditionHasIt() {
         for ((tag, w, h) in sizes) {
