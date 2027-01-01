@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CarLink: the same updater texts as the main edition, under CarLinkBox Lite. -->
+    <string name="update_section">Frissítések</string>
+    <string name="update_auto_check">Frissítések automatikus keresése</string>
+    <string name="update_auto_description">6 óránként, amíg a CarLinkBox Lite nyitva van, és nincs telefon csatlakoztatva. Kérdés nélkül semmi sem töltődik le.</string>
+    <string name="update_check_now">Frissítések keresése</string>
+    <string name="update_checking">Ellenőrzés…</string>
+    <string name="update_up_to_date">Naprakész</string>
+    <string name="update_available">Elérhető a CarLinkBox Lite %1$s</string>
+    <string name="update_no_notes">Ehhez a verzióhoz nincs kiadási jegyzet.</string>
+    <string name="update_parked_notice">Lépjen ki a CarPlayből a frissítés letöltése vagy telepítése előtt.</string>
+    <string name="update_download">Letöltés és telepítés</string>
+    <string name="update_downloading">A CarLinkBox Lite letöltése</string>
+    <string name="update_install_title">A CarLinkBox Lite %1$s telepítése</string>
+    <string name="update_install_notice">Erősítse meg az Android telepítőképernyőjén. Frissítés közben a CarLinkBox Lite bezárul; ha kész, nyissa meg újra.</string>
+    <string name="update_install">Telepítés kézzel</string>
+    <string name="update_permission_title">Engedélyezze, hogy a CarLinkBox Lite telepítse a frissítést</string>
+    <string name="update_permission_message">Az Androidnak egyszer van szüksége az engedélyére. A következő képernyőn kapcsolja be: „Engedélyezés ebből a forrásból”, majd térjen vissza a CarLinkBox Lite alkalmazáshoz. A frissítés magától folytatódik.</string>
+    <string name="update_open_settings">Beállítások megnyitása</string>
+    <string name="update_disconnect_first">Lépjen ki a CarPlayből a frissítés letöltése vagy telepítése előtt.</string>
+    <string name="update_install_unavailable">A frissítés nem települt</string>
+    <string name="update_failed">A frissítés nem települt</string>
+    <string name="update_verifying">Ellenőrizzük, hogy a fájl teljes, és a CarLinkBox Lite írta alá.</string>
+    <string name="update_downloading_phase">A CarLinkBox Lite alkalmazást tovább használhatja. Addig semmi sem települ, amíg a letöltést ellenőriztük.</string>
+    <string name="update_manual_saved">Mentett fájl: %1$s</string>
+    <string name="update_manual_install_help">Az Android nem telepítette a frissítést. Próbálja újra.\n\nMentett fájl: %1$s</string>
+    <string name="update_manual_install_no_copy">Az Android nem telepítette a frissítést. Próbálja újra.\n\nA CarLinkBox Lite letöltési oldala: https://0nezar0.github.io/carlink-releases/lite/</string>
+    <string name="update_notes_heading">Újdonságok</string>
+    <string name="update_available_heading">Frissítés elérhető</string>
+    <string name="update_available_subtitle">CarLinkBox Lite %1$s</string>
+    <string name="update_available_description">A CarLinkBox Lite alkalmazást tovább használhatja. Addig semmi sem települ, amíg a letöltést ellenőriztük.</string>
+    <string name="update_ready_heading">CarLinkBox Lite</string>
+    <string name="update_ready_subtitle">CarLinkBox Lite %1$s</string>
+    <string name="update_dialog_subtitle">CarLinkBox Lite</string>
+    <string name="update_progress_step_download">A CarLinkBox Lite letöltése</string>
+    <string name="update_progress_step_verify">A letöltés ellenőrzése</string>
+    <string name="update_progress_step_prepare">Telepítés előkészítése</string>
+    <string name="update_preparing">Telepítés előkészítése</string>
+    <string name="update_continue_background">Bezárás</string>
+    <string name="update_tls_unavailable">Nem sikerült elérni a GitHubot. Ellenőrizze az internetkapcsolatot, és próbálja újra.\n\nA CarLinkBox Lite letöltési oldala: https://0nezar0.github.io/carlink-releases/lite/</string>
+    <string name="update_network_timeout">Nem sikerült elérni a GitHubot. Ellenőrizze az internetkapcsolatot, és próbálja újra.\n\nA CarLinkBox Lite letöltési oldala: %1$s</string>
+</resources>

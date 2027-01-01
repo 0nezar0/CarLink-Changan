@@ -286,11 +286,11 @@
     <string name="carlink_settings_about_open">About CarLinkBox Lite</string>
     <string name="carlink_update_check_now">Check for updates</string>
     <string name="carlink_update_check_now_detail">Look for a newer CarLinkBox Lite release.</string>
-    <string name="carlink_update_available">Update available: %1$s</string>
+    <string name="carlink_update_available">CarLinkBox Lite %1$s is available</string>
     <string name="carlink_update_auto">Automatically check for updates</string>
-    <string name="carlink_update_auto_detail">Look for a new release a little after each launch.</string>
+    <string name="carlink_update_auto_detail">Every 6 hours while CarLinkBox Lite is open and no phone is connected. Nothing downloads without asking.</string>
     <string name="carlink_update_tests">Get test versions</string>
-    <string name="carlink_update_tests_detail">Also offer pre-release (test) builds, not only stable ones.</string>
+    <string name="carlink_update_tests_detail">Also offer test versions published before a release. They may have new problems; please report them. Each is checked and signed like a release.</string>
 
     <!-- Advanced and Lab -->
     <string name="carlink_settings_advanced">Advanced</string>

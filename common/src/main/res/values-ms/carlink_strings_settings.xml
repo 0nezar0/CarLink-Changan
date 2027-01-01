@@ -253,11 +253,11 @@
     <string name="carlink_settings_about_open">Perihal CarLinkBox Lite</string>
     <string name="carlink_update_check_now">Cari kemas kini</string>
     <string name="carlink_update_check_now_detail">Cari keluaran CarLinkBox Lite yang lebih baharu.</string>
-    <string name="carlink_update_available">Kemas kini tersedia: %1$s</string>
+    <string name="carlink_update_available">CarLinkBox Lite %1$s tersedia</string>
     <string name="carlink_update_auto">Cari kemas kini secara automatik</string>
-    <string name="carlink_update_auto_detail">Cari keluaran baharu sebentar selepas setiap pelancaran.</string>
+    <string name="carlink_update_auto_detail">Setiap 6 jam semasa CarLinkBox Lite dibuka dan tiada telefon disambungkan. Tiada apa yang dimuat turun tanpa bertanya.</string>
     <string name="carlink_update_tests">Dapatkan versi ujian</string>
-    <string name="carlink_update_tests_detail">Tawarkan juga keluaran pra-keluaran (ujian), bukan yang stabil sahaja.</string>
+    <string name="carlink_update_tests_detail">Turut menawarkan versi ujian yang diterbitkan sebelum keluaran. Ia mungkin ada masalah baharu; sila laporkannya. Setiap satu disemak dan ditandatangani seperti keluaran rasmi.</string>
     <string name="carlink_settings_advanced">Lanjutan</string>
     <string name="carlink_settings_advanced_detail">Tetapan enjin untuk pemandu berpengalaman. Menukar nilai gambar atau saiz di sini menetapkan tetapan sepadan di atas kepada Tersuai.</string>
     <string name="carlink_settings_lab">Makmal</string>

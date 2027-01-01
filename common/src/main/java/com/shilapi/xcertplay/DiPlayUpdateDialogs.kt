@@ -143,7 +143,7 @@ internal object DiPlayUpdateDialogs {
     private fun contentLabel(activity: Activity, root: LinearLayout, message: String,
                              asNotes: Boolean) {
         if (asNotes) {
-            root.addView(text(activity, activity.getString(R.string.update_notes_heading),
+            root.addView(text(activity, activity.getString(R.string.carlink_update_whats_new), // CarLink
                 17f, WHITE, true))
             root.addView(space(activity, 10))
             // Render Markdown-ish release notes as short cyan-dot rows without exposing raw markers.
@@ -215,9 +215,9 @@ internal object DiPlayUpdateDialogs {
     fun available(activity: Activity, version: String, notes: String, safetyNotice: String,
                   primaryLabel: String, secondaryLabel: String, onPrimary: () -> Unit): Dialog {
         val root = panel(activity)
-        heading(activity, root, activity.getString(R.string.update_available_heading),
-            activity.getString(R.string.update_available_subtitle, version), ICON_PACKAGE,
-            activity.getString(R.string.update_available_description))
+        heading(activity, root, activity.getString(R.string.carlink_update_available_title), // CarLink
+            activity.getString(R.string.carlink_update_version, version), ICON_PACKAGE, // CarLink
+            null) // CarLink
         contentLabel(activity, root, notes, true)
         root.addView(space(activity, 12))
         root.addView(text(activity, safetyNotice, 12f, FADED))
@@ -228,8 +228,8 @@ internal object DiPlayUpdateDialogs {
                      primaryLabel: String, secondaryLabel: String,
                      onPrimary: () -> Unit): Dialog {
         val root = panel(activity)
-        heading(activity, root, activity.getString(R.string.update_ready_heading),
-            activity.getString(R.string.update_ready_subtitle, version),
+        heading(activity, root, activity.getString(R.string.update_ready_heading), // CarLink
+            activity.getString(R.string.carlink_update_version, version), // CarLink
             ICON_READY)
         contentLabel(activity, root, message, false)
         return footer(activity, root, primaryLabel, secondaryLabel, onPrimary)
@@ -271,8 +271,8 @@ internal object DiPlayUpdateDialogs {
             }
         }
         fun verifying(activity: Activity) {
-            phase.text = activity.getString(R.string.update_verifying)
-            detail.text = activity.getString(R.string.update_verifying)
+            phase.text = activity.getString(R.string.carlink_update_verifying_body) // CarLink
+            detail.text = activity.getString(R.string.carlink_update_verifying_body) // CarLink
             activate(1)
             bar.isIndeterminate = true
             percent.text = ""
@@ -301,7 +301,7 @@ internal object DiPlayUpdateDialogs {
         titles.addView(text(activity, activity.getString(R.string.update_downloading),
             23f, WHITE, true))
         titles.addView(space(activity, 6))
-        titles.addView(text(activity, activity.getString(R.string.update_downloading_phase),
+        titles.addView(text(activity, activity.getString(R.string.carlink_update_download_body), // CarLink
             15f, MUTED))
         row.addView(titles, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(row)
@@ -331,7 +331,7 @@ internal object DiPlayUpdateDialogs {
 
         val stepLabels = listOf(
             activity.getString(R.string.update_progress_step_download),
-            activity.getString(R.string.update_progress_step_verify),
+            activity.getString(R.string.carlink_update_verifying_title), // CarLink
             activity.getString(R.string.update_progress_step_prepare))
         val views = stepLabels.mapIndexed { index, title ->
             text(activity, (if (index == 0) "◉" else "○") + "   " + title,
@@ -339,7 +339,7 @@ internal object DiPlayUpdateDialogs {
                 tag = title
             }
         }
-        val phase = text(activity, activity.getString(R.string.update_downloading_phase),
+        val phase = text(activity, activity.getString(R.string.carlink_update_download_body), // CarLink
             14f, MUTED)
         val detail = text(activity, "", 13f, FADED)
         views.forEachIndexed { index, view ->
@@ -362,7 +362,7 @@ internal object DiPlayUpdateDialogs {
         root.addView(line(activity))
         root.addView(space(activity, 20))
         var dialog: Dialog? = null
-        root.addView(actions(activity, activity.getString(R.string.update_continue_background),
+        root.addView(actions(activity, activity.getString(R.string.carlink_update_close), // CarLink
             activity.getString(android.R.string.cancel),
             {
                 dialog?.dismiss()

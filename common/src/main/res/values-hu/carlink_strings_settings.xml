@@ -254,11 +254,11 @@
     <string name="carlink_settings_about_open">A CarLinkBox Lite névjegye</string>
     <string name="carlink_update_check_now">Frissítések keresése</string>
     <string name="carlink_update_check_now_detail">Újabb CarLinkBox Lite kiadás keresése.</string>
-    <string name="carlink_update_available">Elérhető frissítés: %1$s</string>
+    <string name="carlink_update_available">Elérhető a CarLinkBox Lite %1$s</string>
     <string name="carlink_update_auto">Frissítések automatikus keresése</string>
-    <string name="carlink_update_auto_detail">Új kiadás keresése röviddel minden indítás után.</string>
-    <string name="carlink_update_tests">Tesztverziók kérése</string>
-    <string name="carlink_update_tests_detail">Előzetes (teszt) kiadások felajánlása is, nem csak a stabilak.</string>
+    <string name="carlink_update_auto_detail">6 óránként, amíg a CarLinkBox Lite nyitva van, és nincs telefon csatlakoztatva. Kérdés nélkül semmi sem töltődik le.</string>
+    <string name="carlink_update_tests">Tesztverziók fogadása</string>
+    <string name="carlink_update_tests_detail">A kiadás előtt megjelent tesztverziókat is felajánlja. Új hibáik lehetnek; kérjük, jelezze őket. Mindegyiket a kiadásokhoz hasonlóan ellenőrizzük és aláírjuk.</string>
     <string name="carlink_settings_advanced">Haladó</string>
     <string name="carlink_settings_advanced_detail">Motorbeállítások tapasztalt vezetőknek. Ha itt egy kép- vagy méretértéket módosít, a fenti megfelelő beállítás Egyénire vált.</string>
     <string name="carlink_settings_lab">Labor</string>

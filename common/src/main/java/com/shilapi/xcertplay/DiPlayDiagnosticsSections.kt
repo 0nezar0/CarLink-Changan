@@ -48,7 +48,7 @@ internal fun DiPlayActivity.addUtilitiesSections(content: LinearLayout) {
     filteredSection(content, SettingsSection.ABOUT,
         getString(R.string.about), R.drawable.ic_dp_about) { card ->
         card.addView(button(getString(R.string.about_diplay), false) { page = "about"; render() }, matchButton(0, 60))
-        card.addView(button(getString(R.string.update_check_now), false) { updater.check(manual = true) }, matchButton(10, 60))
+        card.addView(button(getString(R.string.carlink_update_check_now), false) { updater.check(manual = true) }, matchButton(10, 60)) // CarLink
         updateAvailabilityRow(card)
     }
     languageSettings(content)

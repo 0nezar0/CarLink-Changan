@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CarLink: the same updater texts as the main edition, under CarLinkBox Lite. -->
+    <string name="update_section">Güncellemeler</string>
+    <string name="update_auto_check">Güncellemeleri otomatik denetle</string>
+    <string name="update_auto_description">CarLinkBox Lite açıkken ve telefon bağlı değilken her 6 saatte bir. Sormadan hiçbir şey indirilmez.</string>
+    <string name="update_check_now">Güncellemeleri denetle</string>
+    <string name="update_checking">Denetleniyor…</string>
+    <string name="update_up_to_date">Güncelsiniz</string>
+    <string name="update_available">CarLinkBox Lite %1$s kullanılabilir</string>
+    <string name="update_no_notes">Bu sürüm için yayın notu yok.</string>
+    <string name="update_parked_notice">Bir güncellemeyi indirmeden veya yüklemeden önce CarPlay’den çıkın.</string>
+    <string name="update_download">İndir ve yükle</string>
+    <string name="update_downloading">CarLinkBox Lite indiriliyor</string>
+    <string name="update_install_title">CarLinkBox Lite %1$s yükleniyor</string>
+    <string name="update_install_notice">Android’in yükleme ekranında onaylayın. Güncelleme sırasında CarLinkBox Lite kapanır; bitince yeniden açın.</string>
+    <string name="update_install">Elle yükle</string>
+    <string name="update_permission_title">CarLinkBox Lite’in güncellemeyi yüklemesine izin verin</string>
+    <string name="update_permission_message">Android bir kez izin ister. Sonraki ekranda “Bu kaynaktan izin ver”i açın ve CarLinkBox Lite’e dönün. Güncelleme kendiliğinden devam eder.</string>
+    <string name="update_open_settings">Ayarları aç</string>
+    <string name="update_disconnect_first">Bir güncellemeyi indirmeden veya yüklemeden önce CarPlay’den çıkın.</string>
+    <string name="update_install_unavailable">Güncelleme yüklenmedi</string>
+    <string name="update_failed">Güncelleme yüklenmedi</string>
+    <string name="update_verifying">Dosyanın eksiksiz ve CarLinkBox Lite tarafından imzalı olduğu doğrulanıyor.</string>
+    <string name="update_downloading_phase">CarLinkBox Lite’i kullanmaya devam edebilirsiniz. İndirme kontrol edilene kadar hiçbir şey yüklenmez.</string>
+    <string name="update_manual_saved">Kaydedilen dosya: %1$s</string>
+    <string name="update_manual_install_help">Android güncellemeyi yüklemedi. Yeniden deneyin.\n\nKaydedilen dosya: %1$s</string>
+    <string name="update_manual_install_no_copy">Android güncellemeyi yüklemedi. Yeniden deneyin.\n\nCarLinkBox Lite indirme sayfası: https://0nezar0.github.io/carlink-releases/lite/</string>
+    <string name="update_notes_heading">Yenilikler</string>
+    <string name="update_available_heading">Güncelleme var</string>
+    <string name="update_available_subtitle">CarLinkBox Lite %1$s</string>
+    <string name="update_available_description">CarLinkBox Lite’i kullanmaya devam edebilirsiniz. İndirme kontrol edilene kadar hiçbir şey yüklenmez.</string>
+    <string name="update_ready_heading">CarLinkBox Lite</string>
+    <string name="update_ready_subtitle">CarLinkBox Lite %1$s</string>
+    <string name="update_dialog_subtitle">CarLinkBox Lite</string>
+    <string name="update_progress_step_download">CarLinkBox Lite indiriliyor</string>
+    <string name="update_progress_step_verify">İndirme kontrol ediliyor</string>
+    <string name="update_progress_step_prepare">Yükleme hazırlanıyor</string>
+    <string name="update_preparing">Yükleme hazırlanıyor</string>
+    <string name="update_continue_background">Kapat</string>
+    <string name="update_tls_unavailable">GitHub’a ulaşılamadı. İnternet bağlantısını kontrol edip yeniden deneyin.\n\nCarLinkBox Lite indirme sayfası: https://0nezar0.github.io/carlink-releases/lite/</string>
+    <string name="update_network_timeout">GitHub’a ulaşılamadı. İnternet bağlantısını kontrol edip yeniden deneyin.\n\nCarLinkBox Lite indirme sayfası: %1$s</string>
+</resources>

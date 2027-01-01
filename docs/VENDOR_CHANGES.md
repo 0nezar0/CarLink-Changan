@@ -19,6 +19,8 @@ marked `CarLink` in the source.
 | `autoreceiver` `VideoKeyframeScanner.isKeyframe` | Scans the whole access unit and checks each NAL header's validity (open-headunit 228a0402) | A keyframe past the first few NAL headers, or next to an invalid header, was missed, so the picture broke up until the next keyframe |
 | `common` `AirPlayPersistence.loadDebugLogsEnabled` | Default false, as the main edition | A fresh install keeps no diagnostic log unless the driver turns it on |
 | `common` `DiPlayUpdateClient.carlinkFetch` | Public read-text over the engine's legacy-TLS stack (host still checked by `isApprovedHost`) | Lite's in-app updater lists its own `lite-<n>` releases without a second HTTP client |
+| `common` `res/values*/update_strings.xml`, `update_availability.xml`; `DiPlayUpdateDialogs`, `DiPlayUpdater`, `DiPlayActivity`, `DiPlayDiagnosticsSections` updater texts | The engine's name and updater wording | CarLinkBox Lite and the main edition's updater texts in all 11 CarLink languages |
+| `common` `DiPlayUpdater` timeout link and signing error; `DiPlayApkInstaller` clip label and fallback file name | The engine's release page and name | Lite's own download page and CarLinkBox Lite |
 | `common` `CarPlayHostActivity` | Home and Settings, and missing CarPlay files, open CarLink; microphone level applied | The driver sees one app |
 | `common` `BootReceiver`, `UsbDeviceAutoLaunchReceiver`, `WifiForegroundTrigger`, `NavigationWidget`, `CarPlayHostVideoLayout`, `FloatingDotOverlay`, `CarPlayHostSessionListener` | Open `CarLinkLegacyActivity` instead of `DiPlayActivity` | Same |
 | `common` `UsbDeviceAutoLaunchReceiver` | A plugged-in phone opens CarLink while "Connect when plugged in" is on | That setting had no effect with CarLink closed |
@@ -38,7 +40,7 @@ and a +6 dB playback level (stream volume stops at 150 %).
 
 | File | Upstream | CarLink |
 |---|---|---|
-| `common`, `autoreceiver`: `res/values*/` texts | "DiPlay", "DiAuto", "Open Headunit" | "CarLink Box" in every text a driver can read. Credits, licence texts and the engine's own updater keep the original project names. |
+| `common`, `autoreceiver`: `res/values*/` texts | "DiPlay", "DiAuto", "Open Headunit" | "CarLink Box" in every text a driver can read. Credits and licence texts keep the project names. |
 | `CarPlayHostAirPlaySetup.kt` (iAP2 `name`, `label`, AirPlay `deviceName`) | "DiPlay" | "CarLink Box": the name the iPhone shows. Device ID, host name and serial number are unchanged, so a pairing stays the same accessory. |
 | `openheadunit/utils/Settings.kt` (`vehicleDisplayName` default) | "DiAuto" | "CarLink Box": the name Android Auto shows. |
 | `DiPlaySessionService.kt`, `NavigationWidget.kt`, `AapForeground.kt`, `DummyVpnService.kt` | Engine names in notifications | "CarLink Box". |

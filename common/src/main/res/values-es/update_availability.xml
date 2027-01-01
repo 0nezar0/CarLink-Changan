@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- CarLink: the same updater texts as the main edition, under CarLinkBox Lite. -->
     <!-- A background update check offers the release as a tappable row, never as a dialog. -->
-    <string name="update_available_row">La versión %1$s está disponible · Toca para ver</string>
+    <string name="update_available_row">CarLinkBox Lite %1$s está disponible</string>
 </resources>

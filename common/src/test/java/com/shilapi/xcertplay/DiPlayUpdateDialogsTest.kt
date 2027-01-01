@@ -48,7 +48,7 @@ class DiPlayUpdateDialogsTest {
             assertEquals(41, descendants.filterIsInstance<ProgressBar>().single().progress)
             progress.verifying(activity)
             assertTrue(descendants.filterIsInstance<TextView>().any {
-                it.text == activity.getString(R.string.update_verifying)
+                it.text == activity.getString(R.string.carlink_update_verifying_body)
             })
         } finally {
             progress.dismiss()

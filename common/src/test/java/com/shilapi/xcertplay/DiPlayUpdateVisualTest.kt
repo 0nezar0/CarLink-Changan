@@ -73,14 +73,14 @@ class DiPlayUpdateVisualTest {
             assertTrue(nodes.filterIsInstance<TextView>().any { it.text.contains("MB/s") })
             progress.verifying(activity)
             assertTrue(nodes.filterIsInstance<TextView>().any {
-                it.text == activity.getString(R.string.update_verifying)
+                it.text == activity.getString(R.string.carlink_update_verifying_body)
             })
             progress.preparing(activity)
             assertTrue(nodes.filterIsInstance<TextView>().any {
                 it.text == activity.getString(R.string.update_preparing)
             })
             nodes.filterIsInstance<Button>()
-                .first { it.text.toString() == activity.getString(R.string.update_continue_background) }
+                .first { it.text.toString() == activity.getString(R.string.carlink_update_close) }
                 .performClick()
             assertTrue(backgrounded)
             assertFalse(cancelled)

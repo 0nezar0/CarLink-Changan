@@ -109,7 +109,7 @@ internal object DiPlayApkInstaller {
 
     private fun tryCreateCopy(verifiedApk: File, verify: (File) -> Unit, directory: File): File? {
         if (!directory.isDirectory && !directory.mkdirs()) return null
-        val name = verifiedApk.name.removeSuffix(".apk").take(90).ifBlank { "DiPlay-update" }
+        val name = verifiedApk.name.removeSuffix(".apk").take(90).ifBlank { "CarLinkBoxLite-update" } // CarLink
         var destination: File? = null
         try {
             val target = File.createTempFile("$name-", ".apk", directory)
@@ -159,7 +159,7 @@ internal object DiPlayApkInstaller {
                 context, "${context.packageName}.apk-updates", verifiedApk,
             )
             intents += contentIntents(uri).onEach {
-                it.clipData = ClipData.newUri(context.contentResolver, "DiPlay update", uri)
+                it.clipData = ClipData.newUri(context.contentResolver, "CarLinkBox Lite update", uri) // CarLink
             }
         } catch (error: Exception) {
             Log.w(TAG, "FileProvider update URI unavailable", error)

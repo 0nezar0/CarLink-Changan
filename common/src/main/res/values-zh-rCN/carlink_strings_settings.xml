@@ -253,11 +253,11 @@
     <string name="carlink_settings_about_open">关于 CarLinkBox Lite</string>
     <string name="carlink_update_check_now">检查更新</string>
     <string name="carlink_update_check_now_detail">查找更新的 CarLinkBox Lite 版本。</string>
-    <string name="carlink_update_available">有可用更新：%1$s</string>
+    <string name="carlink_update_available">CarLinkBox Lite %1$s 现已推出</string>
     <string name="carlink_update_auto">自动检查更新</string>
-    <string name="carlink_update_auto_detail">每次启动后稍候查找新版本。</string>
+    <string name="carlink_update_auto_detail">在 CarLinkBox Lite 已打开且未连接手机时，每 6 小时检查一次。未经询问不会下载任何内容。</string>
     <string name="carlink_update_tests">获取测试版</string>
-    <string name="carlink_update_tests_detail">同时提供预发布（测试）版本，而不仅是稳定版。</string>
+    <string name="carlink_update_tests_detail">也会提供正式版之前发布的测试版。它们可能有新问题，请反馈。每个测试版都会像正式版一样经过校验和签名。</string>
     <string name="carlink_settings_advanced">高级</string>
     <string name="carlink_settings_advanced_detail">面向有经验用户的引擎设置。在此更改画面或尺寸值会将上方对应设置设为“自定义”。</string>
     <string name="carlink_settings_lab">实验室</string>

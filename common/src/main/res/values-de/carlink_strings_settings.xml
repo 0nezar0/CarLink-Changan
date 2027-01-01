@@ -254,11 +254,11 @@
     <string name="carlink_settings_about_open">Über CarLinkBox Lite</string>
     <string name="carlink_update_check_now">Nach Updates suchen</string>
     <string name="carlink_update_check_now_detail">Nach einer neueren CarLinkBox Lite-Version suchen.</string>
-    <string name="carlink_update_available">Update verfügbar: %1$s</string>
+    <string name="carlink_update_available">CarLinkBox Lite %1$s ist verfügbar</string>
     <string name="carlink_update_auto">Automatisch nach Updates suchen</string>
-    <string name="carlink_update_auto_detail">Kurz nach jedem Start nach einer neuen Version suchen.</string>
-    <string name="carlink_update_tests">Testversionen beziehen</string>
-    <string name="carlink_update_tests_detail">Auch Vorabversionen (Test) anbieten, nicht nur stabile.</string>
+    <string name="carlink_update_auto_detail">Alle 6 Stunden, solange CarLinkBox Lite geöffnet ist und kein Telefon verbunden ist. Es wird nichts ohne Nachfrage heruntergeladen.</string>
+    <string name="carlink_update_tests">Testversionen erhalten</string>
+    <string name="carlink_update_tests_detail">Bietet auch Testversionen an, die vor einem Release erscheinen. Sie können neue Probleme haben; bitte melden Sie sie. Jede wird wie ein Release geprüft und signiert.</string>
     <string name="carlink_settings_advanced">Erweitert</string>
     <string name="carlink_settings_advanced_detail">Engine-Einstellungen für erfahrene Fahrer. Wenn Sie hier einen Bild- oder Größenwert ändern, wird die passende Einstellung oben auf Benutzerdefiniert gesetzt.</string>
     <string name="carlink_settings_lab">Lab</string>

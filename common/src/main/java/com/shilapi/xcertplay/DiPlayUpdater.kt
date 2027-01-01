@@ -60,11 +60,11 @@ internal class DiPlayUpdater(private val activity: DiPlayActivity) {
     fun check(manual: Boolean) {
         if (closed) return
         if (busy) {
-            if (manual) toast(R.string.update_checking)
+            if (manual) toast(R.string.carlink_about_updates_checking) // CarLink
             return
         }
         busy = true
-        if (manual) toast(R.string.update_checking)
+        if (manual) toast(R.string.carlink_about_updates_checking) // CarLink
         worker.execute {
             try {
                 val installed = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
@@ -73,7 +73,7 @@ internal class DiPlayUpdater(private val activity: DiPlayActivity) {
                 if (!manual) prefs.edit().putLong("last_success", System.currentTimeMillis()).apply()
                 onUi {
                     when {
-                        release == null -> if (manual) toast(R.string.update_up_to_date)
+                        release == null -> if (manual) toast(R.string.carlink_about_updates_up_to_date) // CarLink
                         UpdatePromptPolicy.opensDialog(manual) -> showRelease(release)
                         else -> publishRelease(release)
                     }
@@ -106,10 +106,10 @@ internal class DiPlayUpdater(private val activity: DiPlayActivity) {
     private fun showRelease(release: DiPlayUpdateClient.Release) {
         availableRelease = release
         onReleaseAvailable?.invoke(release.tag)
-        val notes = release.notes.ifBlank { activity.getString(R.string.update_no_notes) }
+        val notes = release.notes.ifBlank { activity.getString(R.string.carlink_update_no_notes) } // CarLink
         DiPlayUpdateDialogs.available(
-            activity, release.tag, notes, activity.getString(R.string.update_parked_notice),
-            activity.getString(R.string.update_download),
+            activity, release.tag, notes, activity.getString(R.string.carlink_update_disconnect_first), // CarLink
+            activity.getString(R.string.carlink_update_download), // CarLink
             activity.getString(android.R.string.cancel),
         ) { download(release) }
     }
@@ -117,7 +117,7 @@ internal class DiPlayUpdater(private val activity: DiPlayActivity) {
     private fun download(release: DiPlayUpdateClient.Release) {
         if (closed || busy) return
         if (CarPlayBackgroundSession.hasSession()) {
-            showNotice(R.string.update_disconnect_first)
+            showNotice(R.string.carlink_update_disconnect_first) // CarLink
             return
         }
         val request = UpdateDownload()
@@ -206,38 +206,38 @@ internal class DiPlayUpdater(private val activity: DiPlayActivity) {
         val installedCerts = installed.signatures?.map { it.toCharsString() }?.sorted()
         val candidateCerts = candidate.signatures?.map { it.toCharsString() }?.sorted()
         if (installedCerts.isNullOrEmpty() || candidateCerts != installedCerts) {
-            throw IOException("APK signing certificate differs from the installed DiPlay app")
+            throw IOException("APK signing certificate differs from the installed CarLinkBox Lite app") // CarLink
         }
     }
 
     private fun showInstallPrompt(file: File, version: String) {
         val copiedToDownloads = publicInstallCopy
         val message = buildString {
-            append(activity.getString(R.string.update_install_notice))
+            append(activity.getString(R.string.carlink_update_installing_body)) // CarLink
             if (copiedToDownloads != null) {
                 append("\n\n")
-                append(activity.getString(R.string.update_manual_saved, copiedToDownloads.absolutePath))
+                append(activity.getString(R.string.carlink_update_manual_path, copiedToDownloads.absolutePath)) // CarLink
             }
         }
         DiPlayUpdateDialogs.installReady(
             activity, version, message,
-            activity.getString(R.string.update_install),
+            activity.getString(R.string.carlink_update_install_manually), // CarLink
             activity.getString(android.R.string.cancel),
         ) { requestInstall(file) }
     }
 
     private fun requestInstall(file: File) {
         if (CarPlayBackgroundSession.hasSession()) {
-            showNotice(R.string.update_disconnect_first)
+            showNotice(R.string.carlink_update_disconnect_first) // CarLink
             return
         }
         if (isRealSdkAtLeast(26) && !activity.packageManager.canRequestPackageInstalls()) {
             awaitingInstallPermission = file
             DiPlayUpdateDialogs.confirm(
                 activity,
-                activity.getString(R.string.update_permission_title),
-                activity.getString(R.string.update_permission_message),
-                activity.getString(R.string.update_open_settings),
+                activity.getString(R.string.carlink_update_permission_title), // CarLink
+                activity.getString(R.string.carlink_update_permission_body), // CarLink
+                activity.getString(R.string.carlink_update_open_settings), // CarLink
                 activity.getString(android.R.string.cancel),
             ) {
                 try {
@@ -269,7 +269,7 @@ internal class DiPlayUpdater(private val activity: DiPlayActivity) {
         }
         DiPlayUpdateDialogs.confirm(
             activity,
-            activity.getString(R.string.update_install_unavailable),
+            activity.getString(R.string.carlink_update_failed_title), // CarLink
             message,
             activity.getString(android.R.string.ok),
         ) {}
@@ -278,7 +278,7 @@ internal class DiPlayUpdater(private val activity: DiPlayActivity) {
     private fun showNotice(message: Int) {
         DiPlayUpdateDialogs.confirm(
             activity,
-            activity.getString(R.string.update_failed),
+            activity.getString(R.string.carlink_update_failed_title), // CarLink
             activity.getString(message),
             activity.getString(android.R.string.ok),
         ) {}
@@ -292,8 +292,8 @@ internal class DiPlayUpdater(private val activity: DiPlayActivity) {
         if (isRealSdkAtLeast(26) && activity.packageManager.canRequestPackageInstalls()) {
             awaitingInstallPermission = null
             DiPlayUpdateDialogs.installReady(
-                activity, "", activity.getString(R.string.update_install_notice),
-                activity.getString(R.string.update_install),
+                activity, "", activity.getString(R.string.carlink_update_installing_body), // CarLink
+                activity.getString(R.string.carlink_update_install_manually), // CarLink
                 activity.getString(android.R.string.cancel),
             ) { requestInstall(file) }
         }
@@ -319,12 +319,12 @@ internal class DiPlayUpdater(private val activity: DiPlayActivity) {
             DiPlayUpdateClient.isObsoleteSslv3Failure(error) ->
                 activity.getString(R.string.update_tls_unavailable)
             isTimeout ->
-                activity.getString(R.string.update_network_timeout, "https://github.com/chery-coder/DiPlay-Legacy-Android/releases")
+                activity.getString(R.string.update_network_timeout, com.carlink.legacy.update.LegacyUpdateCheck.PAGE_URL) // CarLink
             else -> error.message ?: error.javaClass.simpleName
         }
         DiPlayUpdateDialogs.confirm(
             activity,
-            activity.getString(R.string.update_failed),
+            activity.getString(R.string.carlink_update_failed_title), // CarLink
             message,
             activity.getString(android.R.string.ok),
         ) {}

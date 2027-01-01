@@ -267,11 +267,11 @@
     <string name="carlink_settings_about_open">حول CarLinkBox Lite</string>
     <string name="carlink_update_check_now">التحقق من التحديثات</string>
     <string name="carlink_update_check_now_detail">ابحث عن إصدار أحدث من CarLinkBox Lite.</string>
-    <string name="carlink_update_available">يوجد تحديث: %1$s</string>
+    <string name="carlink_update_available">يتوفر CarLinkBox Lite %1$s</string>
     <string name="carlink_update_auto">التحقق تلقائياً من التحديثات</string>
-    <string name="carlink_update_auto_detail">ابحث عن إصدار جديد بعد كل تشغيل بقليل.</string>
-    <string name="carlink_update_tests">جلب النسخ التجريبية</string>
-    <string name="carlink_update_tests_detail">اعرض أيضاً النسخ التجريبية، لا المستقرة فقط.</string>
+    <string name="carlink_update_auto_detail">كل 6 ساعات أثناء فتح CarLinkBox Lite وعدم اتصال أي جوال. لا يُنزَّل شيء دون سؤالك.</string>
+    <string name="carlink_update_tests">الحصول على نسخ تجريبية</string>
+    <string name="carlink_update_tests_detail">عرض النسخ التجريبية المنشورة قبل الإصدار أيضاً. قد تواجه مشكلات جديدة؛ يُرجى الإبلاغ عنها. تُفحص كل منها وتُوقَّع مثل الإصدار.</string>
     <string name="carlink_settings_advanced">المتقدم</string>
     <string name="carlink_settings_advanced_detail">إعدادات المحرك للسائقين ذوي الخبرة. تغيير قيمة الصورة أو الحجم هنا يجعل الإعداد المطابق أعلاه «مخصّصاً».</string>
     <string name="carlink_settings_lab">الميزات التجريبية</string>

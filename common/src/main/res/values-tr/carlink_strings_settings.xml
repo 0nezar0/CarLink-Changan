@@ -254,11 +254,11 @@
     <string name="carlink_settings_about_open">CarLinkBox Lite hakkında</string>
     <string name="carlink_update_check_now">Güncellemeleri denetle</string>
     <string name="carlink_update_check_now_detail">Daha yeni bir CarLinkBox Lite sürümü ara.</string>
-    <string name="carlink_update_available">Güncelleme mevcut: %1$s</string>
+    <string name="carlink_update_available">CarLinkBox Lite %1$s kullanılabilir</string>
     <string name="carlink_update_auto">Güncellemeleri otomatik denetle</string>
-    <string name="carlink_update_auto_detail">Her açılıştan kısa süre sonra yeni sürüm ara.</string>
+    <string name="carlink_update_auto_detail">CarLinkBox Lite açıkken ve telefon bağlı değilken her 6 saatte bir. Sormadan hiçbir şey indirilmez.</string>
     <string name="carlink_update_tests">Test sürümlerini al</string>
-    <string name="carlink_update_tests_detail">Yalnızca kararlı değil, ön sürüm (test) yapılarını da sun.</string>
+    <string name="carlink_update_tests_detail">Bir sürümden önce yayımlanan test sürümlerini de sunar. Yeni sorunları olabilir; lütfen bildirin. Her biri bir sürüm gibi kontrol edilip imzalanır.</string>
     <string name="carlink_settings_advanced">Gelişmiş</string>
     <string name="carlink_settings_advanced_detail">Deneyimli sürücüler için motor ayarları. Burada bir görüntü veya boyut değeri değiştirmek, yukarıdaki eşleşen ayarı Özel yapar.</string>
     <string name="carlink_settings_lab">Lab</string>

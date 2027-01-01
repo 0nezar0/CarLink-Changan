@@ -791,12 +791,12 @@ class DiPlayActivity : ComponentActivity() {
         section(content, "${getString(R.string.about_public_preview_prefix)}${version()}") { card ->
             card.addView(label(getString(R.string.an_independent_carplay_receiver_for_android_head_units_wir), 17, TEXT))
         }
-        section(content, getString(R.string.update_section)) { card ->
-            toggle(card, getString(R.string.update_auto_check),
-                getString(R.string.update_auto_description), updater.autoEnabled()) {
+        section(content, getString(R.string.carlink_about_updates)) { card -> // CarLink
+            toggle(card, getString(R.string.carlink_update_auto), // CarLink
+                getString(R.string.carlink_update_auto_detail), updater.autoEnabled()) { // CarLink
                 updater.setAutoEnabled(it)
             }
-            card.addView(button(getString(R.string.update_check_now), false) {
+            card.addView(button(getString(R.string.carlink_update_check_now), false) { // CarLink
                 updater.check(manual = true)
             }, matchButton(10, 60))
             updateAvailabilityRow(card)
@@ -825,7 +825,7 @@ class DiPlayActivity : ComponentActivity() {
     }
 
     private fun updateAvailabilityText(tag: String?): String =
-        getString(R.string.update_available_row, tag.orEmpty())
+        getString(R.string.carlink_update_available, tag.orEmpty()) // CarLink
 
     private fun refreshUpdateAvailability(tag: String?) {
         updateAvailableRows.forEach { row ->

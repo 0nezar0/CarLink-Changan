@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CarLink -->
+    <string name="update_available_row">CarLinkBox Lite %1$s tersedia</string>
+</resources>

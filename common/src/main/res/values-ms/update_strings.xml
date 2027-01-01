@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CarLink: the same updater texts as the main edition, under CarLinkBox Lite. -->
+    <string name="update_section">Kemas kini</string>
+    <string name="update_auto_check">Cari kemas kini secara automatik</string>
+    <string name="update_auto_description">Setiap 6 jam semasa CarLinkBox Lite dibuka dan tiada telefon disambungkan. Tiada apa yang dimuat turun tanpa bertanya.</string>
+    <string name="update_check_now">Cari kemas kini</string>
+    <string name="update_checking">Menyemak…</string>
+    <string name="update_up_to_date">Anda sudah dikemas kini</string>
+    <string name="update_available">CarLinkBox Lite %1$s tersedia</string>
+    <string name="update_no_notes">Tiada nota keluaran untuk versi ini.</string>
+    <string name="update_parked_notice">Keluar daripada CarPlay sebelum memuat turun atau memasang kemas kini.</string>
+    <string name="update_download">Muat turun dan pasang</string>
+    <string name="update_downloading">Memuat turun CarLinkBox Lite</string>
+    <string name="update_install_title">Memasang CarLinkBox Lite %1$s</string>
+    <string name="update_install_notice">Sahkan pada skrin pemasangan Android. CarLinkBox Lite ditutup semasa kemas kini; buka semula apabila selesai.</string>
+    <string name="update_install">Pasang secara manual</string>
+    <string name="update_permission_title">Benarkan CarLinkBox Lite memasang kemas kini</string>
+    <string name="update_permission_message">Android memerlukan kebenaran anda sekali. Pada skrin seterusnya, hidupkan “Benarkan daripada sumber ini”, kemudian kembali ke CarLinkBox Lite. Kemas kini diteruskan sendiri.</string>
+    <string name="update_open_settings">Buka tetapan</string>
+    <string name="update_disconnect_first">Keluar daripada CarPlay sebelum memuat turun atau memasang kemas kini.</string>
+    <string name="update_install_unavailable">Kemas kini tidak dipasang</string>
+    <string name="update_failed">Kemas kini tidak dipasang</string>
+    <string name="update_verifying">Memastikan fail lengkap dan ditandatangani oleh CarLinkBox Lite.</string>
+    <string name="update_downloading_phase">Anda boleh terus menggunakan CarLinkBox Lite. Tiada apa yang dipasang sehingga muat turun disemak.</string>
+    <string name="update_manual_saved">Fail disimpan: %1$s</string>
+    <string name="update_manual_install_help">Android tidak memasang kemas kini. Cuba lagi.\n\nFail disimpan: %1$s</string>
+    <string name="update_manual_install_no_copy">Android tidak memasang kemas kini. Cuba lagi.\n\nHalaman muat turun CarLinkBox Lite: https://0nezar0.github.io/carlink-releases/lite/</string>
+    <string name="update_notes_heading">Yang baharu</string>
+    <string name="update_available_heading">Kemas kini tersedia</string>
+    <string name="update_available_subtitle">CarLinkBox Lite %1$s</string>
+    <string name="update_available_description">Anda boleh terus menggunakan CarLinkBox Lite. Tiada apa yang dipasang sehingga muat turun disemak.</string>
+    <string name="update_ready_heading">CarLinkBox Lite</string>
+    <string name="update_ready_subtitle">CarLinkBox Lite %1$s</string>
+    <string name="update_dialog_subtitle">CarLinkBox Lite</string>
+    <string name="update_progress_step_download">Memuat turun CarLinkBox Lite</string>
+    <string name="update_progress_step_verify">Menyemak muat turun</string>
+    <string name="update_progress_step_prepare">Menyediakan pemasangan</string>
+    <string name="update_preparing">Menyediakan pemasangan</string>
+    <string name="update_continue_background">Tutup</string>
+    <string name="update_tls_unavailable">Tidak dapat menghubungi GitHub. Semak sambungan internet dan cuba lagi.\n\nHalaman muat turun CarLinkBox Lite: https://0nezar0.github.io/carlink-releases/lite/</string>
+    <string name="update_network_timeout">Tidak dapat menghubungi GitHub. Semak sambungan internet dan cuba lagi.\n\nHalaman muat turun CarLinkBox Lite: %1$s</string>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CarLink: the same updater texts as the main edition, under CarLinkBox Lite. -->
+    <string name="update_section">Aggiornamenti</string>
+    <string name="update_auto_check">Controlla automaticamente gli aggiornamenti</string>
+    <string name="update_auto_description">Ogni 6 ore mentre CarLinkBox Lite è aperto e nessun telefono è connesso. Non viene scaricato nulla senza chiedere.</string>
+    <string name="update_check_now">Controlla aggiornamenti</string>
+    <string name="update_checking">Controllo…</string>
+    <string name="update_up_to_date">Sei già aggiornato</string>
+    <string name="update_available">CarLinkBox Lite %1$s è disponibile</string>
+    <string name="update_no_notes">Nessuna nota di rilascio per questa versione.</string>
+    <string name="update_parked_notice">Esci da CarPlay prima di scaricare o installare un aggiornamento.</string>
+    <string name="update_download">Scarica e installa</string>
+    <string name="update_downloading">Download di CarLinkBox Lite</string>
+    <string name="update_install_title">Installazione di CarLinkBox Lite %1$s</string>
+    <string name="update_install_notice">Conferma nella schermata di installazione di Android. CarLinkBox Lite si chiude durante l’aggiornamento; aprilo di nuovo quando è finito.</string>
+    <string name="update_install">Installa manualmente</string>
+    <string name="update_permission_title">Consenti a CarLinkBox Lite di installare l’aggiornamento</string>
+    <string name="update_permission_message">Android chiede il permesso una sola volta. Nella schermata successiva attiva “Consenti da questa fonte”, poi torna a CarLinkBox Lite. L’aggiornamento continua da solo.</string>
+    <string name="update_open_settings">Apri impostazioni</string>
+    <string name="update_disconnect_first">Esci da CarPlay prima di scaricare o installare un aggiornamento.</string>
+    <string name="update_install_unavailable">Aggiornamento non installato</string>
+    <string name="update_failed">Aggiornamento non installato</string>
+    <string name="update_verifying">Verifica che il file sia completo e firmato da CarLinkBox Lite.</string>
+    <string name="update_downloading_phase">Puoi continuare a usare CarLinkBox Lite. Non viene installato nulla finché il download non è stato controllato.</string>
+    <string name="update_manual_saved">File salvato: %1$s</string>
+    <string name="update_manual_install_help">Android non ha installato l’aggiornamento. Riprova.\n\nFile salvato: %1$s</string>
+    <string name="update_manual_install_no_copy">Android non ha installato l’aggiornamento. Riprova.\n\nPagina di download di CarLinkBox Lite: https://0nezar0.github.io/carlink-releases/lite/</string>
+    <string name="update_notes_heading">Novità</string>
+    <string name="update_available_heading">Aggiornamento disponibile</string>
+    <string name="update_available_subtitle">CarLinkBox Lite %1$s</string>
+    <string name="update_available_description">Puoi continuare a usare CarLinkBox Lite. Non viene installato nulla finché il download non è stato controllato.</string>
+    <string name="update_ready_heading">CarLinkBox Lite</string>
+    <string name="update_ready_subtitle">CarLinkBox Lite %1$s</string>
+    <string name="update_dialog_subtitle">CarLinkBox Lite</string>
+    <string name="update_progress_step_download">Download di CarLinkBox Lite</string>
+    <string name="update_progress_step_verify">Controllo del download</string>
+    <string name="update_progress_step_prepare">Preparazione dell’installazione</string>
+    <string name="update_preparing">Preparazione dell’installazione</string>
+    <string name="update_continue_background">Chiudi</string>
+    <string name="update_tls_unavailable">Impossibile raggiungere GitHub. Controlla la connessione a internet e riprova.\n\nPagina di download di CarLinkBox Lite: https://0nezar0.github.io/carlink-releases/lite/</string>
+    <string name="update_network_timeout">Impossibile raggiungere GitHub. Controlla la connessione a internet e riprova.\n\nPagina di download di CarLinkBox Lite: %1$s</string>
+</resources>
