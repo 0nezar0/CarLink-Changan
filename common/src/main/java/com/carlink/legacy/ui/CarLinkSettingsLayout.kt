@@ -1214,7 +1214,7 @@ class CarLinkSettingsLayout(
         aboutCard.addView(actionRow(
             title = context.getString(R.string.carlink_settings_version),
             subtitle = context.packageName,
-            value = "v${BuildConfig.CARLINK_LEGACY_VERSION_NAME} (${BuildConfig.CARLINK_LEGACY_VERSION_CODE})",
+            value = "${BuildConfig.CARLINK_LEGACY_VERSION_NAME} (${BuildConfig.CARLINK_LEGACY_VERSION_CODE})",
             onClick = {
                 versionTaps++
                 if (versionTaps >= 7 && !LegacySettingsPrefs.labUnlocked(context)) {
