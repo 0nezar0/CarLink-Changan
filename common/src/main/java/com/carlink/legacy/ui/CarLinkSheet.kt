@@ -232,7 +232,8 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
         centered = true
         val dm = context.resources.displayMetrics
         val landscape = isWide(context)
-        maxWidthDp = if (landscape) (if (log != null) 760 else 600) else 420
+        val wideLog = landscape && log != null && dm.widthPixels / dm.density >= 950f
+        maxWidthDp = if (landscape) (if (wideLog) 1000 else if (log != null) 760 else 600) else 420
 
         val size = bitmap.width
         val image = ImageView(context).apply {
@@ -271,10 +272,30 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
             }
             row.addView(image, LinearLayout.LayoutParams(size, size).apply { marginEnd = context.dpPx(16) })
             val right: View
-            if (logView != null) {
+            if (logView != null && wideLog) {
+                // A wide car screen shows the code, all of the explanation and the log side by side.
+                info.setPadding(0, 0, 0, 0)
+                right = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    addView(innerScroll(context, info).apply { reserveScrollBarSpace() },
+                        LinearLayout.LayoutParams(0, -1, 1.1f).apply { marginEnd = context.dpPx(16) })
+                    addView(LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        if (logTitle != null) addView(label(logTitle, 13f, palette.textPrimary, bold = true),
+                            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = context.dpPx(6) })
+                        addView(innerScroll(context, logView).apply {
+                            background = glassCardDrawable(context, palette, radiusDp = 10f, fill = palette.glassInner)
+                        }, LinearLayout.LayoutParams(-1, 0, 1f))
+                    }, LinearLayout.LayoutParams(0, -1, 1f))
+                }
+                row.addView(right, LinearLayout.LayoutParams(0, size, 1f))
+            } else if (logView != null) {
+                val contentHeight = maxOf(size, minOf((dm.heightPixels * 0.62f).toInt(),
+                    dm.heightPixels - context.dpPx(140)))
                 right = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
-                    addView(innerScroll(context, info), LinearLayout.LayoutParams(-1, 0, 0.48f))
+                    val details = BoundedScroll(context, (contentHeight * 0.65f).toInt()).apply { addView(info); reserveScrollBarSpace() }
+                    addView(details, LinearLayout.LayoutParams(-1, -2))
                     if (logTitle != null) addView(label(logTitle, 13f, palette.textPrimary, bold = true),
                         LinearLayout.LayoutParams(-1, -2).apply {
                             topMargin = context.dpPx(6)
@@ -282,9 +303,9 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
                         })
                     addView(innerScroll(context, logView).apply {
                         background = glassCardDrawable(context, palette, radiusDp = 10f, fill = palette.glassInner)
-                    }, LinearLayout.LayoutParams(-1, 0, 0.52f))
+                    }, LinearLayout.LayoutParams(-1, 0, 1f))
                 }
-                row.addView(right, LinearLayout.LayoutParams(0, size, 1f))
+                row.addView(right, LinearLayout.LayoutParams(0, contentHeight, 1f))
             } else {
                 right = BoundedScroll(context, size).apply { addView(info) }
                 row.addView(right, LinearLayout.LayoutParams(0, -2, 1f))
@@ -519,6 +540,12 @@ class CarLinkSheet(private val context: Context, title: String, body: String? = 
 
     companion object {
         private const val LTR_TAG = "carlink_ltr_log"
+
+        private fun ScrollView.reserveScrollBarSpace() {
+            scrollBarStyle = View.SCROLLBARS_INSIDE_INSET
+            val gap = context.dpPx(6)
+            setPadding(gap, 0, gap, 0)
+        }
 
         private fun innerScroll(context: Context, child: View): ScrollView =
             BoundedScroll(context, 0).apply { addView(child) }

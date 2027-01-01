@@ -97,6 +97,13 @@ class CarLinkDialogScreenshotTest {
                         Thread.sleep(10)
                     }
                     val dialog = ShadowDialog.getLatestDialog()
+                    if (name == "full-log") {
+                        // The log is read in the background after the dialog opens.
+                        repeat(30) {
+                            shadowOf(Looper.getMainLooper()).idle()
+                            Thread.sleep(10)
+                        }
+                    }
                     assertTrue("No dialog shown", dialog != null && dialog.isShowing)
                     val window = dialog.window!!
                     val panel = window.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
@@ -172,7 +179,14 @@ class CarLinkDialogScreenshotTest {
                 CarLinkDiagnostics::class.java.getDeclaredMethod("showCode", String::class.java)
                     .apply { isAccessible = true }.invoke(diagnostics, link)
             }
+            val logFile = File(a.filesDir, "diagnostics/current.log")
+            logFile.parentFile?.mkdirs()
+            logFile.writeText((1..18).joinToString("\n") {
+                (System.currentTimeMillis() - (19 - it) * 1000L).toString() + " [4] " +
+                    (if (it % 3 == 0) "Connected to the phone" else "Connection step " + it)
+            } + "\n")
             render("full-log", diagView) { call("showLogPage") }
+            logFile.delete()
             com.shilapi.xcertplay.DiPlayPreferences.savePhone(a, "AA:BB:CC:DD:EE:01", "Nizar iPhone")
             com.shilapi.xcertplay.DiPlayPreferences.savePhone(a, "AA:BB:CC:DD:EE:02", "Family iPhone")
             render("phones", connection) { phonesSheet(a, SavedPhones.list(a), {}, {}, {}).show() }
