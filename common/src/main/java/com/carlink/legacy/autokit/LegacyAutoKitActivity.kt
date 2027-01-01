@@ -80,6 +80,7 @@ class LegacyAutoKitActivity : Activity() {
     }
 
     private val main = Handler(Looper.getMainLooper())
+    private val input = AutoKitTouchQueue()
     private lateinit var root: FrameLayout
     private lateinit var surfaceView: SurfaceView
     private lateinit var waiting: CarLinkBoxWaiting
@@ -218,6 +219,7 @@ class LegacyAutoKitActivity : Activity() {
             runCatching { unregisterReceiver(usbReceiver) }
         }
         main.removeCallbacksAndMessages(null)
+        input.shutdown()
         carSoundEnded()
         manager?.stop("activity destroyed")
         if (AutoKitLink.cancel === cancel) {
@@ -233,7 +235,10 @@ class LegacyAutoKitActivity : Activity() {
             return true
         }
         if (AutoKitKeys.commandFor(keyCode, true) != null) {
-            manager?.sendKey(keyCode, true)
+            val mgr = manager
+            if (mgr != null && (event?.repeatCount ?: 0) == 0) {
+                input.submitControl(Runnable { if (mgr.isLive) mgr.sendKey(keyCode, true) })
+            }
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -241,7 +246,10 @@ class LegacyAutoKitActivity : Activity() {
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         if (AutoKitKeys.commandFor(keyCode, false) != null) {
-            manager?.sendKey(keyCode, false)
+            val mgr = manager
+            if (mgr != null && (event?.repeatCount ?: 0) == 0) {
+                input.submitControl(Runnable { if (mgr.isLive) mgr.sendKey(keyCode, false) })
+            }
             return true
         }
         return super.onKeyUp(keyCode, event)
@@ -395,8 +403,11 @@ class LegacyAutoKitActivity : Activity() {
         val index = event.findPointerIndex(activePointer)
         if (index >= 0) lastTouch = AutoKitRecovery.touch(event.getX(index), event.getY(index), view.left, view.top,
             view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), root.width, root.height, androidAutoFill)
+        val touch = lastTouch
         if (action == CarPlayBoxTouchScaler.ACTION_UP) activePointer = -1
-        mgr.sendTouch(action, lastTouch)
+        val task = Runnable { if (mgr.isLive) mgr.sendTouch(action, touch) }
+        if (action == CarPlayBoxTouchScaler.ACTION_MOVE) input.submitMove(task)
+        else if (!input.submitControl(task)) LegacyBoxLog.add("AutoKit", "touch control queue full")
         return true
     }
 
