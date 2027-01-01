@@ -8,6 +8,7 @@ import com.carlink.legacy.autokit.CarPlayBoxLinkSession.Phase
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
 
 /**
@@ -35,9 +36,11 @@ class LegacyCarPlayBoxManager(
     private val lifecycleLock = Any()
     private val reducerLock = Any()
     private val writeLock = ReentrantLock(true)
+    private val skippedMic = AtomicInteger()
 
     @Volatile private var connection: AutoKitUsbTransport? = null
     @Volatile private var live = false
+    @Volatile private var failureScheduled = false
     @Volatile private var currentPhase: Phase = Phase.Idle
     @Volatile private var currentPhoneType: Int? = null
     @Volatile var boxBtName: String? = null
@@ -80,6 +83,7 @@ class LegacyCarPlayBoxManager(
         synchronized(lifecycleLock) {
             if (live) return false
             live = true
+            failureScheduled = false
             connection = conn
             synchronized(reducerLock) { linkState = CarPlayBoxLinkSession.State() }
             decoder = CarPlayBoxFrameCodec.Decoder()
@@ -211,7 +215,7 @@ class LegacyCarPlayBoxManager(
     fun requestKeyframe(reason: String) {
         if (!live) return
         keyframeReason = reason
-        send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_KEYFRAME))
+        feed(Event.DecoderAskedKeyframe)
     }
 
     private fun startReader(conn: AutoKitUsbTransport) {
@@ -397,6 +401,7 @@ class LegacyCarPlayBoxManager(
             Action.SendHeartBeat -> send(CarPlayBoxMessages.heartbeat())
             Action.SendInit -> {
                 val dpi = densityDpi()
+                LegacyBoxLog.add("AutoKit", "TX screen dpi $dpi")
                 send(CarPlayBoxMessages.sendFileInt("/tmp/screen_dpi", dpi))
                 send(CarPlayBoxMessages.sendFileInt("/tmp/hand_drive_mode", CarPlayBoxMessages.HAND_DRIVE_LEFT))
                 send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_MIC_CAR))
@@ -404,9 +409,11 @@ class LegacyCarPlayBoxManager(
             }
             Action.SendOpen -> {
                 val (w, h) = CarPlayBoxMessages.openSize(displaySize().first, displaySize().second)
+                LegacyBoxLog.add("AutoKit", "TX open ${w}x$h fps=$requestedFps")
                 send(CarPlayBoxMessages.open(w, h, requestedFps, 5, 49152, 2))
                 send(CarPlayBoxMessages.viewArea(w, h))
                 send(CarPlayBoxMessages.safeArea(w, h))
+                LegacyBoxLog.add("AutoKit", "TX view area and safe area ${w}x$h")
             }
             Action.SendWirelessProfile -> {
                 send(CarPlayBoxMessages.manufacturerInfo(0, 0))
@@ -417,15 +424,21 @@ class LegacyCarPlayBoxManager(
                 send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_WIFI_5G))
                 nightModeChosen()?.let { send(CarPlayBoxMessages.command(it)) }
                 val (w, h) = displaySize()
+                LegacyBoxLog.add("AutoKit", "TX wireless profile AA viewport=${w}x$h autoConn=1")
                 val physical = carPlayWidthMm()?.let { AutoKitCarPlaySize.physical(it, w, h) }
+                if (physical != null) LegacyBoxLog.add("AutoKit", "TX CarPlay size ${physical.first}x${physical.second} mm")
                 send(CarPlayBoxMessages.wirelessProfile(w, h, System.currentTimeMillis() / 1000, physical))
             }
             Action.ConnectWireless -> {
                 if ((currentPhase as? Phase.Linked)?.phoneConnected == false) {
+                    LegacyBoxLog.add("AutoKit", "TX wireless connect command 1002")
                     send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_WIFI_CONNECT))
                 }
             }
-            Action.SendKeyframeRequest -> send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_KEYFRAME))
+            Action.SendKeyframeRequest -> {
+                LegacyBoxLog.add("AutoKit", "CarPlayBox: keyframe requested ($keyframeReason)")
+                send(CarPlayBoxMessages.command(CarPlayBoxMessages.CMD_KEYFRAME))
+            }
             Action.MicOn -> if (!micOn) {
                 micOn = true
                 mic.start { buf, len ->
@@ -446,12 +459,31 @@ class LegacyCarPlayBoxManager(
         }
     }
 
-    private fun send(bytes: ByteArray, lowPriority: Boolean = false): Boolean {
+    private fun send(frame: ByteArray, lowPriority: Boolean = false): Boolean {
         val conn = connection ?: return false
-        if (lowPriority && !writeLock.tryLock()) return false
-        if (!lowPriority) writeLock.lock()
-        return try {
-            conn.sendBlocking(bytes, bytes.size, 1000) == bytes.size
+        if (lowPriority) {
+            if (!writeLock.tryLock()) {
+                val count = skippedMic.incrementAndGet()
+                if (count % 100 == 1) LegacyBoxLog.add("AutoKit", "microphone frames skipped for control traffic count=$count")
+                return false
+            }
+        } else {
+            writeLock.lock()
+        }
+        try {
+            if (!live || connection !== conn || failureScheduled) return false
+            for (chunk in CarPlayBoxFrameCodec.chunks(frame)) {
+                if (conn.sendBlocking(chunk, chunk.size, WRITE_TIMEOUT_MS) != chunk.size) {
+                    failureScheduled = true
+                    LegacyBoxLog.add("AutoKit", "CarPlayBox: write failed; recovering USB session on a fresh link")
+                    if (live) {
+                        Thread({ if (connection === conn) stop("USB write failed") }, "autokit-write-fail")
+                            .apply { isDaemon = true }.start()
+                    }
+                    return false
+                }
+            }
+            return true
         } finally {
             writeLock.unlock()
         }
@@ -460,5 +492,9 @@ class LegacyCarPlayBoxManager(
     private fun publishPhase(p: Phase) {
         currentPhase = p
         onPhaseChanged(p)
+    }
+
+    private companion object {
+        const val WRITE_TIMEOUT_MS = 2000
     }
 }
