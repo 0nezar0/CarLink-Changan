@@ -615,7 +615,23 @@ class CarLinkLegacyActivity : Activity() {
     }
 
     private fun CarLinkHomeLayout.State.withRunningBox() =
-        if (sessionRunning()) this else withBox(this@CarLinkLegacyActivity, AutoKitLink.state, getString(R.string.carlink_box_return, AutoKitLink.NAME))
+        if (sessionRunning()) withAiBoxSession()
+        else withBox(this@CarLinkLegacyActivity, AutoKitLink.state, getString(R.string.carlink_box_return, AutoKitLink.NAME))
+
+    /** An AI Box Android Auto session over USB says it runs through the box, as in modern CarLink. */
+    private fun CarLinkHomeLayout.State.withAiBoxSession(): CarLinkHomeLayout.State {
+        if (!connector.androidAutoRunning() || LegacySettingsPrefs.lastAndroidAutoWireless(this@CarLinkLegacyActivity)) return this
+        val since = com.carlink.legacy.diagnostics.LinkClock.connectedSince(true)
+        val seconds = since?.let { ((android.os.SystemClock.elapsedRealtime() - it) / 1000).coerceAtLeast(0) } ?: 0
+        val h = seconds / 3600
+        val elapsed = if (h > 0) String.format(java.util.Locale.US, "%d:%02d:%02d", h, (seconds % 3600) / 60, seconds % 60)
+            else String.format(java.util.Locale.US, "%d:%02d", seconds / 60, seconds % 60)
+        // The session itself knows it runs through the box (the log says aiBox=true), which also covers a
+        // start where the box's 4ee1 identity was not seen by Home.
+        val box = boxAttachedName?.takeIf { it == AI_BOX_NAME }
+            ?: AI_BOX_NAME.takeIf { LegacySessionSettings.aiBoxSession && LegacyAiBoxMode.isEnabled(this@CarLinkLegacyActivity) }
+        return withAiBox(this@CarLinkLegacyActivity, box, elapsed)
+    }
 
     private var readPath = LegacyWirelessPath.WIFI_DIRECT
 
@@ -943,6 +959,7 @@ class CarLinkLegacyActivity : Activity() {
     }
 
     companion object {
+        private const val AI_BOX_NAME = "AI Box"
         private const val SCREEN_FADE_MILLIS = 250L
         private const val PERMISSIONS_FROM_HOME = 4404
         private const val SAVE_BACKUP = 4410

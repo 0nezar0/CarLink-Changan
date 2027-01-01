@@ -51,6 +51,19 @@ internal fun CarLinkHomeLayout.State.withBox(c: Context, box: AutoKitLink.State,
     )
 }
 
+/**
+ * Home while an AI Box in Android mode connects or runs Android Auto over USB, in the box's words, as
+ * modern CarLink's `boxCopy`. [box] is Home's `boxAttachedName` when that is the AI Box, else null.
+ * Display only: the connection path is unchanged.
+ */
+internal fun CarLinkHomeLayout.State.withAiBox(c: Context, box: String?, elapsed: String): CarLinkHomeLayout.State {
+    if (box == null || !(connecting || connected)) return this
+    val title = c.getString(if (connected) R.string.carlink_box_connected_title else R.string.carlink_box_connecting_title)
+    val body = if (connected) c.getString(R.string.carlink_box_connected_body, engineLabel, box, elapsed)
+        else c.getString(R.string.carlink_box_body_reaching, box)
+    return copy(title = title, body = body)
+}
+
 /** What the box screen shows until the picture comes: Home with the box on its dial. */
 internal class CarLinkBoxWaiting(private val activity: Activity, private val cancel: () -> Unit) : FrameLayout(activity) {
     private val main = Handler(Looper.getMainLooper())
