@@ -68,11 +68,14 @@ class CarLinkDialogThemeTest {
         val bitmap = draw(target.background)
         val p = CarLinkPalette.of(activity)
         assertEquals("$label theme", dark, p.dark)
+        val colors = (target.background as android.graphics.drawable.GradientDrawable).colors!!.toList()
+        assertTrue("$label background does not use the app's colours: " + colors.map { Integer.toHexString(it) },
+            colors.isNotEmpty() && colors.all { it == p.atmosphereFill || it == p.background } &&
+                colors.first() == p.atmosphereFill)
         for ((x, y) in listOf(60 to 50, 150 to 100, 240 to 150)) {
             val color = bitmap.getPixel(x, y)
             if (dark) {
                 assertTrue("$label background is not dark: " + Integer.toHexString(color), isDark(color))
-                assertTrue("$label background is not the app's green-black", Color.green(color) >= Color.blue(color))
             } else {
                 assertTrue("$label should follow the chosen light theme", Color.red(color) > 150)
             }
