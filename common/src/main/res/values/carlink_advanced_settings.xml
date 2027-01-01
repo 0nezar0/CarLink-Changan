@@ -140,4 +140,8 @@
     <string name="carlink_advanced_option_width_mm">%1$d mm</string>
     <string name="carlink_advanced_aa_fps_counter_title">Show frame counter</string>
     <string name="carlink_advanced_aa_fps_counter_description">Overlay the Android Auto frame rate.</string>
+    <string name="carlink_advanced_cp_fps_title">Frame rate</string>
+    <string name="carlink_advanced_cp_fps_description">60 fps is smoother; 30 fps is lighter on older head units.</string>
+    <string name="carlink_advanced_cp_hevc_title">Efficient video (HEVC)</string>
+    <string name="carlink_advanced_cp_hevc_description">Sharper picture for the same Wi-Fi bandwidth. Needs a hardware HEVC decoder.</string>
 </resources>

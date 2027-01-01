@@ -118,4 +118,8 @@
     <string name="carlink_advanced_option_width_mm">%1$d مم</string>
     <string name="carlink_advanced_aa_fps_counter_title">إظهار عدّاد الإطارات</string>
     <string name="carlink_advanced_aa_fps_counter_description">يعرض معدّل إطارات Android Auto فوق الصورة.</string>
+    <string name="carlink_advanced_cp_fps_title">معدّل الإطارات</string>
+    <string name="carlink_advanced_cp_fps_description">يوفّر 60 إطارًا في الثانية حركةً أسلس، بينما يخفّف 30 إطارًا في الثانية العبء على الشاشات الأقدم.</string>
+    <string name="carlink_advanced_cp_hevc_title">ترميز الفيديو عالي الكفاءة (HEVC)</string>
+    <string name="carlink_advanced_cp_hevc_description">يوفّر صورة أوضح باستخدام عرض النطاق نفسه على Wi-Fi. يتطلّب دعم فك ترميز HEVC عتاديًا.</string>
 </resources>

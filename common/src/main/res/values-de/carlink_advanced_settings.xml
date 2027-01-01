@@ -118,4 +118,8 @@
     <string name="carlink_advanced_option_width_mm">%1$d mm</string>
     <string name="carlink_advanced_aa_fps_counter_title">Bildratenzähler anzeigen</string>
     <string name="carlink_advanced_aa_fps_counter_description">Blendet die Bildrate von Android Auto ein.</string>
+    <string name="carlink_advanced_cp_fps_title">Bildrate</string>
+    <string name="carlink_advanced_cp_fps_description">60 Bilder pro Sekunde wirken flüssiger; 30 entlasten ältere Geräte.</string>
+    <string name="carlink_advanced_cp_hevc_title">Effizientes Video (HEVC)</string>
+    <string name="carlink_advanced_cp_hevc_description">Liefert bei gleicher WLAN-Bandbreite ein schärferes Bild. Erfordert einen HEVC-Hardwaredecoder.</string>
 </resources>

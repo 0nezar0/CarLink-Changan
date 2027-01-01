@@ -118,4 +118,8 @@
     <string name="carlink_advanced_option_width_mm">%1$d 毫米</string>
     <string name="carlink_advanced_aa_fps_counter_title">显示帧率计数器</string>
     <string name="carlink_advanced_aa_fps_counter_description">在 Android Auto 画面上叠加帧率。</string>
+    <string name="carlink_advanced_cp_fps_title">帧率</string>
+    <string name="carlink_advanced_cp_fps_description">60 帧/秒更流畅；30 帧/秒可减轻旧车机的负担。</string>
+    <string name="carlink_advanced_cp_hevc_title">高效视频（HEVC）</string>
+    <string name="carlink_advanced_cp_hevc_description">在相同的 Wi-Fi 带宽下提供更清晰的画面。需要硬件支持 HEVC 解码。</string>
 </resources>

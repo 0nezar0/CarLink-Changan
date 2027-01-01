@@ -118,4 +118,8 @@
     <string name="carlink_advanced_option_width_mm">%1$d mm</string>
     <string name="carlink_advanced_aa_fps_counter_title">Afficher le compteur d’images</string>
     <string name="carlink_advanced_aa_fps_counter_description">Affiche la fréquence d’images d’Android Auto en surimpression.</string>
+    <string name="carlink_advanced_cp_fps_title">Fréquence d’images</string>
+    <string name="carlink_advanced_cp_fps_description">60 i/s donnent une image plus fluide ; 30 i/s sollicitent moins les anciens autoradios.</string>
+    <string name="carlink_advanced_cp_hevc_title">Vidéo haute efficacité (HEVC)</string>
+    <string name="carlink_advanced_cp_hevc_description">Améliore la netteté à débit Wi-Fi égal. Nécessite un décodeur HEVC matériel.</string>
 </resources>

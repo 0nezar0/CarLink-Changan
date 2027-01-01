@@ -118,4 +118,8 @@
     <string name="carlink_advanced_option_width_mm">%1$d mm</string>
     <string name="carlink_advanced_aa_fps_counter_title">Papar pembilang bingkai</string>
     <string name="carlink_advanced_aa_fps_counter_description">Paparkan kadar bingkai Android Auto di atas gambar.</string>
+    <string name="carlink_advanced_cp_fps_title">Kadar bingkai</string>
+    <string name="carlink_advanced_cp_fps_description">60 fps lebih lancar; 30 fps lebih ringan untuk unit kepala lama.</string>
+    <string name="carlink_advanced_cp_hevc_title">Video kecekapan tinggi (HEVC)</string>
+    <string name="carlink_advanced_cp_hevc_description">Gambar lebih tajam pada lebar jalur Wi-Fi yang sama. Memerlukan penyahkod HEVC perkakasan.</string>
 </resources>

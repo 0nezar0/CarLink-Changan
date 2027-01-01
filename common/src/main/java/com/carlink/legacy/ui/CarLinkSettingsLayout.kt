@@ -148,16 +148,16 @@ class CarLinkSettingsLayout(
             R.string.carlink_box_autokit_enable to R.drawable.carlink_ic_box,
             R.string.carlink_box_autokit_open to R.drawable.carlink_ic_open_in_new,
             R.string.carlink_box_aa_dpi to R.drawable.carlink_ic_text_fields,
-            R.string.frame_rate to R.drawable.carlink_ic_monitor_heart,
+            R.string.carlink_advanced_cp_fps_title to R.drawable.carlink_ic_monitor_heart,
             R.string.settings_dock_auto_hide to R.drawable.carlink_ic_dashboard,
             R.string.settings_force_square_corners to R.drawable.carlink_ic_aspect_ratio,
-            R.string.adapt_pip_resolution to R.drawable.carlink_ic_display_settings,
-            R.string.efficient_video to R.drawable.carlink_ic_tune,
-            R.string.smooth_video to R.drawable.carlink_ic_play_arrow_filled,
-            R.string.main_buffered_audio to R.drawable.carlink_ic_volume_up,
+            R.string.carlink_advanced_cp_adapt_pip_title to R.drawable.carlink_ic_display_settings,
+            R.string.carlink_advanced_cp_hevc_title to R.drawable.carlink_ic_tune,
+            R.string.carlink_advanced_cp_smooth_title to R.drawable.carlink_ic_play_arrow_filled,
+            R.string.carlink_advanced_cp_buffered_music_title to R.drawable.carlink_ic_volume_up,
             R.string.settings_announcement_duck_media to R.drawable.carlink_ic_navigation,
-            R.string.call_echo_cancellation to R.drawable.carlink_ic_call,
-            R.string.call_voice_filter to R.drawable.carlink_ic_graphic_eq,
+            R.string.carlink_advanced_cp_echo_title to R.drawable.carlink_ic_call,
+            R.string.carlink_advanced_cp_voice_title to R.drawable.carlink_ic_graphic_eq,
             R.string.settings_call_mic_compatibility to R.drawable.carlink_ic_mic,
             R.string.wheel_siri_key to R.drawable.carlink_ic_mic,
             R.string.wheel_keys_enable_adb to R.drawable.carlink_ic_settings,
@@ -1020,8 +1020,8 @@ class CarLinkSettingsLayout(
         when (tab) {
             Tab.DISPLAY -> {
                 rows += choiceRow(
-                    title = context.getString(R.string.frame_rate),
-                    subtitle = "",
+                    title = context.getString(R.string.carlink_advanced_cp_fps_title),
+                    subtitle = context.getString(R.string.carlink_advanced_cp_fps_description),
                     choices = listOf(
                         choice(15, R.string.s_15_fps_lightest_load),
                         choice(30, R.string.s_30_fps_lighter_load),
@@ -1035,23 +1035,23 @@ class CarLinkSettingsLayout(
                     AirPlayPersistence.loadDockAutoHide(context)) { AirPlayPersistence.saveDockAutoHide(context, it) }
                 rows += settingToggle(R.string.settings_force_square_corners, R.string.settings_force_square_corners_description,
                     AirPlayPersistence.loadForceSquareCorners(context)) { AirPlayPersistence.saveForceSquareCorners(context, it) }
-                rows += settingToggle(R.string.adapt_pip_resolution, R.string.adapt_pip_resolution_description,
+                rows += settingToggle(R.string.carlink_advanced_cp_adapt_pip_title, R.string.carlink_advanced_cp_adapt_pip_description,
                     AirPlayPersistence.loadAdaptPipResolution(context)) { AirPlayPersistence.saveAdaptPipResolution(context, it) }
                 // Android 4.4 has no HEVC decoder.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) rows += settingToggle(R.string.efficient_video,
-                    R.string.use_hevc_leave_off_for_the_widest_head_unit_compatibility,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) rows += settingToggle(R.string.carlink_advanced_cp_hevc_title,
+                    R.string.carlink_advanced_cp_hevc_description,
                     AirPlayPersistence.loadHevcEnabled(context)) { AirPlayPersistence.saveHevcEnabled(context, it) }
-                rows += settingToggle(R.string.smooth_video, R.string.smooth_video_description,
+                rows += settingToggle(R.string.carlink_advanced_cp_smooth_title, R.string.carlink_advanced_cp_smooth_description,
                     AirPlayPersistence.loadSmoothVideo(context)) { AirPlayPersistence.saveSmoothVideo(context, it) }
             }
             Tab.SOUND -> {
-                rows += settingToggle(R.string.main_buffered_audio, R.string.main_buffered_audio_description,
+                rows += settingToggle(R.string.carlink_advanced_cp_buffered_music_title, R.string.carlink_advanced_cp_buffered_music_description,
                     AirPlayPersistence.loadMainBufferedAudio(context)) { AirPlayPersistence.saveMainBufferedAudio(context, it) }
                 rows += settingToggle(R.string.settings_announcement_duck_media, R.string.settings_announcement_duck_media_description,
                     AirPlayPersistence.loadAnnouncementDuckMedia(context)) { AirPlayPersistence.saveAnnouncementDuckMedia(context, it) }
-                rows += settingToggle(R.string.call_echo_cancellation, R.string.call_echo_cancellation_description,
+                rows += settingToggle(R.string.carlink_advanced_cp_echo_title, R.string.carlink_advanced_cp_echo_description,
                     AirPlayPersistence.loadCallEchoCancellation(context)) { AirPlayPersistence.saveCallEchoCancellation(context, it) }
-                rows += settingToggle(R.string.call_voice_filter, R.string.call_voice_filter_description,
+                rows += settingToggle(R.string.carlink_advanced_cp_voice_title, R.string.carlink_advanced_cp_voice_description,
                     AirPlayPersistence.loadCallVoiceFilter(context)) { AirPlayPersistence.saveCallVoiceFilter(context, it) }
                 rows += settingToggle(R.string.settings_call_mic_compatibility, R.string.settings_call_mic_compatibility_description,
                     AirPlayPersistence.loadCallMicCompatibility(context)) { AirPlayPersistence.saveCallMicCompatibility(context, it) }

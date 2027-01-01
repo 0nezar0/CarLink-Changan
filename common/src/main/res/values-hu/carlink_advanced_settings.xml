@@ -118,4 +118,8 @@
     <string name="carlink_advanced_option_width_mm">%1$d mm</string>
     <string name="carlink_advanced_aa_fps_counter_title">Képkockaszámláló megjelenítése</string>
     <string name="carlink_advanced_aa_fps_counter_description">Az Android Auto képe fölött mutatja a képkockasebességet.</string>
+    <string name="carlink_advanced_cp_fps_title">Képkockasebesség</string>
+    <string name="carlink_advanced_cp_fps_description">A 60 képkocka/s folyamatosabb, a 30 képkocka/s kevésbé terheli a régebbi fejegységeket.</string>
+    <string name="carlink_advanced_cp_hevc_title">Hatékony videó (HEVC)</string>
+    <string name="carlink_advanced_cp_hevc_description">Azonos Wi-Fi-sávszélesség mellett élesebb képet ad. Hardveres HEVC-dekóder szükséges.</string>
 </resources>
