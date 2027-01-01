@@ -10,7 +10,6 @@ import android.view.KeyEvent
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AapTransport
 import com.andrerinas.openheadunit.aap.MediaKeyRoutingPolicy
-import com.andrerinas.openheadunit.aap.protocol.proto.Input
 import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.main.BackgroundNotification
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,8 +49,16 @@ class CarKeyRoutingTest {
         set(transport, "sendHandler", object : Handler(Looper.getMainLooper()) {
             override fun dispatchMessage(msg: Message) {
                 val bytes = msg.obj as ByteArray
-                val report = Input.InputReport.parseFrom(bytes.copyOfRange(6, msg.arg2))
-                for (k in report.keyEvent.keysList) queued += "${k.keycode} ${if (k.down) "down" else "up"}"
+                // Read by reflection: the protobuf classes are not on the common module's test classpath.
+                val report = Class.forName("com.andrerinas.openheadunit.aap.protocol.proto.Input$InputReport")
+                    .getMethod("parseFrom", ByteArray::class.java).invoke(null, bytes.copyOfRange(6, msg.arg2))
+                val keys = report.javaClass.getMethod("getKeyEvent").invoke(report)
+                    .let { it.javaClass.getMethod("getKeysList").invoke(it) } as List<*>
+                for (k in keys.filterNotNull()) {
+                    val code = k.javaClass.getMethod("getKeycode").invoke(k)
+                    val down = k.javaClass.getMethod("getDown").invoke(k) as Boolean
+                    queued += "$code ${if (down) "down" else "up"}"
+                }
             }
         })
         set(comm, "_transport", transport)
