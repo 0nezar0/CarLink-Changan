@@ -42,6 +42,7 @@ import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.ui.components.CarLinkMark
 import com.carlink.app.ui.components.CarSheet
 import com.carlink.app.ui.components.CreditItem
+import com.carlink.app.ui.components.QrCode
 import com.carlink.app.ui.components.QrPanel
 import com.carlink.app.ui.components.ltr
 import com.carlink.app.ui.premium.PremiumScreen
@@ -169,6 +170,7 @@ internal fun AboutContent(
                     verticalArrangement = Arrangement.spacedBy(gap * 1.5f),
                 ) {
                     Identity(facts, stacked = true)
+                    ProjectCard()
                     ThanksCard()
                     SourceCard()
                 }
@@ -191,6 +193,7 @@ internal fun AboutContent(
                 ) {
                     Identity(facts, stacked = false)
                     Spacer(Modifier.height(4.dp))
+                    ProjectCard()
                     ThanksCard()
                     UpdatesCard(facts, updates, updateActions)
                     InfoCards(facts, openLicenses, openCredits, withLegal = false)
@@ -256,6 +259,55 @@ private fun Identity(facts: AboutFacts, stacked: Boolean) {
                     color = scheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 versionTag()
+            }
+        }
+    }
+}
+
+/** The main edition's download page. */
+internal const val CARLINK_PROJECT_URL = "https://0nezar0.github.io/carlink-releases/box/"
+
+/** Who programs and develops this edition, and the code for its download page. */
+@Composable
+private fun ProjectCard() {
+    val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    val qrSize = if (isCar) 176.dp else 136.dp
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val sideBySide = maxWidth >= 440.dp
+        val credit = @Composable { modifier: Modifier ->
+            Text(stringResource(R.string.carlink_about_programming_credit),
+                style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, modifier = modifier)
+        }
+        val code = @Composable {
+            val caption = stringResource(R.string.carlink_about_project_qr)
+            Column(
+                (if (sideBySide) Modifier.width(if (isCar) 300.dp else 220.dp) else Modifier.fillMaxWidth())
+                    .semantics(mergeDescendants = true) {}
+                    .clickable { openLink(context, CARLINK_PROJECT_URL) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                QrCode(CARLINK_PROJECT_URL, qrSize,
+                    stringResource(R.string.carlink_about_qr_a11y, CARLINK_PROJECT_URL.removePrefix("https://")))
+                Spacer(Modifier.height(8.dp))
+                Text(caption, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+        GlassGroup {
+            val padding = Modifier.fillMaxWidth().padding(horizontal = rowPadding, vertical = if (isCar) 20.dp else 16.dp)
+            if (sideBySide) {
+                Row(padding, verticalAlignment = Alignment.CenterVertically) {
+                    credit(Modifier.weight(1f))
+                    Spacer(Modifier.width(if (isCar) 24.dp else 16.dp))
+                    code()
+                }
+            } else {
+                Column(padding, horizontalAlignment = Alignment.CenterHorizontally) {
+                    credit(Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(16.dp))
+                    code()
+                }
             }
         }
     }
