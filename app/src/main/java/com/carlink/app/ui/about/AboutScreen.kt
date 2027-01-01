@@ -363,9 +363,6 @@ private fun ThanksCard() {
                 Modifier.semantics(mergeDescendants = true) {}.then(
                     Modifier.clickable { openLink(context, "https://github.com/F-e-n-y-x/CarLink") }))
             Spacer(Modifier.height(if (isCar) 20.dp else 14.dp))
-            Text(stringResource(R.string.carlink_about_edition_credit), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(if (isCar) 16.dp else 12.dp))
             Text(stringResource(R.string.carlink_about_changan_notice), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
         }
