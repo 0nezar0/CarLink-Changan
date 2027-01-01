@@ -32,6 +32,7 @@ class LegacyCarPlayBoxManager(
     private val micGainDb: () -> Int = { 0 },
     private val carPlayWidthMm: () -> Int? = { null },
     private val nightModeChosen: () -> Int? = { null },
+    private val appContext: android.content.Context? = null, // CarLink: keeps the box information for Settings
 ) {
     private val lifecycleLock = Any()
     private val reducerLock = Any()
@@ -287,10 +288,12 @@ class LegacyCarPlayBoxManager(
                 settingsCounts[frame.payload.size] = k
                 if (k <= 3) LegacyBoxLog.add("AutoKit", "box settings " + AutoKitBoxSettingsLog.summary(frame.payload))
                 AutoKitBoxInfo.details(frame.payload).takeIf { it.isNotEmpty() }?.let { boxDetails = it }
+                appContext?.let { AutoKitBoxInfo.saveDetails(it, AutoKitBoxInfo.details(frame.payload)) } // CarLink: kept for Settings' Box information
             }
             CarPlayBoxMessages.TYPE_SOFTWARE_VERSION -> {
                 val ver = CarPlayBoxMessages.parseSoftwareVersion(frame.payload)
                 boxVersion = ver
+                appContext?.let { AutoKitBoxInfo.saveVersion(it, ver) } // CarLink: kept for Settings' Box information
                 feed(Event.VersionSeen(ver))
             }
             CarPlayBoxMessages.TYPE_BOX_BT_NAME -> {

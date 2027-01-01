@@ -344,6 +344,7 @@ class LegacyAutoKitActivity : Activity() {
             micGainDb = { AutoKitBoxAudio.micGainDb(this) },
             carPlayWidthMm = { AutoKitCarPlaySize.takeForSession(this) },
             nightModeChosen = { AutoKitNightMode.command(savedNightMode(this)) },
+            appContext = applicationContext, // CarLink: keeps the box information for Settings
         )
         manager = mgr
         val transport = AutoKitUsbTransport(usb, device)
