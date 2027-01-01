@@ -290,6 +290,7 @@
     <string name="carlink_about_thanks_body">特别感谢 CarLink Box 的开发者 %1$s 的出色工作。</string>
     <string name="carlink_about_thanks_builds_on">也感谢 DiPlay 和 DiAuto / Open Headunit，它们是 CarLink Box 所基于的项目。</string>
     <string name="carlink_about_edition_credit">长安 CS75 Plus 版本：Nezar Alhazmi。</string>
+    <string name="carlink_about_project_adapters">支持 AutoKit 和 AI Box 适配器</string>
     <string name="carlink_about_programming_credit">开发者：Nezar Alhazmi</string>
     <string name="carlink_about_project_qr">扫码访问此版本页面</string>
     <string name="carlink_about_thanks_qr">CarLink Box · F-e-n-y-x</string>

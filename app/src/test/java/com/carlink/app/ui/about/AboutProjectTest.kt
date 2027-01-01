@@ -40,12 +40,15 @@ class AboutProjectTest {
         val titles = rule.onAllNodesWithText(context.getString(R.string.carlink_about_project_title))
         assertEquals(2, titles.fetchSemanticsNodes().size)
         val title = titles[1]
+        assertEquals("يدعم قطعة الأوتوكيت (AutoKit) وقطعة البوكس (AI Box)",
+            context.getString(R.string.carlink_about_project_adapters))
+        val adapters = rule.onNodeWithText(context.getString(R.string.carlink_about_project_adapters))
         val credit = rule.onNodeWithText(context.getString(R.string.carlink_about_programming_credit))
         val caption = rule.onNodeWithText(context.getString(R.string.carlink_about_project_qr), useUnmergedTree = true)
         val code = rule.onNodeWithContentDescription(
             context.getString(R.string.carlink_about_qr_a11y, "0nezar0.github.io/carlink-releases/box/"),
             useUnmergedTree = true)
-        for (node in listOf(title, credit, code, caption)) {
+        for (node in listOf(title, adapters, credit, code, caption)) {
             if (scroll) node.performScrollTo()
             node.assertIsDisplayed()
         }
