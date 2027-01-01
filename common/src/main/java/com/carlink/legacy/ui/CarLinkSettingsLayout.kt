@@ -23,6 +23,7 @@ import com.carlink.legacy.aibox.AiBoxUsbGrant
 import com.carlink.legacy.aibox.LegacyAiBoxMode
 import com.carlink.legacy.aibox.LegacyAiBoxSettings
 import com.carlink.legacy.autokit.AutoKitAndroidAutoDpi
+import com.carlink.legacy.autokit.AutoKitBoxInfo
 import com.carlink.legacy.autokit.AutoKitBoxAudio
 import com.carlink.legacy.autokit.AutoKitCarPlaySize
 import com.carlink.legacy.autokit.AutoKitNightMode
@@ -1055,15 +1056,65 @@ class CarLinkSettingsLayout(
                 rows += settingToggle(R.string.settings_call_mic_compatibility, R.string.settings_call_mic_compatibility_description,
                     AirPlayPersistence.loadCallMicCompatibility(context)) { AirPlayPersistence.saveCallMicCompatibility(context, it) }
             }
-            else -> return
+            else -> Unit
         }
+        val engineTab = LegacyEngineSettings.Tab.valueOf(tab.name)
+        val lab = LegacySettingsPrefs.labUnlocked(context)
+        // The main edition's order: CarPlay, then Android Auto; Lab rows once Lab is unlocked.
+        addEngineCard("CarPlay", carPlayRows(engineTab, rows, lab),
+            R.string.carlink_settings_advanced)
+        addEngineCard("Android Auto", engineRows(LegacyEngineSettings.rows(engineTab, carPlay = false, lab = lab)),
+            R.string.carlink_settings_advanced)
+    }
+
+    /** Existing Lite rows kept, with the main edition's rows placed where the main edition has them. */
+    private fun carPlayRows(tab: LegacyEngineSettings.Tab, existing: List<View>, lab: Boolean): List<View> {
+        val added = engineRows(LegacyEngineSettings.rows(tab, carPlay = true, lab = lab))
+        val e = LegacyEngineSettings
+        return when (tab) {
+            // Scale, frame rate, dock position, hide bars, HEVC, split screen, direct output, then Lite's own, smooth video last.
+            LegacyEngineSettings.Tab.DISPLAY -> {
+                // Existing order: frame rate, dock auto-hide, square corners, split screen, HEVC, smooth video.
+                val frameRate = existing.take(1)
+                val smooth = existing.takeLast(1)
+                val middle = existing.drop(1).dropLast(1)
+                engineRows(listOf(e.cpScale)) + frameRate + engineRows(listOf(e.cpDock, e.cpHideTop, e.cpHideBottom)) +
+                    middle + engineRows(listOf(e.cpDirectOutput)) + smooth
+            }
+            // Media stream, navigation stream, focus, yield, then Lite's own.
+            LegacyEngineSettings.Tab.SOUND -> added + existing
+            else -> existing + added
+        }
+    }
+
+    private fun addEngineCard(engine: String, rows: List<View>, header: Int) {
+        if (rows.isEmpty()) return
         val card = glassCard()
-        card.addView(sectionHeader("CarPlay · " + context.getString(R.string.carlink_settings_advanced)))
+        card.addView(sectionHeader(engine + " · " + context.getString(header)))
         rows.forEachIndexed { i, row ->
             if (i > 0) card.addView(hairline())
             card.addView(row)
         }
         addCard(card)
+    }
+
+    private fun engineRows(list: List<LegacyEngineSettings.Row>): List<View> = list.map { r ->
+        val title = context.getString(r.title)
+        val detail = context.getString(r.detail)
+        val options = r.options
+        if (options == null) {
+            toggleRow(title, detail, r.read(context) == 1) { r.write(context, if (it) 1 else 0); renderContent() }
+        } else {
+            val current = r.read(context)
+            actionRow(title, detail, options.firstOrNull { it.value == current }?.let { context.getString(it.label) } ?: current.toString()) {
+                val sheet = CarLinkSheet(context, title, detail)
+                for (o in options) sheet.choice(context.getString(o.label), null, selected = o.value == current) {
+                    r.write(context, o.value)
+                    renderContent()
+                }
+                sheet.show()
+            }
+        }
     }
 
     private fun buildGeneralCards() {
@@ -1471,12 +1522,24 @@ class CarLinkSettingsLayout(
             onClick = { CarLinkSheet.message(context, R.string.carlink_box_codec, R.string.carlink_box_autokit_codec_detail) },
         ))
         akCard.addView(hairline())
-        val attached = LegacyAutoKitActivity.findAttachedBox(context) != null
+        // As in the main edition: the box's version, model, hardware version and type, as it sent them.
+        val unknown = context.getString(R.string.carlink_box_version_unknown)
+        val boxVersion = AutoKitBoxInfo.version(context)
+        fun detail(key: String) = AutoKitBoxInfo.detail(context, key) ?: unknown
         akCard.addView(actionRow(
             title = context.getString(R.string.carlink_box_info_title),
             subtitle = context.getString(R.string.carlink_box_info_detail),
-            value = context.getString(if (attached) R.string.carlink_autokit_connected else R.string.carlink_box_version_unknown),
-            onClick = { CarLinkSheet.message(context, R.string.carlink_box_info_title, R.string.carlink_box_info_detail) },
+            value = boxVersion ?: unknown,
+            onClick = {
+                val body = listOf(
+                    context.getString(R.string.carlink_box_info_version, boxVersion ?: unknown),
+                    context.getString(R.string.carlink_box_info_model, detail("productType")),
+                    context.getString(R.string.carlink_box_info_hardware, detail("hwVersion")),
+                    context.getString(R.string.carlink_box_info_type, detail("boxType")),
+                ).joinToString("\n")
+                CarLinkSheet(context, context.getString(R.string.carlink_box_info_title), body)
+                    .button(context.getString(R.string.carlink_home_cable_ok)).show()
+            },
         ))
         addCard(akCard)
     }
