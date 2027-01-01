@@ -133,7 +133,7 @@ internal fun phonesSheet(
     val sessionUsb = sessionKind != null && !(if (sessionKind == PhoneKind.ANDROID) LegacySettingsPrefs.lastAndroidAutoWireless(c)
         else AirPlayPersistence.loadWirelessEnabled(c))
     val pluggedKinds = PhoneLinkLines.pluggedKinds(c)
-    val sheet = CarLinkSheet(c, c.getString(R.string.carlink_home_phones_title), c.getString(R.string.carlink_home_phones_hint))
+    val sheet = CarLinkSheet(c, c.getString(R.string.carlink_home_phones_title), c.getString(R.string.carlink_home_phones_hint)).moderate()
     val group = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL
         background = glassCardDrawable(c, palette, radiusDp = 20f, fill = palette.glassInner)

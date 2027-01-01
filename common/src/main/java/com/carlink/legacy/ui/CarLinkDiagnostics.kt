@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
@@ -34,10 +33,6 @@ import com.carlink.legacy.diagnostics.LinkFigures
 import com.carlink.legacy.diagnostics.LinkStage
 import com.carlink.legacy.diagnostics.LogLine
 import com.carlink.legacy.diagnostics.PhoneHistory
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.EncodeHintType
-import com.google.zxing.qrcode.QRCodeWriter
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.CarPlayBackgroundSession
 import com.shilapi.xcertplay.DiPlayPreferences
@@ -351,17 +346,25 @@ internal class CarLinkDiagnostics(
                 return@background
             }
             page = fresh
-            pageSheet = CarLinkSheet(activity, text(R.string.carlink_fulllog_title), text(R.string.carlink_fulllog_body))
-                .narrow()
-                .picture(qrCode(urls.first()), text(R.string.carlink_fulllog_qr_a11y))
-                .note(ltrValue(urls.first()), centered = true)
-                .apply { if (urls.size > 1) note(text(R.string.carlink_fulllog_other, urls.drop(1).joinToString("  ·  ", transform = ::ltrValue))) }
-                .note(text(R.string.carlink_fulllog_privacy) + "\n" + text(R.string.carlink_fulllog_stops))
+            val sheet = CarLinkSheet(activity, text(R.string.carlink_fulllog_title), text(R.string.carlink_fulllog_body))
+            pageSheet = sheet
+                .qrContent(qrCode(urls.first(), sheet.qrSize()), text(R.string.carlink_fulllog_qr_a11y),
+                    buildList {
+                        add(ltrValue(urls.first()))
+                        if (urls.size > 1) add(text(R.string.carlink_fulllog_other, urls.drop(1).joinToString("  ·  ", transform = ::ltrValue)))
+                        add(text(R.string.carlink_fulllog_privacy) + "\n" + text(R.string.carlink_fulllog_stops))
+                    },
+                    logTitle = text(R.string.carlink_diag_log_title), log = "")
                 .button(text(R.string.carlink_report_done))
                 .button(text(R.string.carlink_diag_log_copy)) { copy(); false }
                 .onClosed { fresh.stop(); if (page === fresh) { page = null; pageSheet = null } }
             pageSheet?.show()
-            background({ fresh.complete(fullReport()) }) {}
+            background({
+                val report = fullReport()
+                fresh.complete(report)
+                val recent = report.substringAfter("=== Connection log ===", report).trim()
+                recent.lineSequence().take(150).joinToString("\n").take(30_000)
+            }) { recent -> sheet.updateLog(recent) }
         }
     }
 
@@ -376,11 +379,14 @@ internal class CarLinkDiagnostics(
     /** A new issue in the owner's repository with the details filled in; the driver reads it and sends it. */
     private fun report() {
         val session = session()
-        val problems = log.filter { it.isProblem }.take(8).asReversed().joinToString("\n") { "${it.source.tag} ${it.level} ${it.text.take(200)}" }
+        val problems = log.filter { it.isProblem }.take(8).asReversed().joinToString("\n") { it.source.tag + " " + it.level + " " + it.text.take(200) }
         val link = issueLink(session, LegacyConnectionLog.hide(problems, phoneNames()))
-        CarLinkSheet(activity, text(R.string.carlink_report_title),
+        val sheet = CarLinkSheet(activity, text(R.string.carlink_report_title))
+        // Many head units have no usable browser, and some browsers answer without opening the page:
+        // the phone can always scan the report, as soon as this window opens.
+        sheet.qrContent(qrCode(link, sheet.qrSize(), issueLink(session, "")), text(R.string.carlink_report_qr_a11y),
             listOf(R.string.carlink_report_intro, R.string.carlink_report_public, R.string.carlink_report_sign_in, R.string.carlink_report_full_log)
-                .joinToString("\n\n") { text(it) })
+                .map { text(it) })
             .button(text(R.string.carlink_report_open)) {
                 if (runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }.isFailure) showCode(issueLink(session, ""))
                 true
@@ -410,21 +416,13 @@ internal class CarLinkDiagnostics(
 
     /** No browser on this screen: the phone opens the report instead. */
     private fun showCode(link: String) {
-        CarLinkSheet(activity, text(R.string.carlink_report_qr_title), text(R.string.carlink_report_qr_body))
-            .narrow()
-            .picture(qrCode(link), text(R.string.carlink_report_qr_a11y))
+        val sheet = CarLinkSheet(activity, text(R.string.carlink_report_qr_title), text(R.string.carlink_report_qr_body))
+        sheet.qrContent(qrCode(link, sheet.qrSize()), text(R.string.carlink_report_qr_a11y), emptyList())
             .button(text(R.string.carlink_report_done))
             .show()
     }
 
-    private fun qrCode(link: String): Bitmap {
-        val matrix = QRCodeWriter().encode(link, BarcodeFormat.QR_CODE, 0, 0,
-            mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.L, EncodeHintType.MARGIN to 3))
-        val scale = (activity.dpPx(260) / matrix.width).coerceAtLeast(2)
-        val size = matrix.width * scale
-        val pixels = IntArray(size * size) { if (matrix[it % size / scale, it / size / scale]) Color.BLACK else Color.WHITE }
-        return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.RGB_565)
-    }
+    private fun qrCode(link: String, size: Int, fallback: String? = null): Bitmap = CarLinkQr.bitmap(link, size, fallback)
 
     private fun toast(message: String) = Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
 
