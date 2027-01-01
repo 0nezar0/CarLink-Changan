@@ -475,7 +475,7 @@ private fun CarEssentials(ui: SettingsUi, actions: SettingsActions, openSheet: (
             tags = { NextConnectionTag() })
         GroupDivider()
         SwitchRow(stringResource(R.string.carlink_wheel_keep_play_pause), ui.unified.wheelKeepsPlayPause,
-            { on -> actions.update { it.copy(wheelKeepsPlayPause = on) } },
+            { on -> actions.setWheelKeepsPlayPause(on) },
             description = stringResource(R.string.carlink_wheel_keep_play_pause_detail), icon = R.drawable.carlink_ic_play_pause,
             tags = { NextConnectionTag() })
         GroupDivider()

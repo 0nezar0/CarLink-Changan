@@ -98,6 +98,8 @@ interface SettingsActions {
     fun setAdvanced(setting: AdvancedSetting, value: String) {}
     fun openBluetoothSettings() {}
     fun openAppSettings() {}
+    /** Stores the driver's own choice for leaving the wheel's play/pause key to the car. */
+    fun setWheelKeepsPlayPause(on: Boolean) {}
     /** Stores the car brand (applies from the next connection). */
     fun setCarBrand(brand: CarBrand) {}
     fun navigate(route: Route) {}

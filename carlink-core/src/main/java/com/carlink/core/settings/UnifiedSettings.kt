@@ -41,6 +41,7 @@ data class UnifiedSettings(
     /**
      * The wheel's play/pause key is left to the car, for a wheel (a Changan OK/centre key) that the car
      * reports as play/pause so the key chooses on the car's screen instead of pausing the projection.
+     * Loaded as the driver's own choice, or until then on for a Changan and off for any other car.
      */
     val wheelKeepsPlayPause: Boolean = false,
     /** Sound levels in dB against the engines' own ([AudioLevels.PLAYBACK_DB]); from the next connection. */
@@ -194,7 +195,7 @@ class UnifiedSettingsStore(context: Context) {
         labUnlocked = prefs.getBoolean("lab_unlocked", false),
         wheelKeys = WheelKeys.decode(prefs.getString("wheel_keys", null)),
         ignoredWheelKeys = WheelKeys.decodeIgnored(prefs.getString("wheel_keys_ignored", null)),
-        wheelKeepsPlayPause = prefs.getBoolean("wheel_keeps_play_pause", false),
+        wheelKeepsPlayPause = wheelKeepsPlayPause(),
         mediaLevelDb = prefs.getInt("media_level_db", 0),
         navigationLevelDb = prefs.getInt("navigation_level_db", 0),
         callLevelDb = prefs.getInt("call_level_db", 0),
@@ -253,7 +254,6 @@ class UnifiedSettingsStore(context: Context) {
             .putBoolean("lab_unlocked", settings.labUnlocked)
             .putString("wheel_keys", WheelKeys.encode(settings.wheelKeys))
             .putString("wheel_keys_ignored", WheelKeys.encodeIgnored(settings.ignoredWheelKeys))
-            .putBoolean("wheel_keeps_play_pause", settings.wheelKeepsPlayPause)
             .putInt("media_level_db", settings.mediaLevelDb)
             .putInt("navigation_level_db", settings.navigationLevelDb)
             .putInt("call_level_db", settings.callLevelDb)
@@ -276,6 +276,19 @@ class UnifiedSettingsStore(context: Context) {
             .putString("ev_model", settings.evModel.name)
             .putString("charging_plugs", settings.chargingPlugs.name)
             .apply()
+    }
+
+    /** The driver's choice, else on for Changan. Reads the stored brand only, without running its migrations. */
+    fun wheelKeepsPlayPause(): Boolean {
+        if (prefs.contains("wheel_keeps_play_pause")) return prefs.getBoolean("wheel_keeps_play_pause", false)
+        val brand = appContext.getSharedPreferences(CarBrandStore.PREFS, Context.MODE_PRIVATE)
+            .getString(CarBrandStore.KEY_BRAND, null)
+        return brand == CarBrand.CHANGAN.name || brand == CarBrand.CHANGAN_CS75_PLUS.name
+    }
+
+    /** Saves the driver's own choice from the switch; it wins over the car brand from now on. */
+    fun saveWheelKeepsPlayPause(on: Boolean) {
+        prefs.edit().putBoolean("wheel_keeps_play_pause", on).apply()
     }
 
     /**

@@ -246,6 +246,8 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     fun setCarBrand(brand: com.carlink.core.settings.CarBrand) {
         Connection.setCarBrand(app, brand)
         _vehicle.value = readVehicle()
+        // The wheel's play/pause switch follows the brand until the driver sets it.
+        _unified.value = _unified.value.copy(wheelKeepsPlayPause = unifiedStore.wheelKeepsPlayPause())
         com.carlink.app.switcher.SwitcherController.onSettingChanged()
     }
 
@@ -628,6 +630,11 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
             }
             if (saved != null) _unified.value = _unified.value.copy(advancedDiagnostics = saved)
         }
+    }
+
+    fun setWheelKeepsPlayPause(on: Boolean) {
+        unifiedStore.saveWheelKeepsPlayPause(on)
+        updateSettings { it.copy(wheelKeepsPlayPause = on) }
     }
 
     fun updateSettings(change: (UnifiedSettings) -> UnifiedSettings) {
