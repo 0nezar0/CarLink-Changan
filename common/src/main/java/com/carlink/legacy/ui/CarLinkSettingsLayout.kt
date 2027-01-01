@@ -340,6 +340,37 @@ class CarLinkSettingsLayout(
                 bottomMargin = context.dpPx(if (compact) 6 else 8)
             })
         }
+        // About ends the list of categories, as in modern CarLink: it opens the About screen.
+        railContainer.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val pv = context.dpPx(if (compact) 9 else 13)
+            val ph = context.dpPx(12)
+            setPadding(ph, pv, ph, pv)
+            isClickable = true
+            isFocusable = true
+            background = glassCardDrawable(context, palette, radiusDp = 14f)
+            setOnClickListener { callbacks.onOpenAbout() }
+            addView(View(context), LinearLayout.LayoutParams(context.dpPx(3), context.dpPx(20)))
+            addView(context.carLinkIcon(R.drawable.carlink_ic_info, palette.textSecondary),
+                LinearLayout.LayoutParams(context.dpPx(20), context.dpPx(20)).apply { marginStart = context.dpPx(10) })
+            addView(TextView(context).apply {
+                text = context.getString(R.string.carlink_settings_about)
+                setTextColor(palette.textPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 13f else 15f)
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                maxLines = 3
+                ellipsize = TextUtils.TruncateAt.END
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                setPadding(context.dpPx(10), 0, context.dpPx(10), 0)
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(context.carLinkIcon(R.drawable.carlink_ic_chevron_right, palette.textSecondary),
+                LinearLayout.LayoutParams(context.dpPx(18), context.dpPx(18)))
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = context.dpPx(if (compact) 4 else 8)
+            bottomMargin = context.dpPx(if (compact) 6 else 8)
+        })
 
         contentContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val railScroll = ScrollView(context).apply {
@@ -383,7 +414,8 @@ class CarLinkSettingsLayout(
     private fun buildCategoryGrid() {
         railContainer.removeAllViews()
         val tabs = Tab.values().toList()
-        for (pair in tabs.chunked(2)) {
+        // About is the last card, as in modern CarLink.
+        for (pair in (tabs.map { it as Tab? } + null).chunked(2)) {
             val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             for ((column, tab) in pair.withIndex()) {
                 val card = LinearLayout(context).apply {
@@ -392,19 +424,19 @@ class CarLinkSettingsLayout(
                     setPadding(context.dpPx(14), context.dpPx(14), context.dpPx(14), context.dpPx(14))
                     isClickable = true
                     isFocusable = true
-                    setOnClickListener { openTab(tab) }
+                    setOnClickListener { if (tab != null) openTab(tab) else callbacks.onOpenAbout() }
                     minimumHeight = context.dpPx(112)
-                    addView(context.carLinkIcon(tab.iconRes, palette.primary),
+                    addView(context.carLinkIcon(tab?.iconRes ?: R.drawable.carlink_ic_info, palette.primary),
                         LinearLayout.LayoutParams(context.dpPx(24), context.dpPx(24)))
                     addView(TextView(context).apply {
-                        text = context.getString(tab.titleRes)
+                        text = context.getString(tab?.titleRes ?: R.string.carlink_settings_about)
                         setTextColor(palette.textPrimary)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                         setPadding(0, context.dpPx(10), 0, context.dpPx(4))
                     })
                     addView(TextView(context).apply {
-                        text = context.getString(tab.summaryRes)
+                        text = context.getString(tab?.summaryRes ?: R.string.carlink_settings_about_summary)
                         setTextColor(palette.textSecondary)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                         maxLines = 8
