@@ -35,6 +35,7 @@
     <string name="carlink_legacy_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_legacy_about_developer_work">AutoKit and AI Box support, features for Changan and similar cars, and adapting the app to old head units.</string>
     <string name="carlink_about_project_title" translatable="false">CarLink Box Lite</string>
+    <string name="carlink_about_project_adapters">Supports AutoKit and AI Box adapters</string>
     <string name="carlink_about_programming_credit">Developed by Nezar Alhazmi</string>
     <string name="carlink_about_project_qr">Scan to visit this edition\'s page</string>
     <string name="carlink_about_updates">Updates</string>

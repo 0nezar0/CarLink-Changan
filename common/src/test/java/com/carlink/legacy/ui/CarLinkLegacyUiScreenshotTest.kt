@@ -226,7 +226,9 @@ class CarLinkLegacyUiScreenshotTest {
             val shown = texts(about)
             val creditAt = shown.indexOf("تطوير وبرمجة: نزار الحازمي")
             assertTrue("credit at $tag", creditAt > 0)
-            assertEquals("title at $tag", "CarLink Box Lite", shown[creditAt - 1])
+            assertEquals("adapters at $tag", "يدعم قطعة الأوتوكيت (AutoKit) وقطعة البوكس (AI Box)", shown[creditAt - 1])
+            assertTrue("title at $tag", creditAt > 1)
+            assertEquals("title at $tag", "CarLink Box Lite", shown[creditAt - 2])
             assertEquals("امسح الرمز لزيارة صفحة النسخة", ctx.getString(R.string.carlink_about_project_qr))
             assertTrue("caption at $tag", shown.contains(ctx.getString(R.string.carlink_about_project_qr)))
             for (kept in listOf(R.string.carlink_legacy_about_developer_name, R.string.carlink_legacy_about_developer_work,

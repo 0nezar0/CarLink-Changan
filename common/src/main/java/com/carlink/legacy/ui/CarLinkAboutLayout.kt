@@ -155,6 +155,13 @@ class CarLinkAboutLayout(
             setPadding(0, context.dpPx(6), 0, context.dpPx(2))
         })
         developerText.addView(TextView(context).apply {
+            text = context.getString(R.string.carlink_about_project_adapters)
+            setTextColor(palette.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+            setPadding(0, 0, 0, context.dpPx(4))
+        })
+        developerText.addView(TextView(context).apply {
             text = context.getString(R.string.carlink_about_programming_credit)
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
