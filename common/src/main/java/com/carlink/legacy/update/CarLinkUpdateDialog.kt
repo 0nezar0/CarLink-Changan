@@ -223,7 +223,7 @@ internal class CarLinkUpdateDialog(
         }
         // Wide screens read as secondary actions, then the main one; narrow screens put the main one first.
         if (wide) {
-            secondary.asReversed().forEach { add(it, false) }
+            secondary.reversed().forEach { add(it, false) }
             if (primary != null) add(primary, true)
         } else {
             if (primary != null) add(primary, true)
