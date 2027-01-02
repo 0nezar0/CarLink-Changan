@@ -135,7 +135,7 @@ class LegacyAutoKitActivity : Activity() {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
                     @Suppress("DEPRECATION")
                     val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
-                    if (device != null && AutoKitIdentity.matches(device) && manager?.isLive != true) {
+                    if (device != null && AutoKitIdentity.matches(device) && manager?.isLive != true && !CarLinkConnector.otherSessionRunning(this@LegacyAutoKitActivity)) {
                         requestOrStart(device)
                     }
                 }
@@ -146,8 +146,13 @@ class LegacyAutoKitActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val attached = intent?.action == UsbManager.ACTION_USB_DEVICE_ATTACHED
-        if (attached && (!isEnabled(this) || AutoKitLink.held(SystemClock.elapsedRealtime()))) {
-            LegacyBoxLog.add("AutoKit", "box attached; not opened: " + if (isEnabled(this)) "the driver has just left it" else "switched off")
+        if (attached && (!isEnabled(this) || AutoKitLink.held(SystemClock.elapsedRealtime()) || CarLinkConnector.otherSessionRunning(this))) {
+            val reason = when {
+                !isEnabled(this) -> "switched off"
+                CarLinkConnector.otherSessionRunning(this) -> "another session is running"
+                else -> "the driver has just left it"
+            }
+            LegacyBoxLog.add("AutoKit", "box attached; not opened: $reason")
             finish()
             return
         }

@@ -29,6 +29,10 @@ internal object AutoKitLink {
     @Volatile var cancel: (() -> Unit)? = null
 
     val inSession: Boolean get() = state.inSession
+
+    /** AutoKit must not open over an active CarPlay or Android Auto session. */
+    fun blockedByOtherSession(carPlayRunning: Boolean, androidAutoRunning: Boolean): Boolean =
+        carPlayRunning || androidAutoRunning
     /** The iPhone refused the box's CarPlay again and again; it has to forget the box and pair it again. */
     val pairAgain: Boolean get() = AutoKitRefusals.refusals() >= AutoKitRefusals.HINT_AFTER
 

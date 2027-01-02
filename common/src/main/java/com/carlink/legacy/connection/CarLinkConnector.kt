@@ -83,6 +83,10 @@ class CarLinkConnector(
             }
             path = readyPath(mayAsk) { connectCarPlay(wireless = true) } ?: return
         }
+        if (AutoKitLink.inSession) {
+            if (!mayAsk) return
+            AutoKitLink.cancelSession()
+        }
         if (mayAsk) LegacySettingsPrefs.setAutoConnectPaused(activity, false)
         LegacySettingsPrefs.setSelectedEngine(activity, LegacySettingsPrefs.ENGINE_CARPLAY)
         LegacySessionSettings.applyCarPlay(activity, wireless, path)
@@ -182,6 +186,10 @@ class CarLinkConnector(
             readyPath(mayAsk) { startAndroidAuto(true, null, aiBox, mayAsk) } ?: return
         } else {
             LegacyWirelessPath.WIFI_DIRECT
+        }
+        if (AutoKitLink.inSession) {
+            if (!mayAsk) return
+            AutoKitLink.cancelSession()
         }
         if (mayAsk) LegacySettingsPrefs.setAutoConnectPaused(activity, false)
         if (target == null) {
@@ -638,6 +646,9 @@ class CarLinkConnector(
             }.getOrNull()
             return synchronized(usbHold) { usbHold.update(present, nowMs) }
         }
+
+        fun otherSessionRunning(context: Context): Boolean =
+            AutoKitLink.blockedByOtherSession(CarPlayBackgroundSession.hasSession(), androidAutoRunning(context))
 
         fun busy(context: Context, arriving: PhoneKind? = null): Boolean =
             CarPlayBackgroundSession.hasSession() || androidAutoRunning(context) ||
