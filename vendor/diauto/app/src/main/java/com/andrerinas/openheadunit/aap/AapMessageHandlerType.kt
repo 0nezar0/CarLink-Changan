@@ -29,6 +29,9 @@ internal class AapMessageHandlerType(
         // See AapTransport.lastMessageReceivedMs for why that distinction matters.
         transport.noteMessageReceived()
 
+        // CarLink: a session that started stopping takes no more video (StoppingVideoGate).
+        if (StoppingVideoGate.refuses(transport.isStopping, message.channel)) return
+
         val msgType = message.type
         val flags = message.flags
 

@@ -139,6 +139,13 @@ class AapTransport(
 
     /** Set by [AapControl] when VIDEO_FOCUS_NATIVE triggers a stop (user tapped Exit). */
     @Volatile var wasUserExit: Boolean = false
+
+    /** CarLink: set once a stop or disconnect begins; video read after it is refused (StoppingVideoGate). */
+    @Volatile var isStopping: Boolean = false
+        private set
+
+    /** CarLink: the session is on its way down (CommManager, before it announces Disconnected). */
+    fun beginStopping() { isStopping = true }
     @Volatile var onQuit: ((Boolean) -> Unit)? = null
     var isAssistantActive = false
     var onAudioFocusStateChanged: ((Boolean) -> Unit)? = null
@@ -499,6 +506,7 @@ class AapTransport(
 
     internal fun stop() {
         AppLog.i("AapTransport stopping and sending byebye")
+        beginStopping() // CarLink
         val byebye = Control.ByeByeRequest.newBuilder()
             .setReason(Control.ByeByeReason.USER_SELECTION)
             .build()
@@ -516,6 +524,7 @@ class AapTransport(
     internal fun notePeerClose() = synchronized(quitLock) { peerRequestedClose = true }
 
     internal fun quit(clean: Boolean = false, closeLink: Boolean = false) {
+        beginStopping() // CarLink
         // CarLink (open-headunit d9dabc8e): the poll and send threads can both call this when a link
         // drops; one claims the callback and its reason under a lock, the other returns.
         val (cb, cleanEnd) = synchronized(quitLock) {
@@ -586,6 +595,7 @@ class AapTransport(
         AppLog.i("Start Aap transport handshake for $connection")
         this.connection = connection
         wasUserExit = false
+        isStopping = false // CarLink: re-armed for a new session
         synchronized(quitLock) { peerRequestedClose = false } // CarLink (open-headunit d9dabc8e)
         // This object outlives a session and is re-armed for the next one, so a stamp left by the
         // previous phone would read as a live link for the first seconds of this one.
