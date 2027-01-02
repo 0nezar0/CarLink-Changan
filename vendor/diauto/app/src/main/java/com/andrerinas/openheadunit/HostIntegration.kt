@@ -49,6 +49,11 @@ object HostIntegration {
 
     /** CarLink: true only for a confirmed AI Box on the actual USB link, on an affected stereo. */
     @Volatile var confirmedAiBoxTrackSkip: ((android.hardware.usb.UsbDevice) -> Boolean)? = null // CarLink
+    /** CarLink: actual USB candidate confirmed by the driver, independent of the Changan wheel policy. */
+    @Volatile var confirmedAiBoxUsb: ((android.hardware.usb.UsbDevice) -> Boolean)? = null // CarLink
+
+    /** CarLink: immutable settings from the host for this exact opened and confirmed USB accessory. */
+    @Volatile var aiBoxSessionSettings: ((android.hardware.usb.UsbDevice) -> com.andrerinas.openheadunit.connection.AiBoxAaSessionSettings.Values?)? = null // CarLink
 
     /** CarLink: the Settings.System key of the car's headlight signal and the value that means day (default `car_mode`, 0). */
     @Volatile var carSignalKey: String = "car_mode" // CarLink

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_diag_box_probe">AI Box dalam mod iPhone</string>
+    <string name="carlink_diag_box_probe_detail">Semakan USB baca sahaja; merekod konfigurasi tanpa mengubah kotak atau sambungan. Sambungkan AI Box dalam mod iPhone secara langsung.</string>
+    <string name="carlink_diag_box_probe_start">Semak kotak</string>
+    <string name="carlink_diag_box_probe_running">Sedang menyemak…</string>
+    <string name="carlink_diag_box_probe_done">Selesai. Eksport log penuh.</string>
+    <string name="carlink_diag_box_probe_stopped">Semakan dihentikan: peranti, akses USB atau sambungan berubah.</string>
+    <string name="carlink_diag_box_probe_open_failed">Android tidak dapat membuka peranti. Lihat log.</string>
+    <string name="carlink_diag_box_probe_session">Putuskan sambungan dahulu. Tidak tersedia semasa sambungan.</string>
+    <string name="carlink_diag_box_probe_autokit">Cabut AutoKit dan sambungkan AI Box secara langsung.</string>
+    <string name="carlink_diag_box_probe_no_device">Tiada peranti USB dalam mod iPhone.</string>
+    <string name="carlink_diag_box_probe_several">Biarkan hanya AI Box disambungkan.</string>
+    <string name="carlink_diag_box_probe_other_shape">Bentuk USB tidak sepadan dengan kotak direkodkan. Tidak disemak.</string>
+    <string name="carlink_diag_box_probe_no_permission">Akses USB belum diberikan. Semakan ini tidak boleh memintanya.</string>
+    <string name="carlink_diag_box_probe_changed">Peranti telah berubah. Semak semula.</string>
+    <string name="carlink_diag_box_probe_confirm_title">Adakah ini AI Box?</string>
+    <string name="carlink_diag_box_probe_confirm_body">Peranti USB (%1$s) kelihatan seperti iPhone. Teruskan hanya jika ini AI Box dalam mod iPhone, bukan iPhone sebenar.</string>
+    <string name="carlink_diag_box_probe_confirm_yes">Ya, ini AI Box</string>
+    <string name="carlink_diag_box_probe_advice">Semakan ini tidak membaiki CarPlay. Jika kotak tidak dapat menyambung dalam mod iPhone, cuba mod Android Auto.</string>
+</resources>

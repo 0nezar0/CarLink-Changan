@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_diag_box_probe">AI Box im iPhone-Modus</string>
+    <string name="carlink_diag_box_probe_detail">Nur lesende USB-Prüfung; protokolliert die Konfiguration, ohne Box oder Verbindung zu ändern. AI Box im iPhone-Modus direkt anschließen.</string>
+    <string name="carlink_diag_box_probe_start">Box prüfen</string>
+    <string name="carlink_diag_box_probe_running">Prüfung läuft…</string>
+    <string name="carlink_diag_box_probe_done">Fertig. Vollständiges Protokoll exportieren.</string>
+    <string name="carlink_diag_box_probe_stopped">Prüfung gestoppt: Gerät, USB-Zugriff oder Verbindung geändert.</string>
+    <string name="carlink_diag_box_probe_open_failed">Android konnte das Gerät nicht öffnen. Siehe Protokoll.</string>
+    <string name="carlink_diag_box_probe_session">Zuerst trennen. Während einer Verbindung nicht verfügbar.</string>
+    <string name="carlink_diag_box_probe_autokit">AutoKit trennen und AI Box direkt anschließen.</string>
+    <string name="carlink_diag_box_probe_no_device">Kein USB-Gerät im iPhone-Modus.</string>
+    <string name="carlink_diag_box_probe_several">Nur die AI Box angeschlossen lassen.</string>
+    <string name="carlink_diag_box_probe_other_shape">USB-Merkmale stimmen nicht mit der erfassten Box überein. Nicht geprüft.</string>
+    <string name="carlink_diag_box_probe_no_permission">USB-Zugriff fehlt. Diese Prüfung kann ihn nicht anfordern.</string>
+    <string name="carlink_diag_box_probe_changed">Gerät geändert. Erneut prüfen.</string>
+    <string name="carlink_diag_box_probe_confirm_title">Ist dies die AI Box?</string>
+    <string name="carlink_diag_box_probe_confirm_body">USB-Gerät (%1$s) sieht wie ein iPhone aus. Nur fortfahren, wenn es eine AI Box im iPhone-Modus und kein echtes iPhone ist.</string>
+    <string name="carlink_diag_box_probe_confirm_yes">Ja, das ist die AI Box</string>
+    <string name="carlink_diag_box_probe_advice">Diese Prüfung repariert CarPlay nicht. Kann sich die Box im iPhone-Modus nicht verbinden, Android Auto-Modus versuchen.</string>
+</resources>

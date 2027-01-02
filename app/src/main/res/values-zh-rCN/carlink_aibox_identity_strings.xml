@@ -1,0 +1,6 @@
+<resources>
+    <string name="carlink_box_aibox_prompt_title">这是 AI Box 吗？</string>
+    <string name="carlink_box_aibox_prompt_body">仅当此 USB 设备确实是 AI Box 时才确认。系统会记住此设备的选择，并在下次连接时生效；当前连接不会重新启动。</string>
+    <string name="carlink_box_aibox_prompt_yes">是，AI Box</string>
+    <string name="carlink_box_aibox_prompt_no">不是，手机</string>
+</resources>

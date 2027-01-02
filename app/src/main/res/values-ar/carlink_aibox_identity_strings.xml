@@ -1,0 +1,6 @@
+<resources>
+    <string name="carlink_box_aibox_prompt_title">هل هذا الجهاز قطعة AI Box؟</string>
+    <string name="carlink_box_aibox_prompt_body">أكّد فقط إذا كان جهاز USB هذا قطعة AI Box. يُحفظ اختيارك لهذا الجهاز ويُطبّق عند الاتصال القادم، دون إعادة الاتصال الحالي.</string>
+    <string name="carlink_box_aibox_prompt_yes">نعم، AI Box</string>
+    <string name="carlink_box_aibox_prompt_no">لا، جوال</string>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="carlink_box_aibox_prompt_title">Ez egy AI Box?</string>
+    <string name="carlink_box_aibox_prompt_body">Csak akkor erősítse meg, ha ez az USB-eszköz egy AI Box. A választás ehhez az eszközhöz mentve lesz, és a következő csatlakozáskor lép életbe. Az aktuális kapcsolat nem indul újra.</string>
+    <string name="carlink_box_aibox_prompt_yes">Igen, AI Box</string>
+    <string name="carlink_box_aibox_prompt_no">Nem, telefon</string>
+</resources>

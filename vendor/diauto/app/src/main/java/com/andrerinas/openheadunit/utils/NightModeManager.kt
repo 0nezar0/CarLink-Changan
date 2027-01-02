@@ -26,7 +26,7 @@ class NightModeManager(
 
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
-    private var nightModeCalculator = NightMode(settings, false)
+    private var nightModeCalculator = NightMode(settings, false) { settings.sessionNightMode } // CarLink
     
     // State
     private var lastEmittedValue: Boolean? = null
@@ -72,7 +72,7 @@ class NightModeManager(
                 // Keep the sensor values when recreating the calculator
                 val oldLux = currentLux
                 val oldBright = currentBrightness
-                nightModeCalculator = NightMode(settings, true)
+                nightModeCalculator = NightMode(settings, true) { settings.sessionNightMode } // CarLink
                 nightModeCalculator.currentLux = oldLux
                 nightModeCalculator.currentBrightness = oldBright
             }
@@ -116,7 +116,7 @@ class NightModeManager(
 
     fun resendCurrentState() {
         // Force a fresh check and SEND even if value hasn't changed (e.g. new connection)
-        nightModeCalculator = NightMode(settings, true)
+        nightModeCalculator = NightMode(settings, true) { settings.sessionNightMode } // CarLink
         nightModeCalculator.currentLux = currentLux
         nightModeCalculator.currentBrightness = currentBrightness
         
@@ -127,7 +127,7 @@ class NightModeManager(
 
     private fun refreshListeners() {
         // 1. Light Sensor
-        if (settings.nightMode == Settings.NightMode.LIGHT_SENSOR) {
+        if (settings.sessionNightMode == Settings.NightMode.LIGHT_SENSOR) {
             if (!isSensorRegistered && lightSensor != null) {
                 sensorManager.registerListener(this, lightSensor, SensorManager.SENSOR_DELAY_NORMAL)
                 isSensorRegistered = true
@@ -140,7 +140,7 @@ class NightModeManager(
         }
 
         // 2. Brightness Observer
-        if (settings.nightMode == Settings.NightMode.SCREEN_BRIGHTNESS) {
+        if (settings.sessionNightMode == Settings.NightMode.SCREEN_BRIGHTNESS) {
             if (!isObserverRegistered) {
                 context.contentResolver.registerContentObserver(
                     SystemSettings.System.getUriFor(SystemSettings.System.SCREEN_BRIGHTNESS),
@@ -164,7 +164,7 @@ class NightModeManager(
         }
 
         // 3. Car Headlight Signal Observer (Settings.System.car_mode: 0 = day, 1 = night)
-        if (settings.nightMode == Settings.NightMode.CAR_SIGNAL) {
+        if (settings.sessionNightMode == Settings.NightMode.CAR_SIGNAL) {
             if (!isCarSignalObserverRegistered) {
                 context.contentResolver.registerContentObserver(
                     SystemSettings.System.getUriFor(com.andrerinas.openheadunit.HostIntegration.carSignalKey), // CarLink
@@ -187,7 +187,7 @@ class NightModeManager(
         val threshold = settings.nightModeThresholdLux
         val thresholdBrightness = settings.nightModeThresholdBrightness
 
-        when (settings.nightMode) {
+        when (settings.sessionNightMode) {
             Settings.NightMode.LOCATION -> {
                 // Dark/light depending on the saved place the device is inside, or the
                 // user's outside-places default when outside all of them.

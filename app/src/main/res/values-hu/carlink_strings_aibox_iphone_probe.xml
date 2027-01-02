@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_diag_box_probe">AI Box iPhone módban</string>
+    <string name="carlink_diag_box_probe_detail">Csak olvasható USB-ellenőrzés; naplózza a konfigurációt a box és a kapcsolat módosítása nélkül. Csatlakoztassa közvetlenül az AI Boxot iPhone módban.</string>
+    <string name="carlink_diag_box_probe_start">Box ellenőrzése</string>
+    <string name="carlink_diag_box_probe_running">Ellenőrzés…</string>
+    <string name="carlink_diag_box_probe_done">Kész. Exportálja a teljes naplót.</string>
+    <string name="carlink_diag_box_probe_stopped">Ellenőrzés leállt: az eszköz, az USB-hozzáférés vagy a kapcsolat megváltozott.</string>
+    <string name="carlink_diag_box_probe_open_failed">Az Android nem tudta megnyitni az eszközt. Lásd a naplót.</string>
+    <string name="carlink_diag_box_probe_session">Először bontsa a kapcsolatot. Kapcsolat közben nem elérhető.</string>
+    <string name="carlink_diag_box_probe_autokit">Húzza ki az AutoKit eszközt, és csatlakoztassa közvetlenül az AI Boxot.</string>
+    <string name="carlink_diag_box_probe_no_device">Nincs iPhone módú USB-eszköz.</string>
+    <string name="carlink_diag_box_probe_several">Csak az AI Box maradjon csatlakoztatva.</string>
+    <string name="carlink_diag_box_probe_other_shape">Az USB-leírás eltér a rögzített boxtól. Nem ellenőrzött.</string>
+    <string name="carlink_diag_box_probe_no_permission">Nincs USB-hozzáférés. Az ellenőrzés nem kérhet hozzáférést.</string>
+    <string name="carlink_diag_box_probe_changed">Az eszköz megváltozott. Indítsa újra az ellenőrzést.</string>
+    <string name="carlink_diag_box_probe_confirm_title">Ez az AI Box?</string>
+    <string name="carlink_diag_box_probe_confirm_body">Az USB-eszköz (%1$s) iPhone-nak látszik. Csak akkor folytassa, ha ez az AI Box iPhone módban, nem valódi iPhone.</string>
+    <string name="carlink_diag_box_probe_confirm_yes">Igen, ez az AI Box</string>
+    <string name="carlink_diag_box_probe_advice">Az ellenőrzés nem javítja meg a CarPlayt. Ha a box nem csatlakozik iPhone módban, próbálja az Android Auto módot.</string>
+</resources>

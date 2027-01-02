@@ -117,6 +117,9 @@ data class AirPlayConfig(
     val bindMediaToSessionIpv4: Boolean = false,
     /** Private wired AI Box main-screen access unit guard; never enabled for direct phones. */
     val aiBoxVideoRecovery: Boolean = false,
+    // CarLink: null inherits the direct level; 0 dB is explicitly neutral for a confirmed AI Box.
+    val aiBoxCallLevelDb: Int? = null,
+    val aiBoxMicGainDb: Int? = null,
 )
 
 /** The offer, SETUP and controls must all honor the user's audio-output setting. */

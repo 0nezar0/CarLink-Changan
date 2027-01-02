@@ -120,6 +120,13 @@ object SwitcherController {
         app = application
         ProjectionVisibility.installInMainProcess(application)
         scope.launch { com.carlink.core.autokit.BoxLink.state.collect { evaluate() } } // CarLink 10188
+        scope.launch { com.carlink.core.entry.AiBoxIdentityConfirmation.revision.collect { evaluate() } }
+        com.carlink.core.connection.SharedOwner.observe(application, main) {
+            val active = session as? SessionState.Active
+            if (active?.phase == SessionState.Phase.Connected &&
+                active.request.transport == com.carlink.core.core.Transport.USB &&
+                active.request.engine == Engine.ANDROID_AUTO) evaluate()
+        }
         scope.launch {
             ProjectionVisibility.front.collect { state ->
                 front = state
@@ -262,13 +269,19 @@ object SwitcherController {
         val request = pending
         if (request != null && SwitcherRules.shouldShowSwitchPrompt(request, canDrawOverlays())) showPrompt(request)
         else removePrompt()
-        val direct = SwitcherRules.shouldShow(session, front.projections, front.carLinkScreenInFront,
+        val aiBox = isAiBox()
+        val direct = !aiBox && SwitcherRules.shouldShow(session, front.projections, front.carLinkScreenInFront,
             canDrawOverlays(), preferences.floatingSwitcher, promptShowing = prompt != null)
-        // CarLink 10188: the box's own button, with its own switch and panel
-        val box = !direct && SwitcherRules.shouldShowBox(com.carlink.core.autokit.BoxLink.state.value.connected, front.box,
+        val aiBoxButton = aiBox && SwitcherRules.shouldShow(session, front.projections, front.carLinkScreenInFront,
+            canDrawOverlays(), com.carlink.core.autokit.AiBoxFloatingButton.enabled(app), promptShowing = prompt != null)
+        val kitButton = !aiBox && !direct && SwitcherRules.shouldShowBox(com.carlink.core.autokit.BoxLink.state.value.connected, front.box,
             front.carLinkScreenInFront, canDrawOverlays(), com.carlink.core.autokit.AutoKitFloatingButton.enabled(app), prompt != null)
-        if (boxMode != box && (direct || box)) { closePanel(reevaluate = false); closeBoxPanel(reevaluate = false) }
+        val box = aiBoxButton || kitButton
+        if ((boxMode != box || aiBoxMode != aiBoxButton) && (direct || box)) {
+            closePanel(reevaluate = false); closeBoxPanel(reevaluate = false)
+        }
         boxMode = box
+        aiBoxMode = aiBoxButton
         val show = direct || box
         val inputs = "show=$show phase=${(session as? com.carlink.core.connection.SessionState.Active)?.phase?.javaClass?.simpleName} " +
             "projections=${front.projections} carLinkInFront=${front.carLinkScreenInFront} overlay=${canDrawOverlays()} " +
@@ -556,20 +569,55 @@ object SwitcherController {
     // ---- CarLink 10188: the box's own panel ---------------------------------------------------
 
     private var boxMode = false
+    private var aiBoxMode = false
+    private fun isAiBox(): Boolean {
+        val active = session as? SessionState.Active ?: return false
+        if (active.phase != SessionState.Phase.Connected ||
+            active.request.transport != com.carlink.core.core.Transport.USB) return false
+        return SwitcherRules.isAiBoxSession(session,
+            androidConfirmed = active.request.engine == Engine.ANDROID_AUTO && com.carlink.core.entry.AiBoxIdentityConfirmation.active(app),
+            carPlayConfirmed = active.request.engine == Engine.CARPLAY && com.shilapi.xcertplay.CarPlayHostIntegration.aiBoxSession())
+    }
+    private fun aiBoxCarPlay() = session.engine == Engine.CARPLAY
+    private fun aiNight(): com.carlink.core.settings.DayNight? =
+        if (aiBoxCarPlay()) when (com.shilapi.xcertplay.airplay.AiBoxSettings.nightModeKey(app)) {
+            "system" -> com.carlink.core.settings.DayNight.AUTOMATIC
+            "day" -> com.carlink.core.settings.DayNight.DAY
+            "night" -> com.carlink.core.settings.DayNight.NIGHT
+            else -> null
+        } else com.carlink.core.settings.AiBoxAndroidAutoSettings.load(app).nightMode
+    private fun aiNightTile(mode: com.carlink.core.settings.DayNight?) = when (mode) {
+        com.carlink.core.settings.DayNight.DAY -> 1
+        com.carlink.core.settings.DayNight.NIGHT -> 2
+        else -> 0
+    }
+    private fun aiNightLabel(mode: com.carlink.core.settings.DayNight?) = app.getString(when (mode) {
+        com.carlink.core.settings.DayNight.DAY -> R.string.carlink_settings_daynight_day
+        com.carlink.core.settings.DayNight.NIGHT -> R.string.carlink_settings_daynight_night
+        com.carlink.core.settings.DayNight.AUTOMATIC -> R.string.carlink_settings_daynight_auto
+        else -> R.string.carlink_box_aibox_same_as_direct
+    })
     private var boxPanel: PanelWindow? = null
     private var boxUi by mutableStateOf<com.carlink.app.ui.switcher.BoxSwitcherUi?>(null)
 
     private fun openBoxPanel() {
         if (boxPanel != null) return
         val state = com.carlink.core.autokit.BoxLink.state.value
+        val aiBox = aiBoxMode && isAiBox()
+        if (aiBoxMode && !aiBox) { evaluate(); return }
         val geometry = geometry()
         safeInsets = geometry.insets
+        val night = if (aiBox) aiNight() else null
         boxUi = com.carlink.app.ui.switcher.BoxSwitcherUi(
-            boxName = state.kind?.label ?: "AutoKit", engine = state.engine,
-            connectedSince = state.connectedAt,
+            boxName = if (aiBox) "AI Box" else state.kind?.label ?: "AutoKit",
+            engine = if (aiBox) session.engine else state.engine,
+            connectedSince = if (aiBox) connectedSince else state.connectedAt,
             dimmer = ScreenDimmer.level,
-            nightMode = com.carlink.core.autokit.AutoKitNightMode.mode(app),
-            sizeLabel = boxSizeLabel(state.engine),
+            nightMode = if (aiBox) aiNightTile(night) else com.carlink.core.autokit.AutoKitNightMode.mode(app),
+            sizeLabel = if (aiBox) "" else boxSizeLabel(state.engine),
+            showSize = !aiBox,
+            nightLabelOverride = if (aiBox) aiNightLabel(night) else null,
+            nightNextConnection = aiBox,
             edge = bubble?.let { if (it.params.x + geometry.bubble / 2 < geometry.screenWidth / 2) Edge.LEFT else Edge.RIGHT } ?: Edge.RIGHT,
         )
         val view = PanelWindow(themedContext(), windowManager, onBack = { closeBoxPanel() }) {
@@ -578,7 +626,7 @@ object SwitcherController {
                 val density = LocalDensity.current
                 val insets = safeInsets
                 val padding = with(density) { PaddingValues(insets.left.toDp(), insets.top.toDp(), insets.right.toDp(), insets.bottom.toDp()) }
-                com.carlink.app.ui.switcher.BoxSwitcherOverlay(ui.copy(safePadding = padding), boxActions)
+                com.carlink.app.ui.switcher.BoxSwitcherOverlay(ui.copy(safePadding = padding), if (aiBox) aiBoxActions else boxActions)
             }
         }
         runCatching { view.show() }.onFailure { Log.w(TAG, "cannot add the box panel", it); return }
@@ -652,6 +700,32 @@ object SwitcherController {
                 app.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }.onFailure { Log.w(TAG, "cannot open the stereo's launcher", it) }
         }
+    }
+
+    private val aiBoxActions = object : com.carlink.app.ui.switcher.BoxSwitcherActions by boxActions {
+        override fun disconnect() {
+            if (!isAiBox()) { closeBoxPanel(); return }
+            closeBoxPanel()
+            Connection.get(app).disconnect()
+        }
+        override fun cycleNightMode() {
+            if (!isAiBox()) { closeBoxPanel(); return }
+            val choices = listOf(null, com.carlink.core.settings.DayNight.AUTOMATIC,
+                com.carlink.core.settings.DayNight.DAY, com.carlink.core.settings.DayNight.NIGHT)
+            val next = choices[(choices.indexOf(aiNight()) + 1) % choices.size]
+            if (aiBoxCarPlay()) {
+                com.shilapi.xcertplay.airplay.AiBoxSettings.setNightModeKey(app, when (next) {
+                    com.carlink.core.settings.DayNight.AUTOMATIC -> "system"
+                    com.carlink.core.settings.DayNight.DAY -> "day"
+                    com.carlink.core.settings.DayNight.NIGHT -> "night"
+                    else -> null
+                })
+            } else com.carlink.core.settings.AiBoxAndroidAutoSettings.saveNightMode(app, next)
+            val saved = aiNight()
+            boxUi = boxUi?.copy(nightMode = aiNightTile(saved), nightLabelOverride = aiNightLabel(saved))
+        }
+        override fun cycleSize() = Unit
+        override fun applySize() = Unit
     }
 
     // ---- Switch prompt ------------------------------------------------------------------------

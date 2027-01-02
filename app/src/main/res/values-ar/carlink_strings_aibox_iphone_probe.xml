@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_diag_box_probe">قطعة AI Box في وضع iPhone</string>
+    <string name="carlink_diag_box_probe_detail">فحص USB للقراءة فقط؛ يضيف تفاصيل التهيئة للسجل دون تغيير القطعة أو الاتصال. وصّل القطعة مباشرة في وضع iPhone.</string>
+    <string name="carlink_diag_box_probe_start">افحص القطعة</string>
+    <string name="carlink_diag_box_probe_running">جارٍ الفحص…</string>
+    <string name="carlink_diag_box_probe_done">انتهى الفحص. صدّر السجل الكامل.</string>
+    <string name="carlink_diag_box_probe_stopped">توقف الفحص: تغيّر الجهاز أو صلاحية USB أو حالة الاتصال.</string>
+    <string name="carlink_diag_box_probe_open_failed">لم يستطع Android فتح الجهاز. التفاصيل في السجل.</string>
+    <string name="carlink_diag_box_probe_session">افصل الاتصال أولًا. الفحص غير متاح أثناء الاتصال.</string>
+    <string name="carlink_diag_box_probe_autokit">افصل AutoKit ووصّل AI Box مباشرة.</string>
+    <string name="carlink_diag_box_probe_no_device">لا يوجد جهاز USB في وضع iPhone.</string>
+    <string name="carlink_diag_box_probe_several">اترك AI Box فقط متصلة.</string>
+    <string name="carlink_diag_box_probe_other_shape">وصف USB مختلف عن القطعة المسجلة. لم يُفحص.</string>
+    <string name="carlink_diag_box_probe_no_permission">لم تُمنح صلاحية USB. هذا الفحص لا يطلبها.</string>
+    <string name="carlink_diag_box_probe_changed">تغيّر الجهاز. ابدأ الفحص من جديد.</string>
+    <string name="carlink_diag_box_probe_confirm_title">هل هذه قطعة AI Box؟</string>
+    <string name="carlink_diag_box_probe_confirm_body">جهاز USB (%1$s) يظهر كأنه iPhone. تابع فقط إن كان AI Box في وضع iPhone، وليس iPhone حقيقيًا.</string>
+    <string name="carlink_diag_box_probe_confirm_yes">نعم، هذه قطعة AI Box</string>
+    <string name="carlink_diag_box_probe_advice">هذا الفحص لا يصلح اتصال CarPlay. إذا تعذّر اتصال القطعة بوضع iPhone، جرّب وضع Android Auto.</string>
+</resources>

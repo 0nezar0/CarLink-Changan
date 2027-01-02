@@ -13,6 +13,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.carlink.app.R
+import com.carlink.app.ui.premium.IonButton
+import com.carlink.app.ui.premium.GlassButton
+import com.carlink.core.entry.AiBoxIdentityConfirmation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -82,6 +98,22 @@ fun CarLinkApp(vm: CarLinkViewModel, onExitToCarHome: () -> Unit) {
     val askHevc by vm.hevcPrompt.collectAsStateWithLifecycle()
     val askCs75FirstLaunch by vm.cs75FirstLaunchPrompt.collectAsStateWithLifecycle()
     val askCs75Accessibility by vm.cs75AccessibilityGuide.collectAsStateWithLifecycle()
+    val boxPrompt by AiBoxIdentityConfirmation.pendingPrompt.collectAsStateWithLifecycle()
+    val context = LocalContext.current.applicationContext
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val promptScope = rememberCoroutineScope()
+    val boxPromptAllowed = route == Route.HOME && !askHevc && !askCs75FirstLaunch && !askCs75Accessibility &&
+        (link.stage == LinkStage.IDLE ||
+            (link.engine == com.carlink.core.core.Engine.ANDROID_AUTO && link.transport == com.carlink.core.core.Transport.USB))
+    LaunchedEffect(boxPromptAllowed, lifecycle) {
+        if (!boxPromptAllowed) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                withContext(Dispatchers.IO) { AiBoxIdentityConfirmation.refreshPrompt(context) }
+                delay(750)
+            }
+        }
+    }
     // A Surface (not a plain background) so every screen's text defaults to onBackground.
     androidx.compose.material3.Surface(
         Modifier.fillMaxSize(),
@@ -92,6 +124,11 @@ fun CarLinkApp(vm: CarLinkViewModel, onExitToCarHome: () -> Unit) {
         if (askCs75FirstLaunch) Cs75FirstLaunchDialog(onAnswer = vm::answerCs75FirstLaunch)
         if (askCs75Accessibility) Cs75AccessibilityGuideDialog(onAnswer = vm::answerCs75AccessibilityGuide)
         if (askHevc) HevcPromptDialog(onAnswer = vm::answerHevcPrompt)
+        if (boxPromptAllowed) boxPrompt?.let { prompt ->
+            AiBoxIdentityDialog(onAnswer = { asBox ->
+                promptScope.launch(Dispatchers.IO) { AiBoxIdentityConfirmation.answerPrompt(context, prompt, asBox) }
+            }, onDismiss = { AiBoxIdentityConfirmation.dismissPrompt(prompt) })
+        }
         Box(Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = route,
@@ -120,4 +157,18 @@ fun CarLinkApp(vm: CarLinkViewModel, onExitToCarHome: () -> Unit) {
                 }
             }
     }
+}
+
+
+@Composable
+private fun AiBoxIdentityDialog(onAnswer: (Boolean) -> Unit, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.carlink_box_aibox_prompt_title)) },
+        text = { Text(stringResource(R.string.carlink_box_aibox_prompt_body), color = scheme.onSurface) },
+        confirmButton = { IonButton(stringResource(R.string.carlink_box_aibox_prompt_yes), { onAnswer(true) }) },
+        dismissButton = { GlassButton(stringResource(R.string.carlink_box_aibox_prompt_no), { onAnswer(false) }) },
+        containerColor = scheme.surfaceContainerHigh,
+    )
 }

@@ -1,0 +1,6 @@
+<resources>
+    <string name="carlink_box_aibox_prompt_title">Bu bir AI Box mı?</string>
+    <string name="carlink_box_aibox_prompt_body">Yalnızca bu USB cihazı bir AI Box ise onaylayın. Seçiminiz bu cihaz için kaydedilir ve sonraki bağlantıda uygulanır. Mevcut bağlantı yeniden başlatılmaz.</string>
+    <string name="carlink_box_aibox_prompt_yes">Evet, AI Box</string>
+    <string name="carlink_box_aibox_prompt_no">Hayır, telefon</string>
+</resources>

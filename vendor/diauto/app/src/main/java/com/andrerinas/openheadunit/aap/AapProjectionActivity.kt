@@ -461,7 +461,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
                 })
             }
 
-            updateDesaturation(com.andrerinas.openheadunit.utils.NightMode(settings, false).current)
+            updateDesaturation(com.andrerinas.openheadunit.utils.NightMode(settings, false) { settings.sessionNightMode }.current) // CarLink
 
             if (settings.showFpsCounter && fpsTextView == null) {
                 setupFpsCounter()

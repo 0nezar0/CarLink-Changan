@@ -45,6 +45,17 @@ object SwitcherRules {
         promptShowing: Boolean = false,
     ): Boolean = enabled && canDrawOverlays && !carLinkScreenInFront && !promptShowing && boxConnected && boxInFront
 
+    /** A confirmed wired box only; never infer this from a USB ID or from the preference switch. */
+    fun isAiBoxSession(session: SessionState, androidConfirmed: Boolean, carPlayConfirmed: Boolean): Boolean {
+        val active = session as? SessionState.Active ?: return false
+        if (active.phase != SessionState.Phase.Connected ||
+            active.request.transport != com.carlink.core.core.Transport.USB) return false
+        return when (active.request.engine) {
+            Engine.ANDROID_AUTO -> androidConfirmed
+            Engine.CARPLAY -> carPlayConfirmed
+        }
+    }
+
     /**
      * The "Switch to <phone>?" prompt (another phone plugged in during a session) shows whenever
      * the session offers a switch and CarLink may draw over other apps: over the projection, over

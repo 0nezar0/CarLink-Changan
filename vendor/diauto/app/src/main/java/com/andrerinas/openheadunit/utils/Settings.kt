@@ -754,6 +754,17 @@ class Settings(private val context: Context) {
         get() = prefs.getInt("mic-input-source", 0) // Default: DEFAULT
         set(value) { prefs.edit().putInt("mic-input-source", value).apply() }
 
+    // CarLink: runtime getters only, never write an accessory's overrides into direct preferences.
+    private val boxSession get() = com.andrerinas.openheadunit.connection.AiBoxAaSessionSettings.current
+    val sessionMicInputSource: Int get() = boxSession?.micSource ?: micInputSource
+    val sessionMicEchoCanceler: Boolean get() = boxSession?.micEchoCanceler ?: micEchoCanceler
+    val sessionMicNoiseSuppressor: Boolean get() = boxSession?.micNoiseSuppressor ?: micNoiseSuppressor
+    val sessionMicAutoGainControl: Boolean get() = boxSession?.micAutoGain ?: micAutoGainControl
+    val sessionMediaVolumeOffset: Int get() = boxSession?.mediaOffset ?: mediaVolumeOffset
+    val sessionAssistantVolumeOffset: Int get() = boxSession?.navigationOffset ?: assistantVolumeOffset
+    val sessionNavigationVolumeOffset: Int get() = boxSession?.navigationOffset ?: navigationVolumeOffset
+    val sessionNightMode: NightMode get() = boxSession?.nightMode?.let { NightMode.fromInt(it) } ?: nightMode
+
     var audioLatencyMultiplier: Int
         get() = prefs.getInt("audio-latency-multiplier", 8)
         set(value) { prefs.edit().putInt("audio-latency-multiplier", value).apply() }

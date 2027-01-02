@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_diag_box_probe">AI Box in iPhone mode</string>
+    <string name="carlink_diag_box_probe_detail">Read-only USB check; logs configuration without changing the box or connection. Connect the AI Box directly in iPhone mode.</string>
+    <string name="carlink_diag_box_probe_start">Check the box</string>
+    <string name="carlink_diag_box_probe_running">Checking…</string>
+    <string name="carlink_diag_box_probe_done">Done. Export the full log.</string>
+    <string name="carlink_diag_box_probe_stopped">Check stopped: device, USB access or connection state changed.</string>
+    <string name="carlink_diag_box_probe_open_failed">Android could not open the device. See the log.</string>
+    <string name="carlink_diag_box_probe_session">Disconnect first. Not available during a connection.</string>
+    <string name="carlink_diag_box_probe_autokit">Unplug AutoKit and connect the AI Box directly.</string>
+    <string name="carlink_diag_box_probe_no_device">No USB device in iPhone mode.</string>
+    <string name="carlink_diag_box_probe_several">Leave only the AI Box connected.</string>
+    <string name="carlink_diag_box_probe_other_shape">USB shape differs from the recorded box. Not checked.</string>
+    <string name="carlink_diag_box_probe_no_permission">USB access not granted. This check cannot request it.</string>
+    <string name="carlink_diag_box_probe_changed">Device changed. Start the check again.</string>
+    <string name="carlink_diag_box_probe_confirm_title">Is this the AI Box?</string>
+    <string name="carlink_diag_box_probe_confirm_body">USB device (%1$s) looks like an iPhone. Continue only if it is an AI Box in iPhone mode, not a real iPhone.</string>
+    <string name="carlink_diag_box_probe_confirm_yes">Yes, it is the AI Box</string>
+    <string name="carlink_diag_box_probe_advice">This check does not repair CarPlay. If the box cannot connect in iPhone mode, try its Android Auto mode.</string>
+</resources>

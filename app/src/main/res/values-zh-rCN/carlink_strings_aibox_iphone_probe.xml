@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_diag_box_probe">iPhone 模式的 AI Box</string>
+    <string name="carlink_diag_box_probe_detail">只读 USB 检查；将配置信息写入日志，不改变盒子或连接。请直接连接 iPhone 模式的 AI Box。</string>
+    <string name="carlink_diag_box_probe_start">检查盒子</string>
+    <string name="carlink_diag_box_probe_running">正在检查…</string>
+    <string name="carlink_diag_box_probe_done">完成。请导出完整日志。</string>
+    <string name="carlink_diag_box_probe_stopped">检查已停止：设备、USB 权限或连接状态已更改。</string>
+    <string name="carlink_diag_box_probe_open_failed">Android 无法打开设备。请查看日志。</string>
+    <string name="carlink_diag_box_probe_session">请先断开连接。连接期间无法检查。</string>
+    <string name="carlink_diag_box_probe_autokit">拔下 AutoKit，直接连接 AI Box。</string>
+    <string name="carlink_diag_box_probe_no_device">USB 上未发现 iPhone 模式的设备。</string>
+    <string name="carlink_diag_box_probe_several">请仅保留 AI Box 连接。</string>
+    <string name="carlink_diag_box_probe_other_shape">USB 描述与已记录的盒子不符，未检查。</string>
+    <string name="carlink_diag_box_probe_no_permission">未获得 USB 权限。本检查不会申请权限。</string>
+    <string name="carlink_diag_box_probe_changed">设备已更改，请重新开始检查。</string>
+    <string name="carlink_diag_box_probe_confirm_title">这是 AI Box 吗？</string>
+    <string name="carlink_diag_box_probe_confirm_body">USB 设备（%1$s）看起来像 iPhone。仅在它是 iPhone 模式的 AI Box（而非真正的 iPhone）时继续。</string>
+    <string name="carlink_diag_box_probe_confirm_yes">是，这是 AI Box</string>
+    <string name="carlink_diag_box_probe_advice">此检查不会修复 CarPlay。如果盒子在 iPhone 模式下无法连接，请尝试 Android Auto 模式。</string>
+</resources>

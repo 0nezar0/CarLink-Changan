@@ -38,6 +38,11 @@ object AaEngineHooks {
         }
     }
     @Volatile private var installed = false
+    private val boxIdentityWriter by lazy {
+        java.util.concurrent.Executors.newSingleThreadExecutor { task ->
+            Thread(task, "carlink-aa-box-identity").apply { isDaemon = true }
+        }
+    }
 
     fun install(context: Context) {
         // CarLink switches phones to Android Auto over USB itself (AaCommandHandler.startUsb);
@@ -58,6 +63,12 @@ object AaEngineHooks {
         // A box is not identified by Google's shared USB IDs. Check the actual connected accessory
         // against the user's confirmed descriptor hashes retained from the 10222 identification flow.
         HostIntegration.confirmedAiBoxTrackSkip = { device -> AiBoxTrackSkipIdentity.confirmed(app, device) }
+        HostIntegration.confirmedAiBoxUsb = { device -> com.carlink.core.entry.AiBoxIdentityConfirmation.confirmed(app, device) }
+        // Independent accessory settings are not tied to the affected-stereo wheel-key quirk.
+        HostIntegration.aiBoxSessionSettings = { device ->
+            if (com.carlink.core.entry.AiBoxIdentityConfirmation.confirmed(app, device))
+                com.carlink.core.settings.AiBoxAndroidAutoSettings.sessionValues(app) else null
+        }
         HostIntegration.claimAdvancedRfcommProbe = {
             val activation = prefs.getString(AaSessionSettings.ADVANCED_DIAGNOSTICS_ACTIVATION_KEY, "").orEmpty()
             com.carlink.core.settings.AdvancedDiagnosticsStore(app.filesDir).claim(
@@ -77,12 +88,15 @@ object AaEngineHooks {
         }
         // The microphone gain chosen in CarLink (AudioLevels.MIC_DB), read at each microphone read.
         HostIntegration.microphonePcm = { data, length ->
-            val db = prefs.getInt(AaSessionSettings.MIC_GAIN_KEY, 0)
+            val db = com.andrerinas.openheadunit.connection.AiBoxAaSessionSettings.current?.micGainDb
+                ?: prefs.getInt(AaSessionSettings.MIC_GAIN_KEY, 0)
             if (db != 0) AudioLevels.scalePcm16(data, 0, length, AudioLevels.linear(db))
         }
         // Sound level boosts (AaSessionSettings writes DiAuto's own offsets only for cuts), soft-clipped.
         HostIntegration.playbackPcm = { channel, data, length ->
-            val db = prefs.getInt(if (channel == Channel.ID_AUD) AaSessionSettings.MEDIA_BOOST_KEY else AaSessionSettings.NAVIGATION_BOOST_KEY, 0)
+            val box = com.andrerinas.openheadunit.connection.AiBoxAaSessionSettings.current
+            val db = if (channel == Channel.ID_AUD) box?.mediaBoostDb ?: prefs.getInt(AaSessionSettings.MEDIA_BOOST_KEY, 0)
+                else box?.navigationBoostDb ?: prefs.getInt(AaSessionSettings.NAVIGATION_BOOST_KEY, 0)
             if (db > 0) AudioLevels.scalePcm16(data, 0, length, AudioLevels.linear(db))
         }
         val resume = ResumeMusic(app.getSharedPreferences("carlink_resume_music_aa", Context.MODE_PRIVATE), "aa_playing")
@@ -130,6 +144,12 @@ object AaEngineHooks {
                 report(app, it)
                 // The shared owner record: a live link here, whichever main process started it.
                 AaOwnerLink.onConnection(app, connectionName(it))
+                // Publish only the real selected USB link; stale jobs read the current link.
+                boxIdentityWriter.execute {
+                    val comm = App.provide(app).commManager
+                    com.carlink.core.entry.AiBoxIdentityConfirmation.publishActive(app, comm.activeAiBoxDevice,
+                        HostIntegration.diagnosticAaSession)
+                }
             }
         }
     }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_diag_box_probe">AI Box en mode iPhone</string>
+    <string name="carlink_diag_box_probe_detail">Contrôle USB en lecture seule ; journalise la configuration sans modifier le boîtier ni la connexion. Branchez directement le boîtier en mode iPhone.</string>
+    <string name="carlink_diag_box_probe_start">Contrôler le boîtier</string>
+    <string name="carlink_diag_box_probe_running">Contrôle en cours…</string>
+    <string name="carlink_diag_box_probe_done">Terminé. Exportez le journal complet.</string>
+    <string name="carlink_diag_box_probe_stopped">Contrôle arrêté : appareil, accès USB ou connexion modifiés.</string>
+    <string name="carlink_diag_box_probe_open_failed">Android ne peut pas ouvrir cet appareil. Consultez le journal.</string>
+    <string name="carlink_diag_box_probe_session">Déconnectez d’abord. Indisponible pendant une connexion.</string>
+    <string name="carlink_diag_box_probe_autokit">Débranchez AutoKit et branchez directement la AI Box.</string>
+    <string name="carlink_diag_box_probe_no_device">Aucun appareil USB en mode iPhone.</string>
+    <string name="carlink_diag_box_probe_several">Ne laissez que la AI Box branchée.</string>
+    <string name="carlink_diag_box_probe_other_shape">La description USB diffère du boîtier enregistré. Non contrôlé.</string>
+    <string name="carlink_diag_box_probe_no_permission">Accès USB non accordé. Ce contrôle ne peut pas le demander.</string>
+    <string name="carlink_diag_box_probe_changed">L’appareil a changé. Relancez le contrôle.</string>
+    <string name="carlink_diag_box_probe_confirm_title">Est-ce la AI Box ?</string>
+    <string name="carlink_diag_box_probe_confirm_body">L’appareil USB (%1$s) ressemble à un iPhone. Continuez uniquement si c’est une AI Box en mode iPhone, pas un vrai iPhone.</string>
+    <string name="carlink_diag_box_probe_confirm_yes">Oui, c’est la AI Box</string>
+    <string name="carlink_diag_box_probe_advice">Ce contrôle ne répare pas CarPlay. Si le boîtier ne se connecte pas en mode iPhone, essayez le mode Android Auto.</string>
+</resources>

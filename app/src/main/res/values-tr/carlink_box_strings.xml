@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_box_aibox_same_as_direct">Doğrudan ile aynı</string>
+    <string name="carlink_box_aibox_media_level">Medya düzeyi</string>
+    <string name="carlink_box_aibox_navigation_level">Navigasyon düzeyi</string>
+    <string name="carlink_box_aibox_mic_gain">Mikrofon düzeyi</string>
+    <string name="carlink_box_aibox_mic_source">Mikrofon kaynağı</string>
+    <string name="carlink_box_aibox_mic_aec">Yankı giderme</string>
+    <string name="carlink_box_aibox_mic_ns">Gürültü bastırma</string>
+    <string name="carlink_box_aibox_mic_agc">Otomatik mikrofon kazancı</string>
+    <string name="carlink_box_aibox_own_detail">Yalnızca AI Box için; doğrudan bağlantı kendi ayarını korur. Sonraki bağlantıda uygulanır.</string>
+    <string name="carlink_box_aibox_mic_raw">Ham mikrofon</string>
+    <string name="carlink_box_aibox_mic_recognition">Ses tanıma</string>
+    <string name="carlink_box_aibox_mic_communication">Sesli iletişim</string>
+    <string name="carlink_box_aibox_mic_bluetooth">Bluetooth kulaklık</string>
+    <string name="carlink_box_aibox_forget_devices">Hatırlanan USB cihazlarını unut</string>
+    <string name="carlink_box_aibox_forget_devices_detail">AI Box veya telefon olarak hatırlanan USB cihazlarını temizler, böylece CarLink sonraki bağlantıda tekrar sorar.</string>
+    <string name="carlink_box_aibox_forget_none">Yok</string>
+</resources>

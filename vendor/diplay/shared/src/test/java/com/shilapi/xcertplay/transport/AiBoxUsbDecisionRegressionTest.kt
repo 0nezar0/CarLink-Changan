@@ -152,6 +152,59 @@ class AiBoxUsbDecisionRegressionTest {
         }
     }
 
+    @Test fun carPlaySettingsAreScopedToSelectedConfirmedWiredBox() {
+        val app = object : android.content.ContextWrapper(context) { override fun getPackageName() = "com.carlink.app.hudtest" }
+        val levels = com.shilapi.xcertplay.airplay.AiBoxSettings
+        val video = com.shilapi.xcertplay.airplay.AiBoxVideoProfile
+        val box = device("/dev/bus/usb/001/040", 0x18d1, 0x4ee1, carPlayConfiguration())
+        val apple = device("/dev/bus/usb/001/041", 0x05ac, 0x12a8, carPlayConfiguration())
+        val kit = device("/dev/bus/usb/001/042", 0x1314, 0x1521, bulkOnlyConfiguration())
+        val phone = device("/dev/bus/usb/001/043", 0x18d1, 0x4ee1, mtpConfiguration())
+        video.setEnabled(app, autoKit = false, enabled = true)
+        try {
+            levels.setCallLevelDb(app, null)
+            levels.setMicGainDb(app, null)
+            levels.setNightModeKey(app, null)
+            val inherited = levels.forSelectedDevice(app, box, wired = true)!!
+            assertNull(inherited.callDb)
+            assertNull(inherited.micDb)
+            assertNull(levels.nightModeKey(app))
+            levels.setCallLevelDb(app, 0)
+            levels.setMicGainDb(app, 6)
+            levels.setNightModeKey(app, "night")
+            val selected = levels.forSelectedDevice(app, box, wired = true)!!
+            assertEquals(0, selected.callDb)
+            assertEquals(6, selected.micDb)
+            assertEquals("night", levels.nightModeKey(app))
+            val direct = com.shilapi.xcertplay.airplay.AirPlayConfig(
+                "car", "id", "bt", "version",
+                com.shilapi.xcertplay.airplay.AirPlayDisplayConfig(1920, 720, 240, 90, 24),
+                hevc = true, microphone = true,
+            )
+            val scoped = selected.applyTo(direct)
+            assertEquals(0, scoped.aiBoxCallLevelDb)
+            assertEquals(6, scoped.aiBoxMicGainDb)
+            assertEquals(direct, scoped.copy(aiBoxCallLevelDb = null, aiBoxMicGainDb = null))
+            assertNull(levels.forSelectedDevice(app, box, wired = false))
+            assertNull(levels.forSelectedDevice(app, apple, wired = true))
+            assertNull(levels.forSelectedDevice(app, kit, wired = true))
+            assertNull(levels.forSelectedDevice(app, phone, wired = true))
+            video.setEnabled(app, autoKit = false, enabled = false)
+            assertNull(levels.forSelectedDevice(app, box, wired = true))
+            levels.setCallLevelDb(app, 99)
+            levels.setMicGainDb(app, 99)
+            levels.setNightModeKey(app, "invalid")
+            assertEquals(0, levels.callLevelDb(app))
+            assertEquals(6, levels.micGainDb(app))
+            assertEquals("night", levels.nightModeKey(app))
+        } finally {
+            levels.setCallLevelDb(app, null)
+            levels.setMicGainDb(app, null)
+            levels.setNightModeKey(app, null)
+            video.setEnabled(app, autoKit = false, enabled = true)
+        }
+    }
+
     // --- Host behaviour with several devices, detach and denied permission -----------------------
 
     @Test fun discoveryWithSeveralDevicesFindsOnlyTheIphoneAndTheBox() {

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_box_aibox_same_as_direct">Sama seperti terus</string>
+    <string name="carlink_box_aibox_media_level">Aras media</string>
+    <string name="carlink_box_aibox_navigation_level">Aras navigasi</string>
+    <string name="carlink_box_aibox_mic_gain">Aras mikrofon</string>
+    <string name="carlink_box_aibox_mic_source">Sumber mikrofon</string>
+    <string name="carlink_box_aibox_mic_aec">Pembatalan gema</string>
+    <string name="carlink_box_aibox_mic_ns">Penindasan hingar</string>
+    <string name="carlink_box_aibox_mic_agc">Gandaan mikrofon automatik</string>
+    <string name="carlink_box_aibox_own_detail">Untuk AI Box sahaja; sambungan terus mengekalkan tetapannya sendiri. Digunakan pada sambungan seterusnya.</string>
+    <string name="carlink_box_aibox_mic_raw">Mikrofon mentah</string>
+    <string name="carlink_box_aibox_mic_recognition">Pengecaman suara</string>
+    <string name="carlink_box_aibox_mic_communication">Komunikasi suara</string>
+    <string name="carlink_box_aibox_mic_bluetooth">Set kepala Bluetooth</string>
+    <string name="carlink_box_aibox_forget_devices">Lupakan peranti USB yang diingati</string>
+    <string name="carlink_box_aibox_forget_devices_detail">Memadam peranti USB yang diingati sebagai AI Box atau telefon supaya CarLink bertanya semula pada sambungan seterusnya.</string>
+    <string name="carlink_box_aibox_forget_none">Tiada</string>
+</resources>

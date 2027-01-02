@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_box_aibox_same_as_direct">与直接连接相同</string>
+    <string name="carlink_box_aibox_media_level">媒体音量</string>
+    <string name="carlink_box_aibox_navigation_level">导航音量</string>
+    <string name="carlink_box_aibox_mic_gain">麦克风音量</string>
+    <string name="carlink_box_aibox_mic_source">麦克风来源</string>
+    <string name="carlink_box_aibox_mic_aec">回声消除</string>
+    <string name="carlink_box_aibox_mic_ns">噪声抑制</string>
+    <string name="carlink_box_aibox_mic_agc">麦克风自动增益</string>
+    <string name="carlink_box_aibox_own_detail">仅用于 AI Box；直接连接保留自己的设置。下次连接时生效。</string>
+    <string name="carlink_box_aibox_mic_raw">原始麦克风</string>
+    <string name="carlink_box_aibox_mic_recognition">语音识别</string>
+    <string name="carlink_box_aibox_mic_communication">语音通信</string>
+    <string name="carlink_box_aibox_mic_bluetooth">蓝牙耳机</string>
+    <string name="carlink_box_aibox_forget_devices">忘记已记住的 USB 设备</string>
+    <string name="carlink_box_aibox_forget_devices_detail">清除已记住为 AI Box 或手机的 USB 设备，以便 CarLink 在下次连接时重新询问。</string>
+    <string name="carlink_box_aibox_forget_none">无</string>
+</resources>

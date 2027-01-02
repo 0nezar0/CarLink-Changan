@@ -34,9 +34,10 @@ internal class AapAudio(
     /** Whether Android Auto has a voice session open, which makes the speech channel the Assistant. */
     @Volatile
     private var assistantActive = false
-    private val mediaVolumeOffset = settings.mediaVolumeOffset
-    private val assistantVolumeOffset = settings.assistantVolumeOffset
-    private val navigationVolumeOffset = settings.navigationVolumeOffset
+    // CarLink: only the confirmed accessory may override these offsets.
+    private val mediaVolumeOffset = settings.sessionMediaVolumeOffset
+    private val assistantVolumeOffset = settings.sessionAssistantVolumeOffset
+    private val navigationVolumeOffset = settings.sessionNavigationVolumeOffset
     private val audioLatencyMultiplier = settings.audioLatencyMultiplier
     private val useAacAudio = settings.useAacAudio
     private val audioQueueCapacity = settings.audioQueueCapacity
@@ -444,10 +445,11 @@ internal class AapAudio(
         }
     }
 
+    // CarLink: keep the confirmed accessory overrides on gain refresh.
     fun updateGains() {
-        val mediaGain = (1.0f + (settings.mediaVolumeOffset / 100.0f)).coerceIn(0.0f, 2.0f)
-        val assistantGain = (1.0f + (settings.assistantVolumeOffset / 100.0f)).coerceIn(0.0f, 2.0f)
-        val navGain = (1.0f + (settings.navigationVolumeOffset / 100.0f)).coerceIn(0.0f, 2.0f)
+        val mediaGain = (1.0f + (settings.sessionMediaVolumeOffset / 100.0f)).coerceIn(0.0f, 2.0f)
+        val assistantGain = (1.0f + (settings.sessionAssistantVolumeOffset / 100.0f)).coerceIn(0.0f, 2.0f)
+        val navGain = (1.0f + (settings.sessionNavigationVolumeOffset / 100.0f)).coerceIn(0.0f, 2.0f)
 
         audioDecoder.setGain(Channel.ID_AUD, mediaGain)
         audioDecoder.setGain(Channel.ID_AU1, assistantGain)

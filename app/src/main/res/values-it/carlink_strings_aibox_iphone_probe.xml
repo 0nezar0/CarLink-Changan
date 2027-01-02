@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_diag_box_probe">AI Box in modalità iPhone</string>
+    <string name="carlink_diag_box_probe_detail">Controllo USB in sola lettura; registra la configurazione senza modificare il box o la connessione. Collega direttamente la AI Box in modalità iPhone.</string>
+    <string name="carlink_diag_box_probe_start">Controlla box</string>
+    <string name="carlink_diag_box_probe_running">Controllo in corso…</string>
+    <string name="carlink_diag_box_probe_done">Fatto. Esporta il registro completo.</string>
+    <string name="carlink_diag_box_probe_stopped">Controllo interrotto: dispositivo, accesso USB o connessione cambiati.</string>
+    <string name="carlink_diag_box_probe_open_failed">Android non ha potuto aprire il dispositivo. Vedi il registro.</string>
+    <string name="carlink_diag_box_probe_session">Disconnetti prima. Non disponibile durante una connessione.</string>
+    <string name="carlink_diag_box_probe_autokit">Scollega AutoKit e collega direttamente la AI Box.</string>
+    <string name="carlink_diag_box_probe_no_device">Nessun dispositivo USB in modalità iPhone.</string>
+    <string name="carlink_diag_box_probe_several">Lascia collegata solo la AI Box.</string>
+    <string name="carlink_diag_box_probe_other_shape">Il profilo USB non corrisponde al box registrato. Non controllato.</string>
+    <string name="carlink_diag_box_probe_no_permission">Accesso USB non concesso. Il controllo non può richiederlo.</string>
+    <string name="carlink_diag_box_probe_changed">Il dispositivo è cambiato. Ripeti il controllo.</string>
+    <string name="carlink_diag_box_probe_confirm_title">È questa la AI Box?</string>
+    <string name="carlink_diag_box_probe_confirm_body">Il dispositivo USB (%1$s) sembra un iPhone. Continua solo se è la AI Box in modalità iPhone, non un vero iPhone.</string>
+    <string name="carlink_diag_box_probe_confirm_yes">Sì, è la AI Box</string>
+    <string name="carlink_diag_box_probe_advice">Questo controllo non ripara CarPlay. Se il box non si connette in modalità iPhone, prova la modalità Android Auto.</string>
+</resources>

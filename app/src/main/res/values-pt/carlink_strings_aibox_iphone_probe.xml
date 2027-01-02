@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_diag_box_probe">AI Box no modo iPhone</string>
+    <string name="carlink_diag_box_probe_detail">Verificação USB só de leitura; regista a configuração sem alterar a box ou a ligação. Ligue diretamente a AI Box no modo iPhone.</string>
+    <string name="carlink_diag_box_probe_start">Verificar box</string>
+    <string name="carlink_diag_box_probe_running">A verificar…</string>
+    <string name="carlink_diag_box_probe_done">Concluído. Exporte o registo completo.</string>
+    <string name="carlink_diag_box_probe_stopped">Verificação interrompida: dispositivo, acesso USB ou ligação alterados.</string>
+    <string name="carlink_diag_box_probe_open_failed">O Android não conseguiu abrir o dispositivo. Consulte o registo.</string>
+    <string name="carlink_diag_box_probe_session">Desligue primeiro. Indisponível durante uma ligação.</string>
+    <string name="carlink_diag_box_probe_autokit">Desligue o AutoKit e ligue a AI Box diretamente.</string>
+    <string name="carlink_diag_box_probe_no_device">Nenhum dispositivo USB no modo iPhone.</string>
+    <string name="carlink_diag_box_probe_several">Deixe apenas a AI Box ligada.</string>
+    <string name="carlink_diag_box_probe_other_shape">A descrição USB não corresponde à box registada. Não verificada.</string>
+    <string name="carlink_diag_box_probe_no_permission">Acesso USB não concedido. A verificação não pode solicitá-lo.</string>
+    <string name="carlink_diag_box_probe_changed">O dispositivo mudou. Repita a verificação.</string>
+    <string name="carlink_diag_box_probe_confirm_title">Esta é a AI Box?</string>
+    <string name="carlink_diag_box_probe_confirm_body">O dispositivo USB (%1$s) parece um iPhone. Continue apenas se for a AI Box no modo iPhone, não um iPhone real.</string>
+    <string name="carlink_diag_box_probe_confirm_yes">Sim, é a AI Box</string>
+    <string name="carlink_diag_box_probe_advice">Esta verificação não repara o CarPlay. Se a box não ligar no modo iPhone, experimente o modo Android Auto.</string>
+</resources>

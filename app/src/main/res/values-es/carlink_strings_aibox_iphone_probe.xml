@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_diag_box_probe">AI Box en modo iPhone</string>
+    <string name="carlink_diag_box_probe_detail">Comprobación USB de solo lectura; registra la configuración sin cambiar la caja ni la conexión. Conecta directamente la AI Box en modo iPhone.</string>
+    <string name="carlink_diag_box_probe_start">Comprobar caja</string>
+    <string name="carlink_diag_box_probe_running">Comprobando…</string>
+    <string name="carlink_diag_box_probe_done">Listo. Exporta el registro completo.</string>
+    <string name="carlink_diag_box_probe_stopped">Comprobación detenida: cambió el dispositivo, el acceso USB o la conexión.</string>
+    <string name="carlink_diag_box_probe_open_failed">Android no pudo abrir el dispositivo. Consulta el registro.</string>
+    <string name="carlink_diag_box_probe_session">Desconecta primero. No disponible durante una conexión.</string>
+    <string name="carlink_diag_box_probe_autokit">Desconecta AutoKit y conecta directamente la AI Box.</string>
+    <string name="carlink_diag_box_probe_no_device">No hay dispositivo USB en modo iPhone.</string>
+    <string name="carlink_diag_box_probe_several">Deja conectada solo la AI Box.</string>
+    <string name="carlink_diag_box_probe_other_shape">La descripción USB no coincide con la caja registrada. No se comprobó.</string>
+    <string name="carlink_diag_box_probe_no_permission">No hay acceso USB. Esta comprobación no puede solicitarlo.</string>
+    <string name="carlink_diag_box_probe_changed">El dispositivo cambió. Repite la comprobación.</string>
+    <string name="carlink_diag_box_probe_confirm_title">¿Es esta la AI Box?</string>
+    <string name="carlink_diag_box_probe_confirm_body">El dispositivo USB (%1$s) parece un iPhone. Continúa solo si es la AI Box en modo iPhone, no un iPhone real.</string>
+    <string name="carlink_diag_box_probe_confirm_yes">Sí, es la AI Box</string>
+    <string name="carlink_diag_box_probe_advice">Esta comprobación no repara CarPlay. Si la caja no conecta en modo iPhone, prueba el modo Android Auto.</string>
+</resources>

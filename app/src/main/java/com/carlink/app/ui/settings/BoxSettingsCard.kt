@@ -96,6 +96,8 @@ internal fun BoxSettingsCard(showAiBox: Boolean = true, showAutoKit: Boolean = t
                     else -> stringResource(R.string.carlink_box_adb_checking)
                 })
             GroupDivider()
+            AiBoxIndependentSettings()
+            GroupDivider()
             SwitchRow(stringResource(R.string.carlink_box_guard), recovery,
                 { recovery = it; AiBoxVideoProfile.setRecovery(context, it) },
                 description = stringResource(R.string.carlink_box_guard_detail))

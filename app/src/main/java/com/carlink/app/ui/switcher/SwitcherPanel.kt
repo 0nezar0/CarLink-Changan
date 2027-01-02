@@ -578,6 +578,9 @@ data class BoxSwitcherUi(
     val canApplySize: Boolean = false,
     val edge: Edge = Edge.RIGHT,
     val safePadding: PaddingValues = PaddingValues(),
+    val showSize: Boolean = true,
+    val nightLabelOverride: String? = null,
+    val nightNextConnection: Boolean = false,
 )
 
 interface BoxSwitcherActions {
@@ -639,16 +642,22 @@ fun BoxSwitcherOverlay(ui: BoxSwitcherUi, actions: BoxSwitcherActions, modifier:
             val night = when (ui.nightMode) { 1 -> DayNight.DAY; 2 -> DayNight.NIGHT; else -> DayNight.AUTOMATIC }
             var sizeChanged by remember { mutableStateOf(false) }
             Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(dimens.targetGap)) {
-                QuickTile(dayNightIcon(night), stringResource(R.string.carlink_switcher_night), dayNightLabel(night),
+                QuickTile(dayNightIcon(night), stringResource(R.string.carlink_switcher_night),
+                    ui.nightLabelOverride ?: dayNightLabel(night),
                     active = night != DayNight.AUTOMATIC, actions::cycleNightMode, Modifier.weight(1f))
-                QuickTile(R.drawable.carlink_ic_display_settings, stringResource(R.string.carlink_box_floating_size),
+                if (ui.showSize) QuickTile(R.drawable.carlink_ic_display_settings, stringResource(R.string.carlink_box_floating_size),
                     ui.sizeLabel, active = sizeChanged, { actions.cycleSize(); sizeChanged = true }, Modifier.weight(1f))
                 QuickTile(R.drawable.carlink_ic_display_settings, stringResource(R.string.carlink_switcher_dimmer),
                     if (ui.dimmer == 0) stringResource(R.string.carlink_switcher_dimmer_off)
                     else stringResource(R.string.carlink_switcher_dimmer_level, ui.dimmer), active = ui.dimmer > 0,
                     actions::cycleDimmer, Modifier.weight(1f))
             }
-            if ((sizeChanged && com.carlink.core.autokit.BoxLink.canRestart()) || ui.canApplySize) {
+            if (ui.nightNextConnection) {
+                Spacer(Modifier.height(dimens.targetGap))
+                Text(stringResource(R.string.carlink_box_next_connection),
+                    style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            }
+            if (ui.showSize && ((sizeChanged && com.carlink.core.autokit.BoxLink.canRestart()) || ui.canApplySize)) {
                 Spacer(Modifier.height(dimens.targetGap))
                 IonButton(stringResource(R.string.carlink_box_size_apply_now), actions::applySize, Modifier.fillMaxWidth(), icon = R.drawable.carlink_ic_restart_alt)
             }

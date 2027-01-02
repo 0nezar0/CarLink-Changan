@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_diag_box_probe">iPhone modunda AI Box</string>
+    <string name="carlink_diag_box_probe_detail">Salt okunur USB denetimi; kutuyu veya bağlantıyı değiştirmeden yapılandırmayı günlüğe ekler. AI Box cihazını iPhone modunda doğrudan bağlayın.</string>
+    <string name="carlink_diag_box_probe_start">Kutuyu denetle</string>
+    <string name="carlink_diag_box_probe_running">Denetleniyor…</string>
+    <string name="carlink_diag_box_probe_done">Tamamlandı. Tam günlüğü dışa aktarın.</string>
+    <string name="carlink_diag_box_probe_stopped">Denetim durdu: cihaz, USB erişimi veya bağlantı değişti.</string>
+    <string name="carlink_diag_box_probe_open_failed">Android cihazı açamadı. Günlüğe bakın.</string>
+    <string name="carlink_diag_box_probe_session">Önce bağlantıyı kesin. Bağlantı sırasında kullanılamaz.</string>
+    <string name="carlink_diag_box_probe_autokit">AutoKit cihazını çıkarın ve AI Box cihazını doğrudan bağlayın.</string>
+    <string name="carlink_diag_box_probe_no_device">iPhone modunda USB cihazı yok.</string>
+    <string name="carlink_diag_box_probe_several">Yalnızca AI Box bağlı kalsın.</string>
+    <string name="carlink_diag_box_probe_other_shape">USB tanımı kayıtlı kutuyla eşleşmiyor. Denetlenmedi.</string>
+    <string name="carlink_diag_box_probe_no_permission">USB erişimi verilmemiş. Bu denetim erişim isteyemez.</string>
+    <string name="carlink_diag_box_probe_changed">Cihaz değişti. Denetimi yeniden başlatın.</string>
+    <string name="carlink_diag_box_probe_confirm_title">Bu AI Box mı?</string>
+    <string name="carlink_diag_box_probe_confirm_body">USB cihazı (%1$s) iPhone gibi görünüyor. Yalnızca gerçek iPhone değil, iPhone modunda AI Box ise devam edin.</string>
+    <string name="carlink_diag_box_probe_confirm_yes">Evet, bu AI Box</string>
+    <string name="carlink_diag_box_probe_advice">Bu denetim CarPlay bağlantısını onarmaz. Kutu iPhone modunda bağlanamıyorsa Android Auto modunu deneyin.</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_box_aibox_same_as_direct">Igual que directo</string>
+    <string name="carlink_box_aibox_media_level">Nivel multimedia</string>
+    <string name="carlink_box_aibox_navigation_level">Nivel de navegación</string>
+    <string name="carlink_box_aibox_mic_gain">Nivel del micrófono</string>
+    <string name="carlink_box_aibox_mic_source">Fuente del micrófono</string>
+    <string name="carlink_box_aibox_mic_aec">Cancelación de eco</string>
+    <string name="carlink_box_aibox_mic_ns">Supresión de ruido</string>
+    <string name="carlink_box_aibox_mic_agc">Ganancia automática del micrófono</string>
+    <string name="carlink_box_aibox_own_detail">Solo para el AI Box; directo conserva su propio ajuste. Se aplica en la próxima conexión.</string>
+    <string name="carlink_box_aibox_mic_raw">Micrófono sin procesar</string>
+    <string name="carlink_box_aibox_mic_recognition">Reconocimiento de voz</string>
+    <string name="carlink_box_aibox_mic_communication">Comunicación de voz</string>
+    <string name="carlink_box_aibox_mic_bluetooth">Auriculares Bluetooth</string>
+    <string name="carlink_box_aibox_forget_devices">Olvidar dispositivos USB recordados</string>
+    <string name="carlink_box_aibox_forget_devices_detail">Borra los dispositivos USB recordados como AI Box o teléfono para que CarLink vuelva a preguntar en la próxima conexión.</string>
+    <string name="carlink_box_aibox_forget_none">Ninguno</string>
+</resources>

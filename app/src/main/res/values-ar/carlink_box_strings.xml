@@ -72,4 +72,20 @@
     <!-- The box trial build's name in its own header and About (owner, 2026-12-23); a name, the same in every language. -->
     <string name="carlink_box_app_name">CarLinkBox</string>
     <string name="carlink_box_panel_home">الرئيسية</string>
+    <string name="carlink_box_aibox_same_as_direct">مثل المباشر</string>
+    <string name="carlink_box_aibox_media_level">مستوى الوسائط</string>
+    <string name="carlink_box_aibox_navigation_level">مستوى التنقل</string>
+    <string name="carlink_box_aibox_mic_gain">مستوى الميكروفون</string>
+    <string name="carlink_box_aibox_mic_source">مصدر الميكروفون</string>
+    <string name="carlink_box_aibox_mic_aec">إلغاء الصدى</string>
+    <string name="carlink_box_aibox_mic_ns">كتم الضوضاء</string>
+    <string name="carlink_box_aibox_mic_agc">تضخيم الميكروفون التلقائي</string>
+    <string name="carlink_box_aibox_own_detail">لقطعة AI Box فقط، والمباشر يحتفظ بإعداده. يُطبّق في الاتصال الجاي.</string>
+    <string name="carlink_box_aibox_mic_raw">الميكروفون الخام</string>
+    <string name="carlink_box_aibox_mic_recognition">التعرّف على الصوت</string>
+    <string name="carlink_box_aibox_mic_communication">الاتصال الصوتي</string>
+    <string name="carlink_box_aibox_mic_bluetooth">سماعة بلوتوث</string>
+    <string name="carlink_box_aibox_forget_devices">نسيان أجهزة USB المحفوظة</string>
+    <string name="carlink_box_aibox_forget_devices_detail">يمسح الأجهزة المحفوظة كـ AI Box أو جوال عشان يسألك CarLink من جديد في الاتصال الجاي.</string>
+    <string name="carlink_box_aibox_forget_none">لا يوجد</string>
 </resources>

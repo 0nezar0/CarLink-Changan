@@ -168,6 +168,10 @@ class CommManager(
 
     // CarLink: bind proof to this exact USB connection, never to a future phone or socket.
     @Volatile private var boxTrackSkipConnection: AccessoryConnection? = null
+    @Volatile private var confirmedAiBoxLink: Pair<AccessoryConnection, UsbDevice>? = null // CarLink
+    val activeAiBoxDevice: UsbDevice?
+        get() = confirmedAiBoxLink?.takeIf { it.first === _connection &&
+            _connectionState.value is ConnectionState.TransportStarted }?.second
     val boxTrackSkipClicks: Boolean
         get() = boxTrackSkipConnection?.let { it === _connection &&
             _connectionState.value is ConnectionState.TransportStarted } == true
@@ -296,8 +300,10 @@ class CommManager(
         try {
             _connectionState.emit(ConnectionState.Connecting)
             val linkAttempt = captureDiagnosticAttempt(origin, "usb") // CarLink
+            AiBoxAaSessionSettings.detach(_connection) // CarLink: no box overrides on a replacement link.
             _connection?.disconnect()
             boxTrackSkipConnection = null // CarLink
+            confirmedAiBoxLink = null // CarLink
             _connection = if (settings.useLibusb) {
                 LibusbAccessoryConnection(usbManager, device)
             } else {
@@ -307,6 +313,10 @@ class CommManager(
             val usbLink = _connection // CarLink: identity belongs only to this accessory connection.
 
             if (_connection?.connect() ?: false) {
+                applyOpenedAiBoxSettings(device, usbLink) // CarLink: only after the real accessory opens.
+                if (usbLink != null && _connection === usbLink &&
+                    runCatching { com.andrerinas.openheadunit.HostIntegration.confirmedAiBoxUsb?.invoke(device) == true }.getOrDefault(false))
+                    confirmedAiBoxLink = usbLink to device // CarLink: never a guessed box label.
                 // CarLink: the accessory is now accessible; a failed or unavailable identity check
                 // cannot change whether this USB link opens.
                 if (runCatching { com.andrerinas.openheadunit.HostIntegration.confirmedAiBoxTrackSkip?.invoke(device) == true }.getOrDefault(false)) {
@@ -322,6 +332,18 @@ class CommManager(
             _connectionState.emit(ConnectionState.Error("Connection failed: ${e.message}"))
             disconnect()
         }
+    }
+
+    /** CarLink: check the exact connection again after identity and settings read, which may take time. */
+    internal fun applyOpenedAiBoxSettings(device: UsbDevice, link: AccessoryConnection?) {
+        if (link == null || !link.isConnected || _connection !== link) return
+        val overrides = runCatching {
+            com.andrerinas.openheadunit.HostIntegration.aiBoxSessionSettings?.invoke(device)
+        }.getOrNull() ?: return
+        if (AiBoxAaSessionSettings.attach(link, overrides) {
+                _connection === link && _connectionState.value !is ConnectionState.Disconnected &&
+                    _connectionState.value !is ConnectionState.Error
+            }) AppLog.i("CarLink: confirmed AI Box runtime audio/night settings")
     }
 
     /**
@@ -357,6 +379,7 @@ class CommManager(
         try {
             _connectionState.emit(ConnectionState.Connecting)
             val linkAttempt = captureDiagnosticAttempt(origin, if (origin == AaLinkOrigin.NEARBY) "nearby" else "tcp") // CarLink
+            AiBoxAaSessionSettings.detach(_connection) // CarLink: no box overrides on a replacement link.
             _connection?.disconnect()
             _connection = SocketAccessoryConnection(socket, context)
             diagnosticAttempt = _connection?.let { it to linkAttempt } // CarLink
@@ -393,6 +416,7 @@ class CommManager(
         try {
             _connectionState.emit(ConnectionState.Connecting)
             val linkAttempt = captureDiagnosticAttempt(origin, "tcp") // CarLink
+            AiBoxAaSessionSettings.detach(_connection) // CarLink: no box overrides on a replacement link.
             _connection?.disconnect()
             _connection = SocketAccessoryConnection(ip, port, context)
             diagnosticAttempt = _connection?.let { it to linkAttempt } // CarLink
@@ -978,8 +1002,10 @@ class CommManager(
         val connection = _connection
         _transport = null
         _connection = null
+        AiBoxAaSessionSettings.detach(connection) // CarLink: late cleanup cannot clear a newer link.
         diagnosticAttempt = null // CarLink
         boxTrackSkipConnection = null // CarLink
+        confirmedAiBoxLink = null // CarLink
         synchronized(keyStates) { keyStates.clear() } // CarLink: confirmed box deliveries share this lock
         btMediaLinkCached = null
         btMediaLinkCheckedAt = null

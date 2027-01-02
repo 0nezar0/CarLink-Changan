@@ -1,0 +1,6 @@
+<resources>
+    <string name="carlink_box_aibox_prompt_title">Ist dies eine AI Box?</string>
+    <string name="carlink_box_aibox_prompt_body">Bestätigen Sie nur, wenn dieses USB-Gerät eine AI Box ist. Ihre Wahl wird für dieses Gerät gespeichert und gilt ab der nächsten Verbindung. Die aktuelle Verbindung wird nicht neu gestartet.</string>
+    <string name="carlink_box_aibox_prompt_yes">Ja, AI Box</string>
+    <string name="carlink_box_aibox_prompt_no">Nein, Telefon</string>
+</resources>

@@ -127,3 +127,21 @@ class BoxSwitcherRulesTest {
         assertFalse(show(prompt = true))
     }
 }
+
+class AiBoxSwitcherRulesTest {
+    private fun connected(engine: Engine, transport: Transport = Transport.USB) =
+        SessionState.Active(SessionRequest(engine, transport, null, null), null, 1, Phase.Connected)
+
+    @Test fun onlyConfirmedConnectedWiredEngineCanUseAiBoxPanel() {
+        assertTrue(SwitcherRules.isAiBoxSession(connected(Engine.ANDROID_AUTO), true, false))
+        assertTrue(SwitcherRules.isAiBoxSession(connected(Engine.CARPLAY), false, true))
+        for (engine in Engine.entries) {
+            assertFalse(SwitcherRules.isAiBoxSession(connected(engine), false, false))
+            assertFalse(SwitcherRules.isAiBoxSession(connected(engine, Transport.WIRELESS), true, true))
+            assertFalse(SwitcherRules.isAiBoxSession(connected(engine).copy(phase = Phase.Starting), true, true))
+        }
+        assertFalse(SwitcherRules.isAiBoxSession(connected(Engine.ANDROID_AUTO), false, true))
+        assertFalse(SwitcherRules.isAiBoxSession(connected(Engine.CARPLAY), true, false))
+        assertFalse(SwitcherRules.isAiBoxSession(SessionState.Idle, true, true))
+    }
+}

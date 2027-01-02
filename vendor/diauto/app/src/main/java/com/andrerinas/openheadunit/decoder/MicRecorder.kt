@@ -166,7 +166,8 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
             return -3
         }
 
-        val configuredSource = getAudioSource(settings.micInputSource)
+        // CarLink: the confirmed accessory may select its own microphone source.
+        val configuredSource = getAudioSource(settings.sessionMicInputSource)
         
         if (configuredSource == SOURCE_BLUETOOTH_SCO) {
             startScoAndRecord()
@@ -260,27 +261,28 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
             val audioSessionId = audioRecord?.audioSessionId ?: 0
             if (audioSessionId != 0) {
                 try {
-                    if (settings.micNoiseSuppressor && NoiseSuppressor.isAvailable()) {
+                    // CarLink: the confirmed accessory may select microphone effects.
+                    if (settings.sessionMicNoiseSuppressor && NoiseSuppressor.isAvailable()) {
                         ns = NoiseSuppressor.create(audioSessionId)
                         ns?.enabled = true
                         AppLog.i("MicRecorder: NoiseSuppressor: ${if (ns?.enabled == true) "ON" else "failed"}")
-                    } else if (settings.micNoiseSuppressor) {
+                    } else if (settings.sessionMicNoiseSuppressor) {
                         AppLog.i("MicRecorder: NoiseSuppressor: Unsupported on this device")
                     }
                     
-                    if (settings.micAutoGainControl && AutomaticGainControl.isAvailable()) {
+                    if (settings.sessionMicAutoGainControl && AutomaticGainControl.isAvailable()) {
                         agc = AutomaticGainControl.create(audioSessionId)
                         agc?.enabled = true
                         AppLog.i("MicRecorder: AutomaticGainControl: ${if (agc?.enabled == true) "ON" else "failed"}")
-                    } else if (settings.micAutoGainControl) {
+                    } else if (settings.sessionMicAutoGainControl) {
                         AppLog.i("MicRecorder: AutomaticGainControl: Unsupported on this device")
                     }
                     
-                    if (settings.micEchoCanceler && AcousticEchoCanceler.isAvailable()) {
+                    if (settings.sessionMicEchoCanceler && AcousticEchoCanceler.isAvailable()) {
                         aec = AcousticEchoCanceler.create(audioSessionId)
                         aec?.enabled = true
                         AppLog.i("MicRecorder: AcousticEchoCanceler: ${if (aec?.enabled == true) "ON" else "failed"}")
-                    } else if (settings.micEchoCanceler) {
+                    } else if (settings.sessionMicEchoCanceler) {
                         AppLog.i("MicRecorder: AcousticEchoCanceler: Unsupported on this device")
                     }
                 } catch (e: Exception) {

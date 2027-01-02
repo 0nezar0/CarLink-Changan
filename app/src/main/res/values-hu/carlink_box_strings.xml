@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_box_aibox_same_as_direct">Azonos a közvetlennel</string>
+    <string name="carlink_box_aibox_media_level">Média szintje</string>
+    <string name="carlink_box_aibox_navigation_level">Navigáció szintje</string>
+    <string name="carlink_box_aibox_mic_gain">Mikrofon szintje</string>
+    <string name="carlink_box_aibox_mic_source">Mikrofon forrása</string>
+    <string name="carlink_box_aibox_mic_aec">Visszhangszűrés</string>
+    <string name="carlink_box_aibox_mic_ns">Zajszűrés</string>
+    <string name="carlink_box_aibox_mic_agc">Automatikus mikrofonerősítés</string>
+    <string name="carlink_box_aibox_own_detail">Csak az AI Boxhoz; a közvetlen kapcsolat megtartja saját beállítását. A következő kapcsolódáskor lép életbe.</string>
+    <string name="carlink_box_aibox_mic_raw">Nyers mikrofon</string>
+    <string name="carlink_box_aibox_mic_recognition">Beszédfelismerés</string>
+    <string name="carlink_box_aibox_mic_communication">Hangkommunikáció</string>
+    <string name="carlink_box_aibox_mic_bluetooth">Bluetooth-headset</string>
+    <string name="carlink_box_aibox_forget_devices">Megjegyzett USB-eszközök törlése</string>
+    <string name="carlink_box_aibox_forget_devices_detail">Törli az AI Boxként vagy telefonként megjegyzett USB-eszközöket, így a CarLink újra megkérdezi a következő kapcsolódáskor.</string>
+    <string name="carlink_box_aibox_forget_none">Nincs</string>
+</resources>

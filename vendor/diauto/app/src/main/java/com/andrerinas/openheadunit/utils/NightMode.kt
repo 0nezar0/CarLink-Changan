@@ -5,7 +5,9 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-class NightMode(private val settings: Settings, val hasGPSLocation: Boolean) {
+class NightMode(private val settings: Settings, val hasGPSLocation: Boolean,
+    private val mode: () -> Settings.NightMode = { settings.nightMode }, // CarLink: projection-only override.
+) {
     private val calculator = NightModeCalculator(settings)
     var currentLux: Float = -1f
     var currentBrightness: Int = -1
@@ -20,7 +22,7 @@ class NightMode(private val settings: Settings, val hasGPSLocation: Boolean) {
 
     var current: Boolean = false
         get()  {
-            return when (settings.nightMode){
+            return when (mode()){
                 Settings.NightMode.AUTO -> calculator.current
                 Settings.NightMode.DAY -> false
                 Settings.NightMode.NIGHT -> true
@@ -52,7 +54,7 @@ class NightMode(private val settings: Settings, val hasGPSLocation: Boolean) {
         }
 
     override fun toString(): String {
-        return when (settings.nightMode){
+        return when (mode()){
             Settings.NightMode.AUTO -> "NightMode: ${calculator.current}"
             Settings.NightMode.DAY -> "NightMode: DAY"
             Settings.NightMode.NIGHT -> "NightMode: NIGHT"
