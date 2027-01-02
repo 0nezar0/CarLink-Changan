@@ -31,6 +31,12 @@ data class UnifiedSettings(
     val labUnlocked: Boolean = false,
     /** Learned steering-wheel buttons ([WheelKeys]); applies from the next connection. */
     val wheelKeys: Map<WheelAction, Int> = emptyMap(),
+    /**
+     * The wheel's play/pause key is left to the car, for a wheel (a Changan OK/centre key) that the car
+     * reports as play/pause so the key chooses on the car's screen instead of pausing the projection.
+     * Loaded as the driver's own choice, or until then on for a Changan and off for any other car.
+     */
+    val wheelKeepsPlayPause: Boolean = false,
     /** Sound levels in dB against the engines' own ([AudioLevels.PLAYBACK_DB]); from the next connection. */
     val mediaLevelDb: Int = 0,
     val navigationLevelDb: Int = 0,
@@ -144,6 +150,7 @@ class UnifiedSettingsStore(context: Context) {
         showAdvanced = prefs.getBoolean("show_advanced", false),
         labUnlocked = prefs.getBoolean("lab_unlocked", false),
         wheelKeys = WheelKeys.decode(prefs.getString("wheel_keys", null)),
+        wheelKeepsPlayPause = wheelKeepsPlayPause(),
         mediaLevelDb = prefs.getInt("media_level_db", 0),
         navigationLevelDb = prefs.getInt("navigation_level_db", 0),
         callLevelDb = prefs.getInt("call_level_db", 0),
@@ -232,6 +239,19 @@ class UnifiedSettingsStore(context: Context) {
             .putBoolean("android_auto_back", settings.androidAutoBack)
             .apply()
         AppLanguage.mirror(appContext, settings.appLanguage)
+    }
+
+    /** The driver's choice, else on for Changan. Reads the stored brand only, without running its migrations. */
+    fun wheelKeepsPlayPause(): Boolean {
+        if (prefs.contains("wheel_keeps_play_pause")) return prefs.getBoolean("wheel_keeps_play_pause", false)
+        val brand = appContext.getSharedPreferences(CarBrandStore.PREFS, Context.MODE_PRIVATE)
+            .getString(CarBrandStore.KEY_BRAND, null)
+        return brand == CarBrand.CHANGAN.name || brand == CarBrand.CHANGAN_CS75_PLUS.name
+    }
+
+    /** Saves the driver's own choice from the switch; it wins over the car brand from now on. */
+    fun saveWheelKeepsPlayPause(on: Boolean) {
+        prefs.edit().putBoolean("wheel_keeps_play_pause", on).apply()
     }
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =

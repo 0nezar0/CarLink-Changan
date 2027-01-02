@@ -463,6 +463,11 @@ private fun CarEssentials(ui: SettingsUi, actions: SettingsActions, openSheet: (
             description = stringResource(R.string.carlink_wheel_keys_detail), icon = R.drawable.carlink_ic_search_hands_free,
             tags = { NextConnectionTag() })
         GroupDivider()
+        SwitchRow(stringResource(R.string.carlink_wheel_keep_play_pause), ui.unified.wheelKeepsPlayPause,
+            { on -> actions.setWheelKeepsPlayPause(on) },
+            description = stringResource(R.string.carlink_wheel_keep_play_pause_detail), icon = R.drawable.carlink_ic_play_pause,
+            tags = { NextConnectionTag() })
+        GroupDivider()
         SwitchRow(stringResource(R.string.carlink_settings_aa_back), ui.unified.androidAutoBack,
             { on -> actions.update { it.copy(androidAutoBack = on) } },
             description = stringResource(R.string.carlink_settings_aa_back_detail), icon = R.drawable.carlink_ic_android,

@@ -56,7 +56,7 @@
         android:fullBackupContent="false"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/carlink_box_launcher"
-        android:label="CarLink Box"
+        android:label="CarLinkBox"
         android:largeHeap="true"
         android:localeConfig="@xml/locales_config"
         android:resizeableActivity="true"

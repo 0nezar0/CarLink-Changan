@@ -37,11 +37,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import com.carlink.app.R
 import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.ui.components.CarLinkMark
 import com.carlink.app.ui.components.CarSheet
 import com.carlink.app.ui.components.CreditItem
+import com.carlink.app.ui.components.QrCode
 import com.carlink.app.ui.components.QrPanel
 import com.carlink.app.ui.components.ltr
 import com.carlink.app.ui.premium.PremiumScreen
@@ -178,6 +181,8 @@ internal fun AboutContent(
                         .padding(top = 8.dp, bottom = dimens.gutter),
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
+                    // The identity card fills most of a short car screen; the wider pane has room for this at its top.
+                    ProjectCard()
                     UpdatesCard(facts, updates, updateActions)
                     InfoCards(facts, openLicenses, openCredits)
                 }
@@ -191,6 +196,7 @@ internal fun AboutContent(
                 ) {
                     Identity(facts, stacked = false)
                     Spacer(Modifier.height(4.dp))
+                    ProjectCard()
                     ThanksCard()
                     UpdatesCard(facts, updates, updateActions)
                     InfoCards(facts, openLicenses, openCredits, withLegal = false)
@@ -261,6 +267,92 @@ private fun Identity(facts: AboutFacts, stacked: Boolean) {
     }
 }
 
+/** The main edition's download page. */
+internal const val CARLINK_PROJECT_URL = "https://0nezar0.github.io/carlink-releases/box/"
+
+/** Who programs and develops this edition, and the code for its download page. */
+@Composable
+private fun ProjectCard() {
+    val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    val qrSize = if (isCar) 176.dp else 136.dp
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val sideBySide = maxWidth >= 440.dp
+        val credit = @Composable { modifier: Modifier ->
+            Column(modifier) {
+                Text(stringResource(R.string.carlink_about_developer_label).uppercase(),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = scheme.primary)
+                Spacer(Modifier.height(if (isCar) 8.dp else 6.dp))
+                Text(ltr(stringResource(R.string.carlink_about_developer_name)),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = scheme.onSurface,
+                    modifier = Modifier.semantics { heading() })
+                // The developer's nickname, smaller and muted, kept left-to-right inside Arabic.
+                Text(ltr(stringResource(R.string.carlink_about_developer_nickname)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant)
+                Spacer(Modifier.height(if (isCar) 8.dp else 6.dp))
+                // Keep the Latin adapter names and their parentheses together when an RTL line wraps.
+                val adapters = stringResource(R.string.carlink_about_project_adapters).let { text ->
+                    if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl)
+                        text.replace("(AutoKit)", ltr("(AutoKit)"))
+                            .replace("(AI Box)", ltr("(AI\u00A0Box)"))
+                    else text
+                }
+                Text(adapters,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal),
+                    color = scheme.onSurfaceVariant)
+            }
+        }
+        val code = @Composable {
+            val caption = stringResource(R.string.carlink_about_project_qr)
+            Column(
+                (if (sideBySide) Modifier.width(if (isCar) 300.dp else 220.dp) else Modifier.fillMaxWidth())
+                    .semantics(mergeDescendants = true) {}
+                    .clickable { openLink(context, CARLINK_PROJECT_URL) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                QrCode(CARLINK_PROJECT_URL, qrSize,
+                    stringResource(R.string.carlink_about_qr_a11y, CARLINK_PROJECT_URL.removePrefix("https://")))
+                // Same caption style as the F-e-n-y-x code: the name line, then the link in a smaller line.
+                Spacer(Modifier.height(12.dp))
+                Text(ltr(stringResource(R.string.carlink_about_project_qr_caption)),
+                    style = MaterialTheme.typography.titleSmall, color = scheme.onSurface,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(ltr(CARLINK_PROJECT_URL.removePrefix("https://")),
+                    style = MaterialTheme.typography.bodySmall, color = CarLinkTokens.colors.onSurfaceTertiary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(4.dp))
+                Text(caption,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = if (isCar) 20.sp
+                                   else 13.sp,
+                        lineHeight = if (isCar) 26.sp
+                                     else 18.sp),
+                    color = scheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+        GlassGroup {
+            val padding = Modifier.fillMaxWidth().padding(horizontal = rowPadding, vertical = if (isCar) 20.dp else 16.dp)
+            if (sideBySide) {
+                Row(padding, verticalAlignment = Alignment.CenterVertically) {
+                    credit(Modifier.weight(1f))
+                    Spacer(Modifier.width(if (isCar) 24.dp else 16.dp))
+                    code()
+                }
+            } else {
+                Column(padding, horizontalAlignment = Alignment.CenterHorizontally) {
+                    credit(Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(16.dp))
+                    code()
+                }
+            }
+        }
+    }
+}
+
 /**
  * Credits: F-e-n-y-x, who wrote CarLink, with a code for its source; the projects it builds on;
  * and the Changan CS75 Plus edition. The version is the tag under the name ([Identity]).
@@ -283,9 +375,6 @@ private fun ThanksCard() {
                 Modifier.semantics(mergeDescendants = true) {}.then(
                     Modifier.clickable { openLink(context, AppInfo.ORIGINAL_CARLINK_SOURCE) }))
             Spacer(Modifier.height(if (isCar) 20.dp else 14.dp))
-            Text(stringResource(R.string.carlink_about_edition_credit), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(if (isCar) 16.dp else 12.dp))
             Text(stringResource(R.string.carlink_about_changan_notice), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
         }

@@ -142,6 +142,7 @@ fun SettingsScreen(vm: CarLinkViewModel, onBack: () -> Unit, navigate: (Route) -
     val actions = remember(vm) {
         object : SettingsActions {
             override fun update(change: (UnifiedSettings) -> UnifiedSettings) = vm.updateSettings(change)
+            override fun setWheelKeepsPlayPause(on: Boolean) = vm.setWheelKeepsPlayPause(on)
             override fun setAutoConnectBluetooth(on: Boolean) = vm.setAutoConnectBluetooth(on)
             override fun reportInputs() = vm.reportInputs()
             override fun setAutoConnectUsb(on: Boolean) = vm.setAutoConnectUsb(on)
