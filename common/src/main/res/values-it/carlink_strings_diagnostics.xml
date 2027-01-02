@@ -341,4 +341,7 @@
     <string name="carlink_fulllog_page_download">Scarica</string>
     <string name="carlink_fulllog_page_loading">Caricamento registro…</string>
     <string name="carlink_fulllog_page_load_failed">Schermo dell\'auto non raggiungibile. Verifica che il telefono sia sulla stessa rete e ricarica.</string>
+    <string name="carlink_diag_aibox_iphone_check">Controllo modalità iPhone AI Box</string>
+    <string name="carlink_diag_aibox_iphone_check_detail">Controllo USB in sola lettura di un dispositivo 05ac collegato (iPhone o AI Box in modalità iPhone). Registra il risultato senza modificare la connessione.</string>
+    <string name="carlink_diag_aibox_iphone_check_start">Avvia controllo</string>
 </resources>

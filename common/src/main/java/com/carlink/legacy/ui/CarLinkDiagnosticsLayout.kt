@@ -54,6 +54,7 @@ class CarLinkDiagnosticsLayout(
         fun onFullLogQr()
         fun onAdvanced(enabled: Boolean)
         fun onCallTest()
+        fun onAiBoxProbe() {}
     }
 
     /** The running or last session; [tiles] are the figures known for it. */
@@ -78,6 +79,8 @@ class CarLinkDiagnosticsLayout(
     private var advanced = LegacySettingsPrefs.advancedDiagnostics(context)
     private var callTestText: String? = null
     private var callTestRunning = false
+    private var aiBoxProbeText: String? = null
+    private var aiBoxProbeRunning = false
     private var session = Session()
     private var filter: LogSource? = null
     private var shown: List<LogLine> = emptyList()
@@ -88,6 +91,7 @@ class CarLinkDiagnosticsLayout(
     private val advancedCard = card()
     private val phonesCard = card()
     private val callTestCard = card()
+    private val aiBoxProbeCard = card()
     private val overview = column()
     private val pills = FlowRow(context, context.dpPx(8))
     private val logMessage = text("", 14f, palette.textSecondary).apply {
@@ -146,6 +150,7 @@ class CarLinkDiagnosticsLayout(
         renderAdvanced()
         renderPhones()
         renderCallTest()
+        renderAiBoxProbe()
         arrange()
         renderLog()
         followLanguageDirection()
@@ -184,6 +189,13 @@ class CarLinkDiagnosticsLayout(
         callTestRunning = running
         renderCallTest()
         callTestCard.followLanguageDirection()
+    }
+
+    fun setAiBoxProbe(text: String?, running: Boolean) {
+        aiBoxProbeText = text
+        aiBoxProbeRunning = running
+        renderAiBoxProbe()
+        aiBoxProbeCard.followLanguageDirection()
     }
 
     fun setLog(newestFirst: List<LogLine>) {
@@ -237,8 +249,8 @@ class CarLinkDiagnosticsLayout(
         val idle = session.stage == LinkStage.IDLE
         val first = if (widthDp < 600f || idle && (checks?.let(LegacyChecks::problems) ?: 0) > 0) checksCard else sessionCard
         val wanted = when {
-            first !== checksCard -> listOf(summary, advancedCard, sessionCard, phonesCard, checksCard, callTestCard)
-            else -> listOf(summary, advancedCard, checksCard, sessionCard, phonesCard, callTestCard)
+            first !== checksCard -> listOf(summary, advancedCard, sessionCard, phonesCard, checksCard, callTestCard, aiBoxProbeCard)
+            else -> listOf(summary, advancedCard, checksCard, sessionCard, phonesCard, callTestCard, aiBoxProbeCard)
         }
         if ((0 until overview.childCount).map(overview::getChildAt) == wanted) return
         overview.removeAllViews()
@@ -479,6 +491,17 @@ class CarLinkDiagnosticsLayout(
         if (shown != null) callTestCard.addView(text(shown, 14f, palette.textPrimary, bold = true), spaced(8))
         if (!busy && !callTestRunning) callTestCard.addView(pill(context.getString(R.string.carlink_diag_call_test_start), R.drawable.carlink_ic_mic,
             onClick = callbacks::onCallTest), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = context.dpPx(10) })
+    }
+
+    private fun renderAiBoxProbe() {
+        aiBoxProbeCard.removeAllViews()
+        aiBoxProbeCard.addView(heading(R.string.carlink_diag_aibox_iphone_check, R.drawable.carlink_ic_usb))
+        aiBoxProbeCard.addView(noteRow(R.drawable.carlink_ic_usb, null, context.getString(R.string.carlink_diag_aibox_iphone_check_detail)), spaced(10))
+        aiBoxProbeText?.let { aiBoxProbeCard.addView(text(it, 13f, palette.textPrimary), spaced(8)) }
+        if (!aiBoxProbeRunning) aiBoxProbeCard.addView(
+            pill(context.getString(R.string.carlink_diag_aibox_iphone_check_start), R.drawable.carlink_ic_usb, onClick = callbacks::onAiBoxProbe),
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = context.dpPx(10) },
+        )
     }
 
     private fun noteRow(icon: Int, title: String?, body: String) = LinearLayout(context).apply {

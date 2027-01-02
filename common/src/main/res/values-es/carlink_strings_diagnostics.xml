@@ -341,4 +341,7 @@
     <string name="carlink_fulllog_page_download">Descargar</string>
     <string name="carlink_fulllog_page_loading">Cargando el registro…</string>
     <string name="carlink_fulllog_page_load_failed">No se pudo conectar con la pantalla del coche. Comprueba que el teléfono siga en la misma red y recarga.</string>
+    <string name="carlink_diag_aibox_iphone_check">Comprobación de modo iPhone de AI Box</string>
+    <string name="carlink_diag_aibox_iphone_check_detail">Comprobación USB de solo lectura de un dispositivo 05ac conectado (iPhone o AI Box en modo iPhone). Registra el resultado sin cambiar la conexión.</string>
+    <string name="carlink_diag_aibox_iphone_check_start">Ejecutar comprobación</string>
 </resources>

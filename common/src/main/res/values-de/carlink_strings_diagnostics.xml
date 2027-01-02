@@ -341,4 +341,7 @@
     <string name="carlink_fulllog_page_download">Herunterladen</string>
     <string name="carlink_fulllog_page_loading">Protokoll wird geladen…</string>
     <string name="carlink_fulllog_page_load_failed">Fahrzeugbildschirm nicht erreichbar. Prüfen Sie, ob das Telefon im selben Netzwerk ist, und laden Sie neu.</string>
+    <string name="carlink_diag_aibox_iphone_check">AI-Box iPhone-Modus-Prüfung</string>
+    <string name="carlink_diag_aibox_iphone_check_detail">Schreibgeschützte USB-Prüfung eines angeschlossenen 05ac-Geräts (iPhone oder AI Box im iPhone-Modus). Protokolliert das Ergebnis ohne die Verbindung zu ändern.</string>
+    <string name="carlink_diag_aibox_iphone_check_start">Prüfung starten</string>
 </resources>

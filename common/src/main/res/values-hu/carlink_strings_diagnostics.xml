@@ -341,4 +341,7 @@
     <string name="carlink_fulllog_page_download">Letöltés</string>
     <string name="carlink_fulllog_page_loading">Napló betöltése…</string>
     <string name="carlink_fulllog_page_load_failed">Az autó képernyője nem elérhető. Ellenőrizze, hogy a telefon ugyanazon a hálózaton van-e, majd töltse újra.</string>
+    <string name="carlink_diag_aibox_iphone_check">AI Box iPhone-mód ellenőrzése</string>
+    <string name="carlink_diag_aibox_iphone_check_detail">Csak olvasható USB-ellenőrzés csatlakoztatott 05ac eszközhöz (iPhone vagy AI Box iPhone módban). A kapcsolat módosítása nélkül naplózza az eredményt.</string>
+    <string name="carlink_diag_aibox_iphone_check_start">Ellenőrzés indítása</string>
 </resources>

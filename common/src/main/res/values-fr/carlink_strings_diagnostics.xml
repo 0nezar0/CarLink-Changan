@@ -341,4 +341,7 @@
     <string name="carlink_fulllog_page_download">Télécharger</string>
     <string name="carlink_fulllog_page_loading">Chargement du journal…</string>
     <string name="carlink_fulllog_page_load_failed">Impossible de joindre l\'écran de la voiture. Vérifiez que le téléphone est sur le même réseau puis rechargez.</string>
+    <string name="carlink_diag_aibox_iphone_check">Vérification du mode iPhone de l’AI Box</string>
+    <string name="carlink_diag_aibox_iphone_check_detail">Vérification USB en lecture seule d’un appareil 05ac branché (iPhone ou AI Box en mode iPhone). Enregistre le résultat sans modifier la connexion.</string>
+    <string name="carlink_diag_aibox_iphone_check_start">Lancer la vérification</string>
 </resources>

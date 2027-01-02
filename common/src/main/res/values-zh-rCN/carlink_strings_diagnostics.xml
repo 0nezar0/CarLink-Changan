@@ -336,4 +336,7 @@
     <string name="carlink_fulllog_page_download">下载</string>
     <string name="carlink_fulllog_page_loading">正在加载日志…</string>
     <string name="carlink_fulllog_page_load_failed">无法连接到车机屏幕。请确认手机仍在同一网络中，然后刷新。</string>
+    <string name="carlink_diag_aibox_iphone_check">AI Box iPhone 模式检查</string>
+    <string name="carlink_diag_aibox_iphone_check_detail">对已连接的 05ac 设备（iPhone 或处于 iPhone 模式的 AI Box）进行只读 USB 检查，仅记录结果而不改变连接。</string>
+    <string name="carlink_diag_aibox_iphone_check_start">开始检查</string>
 </resources>

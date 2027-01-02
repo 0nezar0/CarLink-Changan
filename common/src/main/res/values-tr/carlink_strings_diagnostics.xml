@@ -341,4 +341,7 @@
     <string name="carlink_fulllog_page_download">İndir</string>
     <string name="carlink_fulllog_page_loading">Günlük yükleniyor…</string>
     <string name="carlink_fulllog_page_load_failed">Araç ekranına ulaşılamadı. Telefonun aynı ağda olduğunu kontrol edip yenileyin.</string>
+    <string name="carlink_diag_aibox_iphone_check">AI Box iPhone modu kontrolü</string>
+    <string name="carlink_diag_aibox_iphone_check_detail">Takılı bir 05ac aygıtının (iPhone veya iPhone modunda AI Box) salt okunur USB kontrolü. Bağlantıyı değiştirmeden sonucu günlüğe kaydeder.</string>
+    <string name="carlink_diag_aibox_iphone_check_start">Kontrolü başlat</string>
 </resources>

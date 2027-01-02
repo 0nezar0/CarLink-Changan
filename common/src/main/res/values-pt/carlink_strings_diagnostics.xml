@@ -341,4 +341,7 @@
     <string name="carlink_fulllog_page_download">Baixar</string>
     <string name="carlink_fulllog_page_loading">Carregando registro…</string>
     <string name="carlink_fulllog_page_load_failed">Não foi possível alcançar a tela do carro. Verifique se o telefone continua na mesma rede e recarregue.</string>
+    <string name="carlink_diag_aibox_iphone_check">Verificação do modo iPhone da AI Box</string>
+    <string name="carlink_diag_aibox_iphone_check_detail">Verificação USB só de leitura de um dispositivo 05ac ligado (iPhone ou AI Box em modo iPhone). Regista o resultado sem alterar a ligação.</string>
+    <string name="carlink_diag_aibox_iphone_check_start">Iniciar verificação</string>
 </resources>

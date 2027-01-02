@@ -336,4 +336,7 @@
     <string name="carlink_fulllog_page_download">Muat turun</string>
     <string name="carlink_fulllog_page_loading">Memuatkan log…</string>
     <string name="carlink_fulllog_page_load_failed">Tidak dapat menghubungi skrin kereta. Pastikan telefon masih pada rangkaian yang sama, kemudian muat semula.</string>
+    <string name="carlink_diag_aibox_iphone_check">Semakan mod iPhone AI Box</string>
+    <string name="carlink_diag_aibox_iphone_check_detail">Semakan USB baca sahaja bagi peranti 05ac yang disambungkan (iPhone atau AI Box dalam mod iPhone). Merekodkan keputusan tanpa mengubah sambungan.</string>
+    <string name="carlink_diag_aibox_iphone_check_start">Jalankan semakan</string>
 </resources>

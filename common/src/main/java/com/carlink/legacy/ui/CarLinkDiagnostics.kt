@@ -18,6 +18,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AapService
+import com.carlink.legacy.aibox.LegacyAiBoxIphoneProbe
 import com.carlink.legacy.connection.CarLinkConnector
 import com.carlink.legacy.connection.LegacySessionSettings
 import com.carlink.legacy.connection.LegacyWirelessPath
@@ -78,6 +79,7 @@ internal class CarLinkDiagnostics(
         override fun onFullLogQr() = showLogPage()
         override fun onAdvanced(enabled: Boolean) = LegacySettingsPrefs.setAdvancedDiagnostics(activity, enabled)
         override fun onCallTest() = testCallAudio()
+        override fun onAiBoxProbe() = runAiBoxProbe()
     })
 
     fun close() {
@@ -88,6 +90,13 @@ internal class CarLinkDiagnostics(
     }
 
     /** Runs [work] off the main thread and hands its result back while the screen is still open. */
+    private fun runAiBoxProbe() {
+        view.setAiBoxProbe(activity.getString(R.string.carlink_diag_checking), running = true)
+        background({ LegacyAiBoxIphoneProbe.probe(activity) }) { result ->
+            view.setAiBoxProbe(result, running = false)
+        }
+    }
+
     private fun <T> background(work: () -> T, done: (T) -> Unit) {
         if (closed) return
         worker.execute {

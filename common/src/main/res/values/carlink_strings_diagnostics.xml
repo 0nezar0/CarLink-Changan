@@ -392,4 +392,7 @@
     <string name="carlink_diag_hotspot_iphone_body">This screen’s Wi-Fi is joined to %1$s. CarPlay does not show its picture over the iPhone’s own hotspot. Use the car’s hotspot, or a Wi-Fi network both share.</string>
     <string name="carlink_diag_transport_self">On this device · Self Mode</string>
     <string name="carlink_report_cancel">Cancel</string>
+    <string name="carlink_diag_aibox_iphone_check">AI Box iPhone-mode check</string>
+    <string name="carlink_diag_aibox_iphone_check_detail">Read-only USB check of a plugged-in 05ac device (iPhone or AI Box in iPhone mode). Logs the result without changing the connection.</string>
+    <string name="carlink_diag_aibox_iphone_check_start">Run check</string>
 </resources>

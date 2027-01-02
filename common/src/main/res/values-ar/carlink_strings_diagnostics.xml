@@ -363,4 +363,7 @@
     <string name="carlink_diag_hotspot_iphone">هذه الشاشة على نقطة اتصال iPhone</string>
     <string name="carlink_diag_hotspot_iphone_body">شبكة Wi-Fi في هذه الشاشة متصلة بـ %1$s. CarPlay لا يعرض الصورة عبر نقطة اتصال الـiPhone نفسه. استخدم نقطة اتصال السيارة، أو شبكة Wi-Fi مشتركة بينهما.</string>
     <string name="carlink_diag_transport_self">على هذا الجهاز · تشغيل ذاتي</string>
+    <string name="carlink_diag_aibox_iphone_check">فحص وضع الآيفون للقطعة</string>
+    <string name="carlink_diag_aibox_iphone_check_detail">فحص USB للقراءة فقط لجهاز 05ac موصول (آيفون أو قطعة AI Box على وضع الآيفون). يسجّل النتيجة بدون ما يغيّر الاتصال.</string>
+    <string name="carlink_diag_aibox_iphone_check_start">ابدأ الفحص</string>
 </resources>
