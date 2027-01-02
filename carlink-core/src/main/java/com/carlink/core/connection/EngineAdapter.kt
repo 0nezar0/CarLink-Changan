@@ -184,6 +184,12 @@ enum class FailureReason(val pathRelated: Boolean) {
     PHONE_NEVER_REACHED_CAR(true),
     /** Video stalled or never arrived on an established link. */
     LINK_TOO_WEAK(true),
+    /**
+     * Android Auto: a session that had shown its picture received nothing at all for the engine's
+     * read timeout (15 s). The phone went quiet; the Wi-Fi path is not at fault, so it does not
+     * count against the path and does not move to another one.
+     */
+    IDLE_TIMEOUT(false),
     /** The Wi-Fi Direct group or hotspot could not be created. */
     WIFI_SETUP_FAILED(true),
     /** A Wi-Fi Direct group CarLink did not make is still up here and blocks its own (#97); removing it is the driver's choice. */

@@ -2369,6 +2369,7 @@ fun FailureReason.retryText(engine: Engine): String {
         FailureReason.WIFI_OFF -> "Wi-Fi is off"
         FailureReason.BLUETOOTH_UNUSABLE -> "this unit's Bluetooth cannot reach phones"
         FailureReason.LINK_TOO_WEAK -> "the connection dropped"
+        FailureReason.IDLE_TIMEOUT -> "the $phone sent nothing for 15 s"
         FailureReason.PICTURE_DECODER -> "this screen's video decoder could not show the picture"
         FailureReason.WIFI_SETUP_FAILED -> "the car's Wi-Fi link could not be set up"
         FailureReason.WIFI_DIRECT_TAKEN -> "another Wi-Fi Direct connection is still open here"

@@ -901,6 +901,7 @@ internal fun failureCopyRes(
     LinkProblem.PHONE_REFUSED_WIFI -> R.string.carlink_home_error_refused_title to R.string.carlink_home_error_refused_body
     LinkProblem.PHONE_NEVER_REACHED_CAR -> R.string.carlink_home_error_unreached_title to R.string.carlink_home_error_unreached_body
     LinkProblem.LINK_TOO_WEAK -> R.string.carlink_home_error_weak_title to R.string.carlink_home_error_weak_body
+    LinkProblem.IDLE_TIMEOUT -> R.string.carlink_home_error_idle_title to R.string.carlink_home_error_idle_body
     LinkProblem.PHONE_DID_NOT_ANSWER -> R.string.carlink_home_error_no_answer_title to
         (if (cs75AaServerOnly) R.string.carlink_cs75_aa_server_only_body else R.string.carlink_home_error_no_answer_body)
     LinkProblem.BLUETOOTH -> R.string.carlink_home_error_bluetooth_title to R.string.carlink_home_error_bluetooth_body

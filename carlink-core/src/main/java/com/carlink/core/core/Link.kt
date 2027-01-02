@@ -86,6 +86,8 @@ enum class LinkProblem {
     /** CarPlay signs with this device's own MFi chip, and it does not answer. */
     MFI_CHIP_SILENT,
     LINK_TOO_WEAK,
+    /** Android Auto: the phone sent nothing for the read timeout on a working session (not a weak link). */
+    IDLE_TIMEOUT,
     /** This screen's video decoder could not show CarPlay's picture at the size asked for (#126). */
     PICTURE_DECODER,
     PHONE_DID_NOT_ANSWER,

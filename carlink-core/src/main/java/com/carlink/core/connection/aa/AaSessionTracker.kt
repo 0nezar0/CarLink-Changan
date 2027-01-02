@@ -330,9 +330,15 @@ internal class AaSessionTracker(
             else -> {
                 if (wireless && wasStable) losses = 0
                 losses++
-                // An unexpected wireless loss is recoverable. LINK_TOO_WEAK is a historical enum name,
-                // not a signal-strength measurement; Home calls it an interrupted projection.
-                val reason = if (wireless) FailureReason.LINK_TOO_WEAK else FailureReason.USB
+                // A session with a picture that then received nothing for the read timeout went
+                // idle (the phone stopped sending), which is not the path's fault. Otherwise an
+                // unexpected wireless loss is recoverable (LINK_TOO_WEAK is a historical enum name,
+                // not a signal-strength measurement; Home calls it an interrupted projection).
+                val reason = when {
+                    !wireless -> FailureReason.USB
+                    timedOut && hadVideo -> FailureReason.IDLE_TIMEOUT
+                    else -> FailureReason.LINK_TOO_WEAK
+                }
                 val detail = when {
                     !wireless -> null
                     timedOut -> "the Android Auto stream timed out"
