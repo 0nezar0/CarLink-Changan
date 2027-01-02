@@ -41,14 +41,43 @@ class GitHubIssueReportTest {
         pair.substringBefore('=') to URLDecoder.decode(pair.substringAfter('='), "UTF-8")
     }
 
+    /** Title plus the `###` sections of a new-issue `body`, keyed by the old form field ids. */
+    private fun prefill(url: String): Map<String, String> {
+        val decoded = if ("return_to=" in url) {
+            "https://github.com" + URLDecoder.decode(url.substringAfter("return_to="), "UTF-8")
+        } else url
+        val p = params(decoded)
+        val out = linkedMapOf<String, String>()
+        p["title"]?.let { out["title"] = it }
+        val body = p["body"] ?: return out
+        val labels = mapOf(
+            "CarLink version" to "version",
+            "Screen" to "screen",
+            "Phone" to "phone",
+            "CarPlay or Android Auto" to "projection",
+            "Connection" to "connection",
+            "Car brand" to "car_brand",
+            "What happened" to "what_happened",
+            "Log excerpt" to "log",
+        )
+        for (part in body.split(Regex("(?m)^### ")).drop(1)) {
+            val nl = part.indexOf('\n')
+            val label = if (nl < 0) part.trim() else part.substring(0, nl).trim()
+            val value = if (nl < 0) "" else part.substring(nl + 1).trimEnd()
+            out[labels[label] ?: label] = value
+        }
+        return out
+    }
+
     private fun line(ageMillis: Long, source: LogSource, text: String, level: Char? = null) =
         LogLine(now - ageMillis, source, level, text)
 
     @Test fun buildsTheNewIssueLinkWithTheFormsFieldIds() {
         val report = GitHubIssueReport.build(facts(log = listOf(line(1_000, LogSource.CARLINK, "SessionManager: ANDROID_AUTO failed #s7"))))
-        assertTrue(report.url.startsWith("https://github.com/F-e-n-y-x/CarLink/issues/new?template=bug_report.yml&title="))
-        val p = params(report.url)
-        assertEquals(listOf("template", "title", "version", "screen", "phone", "projection", "connection", "car_brand", "what_happened", "log"),
+        assertTrue(report.url.startsWith("https://github.com/0nezar0/carlink-releases/issues/new?title="))
+        assertEquals(setOf("title", "body"), params(report.url).keys)
+        val p = prefill(report.url)
+        assertEquals(listOf("title", "version", "screen", "phone", "projection", "connection", "car_brand", "what_happened", "log"),
             p.keys.toList())
         assertEquals("Android Auto · wireless · couldn't connect: Your phone didn’t answer", p["title"])
         assertEquals("1.2.0 (10200)", p["version"])
@@ -82,7 +111,7 @@ class GitHubIssueReportTest {
             GitHubIssueReport.title(facts(session = failedSession.copy(engine = Engine.CARPLAY, transport = Transport.USB),
                 title = "Couldn’t start CarPlay.")))
         // No session: nothing is guessed for the phone or the dropdowns.
-        val p = params(GitHubIssueReport.build(facts(session = null)).url)
+        val p = prefill(GitHubIssueReport.build(facts(session = null)).url)
         assertFalse(p.containsKey("phone") || p.containsKey("projection") || p.containsKey("connection"))
         assertTrue(p.getValue("what_happened").startsWith("No failure on screen"))
     }
@@ -169,7 +198,7 @@ class GitHubIssueReportTest {
         val report = GitHubIssueReport.build(facts(log = log))
         assertTrue("${report.url.length}", report.url.length <= GitHubIssueReport.URL_BUDGET)
         assertTrue("${report.url.length}", report.url.length > GitHubIssueReport.URL_BUDGET - 400)
-        val excerpt = params(report.url).getValue("log")
+        val excerpt = prefill(report.url).getValue("log")
         assertEquals(log.size - report.logLines.size, report.omittedLines)
         assertTrue(excerpt, excerpt.contains("… ${report.omittedLines} more lines in the full log.\nFull log: in CarLink open Settings"))
         assertTrue(excerpt, excerpt.endsWith("paste it).\n```"))
@@ -207,7 +236,7 @@ class GitHubIssueReportTest {
         val report = GitHubIssueReport.build(facts(log = busyLog(),
             session = failedSession.copy(detail = "x".repeat(5_000))))
         assertTrue("${report.shortUrl.length}", report.shortUrl.length <= GitHubIssueReport.SHORT_URL_BUDGET)
-        val p = params("https://github.com" + java.net.URLDecoder.decode(report.shortUrl.substringAfter("return_to="), "UTF-8"))
+        val p = prefill(report.shortUrl)
         assertNotNull("the scanned report has the error log", p["log"])
         assertTrue("${report.quickUrl.length}", report.quickUrl.length <= GitHubIssueReport.QUICK_URL_BUDGET)
         assertTrue("${report.qrText.length}", report.qrText.length <= GitHubIssueReport.QR_TEXT_BUDGET)
@@ -217,8 +246,8 @@ class GitHubIssueReportTest {
                 com.google.zxing.EncodeHintType.CHARACTER_SET to "UTF-8"))
         assertTrue("QR links open the browser, not the GitHub app", report.quickUrl.startsWith("https://github.com/login?return_to=%2F"))
         val inner = java.net.URLDecoder.decode(report.quickUrl.substringAfter("return_to="), "UTF-8")
-        assertTrue(inner.startsWith("/F-e-n-y-x/CarLink/issues/new?template="))
-        val quick = params("https://github.com$inner")
+        assertTrue(inner.startsWith("/0nezar0/carlink-releases/issues/new?title="))
+        val quick = prefill(report.quickUrl)
         assertFalse("the quick code has no log lines", quick["log"].orEmpty().contains("```"))
         quick["log"]?.let { assertTrue("it asks for the log file", it.contains("Share log")) }
         assertTrue("the digest survives trimming", quick.getValue("what_happened").startsWith(GitHubIssueReport.digest(facts(log = busyLog(),

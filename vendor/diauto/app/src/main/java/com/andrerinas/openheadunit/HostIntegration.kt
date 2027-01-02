@@ -141,6 +141,10 @@ object HostIntegration {
     @JvmStatic
     var mediaSnapshotFile: java.io.File? = null
 
+    /** CarLink: overrides the engine Support screen's GitHub issues URL when set. */
+    @Volatile
+    var reportIssuesUrl: String? = null
+
     // CarLink: only commands received in :aa, never derived from the current link owner.
     @Volatile var diagnosticAaSession: Int? = null
 

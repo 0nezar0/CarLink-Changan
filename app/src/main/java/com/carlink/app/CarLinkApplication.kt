@@ -92,6 +92,8 @@ class CarLinkApplication : App() {
     private fun brandEngines() {
         val name = getString(R.string.app_name)
         HostIntegration.homeActivity = HomeActivity::class.java
+        // CarLink: engine support QR/link must not open upstream DiAuto issues.
+        HostIntegration.reportIssuesUrl = com.carlink.app.diagnostics.GitHubIssueReport.NEW_ISSUE
         HostIntegration.appName = name
         nameEngineTexts()
         AppLanguage.onChanged = ::nameEngineTexts

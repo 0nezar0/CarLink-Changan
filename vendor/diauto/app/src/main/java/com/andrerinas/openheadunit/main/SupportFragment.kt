@@ -36,7 +36,9 @@ class SupportFragment : Fragment() {
             findNavController().popBackStack()
         }
 
-        val url = getString(R.string.github_issues_url)
+        // CarLink: route engine support issues to the host app's issue tracker when set.
+        val url = com.andrerinas.openheadunit.HostIntegration.reportIssuesUrl
+            ?: getString(R.string.github_issues_url)
 
         // Clickable link that opens the system browser if the head unit has one.
         val link = view.findViewById<TextView>(R.id.support_link)

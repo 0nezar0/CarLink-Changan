@@ -14,9 +14,11 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * "Report a problem on GitHub": a prefilled new-issue link for the repository's bug form
- * (`.github/ISSUE_TEMPLATE/bug_report.yml`). There is no GitHub sign-in in CarLink: the stereo's
- * browser opens the form and the driver taps Submit (the browser must be signed in once).
+ * "Report a problem on GitHub": a prefilled new-issue link for this build's issues
+ * ([NEW_ISSUE], 0nezar0/carlink-releases). The releases repository may not have GitHub issue
+ * forms, so the link uses the classic `title` and `body` query parameters (the same facts the
+ * old F-e-n-y-x form collected). There is no GitHub sign-in in CarLink: the stereo's browser
+ * opens the form and the driver taps Submit (the browser must be signed in once).
  *
  * Pure: everything comes in through [Facts], so the link is unit-tested
  * (GitHubIssueReportTest). [IssueReporter] gathers the facts on a device.
@@ -29,8 +31,7 @@ import java.util.TimeZone
  * while the text inputs always kept what CarLink filled in.
  */
 object GitHubIssueReport {
-    const val NEW_ISSUE = "https://github.com/F-e-n-y-x/CarLink/issues/new"
-    const val TEMPLATE = "bug_report.yml"
+    const val NEW_ISSUE = "https://github.com/0nezar0/carlink-releases/issues/new"
 
     /**
      * The whole link, after percent-encoding, stays at or under this many characters. GitHub does
@@ -653,9 +654,22 @@ object GitHubIssueReport {
     fun qrUrl(fields: Map<String, String>): String =
         "https://github.com/login?return_to=" + encode(url(fields).removePrefix("https://github.com"))
 
+    /**
+     * Markdown body for a blank GitHub issue, so prefills work without a `bug_report.yml` form
+     * on the releases repository. [fields] still uses the old form ids for the in-app sheet.
+     */
+    fun issueBody(fields: Map<String, String>): String = buildString {
+        for ((key, label) in BODY_LABELS) {
+            val value = fields[key] ?: continue
+            if (isNotEmpty()) append("\n\n")
+            append("### ").append(label).append('\n').append(value)
+        }
+    }
+
     fun url(fields: Map<String, String>): String = buildString {
-        append(NEW_ISSUE).append("?template=").append(encode(TEMPLATE))
-        fields.forEach { (key, value) -> append('&').append(key).append('=').append(encode(value)) }
+        append(NEW_ISSUE).append("?title=").append(encode(fields["title"].orEmpty()))
+        val body = issueBody(fields)
+        if (body.isNotEmpty()) append("&body=").append(encode(body))
     }
 
     /**
@@ -682,6 +696,16 @@ object GitHubIssueReport {
 
     private fun engineName(engine: Engine) = when (engine) { Engine.CARPLAY -> "CarPlay"; Engine.ANDROID_AUTO -> "Android Auto" }
 
+    private val BODY_LABELS = linkedMapOf(
+        "version" to "CarLink version",
+        "screen" to "Screen",
+        "phone" to "Phone",
+        "projection" to "CarPlay or Android Auto",
+        "connection" to "Connection",
+        "car_brand" to "Car brand",
+        "what_happened" to "What happened",
+        "log" to "Log excerpt",
+    )
     private const val HEX = "0123456789ABCDEF"
     private val SESSION_TAG = Regex("#s(\\d+)\\b")
     private val TIMING = Regex("\\b(WIRED|WIRELESS)_TIMING\\b")
