@@ -280,6 +280,8 @@ class CarPlayController(
     internal var openBoardBus: (String) -> LinuxI2cTransport = LinuxI2cTransport::open
 
     @Volatile private var closed = false
+    // CarLink: drops a media button repeated within 400 ms (one wheel press arriving twice).
+    private val mediaButtonGate = MediaButtonGate()
     @Volatile private var phase = Phase.IDLE
     @Volatile private var ch341Host: Ch341UsbHost? = null
     @Volatile private var mfiSession: MfiSession? = null
@@ -857,6 +859,11 @@ class CarPlayController(
     fun sendMediaButton(index: Int): Boolean {
         if (closed) return false
         val session = activeSession ?: return false
+        // CarLink: the same button again within 400 ms is the same press arriving twice; it counts as sent.
+        mediaButtonGate.repeatedAfterMillis(index)?.let { ago ->
+            debugLog("media button $index already sent $ago ms ago; not sent again")
+            return true
+        }
         return try {
             touchExecutor.execute { session.sendMedia(index) }
             true
