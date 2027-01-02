@@ -4,15 +4,19 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
+import android.media.ExifInterface
 import com.shilapi.xcertplay.AirPlayPersistence
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.io.File
 
 /** CarPlay's car-button artwork only; this never changes the projection size or starts a session. */
 object CarPlayLogo {
     const val SIZE = 192
+    val BACKGROUND = 0xff1c2531.toInt()
     private const val MAX_SOURCE_BYTES = 16 * 1024 * 1024
     private const val MAX_SOURCE_EDGE = 8192
     private const val MAX_SOURCE_PIXELS = 32L * 1024 * 1024
@@ -21,15 +25,15 @@ object CarPlayLogo {
 
     /** Save only a validated, normalized square; a failed import leaves the existing image alone. */
     fun save(context: Context, input: InputStream): Boolean {
-        val normalized = normalize(input) ?: return false
+        val normalized = normalize(input, context.cacheDir) ?: return false
         AirPlayPersistence.saveCustomAirPlayIcon(context, normalized)
         return true
     }
 
     fun reset(context: Context) = AirPlayPersistence.clearCustomAirPlayIcon(context)
 
-    /** Bounds-first, sampled decode, then transparent aspect-fit padding, never crop or stretch. */
-    internal fun normalize(input: InputStream): ByteArray? {
+    /** Bounds-first, sampled decode, EXIF orientation, then opaque aspect-fit padding. */
+    internal fun normalize(input: InputStream, cacheDir: File): ByteArray? {
         val encoded = ByteArrayOutputStream().use { output ->
             val buffer = ByteArray(16 * 1024)
             while (true) {
@@ -56,23 +60,62 @@ object CarPlayLogo {
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }) ?: return null
         try {
-            val square = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+            val orientation = readOrientation(encoded, cacheDir)
+            val matrix = orientationMatrix(orientation)
+            val oriented = if (matrix.isIdentity) source
+                else Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
             try {
-                val scale = SIZE.toFloat() / maxOf(source.width, source.height)
-                val width = source.width * scale
-                val height = source.height * scale
-                val left = (SIZE - width) / 2
-                val top = (SIZE - height) / 2
-                Canvas(square).drawBitmap(source, null,
-                    RectF(left, top, left + width, top + height), Paint(Paint.FILTER_BITMAP_FLAG))
-                return ByteArrayOutputStream().use { png ->
-                    if (square.compress(Bitmap.CompressFormat.PNG, 100, png)) png.toByteArray() else null
+                val square = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+                try {
+                    // CarPlay applies its own rounded mask; send an opaque square, including transparent
+                    // parts of the original photo, with the same background as the packaged logo.
+                    square.eraseColor(BACKGROUND)
+                    square.setHasAlpha(false)
+                    val scale = SIZE.toFloat() / maxOf(oriented.width, oriented.height)
+                    val width = oriented.width * scale
+                    val height = oriented.height * scale
+                    val left = (SIZE - width) / 2
+                    val top = (SIZE - height) / 2
+                    Canvas(square).drawBitmap(oriented, null,
+                        RectF(left, top, left + width, top + height), Paint(Paint.FILTER_BITMAP_FLAG))
+                    return ByteArrayOutputStream().use { png ->
+                        if (square.compress(Bitmap.CompressFormat.PNG, 100, png)) png.toByteArray() else null
+                    }
+                } finally {
+                    square.recycle()
                 }
             } finally {
-                square.recycle()
+                if (oriented !== source) oriented.recycle()
             }
         } finally {
             source.recycle()
+        }
+    }
+
+    /** Use the platform EXIF reader without needing an additional library or storage permission. */
+    private fun readOrientation(encoded: ByteArray, cacheDir: File): Int {
+        var temporary: File? = null
+        return try {
+            val file = File.createTempFile("carplay-logo-", ".image", cacheDir)
+            temporary = file
+            file.writeBytes(encoded)
+            ExifInterface(file.absolutePath).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        } catch (_: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        } finally {
+            temporary?.delete()
+        }
+    }
+
+    private fun orientationMatrix(orientation: Int): Matrix = Matrix().apply {
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> setScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> { setRotate(90f); postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_ROTATE_90 -> setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> { setRotate(-90f); postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_ROTATE_270 -> setRotate(-90f)
         }
     }
 }

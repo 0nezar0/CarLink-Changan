@@ -8,7 +8,8 @@ import com.carlink.core.settings.CarBrand
  * icon, also on a BYD head unit, where DiPlay would otherwise send the BYD logo.
  */
 object CarPlayCarButton {
-    // The PNG is the 192x192 rendering of app/res/drawable/carlink_icon_legacy.xml.
+    // The mark is rendered from app/res/drawable/carlink_icon_legacy.xml onto a 192x192 opaque
+    // #1C2531 square. CarPlay applies its own rounded mask.
     fun icon(brand: CarBrand?): Int =
         if (brand == CarBrand.CHANGAN || brand?.isChanganCs75Plus == true) com.carlink.core.R.raw.carlink_changan_home
         else com.carlink.core.R.raw.carlink_box_home
