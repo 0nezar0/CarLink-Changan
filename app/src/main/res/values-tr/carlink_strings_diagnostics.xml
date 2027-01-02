@@ -204,7 +204,7 @@
     <string name="carlink_about_licenses">Açık kaynak lisansları</string>
     <string name="carlink_about_licenses_body">CarLinkBox, GNU AGPL v3 altındaki özgür bir yazılımdır.</string>
     <string name="carlink_about_credits">Katkılar</string>
-    <string name="carlink_about_credits_body">F-e-n-y-x (CarLink Box), DiPlay, DiAuto, Open Headunit ve diğerleri</string>
+    <string name="carlink_about_credits_body">F-e-n-y-x (CarLink), DiPlay, DiAuto, Open Headunit ve diğerleri</string>
     <string name="carlink_about_source">Kaynak kodu</string>
     <string name="carlink_about_source_body">Her iki motorun kaynağını almak için telefonunuzla tarayın.</string>
     <string name="carlink_about_qr_carplay">CarPlay motoru (DiPlay)</string>
@@ -287,15 +287,15 @@
     <string name="carlink_diag_call_test_permission">CarLinkBox mikrofon iznine ihtiyaç duyar (yukarıdaki hazırlık kontrolleri).</string>
     <string name="carlink_diag_call_test_busy">Oturum sırasında değil: telefon mikrofonu kullanıyor.</string>
     <string name="carlink_about_thanks">Özel teşekkür</string>
-    <string name="carlink_about_thanks_body">Bu harika çalışma için CarLink Box’in geliştiricisi %1$s’e özel teşekkürler.</string>
+    <string name="carlink_about_thanks_body">Bu harika çalışma için CarLink’in geliştiricisi %1$s’e özel teşekkürler.</string>
     <string name="carlink_about_thanks_builds_on">Ayrıca CarLinkBox’in dayandığı projeler olan DiPlay ve DiAuto / Open Headunit’e teşekkürler.</string>
     <string name="carlink_about_developer_label">Geliştirici</string>
     <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">AutoKit ve AI Box adaptörlerini destekler</string>
     <string name="carlink_about_project_qr">Bu sürümün sayfasını ziyaret etmek için tarayın</string>
-    <string name="carlink_about_thanks_qr">CarLink Box · F-e-n-y-x</string>
+    <string name="carlink_about_thanks_qr">CarLink · F-e-n-y-x</string>
     <string name="carlink_about_changan_notice">Uyarı: Changan adı ve logosu Changan Automobile’in ticari markalarıdır ve burada yalnızca arabayı tanımlamak amacıyla kullanılır. CarLinkBox’in şirketle resmi bir bağlantısı yoktur.</string>
-    <string name="carlink_about_credit_carlink">CarLink Box uygulaması, %1$s tarafından. %2$s</string>
+    <string name="carlink_about_credit_carlink">CarLink uygulaması, %1$s tarafından. %2$s</string>
     <string name="carlink_status_title">Bağlantı durumu</string>
     <string name="carlink_status_unavailable">Kullanılamıyor</string>
     <string name="carlink_status_resolution">Çözünürlük</string>

@@ -204,7 +204,7 @@
     <string name="carlink_about_licenses">Licences open source</string>
     <string name="carlink_about_licenses_body">CarLinkBox est un logiciel libre sous GNU AGPL v3.</string>
     <string name="carlink_about_credits">Remerciements</string>
-    <string name="carlink_about_credits_body">F-e-n-y-x (CarLink Box), DiPlay, DiAuto, Open Headunit et d’autres</string>
+    <string name="carlink_about_credits_body">F-e-n-y-x (CarLink), DiPlay, DiAuto, Open Headunit et d’autres</string>
     <string name="carlink_about_source">Code source</string>
     <string name="carlink_about_source_body">Scannez avec votre téléphone pour obtenir le code source des deux moteurs.</string>
     <string name="carlink_about_qr_carplay">Moteur CarPlay (DiPlay)</string>
@@ -287,15 +287,15 @@
     <string name="carlink_diag_call_test_permission">CarLinkBox a besoin de l’autorisation du microphone (contrôles de préparation ci-dessus).</string>
     <string name="carlink_diag_call_test_busy">Pas pendant une session : le téléphone utilise le microphone.</string>
     <string name="carlink_about_thanks">Remerciements particuliers</string>
-    <string name="carlink_about_thanks_body">Remerciements particuliers à %1$s, le développeur de CarLink Box, pour ce merveilleux travail.</string>
+    <string name="carlink_about_thanks_body">Remerciements particuliers à %1$s, le développeur de CarLink, pour ce merveilleux travail.</string>
     <string name="carlink_about_thanks_builds_on">Merci aussi à DiPlay et DiAuto / Open Headunit, les projets sur lesquels CarLinkBox s’appuie.</string>
     <string name="carlink_about_developer_label">Développeur</string>
     <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">Compatible avec les adaptateurs AutoKit et AI Box</string>
     <string name="carlink_about_project_qr">Scannez le code pour visiter la page de cette édition</string>
-    <string name="carlink_about_thanks_qr">CarLink Box · F-e-n-y-x</string>
+    <string name="carlink_about_thanks_qr">CarLink · F-e-n-y-x</string>
     <string name="carlink_about_changan_notice">Avis : le nom et le logo Changan sont des marques de Changan Automobile, utilisés ici uniquement pour identifier la voiture. CarLinkBox n’a aucun lien officiel avec l’entreprise.</string>
-    <string name="carlink_about_credit_carlink">L’appli CarLink Box, par %1$s. %2$s</string>
+    <string name="carlink_about_credit_carlink">L’appli CarLink, par %1$s. %2$s</string>
     <string name="carlink_status_title">État de la connexion</string>
     <string name="carlink_status_unavailable">Non disponible</string>
     <string name="carlink_status_resolution">Résolution</string>

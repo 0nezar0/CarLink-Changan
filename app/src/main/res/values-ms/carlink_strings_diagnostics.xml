@@ -199,7 +199,7 @@
     <string name="carlink_about_licenses">Lesen sumber terbuka</string>
     <string name="carlink_about_licenses_body">CarLinkBox ialah perisian bebas di bawah GNU AGPL v3.</string>
     <string name="carlink_about_credits">Penghargaan</string>
-    <string name="carlink_about_credits_body">F-e-n-y-x (CarLink Box), DiPlay, DiAuto, Open Headunit dan lain-lain</string>
+    <string name="carlink_about_credits_body">F-e-n-y-x (CarLink), DiPlay, DiAuto, Open Headunit dan lain-lain</string>
     <string name="carlink_about_source">Kod sumber</string>
     <string name="carlink_about_source_body">Imbas dengan telefon anda untuk mendapatkan sumber kedua-dua enjin.</string>
     <string name="carlink_about_qr_carplay">Enjin CarPlay (DiPlay)</string>
@@ -282,15 +282,15 @@
     <string name="carlink_diag_call_test_permission">CarLinkBox memerlukan kebenaran mikrofon (pemeriksaan kesediaan di atas).</string>
     <string name="carlink_diag_call_test_busy">Bukan semasa sesi: telefon sedang menggunakan mikrofon.</string>
     <string name="carlink_about_thanks">Ucapan terima kasih khas</string>
-    <string name="carlink_about_thanks_body">Ucapan terima kasih khas kepada %1$s, pembangun CarLink Box, atas kerja yang indah ini.</string>
+    <string name="carlink_about_thanks_body">Ucapan terima kasih khas kepada %1$s, pembangun CarLink, atas kerja yang indah ini.</string>
     <string name="carlink_about_thanks_builds_on">Terima kasih juga kepada DiPlay dan DiAuto / Open Headunit, projek yang menjadi asas CarLinkBox.</string>
     <string name="carlink_about_developer_label">Pembangun</string>
     <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">Menyokong penyesuai AutoKit dan AI Box</string>
     <string name="carlink_about_project_qr">Imbas untuk melawat halaman edisi ini</string>
-    <string name="carlink_about_thanks_qr">CarLink Box · F-e-n-y-x</string>
+    <string name="carlink_about_thanks_qr">CarLink · F-e-n-y-x</string>
     <string name="carlink_about_changan_notice">Notis: nama dan logo Changan ialah tanda dagangan Changan Automobile, digunakan di sini hanya untuk mengenal pasti kereta. CarLinkBox tiada kaitan rasmi dengan syarikat itu.</string>
-    <string name="carlink_about_credit_carlink">Apl CarLink Box, oleh %1$s. %2$s</string>
+    <string name="carlink_about_credit_carlink">Apl CarLink, oleh %1$s. %2$s</string>
     <string name="carlink_status_title">Status sambungan</string>
     <string name="carlink_status_unavailable">Tidak tersedia</string>
     <string name="carlink_status_resolution">Resolusi</string>
