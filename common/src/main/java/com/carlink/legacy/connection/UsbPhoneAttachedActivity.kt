@@ -19,6 +19,7 @@ class UsbPhoneAttachedActivity : Activity() {
         if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED) {
             IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java)?.let { device ->
                 val granted = (getSystemService(USB_SERVICE) as UsbManager).hasPermission(device)
+                CarLinkConnector.noteUsbBoxSeen()
                 LegacyBoxLog.add("Connect", "Android opened CarLink for a USB phone, permission=$granted")
                 UsbDeviceAutoLaunchReceiver().openCarLinkForPhone(this, device)
             }

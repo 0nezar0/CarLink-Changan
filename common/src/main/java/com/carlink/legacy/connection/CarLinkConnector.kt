@@ -389,6 +389,7 @@ class CarLinkConnector(
     }
 
     fun disconnect() {
+        clearUsbPriorityHold()
         PhoneHistory.leave()
         LegacySettingsPrefs.setAutoConnectPaused(activity, true)
         disconnectedAt = SystemClock.elapsedRealtime()
@@ -616,9 +617,31 @@ class CarLinkConnector(
          * No phone may start by itself: a session runs, a box is on the cable, or the receiver already waits
          * for an Android phone. An iPhone ([arriving]) may take over from a receiver that only waits.
          */
+        private val usbHold = UsbPriorityHold()
+
+        fun noteUsbBoxSeen(nowMs: Long = SystemClock.elapsedRealtime()) {
+            synchronized(usbHold) { usbHold.update(true, nowMs) }
+        }
+
+        fun clearUsbPriorityHold() {
+            synchronized(usbHold) { usbHold.clear() }
+        }
+
+        /** True while a recognized USB box/phone is present or within 20 s of disappearing (e.g. box restart). */
+        fun hasUsbPriority(context: Context, nowMs: Long = SystemClock.elapsedRealtime()): Boolean {
+            val present: Boolean? = runCatching {
+                val usb = context.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return@runCatching null
+                usb.deviceList // verifies inventory is readable
+                LegacyAutoKitActivity.findAttachedBox(context) != null ||
+                    attachedAndroidPhone(context) != null ||
+                    attachedPhone(context, PhoneKind.IPHONE) != null
+            }.getOrNull()
+            return synchronized(usbHold) { usbHold.update(present, nowMs) }
+        }
+
         fun busy(context: Context, arriving: PhoneKind? = null): Boolean =
             CarPlayBackgroundSession.hasSession() || androidAutoRunning(context) ||
-                (waitingForAndroidPhone && arriving == PhoneKind.ANDROID) || AutoKitLink.inSession || LegacyAutoKitActivity.findAttachedBox(context) != null
+                (waitingForAndroidPhone && arriving == PhoneKind.ANDROID) || AutoKitLink.inSession || hasUsbPriority(context)
 
         private const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
 

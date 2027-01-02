@@ -112,6 +112,7 @@ class LegacyAutoKitActivity : Activity() {
                     @Suppress("DEPRECATION")
                     val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
                     if (granted && device != null && AutoKitIdentity.matches(device)) {
+                        CarLinkConnector.noteUsbBoxSeen()
                         startBoxSession(device)
                     } else {
                         AutoKitLink.permissionRefused()
@@ -122,6 +123,7 @@ class LegacyAutoKitActivity : Activity() {
                     @Suppress("DEPRECATION")
                     val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
                     if (device != null && device.deviceName == activeDevice?.deviceName) {
+                        CarLinkConnector.noteUsbBoxSeen()
                         manager?.stop("USB detached")
                         manager?.onBoxDetached()
                         AutoKitRecovery.phoneLeft()
