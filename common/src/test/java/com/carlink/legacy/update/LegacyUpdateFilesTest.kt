@@ -104,6 +104,8 @@ class LegacyUpdateFilesTest {
                 return super.checkPermission(permission, pid, uid)
             }
         }
+        val previousStorageState = Environment.getExternalStorageState()
+        org.robolectric.shadows.ShadowEnvironment.setExternalStorageState(Environment.MEDIA_MOUNTED)
         val name = "CarLinkBoxLite-Android4.4-19023.apk"
         val roots = listOf(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
@@ -117,7 +119,8 @@ class LegacyUpdateFilesTest {
                 File(dir, name).apply { writeText("verified apk") }
             }
             File(dirs[1], "CarLinkBoxLite-Android4.4-19024.apk").writeText("another version")
-            assertEquals(files.map { it.canonicalPath },
+            assertEquals("Storage state: " + Environment.getExternalStorageState(),
+                files.map { it.canonicalPath },
                 LegacyUpdateFiles.legacyApks(storageContext, name).map { it.canonicalPath })
             allowPublic = false
             assertEquals(files.drop(1).map { it.canonicalPath },
@@ -137,6 +140,7 @@ class LegacyUpdateFilesTest {
             files.forEach { assertEquals("verified apk", it.readText()) }
         } finally {
             dirs.forEach { it.deleteRecursively() }
+            org.robolectric.shadows.ShadowEnvironment.setExternalStorageState(previousStorageState)
         }
     }
 
