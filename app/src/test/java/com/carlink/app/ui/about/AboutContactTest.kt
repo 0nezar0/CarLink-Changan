@@ -1,4 +1,4 @@
-package com.carlink.app.gallery
+package com.carlink.app.ui.about
 
 import android.app.Application
 import android.content.Intent
@@ -13,14 +13,14 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import com.carlink.app.R
-import com.carlink.app.ui.about.AboutContent
-import com.carlink.app.ui.about.previewFacts
 import com.carlink.app.ui.components.ltr
 import com.carlink.app.ui.theme.CarLinkTheme
 import com.carlink.app.ui.theme.ThemeMode
 import com.carlink.app.ui.theme.UiProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -37,7 +37,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "ar-rSA-ldrtl-w1920dp-h720dp-land-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class AboutContactTest {
+open class AboutContactTest {
     private val rule = createAndroidComposeRule<ComponentActivity>()
 
     // Stop looping animations before the screen starts, as the gallery does.
@@ -55,22 +55,21 @@ class AboutContactTest {
     }
     @get:Rule val rules: RuleChain = RuleChain.outerRule(stillPictures).around(rule)
 
+    @Before fun runInTheRequestedWorkflow() {
+        val recording = System.getProperty("carlink.screenshots") == "true"
+        val galleryTest = javaClass.name.startsWith("com.carlink.app.gallery.")
+        Assume.assumeTrue(recording == galleryTest)
+    }
+
     @Test fun aboutShowsTheSupportEmailAndOpensIt() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         assertEquals("حول", app.getString(R.string.carlink_about_title))
         assertEquals(View.LAYOUT_DIRECTION_RTL, app.resources.configuration.layoutDirection)
 
-        // Ordinary test runs advance a fixed number of frames; screenshot capture drives its own scrolling.
-        val manualClock = System.getProperty("carlink.screenshots") != "true"
-        if (manualClock) rule.mainClock.autoAdvance = false
         rule.setContent {
             CarLinkTheme(profile = UiProfile.CAR, themeMode = ThemeMode.DARK) {
                 AboutContent(previewFacts, onBack = {})
             }
-        }
-        if (manualClock) repeat(4) {
-            rule.mainClock.advanceTimeBy(500)
-            rule.waitForIdle()
         }
         val identity = rule.onNodeWithText("CarLinkBox", useUnmergedTree = true).fetchSemanticsNode()
         val developer = rule.onNodeWithText("نزار الحازمي", useUnmergedTree = true).fetchSemanticsNode()
