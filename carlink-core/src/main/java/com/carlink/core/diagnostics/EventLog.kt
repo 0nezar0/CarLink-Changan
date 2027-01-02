@@ -31,8 +31,10 @@ object EventLog {
     @Volatile var firstSaved: Entry? = null
         private set
 
-    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "carlink-eventlog").apply { isDaemon = true } }
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "carlink-eventlog").apply { isDaemon = true; priority = WRITER_PRIORITY } }
     private const val FILE_LIMIT_BYTES = 1_000_000L
+    // Java 4 is Android's background nice level: log writes never compete with a projection's decoder.
+    private const val WRITER_PRIORITY = 4
 
     /** Mirrors every entry to [dir]/carlink.log ("epochMillis [tag] message"), keeping one previous file. */
     fun attachFile(dir: java.io.File) {
@@ -45,15 +47,20 @@ object EventLog {
     /** [add] with an explicit time (tests, imported entries). */
     fun add(tag: String, message: String, timeMillis: Long) = add(tag, message, timeMillis, null)
 
-    /** afterPersist runs on the writer after a successful append. */
+    /** afterPersist runs on the writer, after a successful append and release of the process lock. */
     internal fun add(tag: String, message: String, timeMillis: Long, afterPersist: (() -> Unit)?) {
         val entry = Entry(timeMillis, tag, LogMasking.mask(message))
         file?.let { target ->
             synchronized(lock) { if (firstSaved == null) firstSaved = entry }
             writer.execute {
                 runCatching {
-                    if (target.length() > FILE_LIMIT_BYTES) target.renameTo(java.io.File(target.parentFile, "carlink.previous.log"))
-                    target.appendText("${entry.timeMillis} [${entry.tag}] ${entry.message}\n")
+                    val lockFile = java.io.File(target.parentFile, "carlink.log.lock")
+                    java.io.RandomAccessFile(lockFile, "rw").use { handle ->
+                        handle.channel.lock().use {
+                            if (target.length() > FILE_LIMIT_BYTES) target.renameTo(java.io.File(target.parentFile, "carlink.previous.log"))
+                            target.appendText("${entry.timeMillis} [${entry.tag}] ${entry.message}\n")
+                        }
+                    }
                     afterPersist?.invoke()
                 }
             }
