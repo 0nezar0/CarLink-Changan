@@ -19,6 +19,22 @@ object HostAudio {
     @JvmStatic
     var microphonePcm: ((data: ByteArray, offset: Int, length: Int) -> Unit)? = null
 
+    /** CarLink: allocates a per-stream fixed gain for a confirmed AI Box (0 dB produces null). */
+    @Volatile
+    var aiBoxPcmGain: ((Int) -> ((ByteArray, Int, Int) -> Unit)?)? = null
+
+    // CarLink: a neutral box call must not fall back to direct gain. Other output streams keep the
+    // existing gain; microphone isolation is identical. The gain function is constructed once per stream.
+    internal fun applySessionPlayback(channel: String, boxDb: Int?, boxGain: ((ByteArray, Int, Int) -> Unit)?, data: ByteArray, offset: Int, length: Int) {
+        if (channel == "PHONE" && boxDb != null) boxGain?.invoke(data, offset, length)
+        else playbackPcm?.invoke(channel, data, offset, length)
+    }
+
+    internal fun applySessionMicrophone(boxDb: Int?, boxGain: ((ByteArray, Int, Int) -> Unit)?, data: ByteArray, offset: Int, length: Int) {
+        if (boxDb != null) boxGain?.invoke(data, offset, length)
+        else microphonePcm?.invoke(data, offset, length)
+    }
+
     /** Plays CarPlay calls as media (the path a BYD with its Bluetooth suspended already uses). */
     @Volatile
     @JvmStatic

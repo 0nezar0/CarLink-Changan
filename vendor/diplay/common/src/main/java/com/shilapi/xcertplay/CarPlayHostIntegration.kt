@@ -269,6 +269,12 @@ object CarPlayHostIntegration {
     /** CarLink: whether the running session's iPhone reports music playing; null without a session. */
     fun phonePlaying(): Boolean? = CarPlayBackgroundSession.snapshot()?.controller?.nowPlayingSnapshot()?.playing
 
+    /** CarLink: true only during an established confirmed native wired AI Box CarPlay session. */
+    fun aiBoxSession(): Boolean = CarPlayBackgroundSession.snapshot()?.controller?.aiBoxSession == true
+
+    /** CarLink: reload only the active AI Box appearance; main thread. */
+    fun reloadNightMode() { if (aiBoxSession()) HostSessions.reloadAiBoxNightMode() }
+
     /**
      * CarLink: the stereo's own day/night (its headlight signal), used in place of Android's day/night
      * under the "system" night mode; null where the stereo gives none. Any thread; a change reaches
@@ -312,6 +318,7 @@ internal object HostSessions {
         fun setInterfaceSizeLive(widthMm: Int): Boolean = false // CarLink
         /** CarLink: Connection status figures from this host's media sink. */
         fun liveMediaSnapshot(): LiveMediaSnapshot? = null
+        fun reloadAiBoxNightMode() {}
     }
 
     private const val MAX_ROUNDS = 8
@@ -367,6 +374,7 @@ internal object HostSessions {
     fun setInterfaceSizeLive(widthMm: Int): Boolean = liveHosts().lastOrNull()?.setInterfaceSizeLive(widthMm) == true
 
     fun liveMediaSnapshot(): LiveMediaSnapshot? = liveHosts().lastOrNull()?.liveMediaSnapshot() // CarLink
+    fun reloadAiBoxNightMode() { liveHosts().lastOrNull()?.reloadAiBoxNightMode() }
 
     /** Guards [step] against a stop action that completes without clearing its session. */
     private var rounds = 0

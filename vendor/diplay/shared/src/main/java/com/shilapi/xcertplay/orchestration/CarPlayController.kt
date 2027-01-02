@@ -2701,6 +2701,8 @@ class CarPlayController(
 
     /** Evidence only: a detach changes nothing here, the session's own I/O notices the lost cable. */
     private fun onIphoneDetached(device: UsbDevice) {
+        // CarLink: invalidate only the settings/UI scope; existing transport teardown is unchanged.
+        if (selectedAiBoxUsbName == device.deviceName) selectedAiBoxUsbName = null
         connectionDiagnostic(
             ConnectionDiagnosticLines.usbIphone(
                 attached = false,
@@ -2728,10 +2730,16 @@ class CarPlayController(
     }
 
     @Volatile private var wiredBoxVideoConfig: AirPlayConfig? = null
+    @Volatile private var selectedAiBoxUsbName: String? = null
+
+    /** CarLink: an established session on the selected positively identified wired AI Box. */
+    val aiBoxSession: Boolean get() = isWiredTransport && !closed && selectedAiBoxUsbName != null && activeSession?.isClosed == false
 
     private fun openDataPaths(device: UsbDevice) {
-        wiredBoxVideoConfig = if (com.shilapi.xcertplay.airplay.AiBoxVideoProfile.aiBoxEnabled(appContext) && IphoneUsbMatcher.isExperimentalAiBox(device)) {
-            com.shilapi.xcertplay.airplay.AiBoxVideoProfile.apply(appContext, airPlayConfig).also {
+        val boxSettings = com.shilapi.xcertplay.airplay.AiBoxSettings.forSelectedDevice(appContext, device, isWiredTransport)
+        selectedAiBoxUsbName = if (boxSettings != null) device.deviceName else null
+        wiredBoxVideoConfig = if (boxSettings != null) {
+            boxSettings.applyTo(com.shilapi.xcertplay.airplay.AiBoxVideoProfile.apply(appContext, airPlayConfig)).also {
                 connectionDiagnostic("AIBox video profile fps=${it.main.fps} hevc=${it.hevc} recovery=${it.aiBoxVideoRecovery} " +
                     com.shilapi.xcertplay.airplay.AiBoxVideoProfile.hevcCapability(it.main.widthPixels, it.main.heightPixels, it.main.fps)) // CarLink
             }

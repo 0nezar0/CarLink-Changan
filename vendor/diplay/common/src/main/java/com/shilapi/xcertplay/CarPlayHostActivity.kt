@@ -634,6 +634,7 @@ open class CarPlayHostActivity : ComponentActivity() {
     private var hideBydCallPopup = false
     private var paintWaitingScreen: () -> Unit = {}
     private var carPlayNightMode = CarPlayNightMode.SYSTEM
+    private var aiBoxNightOverrideApplied = false
     private var nightSchedule = CarPlayNightSchedule()
     private var ambientLightThreshold = AmbientLightThreshold()
     private var ambientDelaySeconds = 2
@@ -793,6 +794,9 @@ open class CarPlayHostActivity : ComponentActivity() {
             finish()
         }
         override fun retryNow(): Boolean = manualRetry()
+        override fun reloadAiBoxNightMode() {
+            if (controller?.aiBoxSession == true) reloadSessionNightMode()
+        }
         override fun setInterfaceSizeLive(widthMm: Int): Boolean = applyInterfaceSize(widthMm)
         override fun liveMediaSnapshot() = sink?.liveMediaSnapshot() // CarLink
     }
@@ -985,9 +989,24 @@ open class CarPlayHostActivity : ComponentActivity() {
         }
     }
 
+    // CarLink: obtain the appearance override from the selected live native box, not a USB scan.
+    private fun sessionNightMode(): CarPlayNightMode {
+        val key = if (controller?.aiBoxSession == true)
+            com.shilapi.xcertplay.airplay.AiBoxSettings.nightModeKey(this) else null
+        aiBoxNightOverrideApplied = key != null
+        return key?.let { CarPlayNightMode.fromKey(it) } ?: AirPlayPersistence.loadCarPlayNightMode(this)
+    }
+
+    private fun reloadSessionNightMode() {
+        val mode = sessionNightMode()
+        if (mode == carPlayNightMode) return
+        carPlayNightMode = mode
+        nightModeController.configure(mode, systemNight() ?: false, ambientLightThreshold, ambientDelaySeconds, nightSchedule)
+    }
+
     private fun loadPersistedSettings() {
         carPlayDock = CarPlayDock.load(this)
-        carPlayNightMode = AirPlayPersistence.loadCarPlayNightMode(this)
+        carPlayNightMode = sessionNightMode()
         ambientLightThreshold = AirPlayPersistence.loadAmbientLightThreshold(this)
         ambientDelaySeconds = AirPlayPersistence.loadAmbientDelaySeconds(this)
         nightSchedule = AirPlayPersistence.loadCarPlayNightSchedule(this)
@@ -1275,7 +1294,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         WheelKeyService.restoreIfNeeded(this)
         hostAppearanceResumed = true
         updateCallPopupGuard()
-        val savedNightMode = AirPlayPersistence.loadCarPlayNightMode(this)
+        val savedNightMode = sessionNightMode()
         val savedThreshold = AirPlayPersistence.loadAmbientLightThreshold(this)
         val savedDelay = AirPlayPersistence.loadAmbientDelaySeconds(this)
         val savedSchedule = AirPlayPersistence.loadCarPlayNightSchedule(this)
@@ -5563,6 +5582,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                     callPopupSessionReady = true
                     updateCallPopupGuard()
                     reconnectAttempts = 0
+                    if (controller?.aiBoxSession == true || aiBoxNightOverrideApplied) reloadSessionNightMode()
                     logThemeState(ThemeModeDiagnostics.Source.SESSION_ACTIVE, resources.configuration)
                     syncAirPlayDarkMode(ThemeModeDiagnostics.Source.SESSION_ACTIVE)
                     ensureClusterPresentation()
@@ -5606,6 +5626,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                     if (controllerGeneration != restartGeneration || startupRetryStopped) return@runOnUiThread
                     startupRetryBudget.disconnected()
                     activeAirPlaySession = null
+                    if (aiBoxNightOverrideApplied) reloadSessionNightMode()
                     clusterSurface?.let { sink?.clearSurface(SCREEN_TYPE_ALT, it) }
                     clearIphoneCornerMask()
                     CarPlayBackgroundSession.active = false
@@ -5781,6 +5802,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         // wheel keys reach the iPhone through it. Restore iOS's captured mask when the controller still
         // owns that live session.
         activeAirPlaySession = snapshot.controller.activeAirPlaySession()
+        if (snapshot.controller.aiBoxSession || aiBoxNightOverrideApplied) reloadSessionNightMode()
         ensureClusterPresentation()
         if (blackCornerRadiusDp == CarPlayBlackCornerOverlay.IPHONE_MASK) {
             snapshot.controller.activeIphoneCornerMask()?.let { (session, png, width) ->
