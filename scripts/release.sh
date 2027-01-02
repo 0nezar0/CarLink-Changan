@@ -203,9 +203,9 @@ grep -q '{{' "$PAGE_FILE" && die "release page still has an unfilled {{placehold
 # A pre-release reaches only copies with "Get test versions" on (releases/latest skips it);
 # promote it later with: gh release edit "$TAG" -R "$RELEASES_REPO" --prerelease=false --latest
 if [ "$PRERELEASE" = 1 ]; then
-  KIND=(--prerelease --latest=false); TITLE="CarLink Box CS75 Plus 2023 v$VERSION (تجريبي)"
+  KIND=(--prerelease --latest=false); TITLE="CarLinkBox v$VERSION (تجريبي)"
 else
-  KIND=(--latest); TITLE="CarLink Box CS75 Plus 2023 v$VERSION"
+  KIND=(--latest); TITLE="CarLinkBox v$VERSION"
 fi
 gh release create "$TAG" "dist/$APK_NAME" "dist/$APK_NAME.sha256" "dist/$OLD_APK_NAME" "dist/$OLD_APK_NAME.sha256" \
   -R "$RELEASES_REPO" --title "$TITLE" --notes-file "$PAGE_FILE" "${KIND[@]}" \
