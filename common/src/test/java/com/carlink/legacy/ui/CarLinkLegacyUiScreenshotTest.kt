@@ -320,6 +320,11 @@ class CarLinkLegacyUiScreenshotTest {
                 shown.drop(creditAt - 1).take(3).count { it.contains("AutoKit") } == 1)
             assertEquals("امسح الرمز لصفحة التنزيل والتحديثات", ctx.getString(R.string.carlink_about_project_qr))
             assertTrue("caption at $tag", shown.contains(ctx.getString(R.string.carlink_about_project_qr)))
+            assertEquals("CarLinkBox Lite · 0nezar0", ctx.getString(R.string.carlink_about_project_qr_caption))
+            val nameAt = shown.indexOf(ltrValue("CarLinkBox Lite · 0nezar0"))
+            assertTrue("name caption at $tag", nameAt >= 0)
+            assertEquals("page link under the name caption at $tag",
+                ltrValue("0nezar0.github.io/carlink-releases/lite/"), shown[nameAt + 1])
             assertTrue("existing credit at $tag", shown.contains(ctx.getString(R.string.carlink_legacy_base_note)))
 
             val qr = about.findViewWithTag<android.widget.ImageView>(CarLinkAboutLayout.PROJECT_QR_TAG)
