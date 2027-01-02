@@ -116,6 +116,8 @@ object CarLinkCore {
             CarPlayAdapter.install(app, Connection.vehicleProfile(app))
             CarPlayWaitingView.register(config.waitingView)
             CarPlayScreenStart.install(app)
+            com.shilapi.xcertplay.media.AndroidMediaSink.onVideoInputStalled =
+                { LiteModeMonitor.onDecoderStrain(app, com.carlink.core.core.Engine.CARPLAY, null) }
             // Before a phone is plugged in: the stereo's zLink, when the driver paused it, stays paused.
             ZLinkPause.reassert(app)
             UsbWatcher.get(app).start()

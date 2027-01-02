@@ -231,7 +231,8 @@ object CarPlaySettingsPolicy {
                 Picture.CUSTOM -> null
                 else -> preset?.hevc
             },
-            directVideoOutput = if (settings.picture == Picture.AUTOMATIC) picture.carPlayDirectVideo else null,
+            // Automatic's own choice; under a preset only the undo of one ([VideoSurfaceMemory]); Custom: the driver's.
+            directVideoOutput = if (settings.picture != Picture.CUSTOM) picture.carPlayDirectVideo else null,
             widthPhysicalMm = widthMm,
             followStereoNight = settings.dayNight != DayNight.SYSTEM,
             nightModeKey = when (settings.dayNight) {

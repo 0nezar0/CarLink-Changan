@@ -209,6 +209,8 @@ After a pull, run `python3 scripts/resource_collisions.py` and the build and tes
 
 | `shared/.../media/VideoStats.kt` (`Locale.US`, `// CarLink`), `VideoStatsLocaleTest.kt` | Formats `video stats` and its decode summary with `Locale.US`. | Prevents Arabic-Indic digits from breaking log readability and searches on Arabic head units. |
 
+| `shared/.../media/AndroidMediaSink.kt` (`onVideoInputStalled`, `// CarLink`) | Notifies CarLink when the CarPlay video decoder input stalls and triggers recovery. | Drives `LiteModeMonitor.onDecoderStrain` for Automatic Lite mode. |
+
 Not built: `:mobile` (replaced by CarLink's `:app`), `:automotive`, `samples/*`.
 
 ## DiAuto (`vendor/diauto`)

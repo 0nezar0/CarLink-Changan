@@ -341,8 +341,8 @@ object Connection {
         val settings = effectiveSettings(stored, wifi)
         val profile = vehicleProfile(app)
         // Every start, so the HEVC fallback knows whether this attempt sends HEVC (presets: never).
-        val picture = CarPlayHevcMemory(app).apply(automaticPicture(app, settings),
-            exempt = carBrand(app)?.isChanganCs75Plus == true)
+        val picture = VideoSurfaceMemory.reconcile(app, CarPlayHevcMemory(app).apply(automaticPicture(app, settings),
+            exempt = carBrand(app)?.isChanganCs75Plus == true), settings.picture)
         // The session's performance experiments (docs/perf/): decided once per connection request in
         // SessionManager.start (every attempt of it reuses the set), handed to the engine with its
         // other settings.
@@ -372,6 +372,7 @@ object Connection {
                     customPicture = if (settings.picture == com.carlink.core.settings.Picture.CUSTOM) {
                         CustomPictureSeed.storedCarPlay(app)
                     } else null))
+                VideoSurfaceMemory.written(app, Engine.CARPLAY, picture, settings.picture)
             }
             Engine.ANDROID_AUTO -> {
                 val moduleRoute = DeviceEnvironment.androidAutoRoute(app, plan)
@@ -401,6 +402,7 @@ object Connection {
                     values.copy(values = values.values + (com.carlink.core.settings.AiBoxAndroidAutoSettings.SETTINGS_SET_KEY to "direct"))
                 }
                 AaSessionSettings.apply(app, sessionValues)
+                VideoSurfaceMemory.written(app, Engine.ANDROID_AUTO, picture, settings.picture)
             }
         }
     }
