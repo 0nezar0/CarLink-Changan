@@ -222,8 +222,25 @@ class WifiP2pGroupManager(
 
             if (!legacyChannels) logP2pState(attempt, p2pChannel)
             // Preferences disappear on reinstall, but the scoped namespace survives.
-            val existing = requestGroupInfo(attempt, p2pChannel, REQUEST_POLL_NANOS, requireResponse = true)
-            diagnostic("Wi-Fi P2P existingGroup=${existing != null}")
+            // CarLink: on Android 9 and older, wait longer for the existing-group answer, and treat a
+            // missing answer as "no existing group" (P2pExistingGroupWait). Android 10+ is unchanged.
+            val sdk = Build.VERSION.SDK_INT
+            val existingWaitNanos = if (P2pExistingGroupWait.isLegacy(sdk))
+                TimeUnit.MILLISECONDS.toNanos(P2pExistingGroupWait.waitMillis(sdk)) else REQUEST_POLL_NANOS
+            var existingTimedOut = false
+            val existing = try {
+                requestGroupInfo(attempt, p2pChannel, existingWaitNanos, requireResponse = true)
+            } catch (error: IOException) {
+                if (error.message != "Wi-Fi Direct did not respond" || !P2pExistingGroupWait.continuesAfterTimeout(sdk)) throw error
+                existingTimedOut = true // CarLink
+                null
+            }
+            if (existingTimedOut) {
+                ensureStartActive(attempt) // CarLink: a cancelled start still stops here
+                diagnostic(P2pExistingGroupWait.TIMEOUT_LOG + " waitedMs=${P2pExistingGroupWait.waitMillis(sdk)}")
+            } else {
+                diagnostic("Wi-Fi P2P existingGroup=${existing != null}")
+            }
             // CarLink: a group already up under the stable pair, on the channel this bring-up would
             // ask for first, is read as it stands: removing and re-creating it re-addresses the
             // network the iPhone saved (P2pStableIdentityPolicy.readsLiveGroup).

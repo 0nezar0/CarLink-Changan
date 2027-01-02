@@ -203,6 +203,8 @@ After a pull, run `python3 scripts/resource_collisions.py` and the build and tes
 
 | `shared/.../orchestration/CarPlayController.kt` (`mediaButtonGate`, `// CarLink`), `MediaButtonGate.kt`, `MediaButtonGateTest.kt` | Drops a CarPlay media button repeated within 400 ms while still returning `true`. | On CS75 (log 20261218212158), one steering-wheel Next/Previous press sometimes arrived twice within 10 ms and skipped two tracks. |
 
+| `shared/.../network/WifiP2pGroupManager.kt` (`P2pExistingGroupWait`, `// CarLink`), `P2pExistingGroupWait.kt`, `P2pExistingGroupWaitTest.kt` | On Android 9 and older, waits 3 s for `requestGroupInfo` and continues to create a group if it times out instead of aborting. | On CS75 Android 9, `requestGroupInfo` timed out at 500 ms and failed every CarPlay Wi-Fi Direct attempt before `createGroup`. |
+
 Not built: `:mobile` (replaced by CarLink's `:app`), `:automotive`, `samples/*`.
 
 ## DiAuto (`vendor/diauto`)
