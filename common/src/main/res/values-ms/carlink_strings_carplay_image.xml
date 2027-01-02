@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_carplay_image_choose">Pilih gambar kereta untuk CarPlay</string>
+    <string name="carlink_carplay_image_detail">Pilih gambar daripada peranti ini. Seluruh gambar dipaparkan tanpa regangan. Digunakan pada sambungan seterusnya.</string>
+    <string name="carlink_carplay_image_reset">Tetapkan semula kepada lalai</string>
+    <string name="carlink_carplay_image_reset_detail">Membuang gambar dan ikon jenama yang anda pilih untuk butang kereta dalam CarPlay.</string>
+    <string name="carlink_carplay_image_saved">Gambar kereta disimpan. Ia akan dipaparkan pada sambungan CarPlay seterusnya.</string>
+    <string name="carlink_carplay_image_reset_done">Ikon kereta lalai dipulihkan. Ia akan dipaparkan pada sambungan CarPlay seterusnya.</string>
+    <string name="carlink_carplay_image_error">Tidak dapat mengemas kini gambar kereta. Pilih gambar lain atau cuba lagi.</string>
+    <string name="carlink_carplay_image_no_picker">Peranti ini tidak mempunyai pemilih gambar.</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_carplay_image_choose">Fahrzeugbild für CarPlay auswählen</string>
+    <string name="carlink_carplay_image_detail">Wählen Sie ein Bild von diesem Gerät. Das ganze Bild wird unverzerrt angezeigt. Gilt ab der nächsten Verbindung.</string>
+    <string name="carlink_carplay_image_reset">Auf Standard zurücksetzen</string>
+    <string name="carlink_carplay_image_reset_detail">Entfernt die Bilder und Markensymbole, die Sie für die Fahrzeugschaltfläche in CarPlay gewählt haben.</string>
+    <string name="carlink_carplay_image_saved">Fahrzeugbild gespeichert. Es erscheint bei der nächsten CarPlay-Verbindung.</string>
+    <string name="carlink_carplay_image_reset_done">Standardsymbol für das Fahrzeug wiederhergestellt. Es erscheint bei der nächsten CarPlay-Verbindung.</string>
+    <string name="carlink_carplay_image_error">Das Fahrzeugbild konnte nicht aktualisiert werden. Wählen Sie ein anderes Bild oder versuchen Sie es erneut.</string>
+    <string name="carlink_carplay_image_no_picker">Auf diesem Gerät ist keine Bildauswahl verfügbar.</string>
+</resources>

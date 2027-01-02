@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_carplay_image_choose">Choose a CarPlay car image</string>
+    <string name="carlink_carplay_image_detail">Choose an image from this device. The whole image is shown without stretching. Applies to the next connection.</string>
+    <string name="carlink_carplay_image_reset">Reset to default</string>
+    <string name="carlink_carplay_image_reset_detail">Removes the images and brand icons you chose for the CarPlay car button.</string>
+    <string name="carlink_carplay_image_saved">Car image saved. It will appear on the next CarPlay connection.</string>
+    <string name="carlink_carplay_image_reset_done">Default car icon restored. It will appear on the next CarPlay connection.</string>
+    <string name="carlink_carplay_image_error">Could not update the car image. Choose another image or try again.</string>
+    <string name="carlink_carplay_image_no_picker">This head unit has no image picker.</string>
+</resources>

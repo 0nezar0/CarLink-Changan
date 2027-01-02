@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_carplay_image_choose">CarPlay araç görseli seç</string>
+    <string name="carlink_carplay_image_detail">Bu cihazdan bir görsel seçin. Görselin tamamı esnetilmeden gösterilir. Bir sonraki bağlantıda uygulanır.</string>
+    <string name="carlink_carplay_image_reset">Varsayılana sıfırla</string>
+    <string name="carlink_carplay_image_reset_detail">CarPlay araç düğmesi için seçtiğiniz görselleri ve marka simgelerini kaldırır.</string>
+    <string name="carlink_carplay_image_saved">Araç görseli kaydedildi. Bir sonraki CarPlay bağlantısında görünecek.</string>
+    <string name="carlink_carplay_image_reset_done">Varsayılan araç simgesi geri yüklendi. Bir sonraki CarPlay bağlantısında görünecek.</string>
+    <string name="carlink_carplay_image_error">Araç görseli güncellenemedi. Başka bir görsel seçin veya tekrar deneyin.</string>
+    <string name="carlink_carplay_image_no_picker">Bu cihazda görsel seçici yok.</string>
+</resources>

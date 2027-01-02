@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_carplay_image_choose">Escolher imagem do carro para o CarPlay</string>
+    <string name="carlink_carplay_image_detail">Escolha uma imagem deste dispositivo. A imagem inteira é exibida sem distorção. Aplica-se à próxima conexão.</string>
+    <string name="carlink_carplay_image_reset">Restaurar padrão</string>
+    <string name="carlink_carplay_image_reset_detail">Remove as imagens e os ícones de marca escolhidos para o botão do carro no CarPlay.</string>
+    <string name="carlink_carplay_image_saved">Imagem do carro salva. Ela aparecerá na próxima conexão do CarPlay.</string>
+    <string name="carlink_carplay_image_reset_done">Ícone padrão do carro restaurado. Ele aparecerá na próxima conexão do CarPlay.</string>
+    <string name="carlink_carplay_image_error">Não foi possível atualizar a imagem do carro. Escolha outra imagem ou tente novamente.</string>
+    <string name="carlink_carplay_image_no_picker">Este dispositivo não tem um seletor de imagens.</string>
+</resources>

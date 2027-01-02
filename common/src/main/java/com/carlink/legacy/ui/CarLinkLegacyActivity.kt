@@ -921,6 +921,21 @@ class CarLinkLegacyActivity : Activity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         val uri = data?.data?.takeIf { resultCode == RESULT_OK } ?: return
+        if (requestCode == com.carlink.legacy.car.CarLinkCarPlayIcon.PICK_IMAGE) {
+            val app = applicationContext
+            worker.execute {
+                val saved = com.carlink.legacy.car.CarLinkCarPlayIcon.importImage(app, uri)
+                main.post {
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this,
+                            if (saved) R.string.carlink_carplay_image_saved else R.string.carlink_carplay_image_error,
+                            Toast.LENGTH_LONG).show()
+                        settingsLayout?.refresh()
+                    }
+                }
+            }
+            return
+        }
         if (requestCode == SAVE_BACKUP) writeBackup(uri) else if (requestCode == OPEN_BACKUP) readBackup(uri)
     }
 

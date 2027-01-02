@@ -1708,7 +1708,8 @@ internal fun CarPlayHostActivity.updateResolutionMenu() {
 internal fun CarPlayHostActivity.updateAirPlayIconPreview() {
     val preview = iconPreviewView ?: return
     val customBitmap = AirPlayPersistence.loadCustomAirPlayIconBitmap(this)
-    val bitmap = customBitmap ?: BitmapFactory.decodeResource(resources, R.raw.placeholder_icon)
+    val bitmap = com.carlink.legacy.car.CarLinkCarPlayIcon.preview(this) ?: customBitmap // CarLink
+        ?: BitmapFactory.decodeResource(resources, R.raw.placeholder_icon)
     preview.setImageBitmap(bitmap)
     iconStatusView?.text =
         if (customBitmap != null) getString(R.string.custom_1_1_icon) else getString(R.string.default_placeholder_icon)

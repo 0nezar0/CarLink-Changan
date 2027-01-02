@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_carplay_image_choose">Autókép kiválasztása a CarPlayhez</string>
+    <string name="carlink_carplay_image_detail">Válasszon képet erről az eszközről. A teljes kép torzítás nélkül jelenik meg. A következő csatlakozáskor lép életbe.</string>
+    <string name="carlink_carplay_image_reset">Alapértelmezés visszaállítása</string>
+    <string name="carlink_carplay_image_reset_detail">Eltávolítja a CarPlay autógombjához kiválasztott képeket és márkaikonokat.</string>
+    <string name="carlink_carplay_image_saved">Az autókép mentve. A következő CarPlay-csatlakozáskor jelenik meg.</string>
+    <string name="carlink_carplay_image_reset_done">Az alapértelmezett autóikon visszaállítva. A következő CarPlay-csatlakozáskor jelenik meg.</string>
+    <string name="carlink_carplay_image_error">Nem sikerült frissíteni az autóképet. Válasszon másik képet, vagy próbálja újra.</string>
+    <string name="carlink_carplay_image_no_picker">Ezen az eszközön nincs képválasztó.</string>
+</resources>

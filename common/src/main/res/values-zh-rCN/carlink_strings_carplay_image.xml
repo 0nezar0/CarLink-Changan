@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_carplay_image_choose">选择 CarPlay 汽车图片</string>
+    <string name="carlink_carplay_image_detail">从此设备选择图片。将完整显示图片，不会拉伸变形。下次连接时生效。</string>
+    <string name="carlink_carplay_image_reset">恢复默认</string>
+    <string name="carlink_carplay_image_reset_detail">删除您为 CarPlay 汽车按钮选择的图片和品牌图标。</string>
+    <string name="carlink_carplay_image_saved">汽车图片已保存，将在下次连接 CarPlay 时显示。</string>
+    <string name="carlink_carplay_image_reset_done">已恢复默认汽车图标，将在下次连接 CarPlay 时显示。</string>
+    <string name="carlink_carplay_image_error">无法更新汽车图片。请选择其他图片或重试。</string>
+    <string name="carlink_carplay_image_no_picker">此车机没有图片选择器。</string>
+</resources>

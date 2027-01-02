@@ -963,8 +963,10 @@ class CarLinkSettingsLayout(
                 choice(LegacySettingsPrefs.BRAND_OTHER, R.string.carlink_legacy_brand_other),
             ),
             current = LegacySettingsPrefs.carBrand(context),
-            onPick = { LegacySettingsPrefs.setCarBrand(context, it) },
+            onPick = { LegacySettingsPrefs.setCarBrand(context, it); renderContent() },
         ))
+        card.addView(hairline())
+        addCarPlayImageControls(card)
         addCard(card)
 
         buildWheelKeyCard()
@@ -977,6 +979,46 @@ class CarLinkSettingsLayout(
             onToggle = { LegacySettingsPrefs.setAndroidAutoBack(context, it); renderContent() },
         ))
         addCard(aaCard)
+    }
+
+    private fun addCarPlayImageControls(card: LinearLayout) {
+        val images = com.carlink.legacy.car.CarLinkCarPlayIcon
+        val selected = images.preview(context) ?: AirPlayPersistence.loadCustomAirPlayIconBitmap(context)
+        val bitmap = selected ?: android.graphics.BitmapFactory.decodeResource(context.resources, R.raw.ic_car_home)
+        val row = actionRow(
+            title = context.getString(R.string.carlink_carplay_image_choose),
+            subtitle = context.getString(R.string.carlink_carplay_image_detail),
+            value = "›",
+            onClick = {
+                var c: Context = context
+                while (c is android.content.ContextWrapper && c !is CarLinkLegacyActivity) c = c.baseContext
+                val result = if (c is CarLinkLegacyActivity) images.launch(c)
+                    else Result.failure(IllegalStateException("No settings activity"))
+                result.onFailure {
+                    android.widget.Toast.makeText(context, R.string.carlink_carplay_image_no_picker, android.widget.Toast.LENGTH_LONG).show()
+                }
+            },
+        )
+        if (bitmap != null) row.addView(android.widget.ImageView(context).apply {
+            setImageBitmap(bitmap)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, 1, LinearLayout.LayoutParams(context.dpPx(48), context.dpPx(48)))
+        card.addView(row)
+        if (images.hasSelection(context)) {
+            card.addView(hairline())
+            card.addView(actionRow(
+                title = context.getString(R.string.carlink_carplay_image_reset),
+                subtitle = context.getString(R.string.carlink_carplay_image_reset_detail),
+                value = "",
+                onClick = {
+                    val message = if (images.reset(context)) R.string.carlink_carplay_image_reset_done
+                        else R.string.carlink_carplay_image_error
+                    android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+                    renderContent()
+                },
+            ))
+        }
     }
 
     private fun buildWheelKeyCard() {

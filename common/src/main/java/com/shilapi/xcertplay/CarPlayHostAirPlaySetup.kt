@@ -344,6 +344,7 @@ internal fun CarPlayHostActivity.createAirPlayConfigInternal(size: CarPlayHostAc
 }
 
 internal fun CarPlayHostActivity.loadAirPlayIcon(): AirPlayIcon {
+    com.carlink.legacy.car.CarLinkCarPlayIcon.custom(this)?.let { return it } // CarLink: image chosen in Settings > Car
     val customBytes = AirPlayPersistence.loadCustomAirPlayIconBytes(this)
     if (customBytes != null) {
         decodeAirPlayIcon(normalizeAirPlayIconBytes(customBytes))?.let { return it }

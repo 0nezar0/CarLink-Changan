@@ -1091,10 +1091,11 @@ class DiPlayActivity : ComponentActivity() {
     @JvmName("carButtonControls")
     internal fun carButtonControls(parent: LinearLayout) {
         val custom = AirPlayPersistence.loadCustomAirPlayIconBitmap(this)
+        val carLinkPreview = com.carlink.legacy.car.CarLinkCarPlayIcon.preview(this) // CarLink
         val preview = row().apply { gravity = Gravity.CENTER_VERTICAL }
         preview.addView(ImageView(this).apply {
-            setImageBitmap(custom ?: BitmapFactory.decodeResource(resources, R.raw.ic_car_home))
-            scaleType = ImageView.ScaleType.CENTER_CROP
+            setImageBitmap(carLinkPreview ?: custom ?: BitmapFactory.decodeResource(resources, R.raw.ic_car_home)) // CarLink
+            scaleType = if (carLinkPreview != null) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP // CarLink
             background = rounded(SURFACE, BORDER)
             if (isRealSdkAtLeast(21)) clipToOutline = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_carplay_image_choose">اختيار صورة السيارة في CarPlay</string>
+    <string name="carlink_carplay_image_detail">اختر صورة من هذا الجهاز. تظهر الصورة كاملة دون شدّها. يُطبّق التغيير عند الاتصال التالي.</string>
+    <string name="carlink_carplay_image_reset">استعادة الصورة الافتراضية</string>
+    <string name="carlink_carplay_image_reset_detail">يحذف الصور وشعارات الماركات التي اخترتها لزر السيارة في CarPlay.</string>
+    <string name="carlink_carplay_image_saved">تم حفظ صورة السيارة. ستظهر عند اتصال CarPlay التالي.</string>
+    <string name="carlink_carplay_image_reset_done">تمت استعادة أيقونة السيارة الافتراضية. ستظهر عند اتصال CarPlay التالي.</string>
+    <string name="carlink_carplay_image_error">تعذّر تحديث صورة السيارة. اختر صورة أخرى أو حاول مرة أخرى.</string>
+    <string name="carlink_carplay_image_no_picker">لا يوجد تطبيق لاختيار الصور على هذه الشاشة.</string>
+</resources>

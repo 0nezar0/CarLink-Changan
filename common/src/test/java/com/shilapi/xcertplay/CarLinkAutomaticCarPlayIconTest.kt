@@ -30,9 +30,13 @@ class CarLinkAutomaticCarPlayIconTest {
     @After fun finish() = clean()
 
     private fun asset(name: String) = context.assets.open("car_brands/$name.png").use { it.readBytes() }
+    private fun logo(): ByteArray {
+        val original = context.resources.openRawResource(com.shilapi.xcertplay.host.R.raw.carlink_changan_home).use { it.readBytes() }
+        return CarLinkCarPlayIcon.fitEncoded(original)
+    }
 
     @Test fun changanDefaultAndExplicitSelectionAdvertiseTheBundledSquareLogo() {
-        val logo = asset("changan")
+        val logo = logo()
         for (brand in listOf<String?>(null, LegacySettingsPrefs.BRAND_CHANGAN)) {
             if (brand != null) LegacySettingsPrefs.setCarBrand(context, brand)
             val icon = CarLinkCarPlayIcon.automatic(context)!!
@@ -52,7 +56,7 @@ class CarLinkAutomaticCarPlayIconTest {
         assertNull(CarLinkCarPlayIcon.automatic(context))
         assertArrayEquals(toyota, AirPlayPersistence.loadCustomAirPlayIconBytes(context))
         AirPlayPersistence.clearCustomAirPlayIcon(context)
-        assertArrayEquals(asset("changan"), CarLinkCarPlayIcon.automatic(context)!!.data)
+        assertArrayEquals(logo(), CarLinkCarPlayIcon.automatic(context)!!.data)
     }
 
     @Test fun nextConnectionAdvertisesTheEffectiveIcon() {
@@ -62,7 +66,7 @@ class CarLinkAutomaticCarPlayIconTest {
             CarPlayHostActivity::class.java.getDeclaredField("airPlayIdentity").apply { isAccessible = true }
                 .set(activity, AirPlayIdentity.generate())
             fun advertised() = activity.createAirPlayConfig(CarPlayHostActivity.DisplaySize(1920, 720)).icons.single().data
-            assertArrayEquals(asset("changan"), advertised())
+            assertArrayEquals(logo(), advertised())
 
             LegacySettingsPrefs.setCarBrand(context, LegacySettingsPrefs.BRAND_OTHER)
             assertArrayEquals(activity.defaultAirPlayIconBytes(), advertised())
@@ -82,7 +86,7 @@ class CarLinkAutomaticCarPlayIconTest {
             AirPlayPersistence.saveCustomAirPlayIcon(context, custom)
             assertArrayEquals(custom, advertised())
             AirPlayPersistence.clearCustomAirPlayIcon(context)
-            assertArrayEquals(asset("changan"), advertised())
+            assertArrayEquals(logo(), advertised())
         } finally {
             host.pause().stop().destroy()
         }
