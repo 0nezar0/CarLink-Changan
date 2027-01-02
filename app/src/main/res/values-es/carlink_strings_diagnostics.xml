@@ -290,7 +290,6 @@
     <string name="carlink_about_thanks_body">La interfaz está basada en la aplicación CarLink del desarrollador %1$s.</string>
     <string name="carlink_about_thanks_builds_on">Motor de CarPlay: DiPlay. Motor de Android Auto: DiAuto, que está basado en Open Headunit.</string>
     <string name="carlink_about_developer_label">Desarrollador</string>
-    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">Funciona directamente en la pantalla del coche y es compatible con los adaptadores AutoKit y AI Box.</string>
     <string name="carlink_about_project_qr">Escanea el código para abrir la página de descarga y actualizaciones</string>
     <string name="carlink_about_thanks_qr">CarLink · F-e-n-y-x</string>

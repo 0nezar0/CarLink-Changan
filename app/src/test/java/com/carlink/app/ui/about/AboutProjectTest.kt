@@ -28,7 +28,7 @@ class AboutProjectTest {
     private fun check(profile: UiProfile, scroll: Boolean) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertEquals("المطور", context.getString(R.string.carlink_about_developer_label))
-        assertEquals("نزار الحازمي", context.getString(R.string.carlink_about_developer_name))
+        assertEquals("nezar alhazmi", context.getString(R.string.carlink_about_developer_name))
         assertEquals("https://0nezar0.github.io/carlink-releases/box/", CARLINK_PROJECT_URL)
         rule.setContent {
             CarLinkTheme(profile = profile, themeMode = ThemeMode.DARK) { AboutContent(previewFacts, onBack = {}) }
@@ -39,7 +39,7 @@ class AboutProjectTest {
         val titles = rule.onAllNodesWithText("CarLinkBox")
         assertEquals(1, titles.fetchSemanticsNodes().size)
         val label = rule.onNodeWithText("المطور")
-        val title = rule.onNodeWithText(context.getString(R.string.carlink_about_developer_name))
+        val title = rule.onNodeWithText(ltr(context.getString(R.string.carlink_about_developer_name)))
         assertEquals("0nezar0", context.getString(R.string.carlink_about_developer_nickname))
         val nickname = rule.onNodeWithText(ltr("0nezar0"))
         assertEquals("يعمل مباشرة على شاشة السيارة، ويدعم قطعة AutoKit وقطعة AI Box.",

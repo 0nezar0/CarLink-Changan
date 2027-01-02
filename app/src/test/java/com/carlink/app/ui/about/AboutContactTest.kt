@@ -72,7 +72,7 @@ open class AboutContactTest {
             }
         }
         val identity = rule.onNodeWithText("CarLinkBox", useUnmergedTree = true).fetchSemanticsNode()
-        val developer = rule.onNodeWithText("نزار الحازمي", useUnmergedTree = true).fetchSemanticsNode()
+        val developer = rule.onNodeWithText(ltr("nezar alhazmi"), useUnmergedTree = true).fetchSemanticsNode()
         assertTrue("Arabic About puts the first pane on the right",
             identity.positionInRoot.x > developer.positionInRoot.x)
 

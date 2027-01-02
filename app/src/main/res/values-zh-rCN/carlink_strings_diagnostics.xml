@@ -285,7 +285,6 @@
     <string name="carlink_about_thanks_body">界面基于开发者 %1$s 的 CarLink 应用构建。</string>
     <string name="carlink_about_thanks_builds_on">CarPlay 引擎：DiPlay。Android Auto 引擎：DiAuto，基于 Open Headunit 构建。</string>
     <string name="carlink_about_developer_label">开发者</string>
-    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">直接在车载屏幕上运行，并支持 AutoKit 和 AI Box 适配器。</string>
     <string name="carlink_about_project_qr">扫码访问下载和更新页面</string>
     <string name="carlink_about_thanks_qr">CarLink · F-e-n-y-x</string>

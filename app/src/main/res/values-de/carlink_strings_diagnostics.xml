@@ -290,7 +290,6 @@
     <string name="carlink_about_thanks_body">Die Oberfläche basiert auf der App CarLink des Entwicklers %1$s.</string>
     <string name="carlink_about_thanks_builds_on">CarPlay-Engine: DiPlay. Android-Auto-Engine: DiAuto, das auf Open Headunit basiert.</string>
     <string name="carlink_about_developer_label">Entwickler</string>
-    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">Läuft direkt auf dem Fahrzeugdisplay und unterstützt AutoKit- und AI-Box-Adapter.</string>
     <string name="carlink_about_project_qr">Code scannen, um die Download- und Update-Seite zu öffnen</string>
     <string name="carlink_about_thanks_qr">CarLink · F-e-n-y-x</string>
