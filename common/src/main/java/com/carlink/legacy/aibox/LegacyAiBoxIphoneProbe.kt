@@ -96,7 +96,7 @@ object LegacyAiBoxIphoneProbe {
         val devices = runCatching { usb.deviceList.values.toList() }.getOrDefault(emptyList())
         val apple = devices.filter { it.vendorId == APPLE_VID }
         if (apple.isEmpty()) {
-            val androidBox = devices.any { LegacyAiBoxMode.isCandidate(it) }
+            val androidBox = devices.any { LegacyAiBoxMode.isCandidate(it.vendorId, it.productId) }
             val msg = if (androidBox) "No 05ac device on USB (AI Box in Android mode detected)."
             else "No 05ac USB device found (${devices.size} USB device(s) attached)."
             LegacyBoxLog.add("AiBox-Probe", msg)
@@ -148,8 +148,7 @@ object LegacyAiBoxIphoneProbe {
                 }
             }
         }.trim()
-        LegacyBoxLog.add("AiBox-Probe", report.replace("
-", " | "))
+        LegacyBoxLog.add("AiBox-Probe", report.replace('\n', ' ').replace("  ", " "))
         return report
     }
 

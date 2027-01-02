@@ -10,14 +10,14 @@ import java.util.Locale
  */
 object LegacyBoxSessionSummary {
     private val TIME = SimpleDateFormat("HH:mm:ss", Locale.US)
-    private val PHONE_TYPE = Regex("phone type=(\d+)")
-    private val VIDEO_STREAM = Regex("video (\d+x\d+) codec=(\S+)")
-    private val TX_OPEN = Regex("TX open (\d+x\d+) fps=(\d+)")
-    private val TX_DPI = Regex("TX screen dpi (\d+)")
-    private val LINK_LOST = Regex("link lost \(([^)]+)\)")
-    private val METER = Regex("video window=(\d+)ms received=(\d+) shown=(\d+) dropped=(\d+) held=(\d+) hidden=(\d+)")
-    private val AA_THROUGHPUT = Regex("Throughput over .*fed=(\d+) \((\d+)fps\).*dropped=(\d+)")
-    private val AA_CODEC = Regex("codec=([^\s,]+)")
+    private val PHONE_TYPE = Regex("""phone type=(\d+)""")
+    private val VIDEO_STREAM = Regex("""video (\d+x\d+) codec=(\S+)""")
+    private val TX_OPEN = Regex("""TX open (\d+x\d+) fps=(\d+)""")
+    private val TX_DPI = Regex("""TX screen dpi (\d+)""")
+    private val LINK_LOST = Regex("""link lost \(([^)]+)\)""")
+    private val METER = Regex("""video window=(\d+)ms received=(\d+) shown=(\d+) dropped=(\d+) held=(\d+) hidden=(\d+)""")
+    private val AA_THROUGHPUT = Regex("""Throughput over .*fed=(\d+) \((\d+)fps\).*dropped=(\d+)""")
+    private val AA_CODEC = Regex("""codec=([^\s,]+)""")
 
     /** Given [lines] oldest-first, returns summary lines for any AutoKit or AI Box sessions. */
     fun summarize(lines: List<LogLine>): List<String> {
