@@ -497,6 +497,7 @@ private fun HomeStageScreen(ui: HomeUi, actions: HomeActions, onPhones: () -> Un
                     columnGap = dimens.gutter * 2,
                     dialMin = if (car) 300.dp else 176.dp,
                     dialMax = if (car) 560.dp else 520.dp,
+                    portraitDialMin = if (car) 160.dp else 120.dp,
                     copy = { dense, steps -> HeroText(mode, ui, actions, dense, steps, centered = !landscape) },
                     panel = {
                         val items = statusItems(mode, ui, taps) + listOfNotNull(boxStatusItem(mode, ui, actions::connectBox, actions::openBox))
@@ -511,7 +512,7 @@ private fun HomeStageScreen(ui: HomeUi, actions: HomeActions, onPhones: () -> Un
                                 val next = DialSpot(Offset(pos.x / root.width, pos.y / root.height), c.size.width / 2f)
                                 if (next != spot) spot = next
                             }
-                        })
+                        }, portrait = !landscape)
                     },
                 )
             }
@@ -553,7 +554,7 @@ private fun stepNames() = listOf(
 
 /** The link dial with the state's glyph and reading in its core. */
 @Composable
-private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
+private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier, portrait: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val colors = CarLinkTokens.colors
     val link = ui.home.link
@@ -579,6 +580,9 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val side = maxWidth
             val glyph = side * 0.34f
+            // Recovered small portrait dials keep the animated ring and glyph. The hero
+            // provides the step/timer text when the core is too small for readable labels.
+            val compactPortrait = portrait && side < (if (CarLinkTokens.profile == UiProfile.CAR) 125.dp else 73.dp)
             val small = side < 150.dp
             val caption = if (small) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall
             AnimatedContent(mode, transitionSpec = { fadeIn(tween(CarMotion.MEDIUM)) togetherWith fadeOut(tween(CarMotion.MEDIUM)) },
@@ -604,7 +608,7 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
                             val elapsed by rememberElapsedMillis(ui.home.connectedSince)
                             Icon(painterResource(R.drawable.carlink_ic_check_circle_filled), null, Modifier.size(glyph * 0.55f),
                                 tint = colors.success)
-                            Text(formatElapsed(elapsed), style = (if (small) MaterialTheme.typography.headlineMedium
+                            if (!compactPortrait) Text(formatElapsed(elapsed), style = (if (small) MaterialTheme.typography.headlineMedium
                                 else MaterialTheme.typography.displaySmall).tabular(), color = scheme.onSurface, maxLines = 1)
                         }
                         HomeMode.FAILED -> Icon(painterResource(R.drawable.carlink_ic_error_filled), null, Modifier.size(glyph),
@@ -612,7 +616,7 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
                     }
                     val stepShown = state == HomeMode.CONNECTING || state == HomeMode.NOT_ANSWERING
                     // A small dial (phone portrait) has no room for both; the headline already names the engine.
-                    val showEngine = !engine.isNullOrEmpty() && (boxShown || state != HomeMode.READY_EMPTY && state != HomeMode.PERMISSION &&
+                    val showEngine = !compactPortrait && !engine.isNullOrEmpty() && (boxShown || state != HomeMode.READY_EMPTY && state != HomeMode.PERMISSION &&
                         state != HomeMode.BLUETOOTH_OFF) && !(small && stepShown)
                     if (showEngine) {
                         Text(engine!!, style = caption, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2)
@@ -634,7 +638,7 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
                                 maxLines = 1, modifier = Modifier.alignByBaseline())
                         }
                     }
-                    if (stepShown) {
+                    if (stepShown && !compactPortrait) {
                         val step = if (state == HomeMode.NOT_ANSWERING) 0 else activeStep(link)
                         Text((if (boxSession(ui)) boxStepNames() else stepNames())[step].uppercase(java.util.Locale.ROOT), style = MaterialTheme.typography.labelSmall,
                             color = if (state == HomeMode.NOT_ANSWERING) colors.warning else scheme.primary,
@@ -1029,24 +1033,36 @@ private fun pathName(path: WirelessPath?, transport: Transport?): String = strin
     else -> R.string.carlink_home_path_direct
 })
 
+/** Keep the portrait dial visible even when the copy uses all available vertical space. */
+internal fun portraitDialSide(width: Int, viewport: Int, available: Int, maxDial: Int, minimum: Int): Int {
+    if (width <= 0 || viewport <= 0 || maxDial <= 0) return 0
+    val cap = minOf((width * 0.72f).toInt().coerceAtLeast(1), (viewport * 0.46f).toInt().coerceAtLeast(1), maxDial)
+    return available.coerceIn(minimum.coerceIn(1, cap), cap)
+}
+
+/** Reserve the dial and its gap in the scrollable stage; never overlap the copy/status. */
+internal fun portraitStageHeight(stage: Int, copy: Int, dial: Int, gap: Int): Int =
+    maxOf(stage, copy + if (dial > 0) dial + gap else 0)
+
 /**
  * Home's stage. The status bar is docked to the bottom edge; the copy and the dial share the room
  * above it, side by side in [landscape] and stacked (dial first) otherwise.
  *
  * Nothing is ever clipped or cut short: the richest arrangement that fits wins. Status: [panel],
  * else the one-line [strip], else none; copy: regular, else dense (`copy(true, _)`: tighter
- * rhythm, no pill, no card body). The dial takes the room left, up to [dialMax], and steps aside
- * under [dialMin]; without it the copy shows the attempt's steps itself (`copy(_, true)`). The
- * stage only scrolls when even the dense copy is taller than the window (very large font scale).
+ * rhythm, no pill, no card body). Landscape keeps the original minimum [dialMin]. Portrait
+ * instead retains the dial at a responsive minimum [portraitDialMin] and scrolls the whole
+ * group when needed. Small portrait dials show progress inside the hero copy as well.
  */
 @Composable
-private fun HomeStage(
+internal fun HomeStage(
     modifier: Modifier,
     landscape: Boolean,
     statusGap: Dp,
     columnGap: Dp,
     dialMin: Dp,
     dialMax: Dp,
+    portraitDialMin: Dp,
     copy: @Composable (dense: Boolean, steps: Boolean) -> Unit,
     panel: @Composable () -> Unit,
     strip: @Composable () -> Unit,
@@ -1071,25 +1087,48 @@ private fun HomeStage(
             val panelP = slots[4].first().measure(Constraints(maxWidth = width))
             val stripP = slots[5].first().measure(Constraints(maxWidth = width))
             fun room(status: Placeable?) = viewport - (status?.let { it.height + gap } ?: 0)
-            val (firstCopy, status) = listOf(regular to panelP, regular to stripP, dense to panelP, dense to stripP,
-                regular to null, dense to null).firstOrNull { (c, s) -> c.height <= room(s) } ?: (dense to stripP)
+            val variants = listOf(regular to panelP, regular to stripP, dense to panelP, dense to stripP,
+                regular to null, dense to null)
+            val dialGap = (columnGap * 0.75f).roundToPx()
+            val original = variants.firstOrNull { (c, status) -> c.height <= room(status) } ?: (dense to stripP)
+            val maxDial = dialMax.roundToPx()
+            val originalMin = dialMin.roundToPx()
+            fun portraitSide(copy: Placeable, status: Placeable?) = portraitDialSide(
+                width, viewport, room(status) - copy.height - dialGap, maxDial, portraitDialMin.roundToPx(),
+            )
+            // Keep the old choice whenever it already shows a normal-size dial. Otherwise
+            // prioritize readable status and controls, choosing a denser arrangement only
+            // if necessary, then let vertical scrolling supply any missing room.
+            val portraitNeedsRoom = !landscape && minOf(
+                room(original.second) - original.first.height - dialGap,
+                (width * 0.72f).toInt(), (viewport * 0.46f).toInt(), maxDial,
+            ) < originalMin
+            val (firstCopy, status) = if (!portraitNeedsRoom) original else {
+                variants.take(4).firstOrNull { (c, status) ->
+                    c.height + portraitSide(c, status) + dialGap <= room(status)
+                } ?: (dense to stripP)
+            }
             var copyP: Placeable = firstCopy
             val stage = room(status)
 
-            val dialGap = (columnGap * 0.75f).roundToPx()
-            val side = if (landscape) minOf(width - copyWidth - colGap, stage, dialMax.roundToPx()) * 92 / 100
-            else minOf(stage - copyP.height - dialGap, (width * 0.72f).toInt(), (viewport * 0.46f).toInt(), dialMax.roundToPx())
-            val dialP = if (side >= dialMin.roundToPx()) slots[6].first().measure(Constraints.fixed(side, side)) else null
-            if (dialP == null) {
-                // No dial to show the attempt's progress: the copy names the steps, when that still fits.
+            val side = if (landscape) minOf(width - copyWidth - colGap, stage, maxDial) * 92 / 100
+            else portraitSide(copyP, status)
+            val dialP = if (if (landscape) side >= originalMin else side > 0) {
+                slots[6].first().measure(Constraints.fixed(side, side))
+            } else null
+            if (dialP == null || (!landscape && side < originalMin)) {
+                // Keep readable attempt steps in the hero when the recovered dial is small.
                 val regularSteps = if (copyP === regular) slots[2].first().measure(loose) else null
-                copyP = when {
+                copyP = if (!landscape && dialP != null) {
+                    regularSteps ?: slots[3].first().measure(loose)
+                } else when {
                     regularSteps != null && regularSteps.height <= stage -> regularSteps
                     else -> slots[3].first().measure(loose).takeIf { it.height <= stage } ?: copyP
                 }
             }
 
-            val stageHeight = maxOf(stage, copyP.height)
+            val stageHeight = if (landscape) maxOf(stage, copyP.height)
+                else portraitStageHeight(stage, copyP.height, dialP?.height ?: 0, dialGap)
             val total = stageHeight + (status?.let { gap + it.height } ?: 0)
             val height = maxOf(total, viewport)
             layout(width, height) {

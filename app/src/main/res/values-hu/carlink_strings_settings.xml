@@ -359,4 +359,8 @@
     <string name="carlink_carplay_logo_autokit_upload">Egyéni logó alkalmazása az AutoKit eszközön</string>
     <string name="carlink_carplay_logo_autokit_upload_detail">Először válasszon egyéni képet, majd kapcsolja be ezt a lehetőséget, hogy a következő AutoKit-kapcsolatkor a logó az adapterbe íródjon. A logó az adapterben megmaradhat. A kikapcsolás vagy az alapértelmezés visszaállítása megakadályozza a további írásokat, de nem állítja vissza az adapter eredeti logóját.</string>
     <string name="carlink_carplay_logo_error">A kép nem olvasható vagy nem menthető. Válasszon érvényes képet.</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">Az AutoKit doboz beállításai</string>
+    <string name="carlink_settings_cat_ai_box_summary">Az AI Box beállításai</string>
 </resources>

@@ -359,4 +359,8 @@
     <string name="carlink_carplay_logo_autokit_upload">将自定义标志应用到 AutoKit</string>
     <string name="carlink_carplay_logo_autokit_upload_detail">请先选择自定义图片，再启用此选项，以便在下次连接 AutoKit 时将标志写入盒子。标志可能永久保存在盒子中。关闭此选项或在此恢复默认设置可阻止后续写入，但不会恢复盒子原来的标志。</string>
     <string name="carlink_carplay_logo_error">无法读取或保存图片，请选择有效图片。</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">AutoKit 盒子设置</string>
+    <string name="carlink_settings_cat_ai_box_summary">AI Box 设置</string>
 </resources>

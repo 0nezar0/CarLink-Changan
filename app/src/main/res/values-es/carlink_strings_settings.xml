@@ -359,4 +359,8 @@
     <string name="carlink_carplay_logo_autokit_upload">Aplicar logotipo personalizado a AutoKit</string>
     <string name="carlink_carplay_logo_autokit_upload_detail">Elige primero una imagen personalizada y activa esta opción para escribir el logotipo en el adaptador en la próxima conexión de AutoKit. El logotipo puede quedar guardado en el adaptador. Desactivar o restaurar el valor predeterminado aquí evita futuras escrituras, pero no restaura el logotipo original del adaptador.</string>
     <string name="carlink_carplay_logo_error">No se pudo leer o guardar la imagen. Elige una imagen válida.</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">Ajustes del adaptador AutoKit</string>
+    <string name="carlink_settings_cat_ai_box_summary">Ajustes del AI Box</string>
 </resources>

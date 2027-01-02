@@ -74,13 +74,17 @@ internal fun CategoryPage(
             SettingsCategory.NAVIGATION -> NavigationEssentials(ui, actions)
             SettingsCategory.CAR -> CarEssentials(ui, actions, openSheet)
             SettingsCategory.GENERAL -> GeneralEssentials(ui, actions, openSheet, versionTaps, onVersionTap)
-            // CarLink 10182 (owner's request): the box settings have their own tab (10173 had them lead the last one).
+            // Retain the legacy category mapping, but normal navigation exposes each box separately.
             SettingsCategory.BOXES -> BoxSettingsCard()
+            SettingsCategory.AUTOKIT -> BoxSettingsCard(showAiBox = false)
+            SettingsCategory.AI_BOX -> BoxSettingsCard(showAutoKit = false)
             SettingsCategory.CHANGAN_CS75 -> ChanganSettingsSection(ui, actions)
             SettingsCategory.ADDED_FEATURES -> AddedFeaturesSection(ui, actions)
         }
         // The boxes, CS75 and added-features panes have no Advanced/Lab engine rows.
-        if (category != SettingsCategory.BOXES && category != SettingsCategory.CHANGAN_CS75 && category != SettingsCategory.ADDED_FEATURES) {
+        if (category != SettingsCategory.BOXES && category != SettingsCategory.AUTOKIT &&
+            category != SettingsCategory.AI_BOX && category != SettingsCategory.CHANGAN_CS75 &&
+            category != SettingsCategory.ADDED_FEATURES) {
             if (ui.unified.showAdvanced) EngineSection(category, Tier.ADVANCED, ui, actions, openSheet)
             if (ui.unified.labUnlocked) EngineSection(category, Tier.LAB, ui, actions, openSheet)
         }

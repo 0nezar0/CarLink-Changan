@@ -20,7 +20,7 @@ import com.shilapi.xcertplay.airplay.AiBoxVideoProfile
 
 /** Per-box switches and settings; read on the next matching USB-box session. */
 @Composable
-internal fun BoxSettingsCard() {
+internal fun BoxSettingsCard(showAiBox: Boolean = true, showAutoKit: Boolean = true) {
     val context = LocalContext.current
     var aiFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context)) }
     var autoKitFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context, autoKit = true)) }
@@ -48,7 +48,7 @@ internal fun BoxSettingsCard() {
             com.carlink.core.diagnostics.EventLog.add("AIBox-USB", "ADB key check ask=$ask result=$adb")
         }
     }
-    LaunchedEffect(aiBoxOn) { if (aiBoxOn) checkAdb(ask = false) }
+    if (showAiBox) LaunchedEffect(aiBoxOn) { if (aiBoxOn) checkAdb(ask = false) }
     val next = stringResource(R.string.carlink_box_next_connection)
     val auto = stringResource(R.string.carlink_box_codec_auto)
     val asDirect = stringResource(R.string.carlink_box_size_auto_direct)
@@ -71,7 +71,7 @@ internal fun BoxSettingsCard() {
 
     // CarLink: each box has its own switch, on by default in the trial. Off = the box is not
     // recognised at all; its settings show only while it is on.
-    GlassGroup(header = { GroupHeader("AI Box", icon = R.drawable.carlink_ic_usb) }) {
+    if (showAiBox) GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_settings_cat_ai_box), icon = R.drawable.carlink_ic_usb) }) {
         SwitchRow(stringResource(R.string.carlink_box_aibox_enable), aiBoxOn,
             { aiBoxOn = it; AiBoxVideoProfile.setEnabled(context, autoKit = false, enabled = it) },
             description = stringResource(R.string.carlink_box_aibox_enable_detail))
@@ -96,7 +96,7 @@ internal fun BoxSettingsCard() {
                 description = stringResource(R.string.carlink_box_guard_detail))
         }
     }
-    GlassGroup(header = { GroupHeader("AutoKit", icon = R.drawable.carlink_ic_usb) }) {
+    if (showAutoKit) GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_settings_cat_autokit), icon = R.drawable.carlink_ic_usb) }) {
         SwitchRow(stringResource(R.string.carlink_box_autokit_enable), autoKitOn,
             { autoKitOn = it; AiBoxVideoProfile.setEnabled(context, autoKit = true, enabled = it) },
             description = stringResource(R.string.carlink_box_autokit_enable_detail))

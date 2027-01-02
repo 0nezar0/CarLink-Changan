@@ -391,4 +391,8 @@
     <string name="carlink_carplay_logo_autokit_upload">تطبيق الشعار المخصص على AutoKit</string>
     <string name="carlink_carplay_logo_autokit_upload_detail">اختر صورة مخصصة أولاً، ثم فعّل هذا الخيار لكتابة الشعار في القطعة عند اتصال AutoKit التالي. قد يبقى الشعار محفوظاً في القطعة. إيقاف الخيار أو استعادة الافتراضي هنا يمنع الكتابات اللاحقة لكنه لا يعيد شعار القطعة الأصلي.</string>
     <string name="carlink_carplay_logo_error">تعذرت قراءة الصورة أو حفظها. اختر صورة صالحة.</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">إعدادات قطعة \u2068AutoKit\u2069</string>
+    <string name="carlink_settings_cat_ai_box_summary">إعدادات قطعة \u2068AI Box\u2069</string>
 </resources>

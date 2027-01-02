@@ -359,4 +359,8 @@
     <string name="carlink_carplay_logo_autokit_upload">Appliquer le logo personnalisé à AutoKit</string>
     <string name="carlink_carplay_logo_autokit_upload_detail">Choisissez d’abord une image personnalisée puis activez cette option pour écrire le logo dans le boîtier à la prochaine connexion AutoKit. Le logo peut y rester enregistré. Désactiver ou rétablir le choix par défaut ici empêche les prochaines écritures, sans restaurer le logo d’origine du boîtier.</string>
     <string name="carlink_carplay_logo_error">Impossible de lire ou d’enregistrer l’image. Choisissez une image valide.</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">Réglages du boîtier AutoKit</string>
+    <string name="carlink_settings_cat_ai_box_summary">Réglages de l\'AI Box</string>
 </resources>

@@ -23,15 +23,50 @@ class Cs75SettingsCategoryTest {
         assertEquals(withCs75.dropLast(1), without.dropLast(1))
     }
 
-    // CarLink 10182: box support is its own tab, just before CS75 / Added Features, where boxes are supported.
-    @Test fun boxesHaveTheirOwnTabBeforeTheLast() {
+    // One tab per box, directly after Connection; all other categories retain their order.
+    @Test fun eachBoxHasItsOwnTabUnderConnection() {
         for (brand in listOf(CarBrand.CHANGAN_CS75_PLUS, CarBrand.TOYOTA, null)) {
             val with = categoryOrder(brand, boxes = true)
             val without = categoryOrder(brand)
-            assertEquals(SettingsCategory.BOXES, with[with.lastIndex - 1])
-            assertEquals(without.last(), with.last())
+            assertEquals(listOf(SettingsCategory.CONNECTION, SettingsCategory.AUTOKIT, SettingsCategory.AI_BOX), with.take(3))
+            assertFalse(SettingsCategory.BOXES in with)
             assertFalse(SettingsCategory.BOXES in without)
-            assertEquals(without, with - SettingsCategory.BOXES)
+            assertFalse(SettingsCategory.AUTOKIT in without)
+            assertFalse(SettingsCategory.AI_BOX in without)
+            assertEquals(without, with - SettingsCategory.AUTOKIT - SettingsCategory.AI_BOX)
+        }
+    }
+
+    @Test fun separateBoxTabsOnlyExposeTheirOwnExistingSettings() {
+        fun source(name: String): String {
+            val path = "src/main/java/com/carlink/app/ui/settings/$name.kt"
+            return (File(path).takeIf { it.isFile } ?: File("app/$path")).readText()
+        }
+        val box = source("BoxSettingsCard")
+        val ai = box.substringAfter("if (showAiBox) GlassGroup").substringBefore("if (showAutoKit) GlassGroup")
+        val kit = box.substringAfter("if (showAutoKit) GlassGroup").substringBefore("if (sheet ==")
+        for (setting in listOf("carlink_box_aibox_enable", "carlink_box_fps", "carlink_box_codec", "carlink_box_adb", "carlink_box_guard")) {
+            assertTrue(setting, setting in ai)
+        }
+        for (setting in listOf("carlink_box_autokit_enable", "carlink_box_floating", "carlink_box_fps", "carlink_box_autokit_open", "carlink_box_carplay_size", "carlink_box_aa_dpi", "carlink_box_call_level", "carlink_box_mic_level", "carlink_box_codec", "carlink_box_info_title")) {
+            assertTrue(setting, setting in kit)
+        }
+        assertFalse("carlink_box_autokit_enable" in ai)
+        assertFalse("carlink_box_aibox_enable" in kit)
+        assertTrue("if (showAiBox) LaunchedEffect(aiBoxOn)" in box)
+        val pages = source("SettingsPages")
+        assertTrue("SettingsCategory.AUTOKIT -> BoxSettingsCard(showAiBox = false)" in pages)
+        assertTrue("SettingsCategory.AI_BOX -> BoxSettingsCard(showAutoKit = false)" in pages)
+        assertTrue(SettingsCategory.AI_BOX.title != SettingsCategory.AUTOKIT.title)
+    }
+
+    @Test fun boxTabLabelsArePresentInAllSupportedLocales() {
+        val root = File("src/main/res").takeIf { it.isDirectory } ?: File("app/src/main/res")
+        for (locale in listOf("values", "values-ar", "values-de", "values-es", "values-fr", "values-hu", "values-it", "values-ms", "values-pt", "values-tr", "values-zh-rCN")) {
+            val text = File(root, "$locale/carlink_strings_settings.xml").readText()
+            for (key in listOf("autokit", "ai_box", "autokit_summary", "ai_box_summary")) {
+                assertTrue("$locale missing $key", Regex("""<string name="carlink_settings_cat_$key">[^<]+</string>""").containsMatchIn(text))
+            }
         }
     }
 

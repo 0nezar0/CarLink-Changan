@@ -359,4 +359,8 @@
     <string name="carlink_carplay_logo_autokit_upload">AutoKit için özel logoyu uygula</string>
     <string name="carlink_carplay_logo_autokit_upload_detail">Önce özel bir görsel seçin, ardından bir sonraki AutoKit bağlantısında logoyu adaptöre yazmak için bu seçeneği etkinleştirin. Logo adaptörde kayıtlı kalabilir. Bu seçeneği kapatmak veya burada varsayılanı geri yüklemek sonraki yazmaları engeller ancak adaptörün orijinal logosunu geri yüklemez.</string>
     <string name="carlink_carplay_logo_error">Görsel okunamadı veya kaydedilemedi. Geçerli bir görsel seçin.</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">AutoKit kutusu ayarları</string>
+    <string name="carlink_settings_cat_ai_box_summary">AI Box ayarları</string>
 </resources>

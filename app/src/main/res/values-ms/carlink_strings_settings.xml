@@ -359,4 +359,8 @@
     <string name="carlink_carplay_logo_autokit_upload">Gunakan logo tersuai pada AutoKit</string>
     <string name="carlink_carplay_logo_autokit_upload_detail">Pilih imej tersuai dahulu, kemudian dayakan pilihan ini untuk menulis logo ke penyesuai pada sambungan AutoKit seterusnya. Logo mungkin kekal tersimpan pada penyesuai. Mematikan pilihan ini atau memulihkan lalai di sini menghalang penulisan selanjutnya tetapi tidak memulihkan logo asal penyesuai.</string>
     <string name="carlink_carplay_logo_error">Imej tidak dapat dibaca atau disimpan. Pilih imej yang sah.</string>
+    <string name="carlink_settings_cat_autokit">AutoKit</string>
+    <string name="carlink_settings_cat_ai_box">AI Box</string>
+    <string name="carlink_settings_cat_autokit_summary">Tetapan kotak AutoKit</string>
+    <string name="carlink_settings_cat_ai_box_summary">Tetapan AI Box</string>
 </resources>
