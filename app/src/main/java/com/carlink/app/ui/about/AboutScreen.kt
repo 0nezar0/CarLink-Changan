@@ -315,7 +315,15 @@ private fun ProjectCard() {
             ) {
                 QrCode(CARLINK_PROJECT_URL, qrSize,
                     stringResource(R.string.carlink_about_qr_a11y, CARLINK_PROJECT_URL.removePrefix("https://")))
-                Spacer(Modifier.height(8.dp))
+                // Same caption style as the F-e-n-y-x code: the name line, then the link in a smaller line.
+                Spacer(Modifier.height(12.dp))
+                Text(ltr(stringResource(R.string.carlink_about_project_qr_caption)),
+                    style = MaterialTheme.typography.titleSmall, color = scheme.onSurface,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(ltr(CARLINK_PROJECT_URL.removePrefix("https://")),
+                    style = MaterialTheme.typography.bodySmall, color = CarLinkTokens.colors.onSurfaceTertiary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(4.dp))
                 Text(caption,
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = if (isCar) 20.sp
