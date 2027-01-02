@@ -36,13 +36,10 @@ class AboutUpstreamCreditTest {
                 assertTrue("$folder/$key should name CarLink: $text", text.contains("CarLink"))
                 assertFalse("$folder/$key should not name CarLinkBox: $text", forbidden.containsMatchIn(text))
             }
-            // The Hungarian Changan notice used "CarLink" before this credit fix.
-            val own = if (folder == "values-hu") listOf("carlink_about_thanks_builds_on")
-                else listOf("carlink_about_thanks_builds_on", "carlink_about_changan_notice")
-            for (key in own) {
-                val text = texts[key] ?: error("$folder is missing $key")
-                assertTrue("$folder/$key should keep CarLinkBox: $text", text.contains("CarLinkBox"))
-            }
+            // The About rewrite names only the engines in the builds-on line, so only the Changan
+            // notice still has to say CarLinkBox. It now does so in Hungarian too.
+            val text = texts["carlink_about_changan_notice"] ?: error("$folder is missing carlink_about_changan_notice")
+            assertTrue("$folder/carlink_about_changan_notice should keep CarLinkBox: $text", text.contains("CarLinkBox"))
         }
         val arabic = strings("values-ar")
         assertEquals("الواجهة مبنية على تطبيق CarLink للمطوّر %1\$s.", arabic["carlink_about_thanks_body"])
