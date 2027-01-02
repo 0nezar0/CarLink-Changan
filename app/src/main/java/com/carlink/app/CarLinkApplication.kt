@@ -99,6 +99,8 @@ class CarLinkApplication : App() {
         AppLanguage.onChanged = ::nameEngineTexts
         AppLocale.hostLanguage = AppLanguage::current
         HostIntegration.mediaSessionTag = "CarLink Android Auto"
+        HostIntegration.mediaSnapshotFile = java.io.File(
+            noBackupFilesDir, com.carlink.core.diagnostics.AaMediaSnapshotStore.FILE_NAME)
         HostIntegration.toastHandler = { context, text, forced ->
             val hint = text.toString() == context.getString(com.andrerinas.openheadunit.R.string.wifi_disconnect_toast)
             val message = if (forced) EngineToastFilter.message(text.toString(), context::getString) else null
