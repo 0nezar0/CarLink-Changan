@@ -11,18 +11,19 @@ import java.io.IOException
 import java.security.MessageDigest
 
 /**
- * Where a downloaded Lite update is kept for a manual install: Downloads/CarLink Box Lite, the same
- * idea as the main edition's Downloads/CarLink Box (its UpdateFiles), under Lite's own name so the
+ * Where a downloaded Lite update is kept for a manual install: Downloads/CarLinkBox Lite, the same
+ * idea as the main edition's Downloads/CarLinkBox (its UpdateFiles), under Lite's own name so the
  * two apps never share or clean up each other's folder when both are installed.
  *
  * On Android 9 and older that is the public Download folder when Lite has storage access (asked
  * when the driver taps "Download"). Without it, on Android 10 and newer, or when that folder cannot
- * be written, Lite's own Download/CarLink Box Lite (Android/data/<package>/files), then the cache,
+ * be written, Lite's own Download/CarLinkBox Lite (Android/data/<package>/files), then the cache,
  * which is where the download itself always goes first.
  */
 object LegacyUpdateFiles {
     /** The folder's name inside Downloads. */
-    const val FOLDER_NAME = "CarLink Box Lite"
+    const val FOLDER_NAME = "CarLinkBox Lite" // CarLink: new downloads use the unified product name.
+    private const val LEGACY_FOLDER_NAME = "CarLink Box Lite" // CarLink: read only; never move or delete.
 
     private val APK_NAME = Regex("CarLinkBoxLite-Android4\\.4-(\\d+)\\.apk")
 
@@ -59,6 +60,95 @@ object LegacyUpdateFiles {
         )
     }
 
+    /** CarLink: old locations are read-only sources; reading them requests no additional permission. */
+    @Suppress("DEPRECATION")
+    fun legacyApks(context: Context, apkName: String): List<File> {
+        val public = Build.VERSION.SDK_INT < 29 && storageGranted(context) &&
+            runCatching { Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED }.getOrDefault(false)
+        val roots = listOfNotNull(
+            if (public) runCatching { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) }.getOrNull() else null,
+            runCatching { context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) }.getOrNull(),
+            File(context.cacheDir, "updates"),
+        )
+        return roots.flatMap { root ->
+            runCatching {
+                File(root, LEGACY_FOLDER_NAME).listFiles().orEmpty().filter {
+                    it.isFile && it.name == apkName && APK_NAME.matches(it.name)
+                }
+            }.getOrDefault(emptyList())
+        }
+    }
+
+    /**
+     * CarLink: copy an old saved APK into the private cache and verify that copy against the
+     * published checksum and the installed package. A bad old copy falls back to a normal download.
+     */
+    internal fun copyLegacyApk(
+        candidates: List<File>,
+        cache: File,
+        apkName: String,
+        size: Long,
+        expected: () -> String,
+        checkOpen: () -> Unit,
+        verify: (File) -> Unit,
+    ): File? {
+        checkOpen()
+        if (candidates.isEmpty() || !APK_NAME.matches(apkName) || isLegacyFolder(cache)) return null
+        val checksum = try {
+            expected()
+        } catch (_: Exception) {
+            checkOpen()
+            return null
+        }
+        checkOpen()
+        for (old in candidates) {
+            checkOpen()
+            var temporary: File? = null
+            try {
+                if (!old.isFile || old.name != apkName || old.length() != size) continue
+                if (!cache.isDirectory && !cache.mkdirs()) return null
+                val finished = File(cache, apkName)
+                if (finished.canonicalFile == old.canonicalFile) continue
+                val copy = File.createTempFile("carlink-previous-", ".apk", cache)
+                temporary = copy
+                val digest = MessageDigest.getInstance("SHA-256")
+                var count = 0L
+                old.inputStream().use { input ->
+                    copy.outputStream().use { output ->
+                        val buffer = ByteArray(32 * 1024)
+                        while (true) {
+                            checkOpen()
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            count += n
+                            if (count > size) throw IOException("APK exceeds its declared size")
+                            digest.update(buffer, 0, n)
+                            output.write(buffer, 0, n)
+                        }
+                    }
+                }
+                val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+                if (count != size || !actual.equals(checksum, ignoreCase = true)) continue
+                verify(copy)
+                checkOpen()
+                if (finished.exists() && !finished.delete()) continue
+                if (!copy.renameTo(finished)) continue
+                return finished
+            } catch (_: Exception) {
+                checkOpen()
+            } finally {
+                temporary?.delete()
+            }
+        }
+        checkOpen()
+        return null
+    }
+
+    private fun isLegacyFolder(dir: File): Boolean =
+        runCatching {
+            dir.absoluteFile.name == LEGACY_FOLDER_NAME || dir.canonicalFile.name == LEGACY_FOLDER_NAME
+        }.getOrDefault(true)
+
     /** Android 6 to 9 ask for storage access before the public folder can be written. */
     fun needsStoragePermission(context: Context): Boolean =
         Build.VERSION.SDK_INT in 23..28 && !storageGranted(context)
@@ -68,6 +158,7 @@ object LegacyUpdateFiles {
      * source, and makes it readable by a file manager or installer. Null when the copy failed.
      */
     fun save(apk: File, dir: File): File? {
+        if (isLegacyFolder(dir)) return null // CarLink: previous download folders are read only.
         val target = File(dir, apk.name)
         return try {
             if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create ${dir.name}")
@@ -103,7 +194,7 @@ object LegacyUpdateFiles {
      * stays, so the folder keeps one copy to reinstall from. Any other file is never touched.
      */
     fun stale(dir: File, installedCode: Int): List<File> =
-        dir.listFiles().orEmpty().filter { file ->
+        (if (isLegacyFolder(dir)) emptyArray<File>() else dir.listFiles().orEmpty()).filter { file ->
             val code = APK_NAME.matchEntire(file.name)?.groupValues?.get(1)?.toIntOrNull()
             file.isFile && code != null && code < installedCode
         }

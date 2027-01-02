@@ -307,7 +307,17 @@ class CarLinkLegacyUpdater(private val activity: Activity) {
             var downloaded: File? = null
             try {
                 var lastUiTime = 0L
-                val file = DiPlayUpdateClient.downloadWithDetails(engineRelease, cache, request) { percent, bytes ->
+                // CarLink: reuse only a private copy of a previously saved APK, verified for this release.
+                val previous = LegacyUpdateFiles.copyLegacyApk(
+                    candidates = LegacyUpdateFiles.legacyApks(activity, release.apkName),
+                    cache = cache,
+                    apkName = release.apkName,
+                    size = release.size,
+                    expected = { DiPlayUpdateClient.checksum(engineRelease, request) },
+                    checkOpen = { request.checkOpen() },
+                    verify = { verifyPackage(it, release) },
+                )
+                val file = previous ?: DiPlayUpdateClient.downloadWithDetails(engineRelease, cache, request) { percent, bytes ->
                     request.checkOpen()
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now - lastUiTime >= 180 || percent == 100) {

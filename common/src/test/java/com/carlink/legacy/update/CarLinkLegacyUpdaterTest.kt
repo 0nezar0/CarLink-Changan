@@ -241,7 +241,7 @@ class CarLinkLegacyUpdaterTest {
             dm.heightPixels = screen.h
             val u = CarLinkLegacyUpdater(a)
             val r = release("CarLinkBox Lite v1.0.3 (تجريبي)")
-            val file = File("/storage/emulated/0/Download/CarLink Box Lite/CarLinkBoxLite-Android4.4-19023.apk")
+            val file = File("/storage/emulated/0/Download/CarLinkBox Lite/CarLinkBoxLite-Android4.4-19023.apk")
             try {
                 set(u, "current", r)
                 fun capture(name: String, dialog: CarLinkUpdateDialog) {
