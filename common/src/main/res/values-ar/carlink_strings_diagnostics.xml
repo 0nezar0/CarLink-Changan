@@ -207,13 +207,13 @@
     <string name="carlink_report_qr_log">يرجى إضافة السجل: لا يمكن إصلاح معظم المشكلات بدونه. بعد إرسال المسألة، اضغط «مشاركة السجل»، أرسل الملف إلى جوالك، وأرفقه بالمسألة.</string>
     <string name="carlink_report_qr_a11y">رمز QR يفتح بلاغ المشكلة على GitHub</string>
     <string name="carlink_report_done">تم</string>
-    <string name="carlink_about_tagline">CarPlay وAndroid Auto في تطبيق واحد.</string>
+    <string name="carlink_about_tagline">CarPlay وAndroid Auto لشاشات السيارات بنظام Android، سلكياً ولاسلكياً.</string>
     <string name="carlink_about_contact">تواصل</string>
     <string name="carlink_about_licenses">رخص المصدر المفتوح</string>
-    <string name="carlink_about_licenses_body">CarLinkBox Lite برنامج حر بموجب GNU AGPL v3.</string>
+    <string name="carlink_about_licenses_body">CarLinkBox Lite برنامج مفتوح المصدر بترخيص GNU AGPL v3.</string>
     <string name="carlink_about_source">الشيفرة المصدرية</string>
     <string name="carlink_about_legal">العلامات التجارية</string>
-    <string name="carlink_about_trademarks">CarPlay علامة تجارية لشركة Apple Inc. وAndroid Auto علامة تجارية لشركة Google LLC. CarLinkBox Lite غير تابع لـ Apple أو Google ولا يحظى بتركيتهما.</string>
+    <string name="carlink_about_trademarks">CarPlay علامة تجارية لـ Apple Inc.، وAndroid Auto علامة تجارية لـ Google LLC. ‏CarLinkBox Lite مشروع مستقل وغير تابع لهما.</string>
     <string name="carlink_about_not_certified">محرك CarPlay (DiPlay) ليس منتجاً معتمداً من Apple.</string>
     <string name="carlink_about_licenses_intro">يجمع CarLinkBox Lite محرك CarPlay من DiPlay (GNU GPL v3) ومحرك Android Auto من DiAuto (GNU AGPL v3). يُوزَّع العمل المدمج بموجب رخصة GNU Affero العامة، الإصدار 3. يمكنك نسخه وتعديله ومشاركته وفق تلك الشروط. يأتي دون أي ضمان.</string>
     <string name="carlink_about_licenses_source">تخوّلك الرخصة الحصول على الشيفرة المصدرية كاملة.</string>
@@ -279,7 +279,7 @@
     <string name="carlink_diag_call_test_permission">يحتاج CarLinkBox Lite إلى إذن الميكروفون (فحوصات الجاهزية أعلاه).</string>
     <string name="carlink_diag_call_test_busy">ليس أثناء جلسة: الجوال يستخدم الميكروفون.</string>
     <!-- About › Thanks to the developer -->
-    <string name="carlink_about_changan_notice">تنويه: اسم شانجان وشعارها علامتان تجاريتان مملوكتان لشركة Changan Automobile، ويُستخدمان هنا للتعريف بالسيارة فقط، ولا توجد أي علاقة رسمية بين CarLinkBox Lite والشركة.</string>
+    <string name="carlink_about_changan_notice">Changan وشعارها علامتان تجاريتان لـ Changan Automobile، وتُذكر للتعريف بالسيارة فقط، ولا تربط CarLinkBox Lite بالشركة أي علاقة رسمية.</string>
     <string name="carlink_status_title">حالة الاتصال</string>
     <string name="carlink_status_unavailable">غير متوفر</string>
     <string name="carlink_status_resolution">الدقة</string>

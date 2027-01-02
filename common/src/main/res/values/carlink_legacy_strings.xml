@@ -21,7 +21,7 @@
     <string name="carlink_legacy_about_version">Version %1$s (%2$d)</string>
     <string name="carlink_legacy_carplay_size_detail">Size of icons and text in CarPlay.</string>
     <string name="carlink_aibox_no_box">No AI Box or Android phone found on USB. Check the cable and the port.</string>
-    <string name="carlink_legacy_base_note">Built on DiPlay-Legacy-Android 0.4.25, with the interface of CarLink by F-e-n-y-x.</string>
+    <string name="carlink_legacy_base_note">CarPlay engine: DiPlay-Legacy-Android 0.4.25 by chery-coder. The interface is from the CarLink app by the developer F-e-n-y-x.</string>
     <string name="carlink_legacy_brand_other">Other / generic car</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
     <string name="carlink_transport_wireless">Wireless</string>
@@ -33,7 +33,7 @@
     <string name="carlink_switcher_connected_for">Connected · %1$s</string>
     <string name="carlink_about_developer_label">Developer</string>
     <string name="carlink_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_about_project_adapters">Supports AutoKit and AI Box adapters</string>
-    <string name="carlink_about_project_qr">Scan to visit this edition\'s page</string>
+    <string name="carlink_about_project_adapters">Runs directly on the car screen and supports the AutoKit and AI Box adapters.</string>
+    <string name="carlink_about_project_qr">Scan the code for the download and updates page</string>
     <string name="carlink_about_updates">Updates</string>
 </resources>

@@ -182,13 +182,13 @@
     <string name="carlink_report_qr_log">请添加日志：大多数问题没有日志无法修复。提交议题后，点按“分享日志”，将文件发送到手机，并附加到议题中。</string>
     <string name="carlink_report_qr_a11y">用于在 GitHub 上打开问题报告的二维码</string>
     <string name="carlink_report_done">完成</string>
-    <string name="carlink_about_tagline">在一个应用中使用 CarPlay 和 Android Auto。</string>
+    <string name="carlink_about_tagline">适用于 Android 车载屏幕的 CarPlay 和 Android Auto，支持有线和无线连接。</string>
     <string name="carlink_about_contact">联系</string>
     <string name="carlink_about_licenses">开源许可</string>
-    <string name="carlink_about_licenses_body">CarLinkBox Lite 是遵循 GNU AGPL v3 的自由软件。</string>
+    <string name="carlink_about_licenses_body">CarLinkBox Lite 是采用 GNU AGPL v3 许可证的开源软件。</string>
     <string name="carlink_about_source">源代码</string>
     <string name="carlink_about_legal">商标</string>
-    <string name="carlink_about_trademarks">CarPlay 是 Apple Inc. 的商标。Android Auto 是 Google LLC 的商标。CarLinkBox Lite 与 Apple 或 Google 没有任何关联，也未获其认可。</string>
+    <string name="carlink_about_trademarks">CarPlay 是 Apple Inc. 的商标，Android Auto 是 Google LLC 的商标。CarLinkBox Lite 是独立项目，与两者均无关联。</string>
     <string name="carlink_about_not_certified">CarPlay 引擎（DiPlay）不是经 Apple 认证的产品。</string>
     <string name="carlink_about_licenses_intro">CarLinkBox Lite 结合了 DiPlay CarPlay 引擎（GNU GPL v3）和 DiAuto Android Auto 引擎（GNU AGPL v3）。组合作品根据 GNU Affero General Public License 第 3 版分发。您可以在这些条款下复制、修改和分享。本品不提供任何担保。</string>
     <string name="carlink_about_licenses_source">该许可赋予您获取完整源代码的权利。</string>
@@ -253,7 +253,7 @@
     <string name="carlink_diag_call_test_failed">无法打开麦克风。</string>
     <string name="carlink_diag_call_test_permission">CarLinkBox Lite 需要麦克风权限（见上方就绪检查）。</string>
     <string name="carlink_diag_call_test_busy">会话进行中不可用：手机正在使用麦克风。</string>
-    <string name="carlink_about_changan_notice">声明：长安名称和标志为长安汽车的商标，仅用于标识车辆。CarLinkBox Lite 与该公司没有任何官方关系。</string>
+    <string name="carlink_about_changan_notice">Changan 及其标志是 Changan Automobile 的商标，仅用于标识车辆；CarLinkBox Lite 与该公司没有任何官方关系。</string>
     <string name="carlink_status_title">连接状态</string>
     <string name="carlink_status_unavailable">不可用</string>
     <string name="carlink_status_resolution">分辨率</string>
