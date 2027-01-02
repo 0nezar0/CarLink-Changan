@@ -33,7 +33,6 @@
     <string name="carlink_switcher_stereo_home_value">Başlatıcı</string>
     <string name="carlink_switcher_connected_for">Bağlı · %1$s</string>
     <string name="carlink_about_developer_label">Geliştirici</string>
-    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">Doğrudan araç ekranında çalışır ve AutoKit ile AI Box adaptörlerini destekler.</string>
     <string name="carlink_about_project_qr">İndirme ve güncelleme sayfası için kodu tarayın</string>
     <string name="carlink_about_updates">Güncellemeler</string>

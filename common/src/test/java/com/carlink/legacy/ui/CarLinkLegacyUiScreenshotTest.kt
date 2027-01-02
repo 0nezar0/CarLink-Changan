@@ -307,7 +307,7 @@ class CarLinkLegacyUiScreenshotTest {
             val about = CarLinkAboutLayout(ctx, CarLinkPalette.Dark) {}
             renderToPng(about, w, h, "about-project-ar-$tag.png")
             val shown = texts(about)
-            val creditAt = shown.indexOf("نزار الحازمي")
+            val creditAt = shown.indexOf(ltrValue("nezar alhazmi"))
             assertTrue("credit at $tag", creditAt > 0 && creditAt + 1 < shown.size)
             assertEquals("label at $tag", "المطور", shown[creditAt - 1])
             assertEquals("nickname at $tag", ltrValue("0nezar0"), shown[creditAt + 1])
@@ -315,7 +315,7 @@ class CarLinkLegacyUiScreenshotTest {
                 ctx.getString(R.string.carlink_about_project_adapters))
             assertEquals("adapters at $tag", ctx.getString(R.string.carlink_about_project_adapters), shown[creditAt + 2])
             assertEquals("title once at $tag", 1, shown.count { it == "CarLinkBox Lite" })
-            assertEquals("developer once at $tag", 1, shown.count { it.contains("نزار الحازمي") })
+            assertEquals("developer once at $tag", 1, shown.count { it.contains("nezar alhazmi") })
             assertTrue("no repeated adapter support at $tag",
                 shown.drop(creditAt - 1).take(3).count { it.contains("AutoKit") } == 1)
             assertEquals("امسح الرمز لصفحة التنزيل والتحديثات", ctx.getString(R.string.carlink_about_project_qr))
