@@ -395,7 +395,13 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
 
     private fun boxSizeName(): String {
         val automatic = activity.getString(R.string.carlink_box_size_auto_direct)
-        if (boxShowsAndroidAuto()) return AutoKitAndroidAutoDpi.savedDpi(activity).let { if (it == 0) automatic else "$it dpi" }
+        if (boxShowsAndroidAuto()) return AutoKitAndroidAutoDpi.savedDpi(activity).let {
+            when (it) {
+                AutoKitAndroidAutoDpi.AUTO -> automatic
+                AutoKitAndroidAutoDpi.WIDE -> activity.getString(R.string.carlink_box_aa_dpi_wide)
+                else -> "$it dpi"
+            }
+        }
         return when (AutoKitCarPlaySize.widthMm(activity)) {
             AutoKitCarPlaySize.LARGE -> activity.getString(R.string.carlink_box_size_large)
             AutoKitCarPlaySize.MEDIUM -> activity.getString(R.string.carlink_box_size_medium)
@@ -697,6 +703,7 @@ internal class FloatingLayer(private val activity: Activity) : FrameLayout(activ
         dim(0)
         if (activity is LegacyAutoKitActivity) activity.leave() else home("disconnect")
     }
+
 
     private companion object {
         const val IDLE_ALPHA = 0.7f

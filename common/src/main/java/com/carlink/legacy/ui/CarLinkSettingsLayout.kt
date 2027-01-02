@@ -1377,7 +1377,11 @@ class CarLinkSettingsLayout(
             title = context.getString(R.string.carlink_box_aibox_aa_size),
             subtitle = ownDetail,
             choices = AutoKitAndroidAutoDpi.CHOICES.map {
-                Choice(it, if (it == 0) sameAsDirect else "$it dpi")
+                Choice(it, when (it) {
+                    AutoKitAndroidAutoDpi.AUTO -> sameAsDirect
+                    AutoKitAndroidAutoDpi.WIDE -> context.getString(R.string.carlink_box_aa_dpi_wide)
+                    else -> "$it dpi"
+                })
             } + Choice(LegacySettingsPrefs.AI_BOX_SIZE_CUSTOM, context.getString(R.string.carlink_box_aibox_aa_custom)),
             current = LegacySettingsPrefs.aiBoxAaSize(context),
             onPick = { LegacySettingsPrefs.setAiBoxAaSize(context, it); renderContent() },
@@ -1555,9 +1559,13 @@ class CarLinkSettingsLayout(
         akCard.addView(hairline())
         akCard.addView(choiceRow(
             title = context.getString(R.string.carlink_box_aa_dpi),
-            subtitle = context.getString(R.string.carlink_box_next_connection),
+            subtitle = context.getString(R.string.carlink_box_aa_dpi_detail),
             choices = AutoKitAndroidAutoDpi.CHOICES.map {
-                Choice(it, if (it == 0) context.getString(R.string.carlink_box_codec_auto) else "$it dpi")
+                Choice(it, when (it) {
+                    AutoKitAndroidAutoDpi.AUTO -> context.getString(R.string.carlink_box_size_auto_direct)
+                    AutoKitAndroidAutoDpi.WIDE -> context.getString(R.string.carlink_box_aa_dpi_wide)
+                    else -> "$it dpi"
+                })
             },
             current = AutoKitAndroidAutoDpi.savedDpi(context),
             onPick = { AutoKitAndroidAutoDpi.setSavedDpi(context, it) },

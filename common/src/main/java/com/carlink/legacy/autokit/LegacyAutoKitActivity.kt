@@ -1,5 +1,7 @@
 package com.carlink.legacy.autokit
 
+import com.carlink.legacy.ui.LegacySettingsPrefs
+
 import com.andrerinas.openheadunit.aap.AapService
 import com.carlink.legacy.car.FceWheelKeys
 import com.carlink.legacy.connection.CarLinkConnector
@@ -333,6 +335,7 @@ class LegacyAutoKitActivity : Activity() {
                 AutoKitAndroidAutoDpi.effectiveDpi(
                     AutoKitAndroidAutoDpi.savedDpi(this),
                     resources.displayMetrics.densityDpi, w, h,
+                    LegacySettingsPrefs.androidAutoPercent(this),
                 )
             },
             onPhaseChanged = { p -> main.post { if (videoSink === sink) onPhase(p) } },
@@ -498,6 +501,7 @@ class LegacyAutoKitActivity : Activity() {
     /** The driver ends the box session: Back, Cancel, the floating panel, or the box's own "back to the car". */
     fun leave() {
         AutoKitLink.driverLeft(SystemClock.elapsedRealtime())
+        CarLinkConnector.clearUsbPriorityHold()
         manager?.stop("user exit")
         finish()
     }
