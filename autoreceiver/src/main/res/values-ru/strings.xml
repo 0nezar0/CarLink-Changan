@@ -963,7 +963,7 @@
     <string name="da_connection_setup_hint">Выберите подключение и настройте точку доступа автомобиля.</string>
     <string name="da_diagnostics">Диагностика</string>
     <string name="da_diagnostics_hint">Сохраните отчёт о подключении или поделитесь им.</string>
-    <string name="diagnostic_report_instructions">Воспроизведите проблему подключения и сохраните отчёт. Он содержит последние журналы приложения и настройки подключения без сохранённых паролей. На Android 10 и новее отчёты сохраняются в Downloads/CarLink Box.</string>
+    <string name="diagnostic_report_instructions">Воспроизведите проблему подключения и сохраните отчёт. Он содержит последние журналы приложения и настройки подключения без сохранённых паролей. На Android 10 и новее отчёты сохраняются в Downloads/CarLinkBox Lite.</string>
     <string name="save_diagnostic_report">Сохранить диагностический отчёт</string>
     <string name="choose_report_location">Выбрать место сохранения</string>
     <string name="native_local_hotspot_wifi_settings">Открыть настройки Wi-Fi автомобиля</string>

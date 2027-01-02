@@ -316,7 +316,7 @@ class BluetoothDiagnosticActivity : ComponentActivity() {
                 if (Build.VERSION.SDK_INT >= 29) {
                     val name = "DiPlay-Bluetooth-${java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())}.txt"
                     DiagnosticExportStore.saveToDownloads(contentResolver, name, text)
-                    record("完整报告已保存到 Downloads/CarLink Box/$name")
+                    record("完整报告已保存到 Downloads/CarLinkBox Lite/$name") // CarLink
                 } else record("请返回设置使用保存诊断报告选择文件位置。")
             }.onFailure { record("报告保存失败：${it.javaClass.simpleName}: ${it.message}") }
         }

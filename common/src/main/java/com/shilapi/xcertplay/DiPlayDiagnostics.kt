@@ -146,7 +146,7 @@ internal class DiPlayDiagnostics(private val activity: DiPlayActivity) {
                 savedReport.savedInApp -> activity.getString(R.string.diagnostic_report_saved_in_app)
                 savedReport.savedPath != null -> activity.getString(R.string.diagnostic_report_saved_to_path, savedReport.savedPath) +
                     if (savedReport.copyPaths.isEmpty()) "\n" + activity.getString(R.string.report_usb_copy_unavailable) else "\n" + activity.getString(R.string.report_usb_copy_paths, savedReport.copyPaths.joinToString("\n"))
-                uri == null -> "Downloads/CarLink Box/$fileName"
+                uri == null -> "Downloads/CarLinkBox Lite/$fileName" // CarLink
                 else -> activity.getString(R.string.your_report_was_saved_to_the_selected_location)
             })
             .setPositiveButton(activity.getString(R.string.view_diagnostic_report)) { _, _ -> showDiagnosticReport(report) }

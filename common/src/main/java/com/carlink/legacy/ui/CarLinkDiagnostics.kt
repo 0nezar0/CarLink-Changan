@@ -276,7 +276,7 @@ internal class CarLinkDiagnostics(
                 toast(text(R.string.carlink_diag_log_save_failed))
                 return@background
             }
-            toast(text(R.string.carlink_diag_log_saved, ltrValue(saved.copyPaths.firstOrNull() ?: saved.savedPath ?: "Downloads/CarLink Box/$name")))
+            toast(text(R.string.carlink_diag_log_saved, ltrValue(saved.copyPaths.firstOrNull() ?: saved.savedPath ?: "Downloads/CarLinkBox Lite/$name")))
             runCatching {
                 activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"

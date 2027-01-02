@@ -962,7 +962,7 @@
     <string name="da_connection_setup_hint">اختر طريقة الاتصال وأعدّ نقطة اتصال سيارتك.</string>
     <string name="da_diagnostics">التشخيص</string>
     <string name="da_diagnostics_hint">حفظ تقرير الاتصال أو مشاركته.</string>
-    <string name="diagnostic_report_instructions">أعد حدوث مشكلة الاتصال ثم احفظ تقريراً. تتضمن التقارير سجلات التطبيق الحديثة وإعدادات الاتصال، دون بيانات الدخول المحفوظة. في Android 10 أو أحدث، تُحفظ التقارير في Downloads/CarLink Box.</string>
+    <string name="diagnostic_report_instructions">أعد حدوث مشكلة الاتصال ثم احفظ تقريراً. تتضمن التقارير سجلات التطبيق الحديثة وإعدادات الاتصال، دون بيانات الدخول المحفوظة. في Android 10 أو أحدث، تُحفظ التقارير في Downloads/CarLinkBox Lite.</string>
     <string name="save_diagnostic_report">حفظ تقرير التشخيص</string>
     <string name="choose_report_location">اختيار موقع الحفظ</string>
     <string name="native_local_hotspot_wifi_settings">فتح إعدادات Wi-Fi في السيارة</string>

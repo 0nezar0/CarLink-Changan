@@ -963,7 +963,7 @@
     <string name="da_connection_setup_hint">选择连接方式并设置车载热点。</string>
     <string name="da_diagnostics">诊断</string>
     <string name="da_diagnostics_hint">保存或分享连接报告。</string>
-    <string name="diagnostic_report_instructions">重现连接问题后保存报告。报告包含近期应用日志和连接设置，不包含已保存的凭据。在 Android 10 或更新版本，报告保存到 Downloads/CarLink Box。</string>
+    <string name="diagnostic_report_instructions">重现连接问题后保存报告。报告包含近期应用日志和连接设置，不包含已保存的凭据。在 Android 10 或更新版本，报告保存到 Downloads/CarLinkBox Lite。</string>
     <string name="save_diagnostic_report">保存诊断报告</string>
     <string name="choose_report_location">选择保存位置</string>
     <string name="native_local_hotspot_wifi_settings">打开车辆 Wi-Fi 设置</string>

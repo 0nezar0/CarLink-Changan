@@ -37,12 +37,38 @@ class DiagnosticExportStoreTest {
         val uri = DiagnosticExportStore.saveToDownloads(resolver, "DiPlay-test.txt", report)
         assertEquals(provider.uri, uri)
         assertEquals(report, provider.file.readText())
-        assertEquals("Download/CarLink Box", provider.insertValues!!.getAsString(MediaStore.Downloads.RELATIVE_PATH))
+        assertEquals("Download/CarLinkBox Lite", provider.insertValues!!.getAsString(MediaStore.Downloads.RELATIVE_PATH))
         assertEquals("text/plain", provider.insertValues!!.getAsString(MediaStore.Downloads.MIME_TYPE))
         assertEquals(1, provider.insertValues!!.getAsInteger(MediaStore.Downloads.IS_PENDING))
         assertEquals(0, provider.publishValues!!.getAsInteger(MediaStore.Downloads.IS_PENDING))
         assertEquals(report, provider.contentAtPublish)
         assertFalse(provider.deleted)
+    }
+
+    @Test fun androidAutoReportUsesLiteFolderAndPreservesPreviousReports() {
+        val downloads = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+        val previous = File(downloads, "CarLink Box")
+        val existed = previous.exists()
+        previous.mkdirs()
+        val oldReport = File(previous, "carlink-previous-report-test.txt").apply { writeText("previous report") }
+        try {
+            val cls = Class.forName("com.andrerinas.openheadunit.utils.DiagnosticExportStore")
+            val instance = cls.getField("INSTANCE").get(null)
+            val save = cls.methods.first { it.name.startsWith("saveToDownloads") && it.parameterTypes.size == 3 }
+            save.isAccessible = true
+            val uri = save.invoke(instance, resolver, "auto-test.txt", "Android Auto report")
+            assertEquals(provider.uri, uri)
+            assertEquals("Download/CarLinkBox Lite", provider.insertValues!!.getAsString(MediaStore.Downloads.RELATIVE_PATH))
+            assertEquals("Android Auto report", provider.file.readText())
+            assertFalse(provider.deleted)
+
+            DiagnosticExportStore.saveToDownloads(resolver, "carplay-test.txt", "CarPlay report")
+            assertEquals("Download/CarLinkBox Lite", provider.insertValues!!.getAsString(MediaStore.Downloads.RELATIVE_PATH))
+            assertEquals("previous report", oldReport.readText())
+        } finally {
+            oldReport.delete()
+            if (!existed) previous.delete()
+        }
     }
 
     @Test fun unavailableDownloadsDoesNotReturnFalseSuccess() {

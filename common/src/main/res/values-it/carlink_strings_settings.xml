@@ -148,7 +148,7 @@
     <string name="carlink_fce_accessibility_description">Lets CarLinkBox Lite see which app is in front so it can hide or show the car\'s status bar, as set in CarLinkBox Lite.</string>
     <string name="carlink_settings_hide_car_status_bar">Nascondi la barra di stato dell\'auto</string>
     <string name="carlink_settings_save_log">Salva rapporto completo</string>
-    <string name="carlink_settings_save_log_detail">Salva la versione dell’app, il dispositivo, le impostazioni, le sessioni del telefono e il registro completo in un file di testo: su una chiavetta USB se è inserita, altrimenti in Download/CarLink Box. Le password salvate sono escluse. Funziona offline.</string>
+    <string name="carlink_settings_save_log_detail">Salva la versione dell’app, il dispositivo, le impostazioni, le sessioni del telefono e il registro completo in un file di testo: su una chiavetta USB se è inserita, altrimenti in Download/CarLinkBox Lite. Le password salvate sono escluse. Funziona offline.</string>
     <string name="carlink_settings_share_log">Condividi registro errori</string>
     <string name="carlink_settings_share_log_detail">Invia lo stesso file tramite un’altra app di questo schermo</string>
     <string name="carlink_settings_group_sound">Suono</string>

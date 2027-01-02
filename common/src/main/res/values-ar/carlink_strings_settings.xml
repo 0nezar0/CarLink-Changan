@@ -157,7 +157,7 @@
     <string name="carlink_fce_accessibility_description">يسمح لـ CarLinkBox Lite بمعرفة التطبيق الظاهر في المقدمة حتى يخفي أو يظهر شريط حالة السيارة، حسب إعدادات التطبيق.</string>
     <string name="carlink_settings_hide_car_status_bar">إخفاء شريط حالة السيارة</string>
     <string name="carlink_settings_save_log">حفظ تقرير كامل</string>
-    <string name="carlink_settings_save_log_detail">يحفظ إصدار التطبيق ومعلومات الجهاز والإعدادات وجلسات الجوال والسجل الكامل في ملف نصي واحد: على الفلاش إذا كان موصول، وإلا في Downloads/CarLink Box. كلمات المرور المحفوظة ما تنحفظ فيه. يشتغل بدون إنترنت.</string>
+    <string name="carlink_settings_save_log_detail">يحفظ إصدار التطبيق ومعلومات الجهاز والإعدادات وجلسات الجوال والسجل الكامل في ملف نصي واحد: على الفلاش إذا كان موصول، وإلا في Downloads/CarLinkBox Lite. كلمات المرور المحفوظة ما تنحفظ فيه. يشتغل بدون إنترنت.</string>
     <string name="carlink_settings_share_log">مشاركة سجل الأخطاء</string>
     <string name="carlink_settings_share_log_detail">يرسل نفس الملف عن طريق تطبيق ثاني في هذي الشاشة</string>
     <string name="carlink_settings_group_sound">الصوت</string>

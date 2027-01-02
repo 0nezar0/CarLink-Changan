@@ -972,7 +972,7 @@
     <string name="da_connection_setup_hint">Elige una conexión y configura el punto de acceso del coche.</string>
     <string name="da_diagnostics">Diagnóstico</string>
     <string name="da_diagnostics_hint">Guarda o comparte un informe de conexión.</string>
-    <string name="diagnostic_report_instructions">Reproduce el problema de conexión y guarda un informe. Incluye registros recientes y ajustes de conexión, sin las credenciales guardadas. En Android 10 o posterior se guarda en Downloads/CarLink Box.</string>
+    <string name="diagnostic_report_instructions">Reproduce el problema de conexión y guarda un informe. Incluye registros recientes y ajustes de conexión, sin las credenciales guardadas. En Android 10 o posterior se guarda en Downloads/CarLinkBox Lite.</string>
     <string name="save_diagnostic_report">Guardar informe de diagnóstico</string>
     <string name="choose_report_location">Elegir ubicación de guardado</string>
     <string name="native_local_hotspot_wifi_settings">Abrir ajustes de Wi-Fi del coche</string>
