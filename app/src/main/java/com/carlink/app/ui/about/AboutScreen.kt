@@ -288,6 +288,10 @@ private fun ProjectCard() {
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onSurface,
                     modifier = Modifier.semantics { heading() })
+                // The developer's nickname, smaller and muted, kept left-to-right inside Arabic.
+                Text(ltr(stringResource(R.string.carlink_about_developer_nickname)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant)
                 Spacer(Modifier.height(if (isCar) 8.dp else 6.dp))
                 // Keep the Latin adapter names and their parentheses together when an RTL line wraps.
                 val adapters = stringResource(R.string.carlink_about_project_adapters).let { text ->

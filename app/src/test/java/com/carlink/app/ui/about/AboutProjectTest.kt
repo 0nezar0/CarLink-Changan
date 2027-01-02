@@ -40,6 +40,8 @@ class AboutProjectTest {
         assertEquals(1, titles.fetchSemanticsNodes().size)
         val label = rule.onNodeWithText("المطور")
         val title = rule.onNodeWithText(context.getString(R.string.carlink_about_developer_name))
+        assertEquals("0nezar0", context.getString(R.string.carlink_about_developer_nickname))
+        val nickname = rule.onNodeWithText(ltr("0nezar0"))
         assertEquals("يعمل مباشرة على شاشة السيارة، ويدعم قطعة AutoKit وقطعة AI Box.",
             context.getString(R.string.carlink_about_project_adapters))
         val adapters = rule.onNodeWithText(context.getString(R.string.carlink_about_project_adapters)
@@ -48,7 +50,7 @@ class AboutProjectTest {
         val code = rule.onNodeWithContentDescription(
             context.getString(R.string.carlink_about_qr_a11y, "0nezar0.github.io/carlink-releases/box/"),
             useUnmergedTree = true)
-        for (node in listOf(label, title, adapters, code, caption)) {
+        for (node in listOf(label, title, nickname, adapters, code, caption)) {
             if (scroll) node.performScrollTo()
             node.assertIsDisplayed()
         }
