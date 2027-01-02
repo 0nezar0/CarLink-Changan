@@ -317,7 +317,7 @@ class CarLinkLegacyUiScreenshotTest {
             assertEquals("title once at $tag", 1, shown.count { it == "CarLinkBox Lite" })
             assertEquals("developer once at $tag", 1, shown.count { it.contains("nezar alhazmi") })
             assertTrue("no repeated adapter support at $tag",
-                shown.drop(creditAt - 1).take(3).count { it.contains("AutoKit") } == 1)
+                shown.drop(creditAt - 1).take(4).count { it.contains("AutoKit") } == 1)
             assertEquals("امسح الرمز لصفحة التنزيل والتحديثات", ctx.getString(R.string.carlink_about_project_qr))
             assertTrue("caption at $tag", shown.contains(ctx.getString(R.string.carlink_about_project_qr)))
             assertEquals("CarLinkBox Lite · 0nezar0", ctx.getString(R.string.carlink_about_project_qr_caption))
