@@ -207,6 +207,8 @@ After a pull, run `python3 scripts/resource_collisions.py` and the build and tes
 
 | `shared/.../orchestration/CarPlayController.kt` (`CarHotspotIdentity`, `// CarLink`), `CarHotspotIdentity.kt`, `CarHotspotIdentityTest.kt` | Advertises the saved AirPlay identity on `MANUAL_HOTSPOT` instead of the AP interface MAC. | Keeps the iPhone recognizing the same car on the car hotspot instead of treating a changing AP MAC as a new car. |
 
+| `shared/.../media/VideoStats.kt` (`Locale.US`, `// CarLink`), `VideoStatsLocaleTest.kt` | Formats `video stats` and its decode summary with `Locale.US`. | Prevents Arabic-Indic digits from breaking log readability and searches on Arabic head units. |
+
 Not built: `:mobile` (replaced by CarLink's `:app`), `:automotive`, `samples/*`.
 
 ## DiAuto (`vendor/diauto`)
