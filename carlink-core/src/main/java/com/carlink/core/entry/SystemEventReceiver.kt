@@ -22,6 +22,7 @@ import com.carlink.core.detect.PhoneClassifier
 import com.carlink.core.connection.CarLinkCore
 import com.carlink.core.connection.CarLinkHost
 import com.carlink.core.connection.Connection
+import com.carlink.core.connection.SharedOwner
 import com.carlink.core.diagnostics.EventLog
 import com.carlink.core.settings.CarLinkPreferences
 
@@ -37,7 +38,11 @@ class SystemEventReceiver : BroadcastReceiver() {
                 val on = CarLinkPreferences(context).startOnBoot
                 // A wake can arrive while CarPlay or Android Auto is on screen (a stereo that only
                 // dimmed): Home must not cover the picture then.
-                val running = on && runCatching { Connection.get(context).state.value.isActive }.getOrDefault(false)
+                // CarLink 10193: a session of another CarLink process, and the box's own session, count as well;
+                // the late wake covered the box picture (CS75 2026-12-24 07:24:08).
+                val running = on && (runCatching { Connection.get(context).state.value.isActive }.getOrDefault(false) ||
+                    runCatching { SharedOwner.get(context).liveSession() != null }.getOrDefault(false) ||
+                    com.carlink.core.autokit.AutoKitRoute.holdsSession())
                 // #23: a report must show whether this stereo sends any wake broadcast at all.
                 EventLog.add("CarLink", "wake broadcast ${intent.action}; start with the car " +
                     when { !on -> "off"; running -> "on: a session is running, Home stays behind"; else -> "on: opening Home" })
@@ -101,6 +106,11 @@ class SystemEventReceiver : BroadcastReceiver() {
         val address = device.address
         // The phone of a running session reconnects its Bluetooth profiles (wireless CarPlay
         // and Android Auto use Bluetooth themselves); bringing Home forward would cover the picture.
+        // CarLink 10193: the box holds the screen; Home over it hid the picture (CS75 2026-12-24 07:24:14).
+        if (com.carlink.core.autokit.AutoKitRoute.holdsSession()) {
+            EventLog.add("CarLink", "phone Bluetooth connected ($kind) during a box session; Home stays behind")
+            return
+        }
         val running = Connection.get(context).state.value
         if (running.isActive) {
             Log.i(TAG, "Bluetooth $kind link during a ${running.engine} session; Home stays in the background")
