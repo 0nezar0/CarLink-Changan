@@ -7,10 +7,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import android.Manifest
 import android.os.Environment
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.CancellationException
@@ -96,7 +94,17 @@ class LegacyUpdateFilesTest {
 
     @Test fun previousApksAreFoundInPublicPrivateAndCacheFolders() {
         val context = RuntimeEnvironment.getApplication()
-        shadowOf(context).grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        var allowPublic = true
+        val storageContext = object : android.content.ContextWrapper(context) {
+            override fun checkPermission(permission: String, pid: Int, uid: Int): Int {
+                if (permission == Manifest.permission.WRITE_EXTERNAL_STORAGE) {
+                    return if (allowPublic) android.content.pm.PackageManager.PERMISSION_GRANTED
+                    else android.content.pm.PackageManager.PERMISSION_DENIED
+                }
+                return super.checkPermission(permission, pid, uid)
+            }
+        }
+        org.robolectric.shadows.ShadowEnvironment.setExternalStorageState(Environment.MEDIA_MOUNTED)
         val name = "CarLinkBoxLite-Android4.4-19023.apk"
         val roots = listOf(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
@@ -111,12 +119,16 @@ class LegacyUpdateFilesTest {
             }
             File(dirs[1], "CarLinkBoxLite-Android4.4-19024.apk").writeText("another version")
             assertEquals(files.map { it.canonicalPath },
-                LegacyUpdateFiles.legacyApks(context, name).map { it.canonicalPath })
+                LegacyUpdateFiles.legacyApks(storageContext, name).map { it.canonicalPath })
+            allowPublic = false
+            assertEquals(files.drop(1).map { it.canonicalPath },
+                LegacyUpdateFiles.legacyApks(storageContext, name).map { it.canonicalPath })
+            allowPublic = true
 
             val cache = tmp.newFolder("private-cache")
             var checked: File? = null
             val reused = LegacyUpdateFiles.copyLegacyApk(
-                LegacyUpdateFiles.legacyApks(context, name), cache, name, files[0].length(),
+                LegacyUpdateFiles.legacyApks(storageContext, name), cache, name, files[0].length(),
                 { checksum(files[0]) }, {}, { checked = it },
             )
             assertNotNull(reused)
