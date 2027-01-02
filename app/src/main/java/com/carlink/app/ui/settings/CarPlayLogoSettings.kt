@@ -1,6 +1,5 @@
 package com.carlink.app.ui.settings
 
-import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -15,6 +14,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.carlink.app.R
 import com.carlink.core.connection.CarPlayLogo
+import com.shilapi.xcertplay.documentPickerIsSystem
+import com.shilapi.xcertplay.launchCarButtonImagePicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,13 +52,11 @@ internal fun CarPlayLogoRows() {
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), picked)
     val get = rememberLauncherForActivityResult(ActivityResultContracts.GetContent(), picked)
     val choose = {
-        try {
-            open.launch(arrayOf("image/*"))
-        } catch (_: ActivityNotFoundException) {
-            runCatching { get.launch("image/*") }.onFailure { showError() }
-        } catch (_: SecurityException) {
-            runCatching { get.launch("image/*") }.onFailure { showError() }
-        }
+        launchCarButtonImagePicker(
+            openDocument = { open.launch(arrayOf("image/*")) },
+            getContent = { get.launch("image/*") },
+            documentPickerIsSystem = runCatching { context.documentPickerIsSystem() }.getOrDefault(true),
+        ).onFailure { showError() }
         Unit
     }
 

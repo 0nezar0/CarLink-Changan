@@ -1667,9 +1667,28 @@ object AirPlayPersistence {
         if (commit) editor.commit() else editor.apply()
     }
 
-    fun loadCustomAirPlayIconFile(context: Context): File? =
-        File(context.filesDir, CUSTOM_ICON_FILE).takeIf { it.isFile }
+    // CarLink: openRead restores a previous AtomicFile backup after an interrupted write.
+    @Synchronized
+    fun loadCustomAirPlayIconFile(context: Context): File? {
+        val base = File(context.filesDir, CUSTOM_ICON_FILE)
+        return try {
+            android.util.AtomicFile(base).openRead().use { }
+            base.takeIf { it.isFile }
+        } catch (_: java.io.IOException) {
+            null
+        }
+    }
 
+    // CarLink: take a consistent snapshot for the next CarPlay /info reply.
+    @Synchronized
+    fun loadCustomAirPlayIconBytes(context: Context): ByteArray? =
+        try {
+            android.util.AtomicFile(File(context.filesDir, CUSTOM_ICON_FILE)).openRead().use { it.readBytes() }
+        } catch (_: java.io.FileNotFoundException) {
+            null
+        }
+
+    @Synchronized
     fun saveCustomAirPlayIcon(context: Context, encodedImage: ByteArray) {
         require(encodedImage.isNotEmpty()) { "AirPlay icon data must not be empty" }
         // CarLink: keep the current icon intact if a replacement cannot be fully written.
@@ -1684,6 +1703,7 @@ object AirPlayPersistence {
         }
     }
 
+    @Synchronized
     fun clearCustomAirPlayIcon(context: Context) {
         android.util.AtomicFile(File(context.filesDir, CUSTOM_ICON_FILE)).delete() // CarLink
     }

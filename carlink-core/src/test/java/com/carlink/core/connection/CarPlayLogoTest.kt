@@ -89,6 +89,23 @@ class CarPlayLogoTest {
             CarPlayCarButton.icon(com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS))
     }
 
+    @Test
+    @Config(sdk = [28])
+    fun interruptedAndroid9WriteRestoresPreviousArtwork() {
+        val context = RuntimeEnvironment.getApplication()
+        CarPlayLogo.reset(context)
+        assertTrue(CarPlayLogo.save(context, ByteArrayInputStream(image(160, 120))))
+        val base = AirPlayPersistence.loadCustomAirPlayIconFile(context)!!
+        val original = base.readBytes()
+        // Android 9 AtomicFile saves the previous base with a .bak suffix before writing.
+        assertTrue(base.renameTo(java.io.File(base.path + ".bak")))
+        base.writeBytes(byteArrayOf(1, 2, 3))
+        assertTrue(original.contentEquals(AirPlayPersistence.loadCustomAirPlayIconBytes(context)!!))
+        assertTrue(original.contentEquals(AirPlayPersistence.loadCustomAirPlayIconFile(context)!!.readBytes()))
+        CarPlayLogo.reset(context)
+        assertFalse(CarPlayLogo.hasCustom(context))
+    }
+
     @Test fun savedArtworkUsesExistingAirPlayStorageAndResetRestoresDefault() {
         val context = RuntimeEnvironment.getApplication()
         CarPlayLogo.reset(context)
