@@ -97,14 +97,13 @@ class LegacyUpdateFilesTest {
         var allowPublic = true
         val storageContext = object : android.content.ContextWrapper(context) {
             override fun checkPermission(permission: String, pid: Int, uid: Int): Int {
-                if (permission == Manifest.permission.WRITE_EXTERNAL_STORAGE) {
+                if (permission == android.Manifest.permission.WRITE_EXTERNAL_STORAGE) {
                     return if (allowPublic) android.content.pm.PackageManager.PERMISSION_GRANTED
                     else android.content.pm.PackageManager.PERMISSION_DENIED
                 }
                 return super.checkPermission(permission, pid, uid)
             }
         }
-        org.robolectric.shadows.ShadowEnvironment.setExternalStorageState(Environment.MEDIA_MOUNTED)
         val name = "CarLinkBoxLite-Android4.4-19023.apk"
         val roots = listOf(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
