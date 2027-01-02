@@ -208,9 +208,16 @@ object LegacyConnectionLog {
                 val crash = tail(File(c.filesDir, "logs/$name"), TAIL_BYTES).mapNotNull(DiagnosticRedactor::redact)
                 if (crash.any { it.isNotBlank() }) { appendLine("=== $name ==="); crash.forEach { appendLine(it) } }
             }
+            val combined = merge(androidAuto, carPlay, events()).asReversed()
+            val boxSummary = LegacyBoxSessionSummary.summarize(combined)
+            if (boxSummary.isNotEmpty()) {
+                appendLine()
+                appendLine("=== Box sessions ===")
+                boxSummary.forEach { appendLine(it) }
+            }
             appendLine()
             appendLine("=== Connection log ===")
-            for (line in merge(androidAuto, carPlay, events()).asReversed()) {
+            for (line in combined) {
                 append(time.format(Date(line.timeMillis))).append("  ").append(line.source.tag).append(' ')
                     .append(line.level ?: '-').append("  ").appendLine(line.text)
             }
