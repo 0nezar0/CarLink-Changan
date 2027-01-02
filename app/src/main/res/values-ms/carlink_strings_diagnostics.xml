@@ -285,7 +285,6 @@
     <string name="carlink_about_thanks_body">Antara muka dibina berdasarkan aplikasi CarLink oleh pembangun %1$s.</string>
     <string name="carlink_about_thanks_builds_on">Enjin CarPlay: DiPlay. Enjin Android Auto: DiAuto, yang dibina berdasarkan Open Headunit.</string>
     <string name="carlink_about_developer_label">Pembangun</string>
-    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">Berjalan terus pada skrin kereta dan menyokong penyesuai AutoKit dan AI Box.</string>
     <string name="carlink_about_project_qr">Imbas kod untuk halaman muat turun dan kemas kini</string>
     <string name="carlink_about_thanks_qr">CarLink · F-e-n-y-x</string>

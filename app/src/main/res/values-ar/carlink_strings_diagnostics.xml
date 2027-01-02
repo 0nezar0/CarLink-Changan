@@ -311,7 +311,6 @@
     <string name="carlink_about_thanks_body">الواجهة مبنية على تطبيق CarLink للمطوّر %1$s.</string>
     <string name="carlink_about_thanks_builds_on">محرك CarPlay: ‏DiPlay. محرك Android Auto: ‏DiAuto، وهو مبني على Open Headunit.</string>
     <string name="carlink_about_developer_label">المطور</string>
-    <string name="carlink_about_developer_name">نزار الحازمي</string>
     <string name="carlink_about_project_adapters">يعمل مباشرة على شاشة السيارة، ويدعم قطعة AutoKit وقطعة AI Box.</string>
     <string name="carlink_about_project_qr">امسح الرمز لصفحة التنزيل والتحديثات</string>
     <string name="carlink_about_thanks_qr">CarLink · F-e-n-y-x</string>

@@ -284,7 +284,7 @@ private fun ProjectCard() {
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = scheme.primary)
                 Spacer(Modifier.height(if (isCar) 8.dp else 6.dp))
-                Text(stringResource(R.string.carlink_about_developer_name),
+                Text(ltr(stringResource(R.string.carlink_about_developer_name)),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onSurface,
                     modifier = Modifier.semantics { heading() })

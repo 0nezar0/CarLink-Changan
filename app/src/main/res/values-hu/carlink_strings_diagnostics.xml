@@ -290,7 +290,6 @@
     <string name="carlink_about_thanks_body">A felület a CarLink alkalmazásra épül, amelynek fejlesztője %1$s.</string>
     <string name="carlink_about_thanks_builds_on">CarPlay-motor: DiPlay. Android Auto-motor: DiAuto, amely az Open Headunit projektre épül.</string>
     <string name="carlink_about_developer_label">Fejlesztő</string>
-    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">Közvetlenül az autó kijelzőjén fut, és támogatja az AutoKit és az AI Box adaptereket.</string>
     <string name="carlink_about_project_qr">Olvassa be a kódot a letöltési és frissítési oldal megnyitásához</string>
     <string name="carlink_about_thanks_qr">CarLink · F-e-n-y-x</string>
