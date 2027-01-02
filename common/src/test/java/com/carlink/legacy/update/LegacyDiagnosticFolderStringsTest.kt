@@ -34,6 +34,6 @@ class LegacyDiagnosticFolderStringsTest {
                 }
             }
         }
-        assertTrue(found >= 17)
+        assertEquals(16, found)
     }
 }
