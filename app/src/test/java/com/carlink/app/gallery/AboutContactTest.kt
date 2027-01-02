@@ -60,10 +60,17 @@ class AboutContactTest {
         assertEquals("حول", app.getString(R.string.carlink_about_title))
         assertEquals(View.LAYOUT_DIRECTION_RTL, app.resources.configuration.layoutDirection)
 
+        // Ordinary test runs advance a fixed number of frames; screenshot capture drives its own scrolling.
+        val manualClock = System.getProperty("carlink.screenshots") != "true"
+        if (manualClock) rule.mainClock.autoAdvance = false
         rule.setContent {
             CarLinkTheme(profile = UiProfile.CAR, themeMode = ThemeMode.DARK) {
                 AboutContent(previewFacts, onBack = {})
             }
+        }
+        if (manualClock) repeat(4) {
+            rule.mainClock.advanceTimeBy(500)
+            rule.waitForIdle()
         }
         val identity = rule.onNodeWithText("CarLinkBox", useUnmergedTree = true).fetchSemanticsNode()
         val developer = rule.onNodeWithText("نزار الحازمي", useUnmergedTree = true).fetchSemanticsNode()
