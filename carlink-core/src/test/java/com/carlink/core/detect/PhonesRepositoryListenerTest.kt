@@ -37,7 +37,7 @@ class PhonesRepositoryListenerTest {
         shadowOf(app).denyPermissions(Manifest.permission.BLUETOOTH_CONNECT)
         BluetoothProfileSupport.resetForTest()
         BluetoothProfileSupport.computeForTest = { emptyMap() } // بعد reset لأنها تصفّره
-        repo = PhonesRepository(app, viaModule = { false }) // نسخة 9: معزول عن بيئة الشاشة
+        repo = PhonesRepository(app, viaModule = { _, _ -> false }) // نسخة 9: معزول عن بيئة الشاشة
         repo.closeProxy = { _, proxy -> closed += proxy }
     }
 
