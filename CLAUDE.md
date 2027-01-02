@@ -89,3 +89,38 @@ Use these terms with the owner:
 - Stop and tell the owner before any change that could harm existing work.
 - After porting or rebasing the modern UI onto a new engine, re-check that earlier car fixes still
   exist. Example: the 10193 AutoKit guard in `SystemEventReceiver` was lost in the v1.1.2 rewire.
+
+## Credit what is taken from upstream
+
+Anything taken from F-e-n-y-x's CarLink is credited the way that project credits this one ("from
+0nezar0's Changan fork"): its `CHANGELOG.md` line ends with `(من CarLink للمطوّر F-e-n-y-x)`, and its
+`docs/VENDOR_CHANGES.md` row and commit message name the original commit (owner's rule, 2026-12-25).
+
+## Changes need evidence
+
+Agreed with the project owner on 2026-12-12, after a 2.0.28 condition added for a case that might
+happen broke CarPlay's source release:
+
+1. Fix only with evidence: a car log that shows the problem, or a defect the code shows will
+   happen (not one that might). Check a reviewer's claim against the code before acting on it.
+2. "Might happen" findings go on a list and are fixed only once a car log shows them.
+3. Keep each change small and on its own, so a regression points at one change.
+4. Behaviour proven in the car wins over a new idea; prefer going back to it over adding a condition.
+5. The car decides, not unit tests or reviews. Say plainly when a change was not tried in the car.
+
+## When a build is made (owner, 2026-12-26)
+
+The owner's words: «لن يتم بناء اي نسخه من قراءة تشخيص او اثنين باخطاء بسيطه. البناء يكون لاصلاح
+مشكله موجوده فعلا وحلها موثوق.»
+
+- No trial or release build comes from reading one or two logs, or for small or one-off errors.
+  Report what a log shows and stop there; do not offer a build as the next step.
+- A build is made only to fix a problem that really exists: seen again in car logs (or a defect the
+  code shows will happen, as in "Changes need evidence"), with its cause found in the code.
+- The fix must be trusted before it is built: the cause explains every log that shows the problem,
+  the change is small, reviewed, and covered by tests. A guess, or a fix for a cause still uncertain,
+  is not built; write it up as a note for the owner instead.
+- Diagnostics-only changes (new log lines) follow the same rule: they go into the next build that
+  is made for a real fix, not into a build of their own, unless the owner asks for one.
+- Lesson: builds 10205–10207 were each made from one or two logs and none fixed the problem; the
+  owner went back to 10204.
