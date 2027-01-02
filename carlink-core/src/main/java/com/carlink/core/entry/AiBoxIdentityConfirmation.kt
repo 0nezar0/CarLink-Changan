@@ -179,8 +179,7 @@ object AiBoxIdentityConfirmation {
                 file.write("")
             } else {
                 file.write(listOf(owner.session.toString(), ownerKey(owner.token), Process.myPid().toString(),
-                    k.descriptor, k.attachment).joinToString("
-"))
+                    k.descriptor, k.attachment).joinToString("\n"))
             }
             // Only on engine state transitions, wake the main overlay after the record is written.
             context.contentResolver.notifyChange(SharedOwner.uri(context), null, false)
@@ -277,9 +276,7 @@ internal class IdentityChoiceStore(path: File, private val legacy: () -> Identit
     }
 
     private fun encode(value: IdentityChoices): String =
-        (listOf("1") + value.boxes.sorted().map { "B $it" } + value.phones.sorted().map { "P $it" }).joinToString("
-", postfix = "
-")
+        (listOf("1") + value.boxes.sorted().map { "B $it" } + value.phones.sorted().map { "P $it" }).joinToString("\n", postfix = "\n")
 
     private fun migration(old: String?) = old?.let(::decode) ?: sanitize(legacy())
     fun read(): IdentityChoices = decode(file.update { old -> encode(migration(old)) })
