@@ -43,6 +43,11 @@ data class SessionRequest(
      * settings on every attempt of this request ([com.carlink.core.entry.AiBoxAndroidMode]).
      */
     val aiBox: Boolean = false,
+    /**
+     * A session this process took over from another CarLink process (the engine was already
+     * projecting): no engine was started here, and the car source was not asked for again.
+     */
+    val adopted: Boolean = false,
 )
 
 /** Something that must be fixed before a session can start; each has a one-tap fix in the UI. */
@@ -201,6 +206,11 @@ class SessionManager(
     private val elapsed: () -> Long = SystemClock::elapsedRealtime,
     /** Decides the performance experiments for a new connection request (docs/perf/LEDGER.md); once per request. */
     private val startPerfSession: () -> Unit = {},
+    /**
+     * The session shared by every CarLink process ([SharedOwner]); null keeps this manager on its own
+     * (tests that do not need it). Automatic starts claim it in one locked step, #sN comes from it.
+     */
+    private val owners: SessionOwners? = null,
 ) {
     /** A timestamp is present only if the AP reported a continuous period with no clients. */
     data class CarHotspotClientReading(val count: Int, val emptySinceMs: Long?)
@@ -360,10 +370,160 @@ class SessionManager(
          * false when it cannot try.
          */
         fun turnOnCarHotspot(done: (Boolean) -> Unit): Boolean = false
+
+        /**
+         * Another CarLink process owns the session now: stop this process's watchers of it (wheel keys,
+         * car source) without giving the car's source back; the new owner keeps it.
+         */
+        fun onOwnershipLost() {}
+
+        /** This process took over a running [engine] session from another process ([SessionRequest.adopted]). */
+        fun onAdopted(engine: Engine) {}
     }
 
-    private val _state = MutableStateFlow<SessionState>(SessionState.Idle)
-    val state: StateFlow<SessionState> = _state.asStateFlow()
+    private val _state = object {
+        val flow = MutableStateFlow<SessionState>(SessionState.Idle)
+        var value: SessionState
+            get() = flow.value
+            set(v) {
+                flow.value = v
+                publishOwner()
+            }
+    }
+    val state: StateFlow<SessionState> = _state.flow.asStateFlow()
+
+    /** This process's token in the shared owner record while it owns the session; null otherwise. */
+    var ownerToken: String? = null
+        private set
+    private var lastPublished: Pair<OwnerPhase, String?>? = null
+    /** An automatic start that waits for another process's session to finish stopping, and who asked. */
+    private data class DeferredStart(val request: SessionRequest, val by: String)
+    private var deferred: DeferredStart? = null
+
+    /** Whether this process owns the running session (always, without a shared record). */
+    fun ownsSession(): Boolean = owners == null || ownerToken != null
+
+    /** The session's phase and path into the shared record, when they changed and this process owns it. */
+    private fun publishOwner() {
+        val o = owners ?: return
+        val t = ownerToken ?: return
+        val s = _state.value
+        val phase = when {
+            s is SessionState.Active && s.phase == SessionState.Phase.Connected -> OwnerPhase.CONNECTED
+            s is SessionState.Active && s.phase == SessionState.Phase.Starting -> OwnerPhase.STARTING
+            s is SessionState.Active -> OwnerPhase.CONNECTING
+            running != null || stopping > 0 -> OwnerPhase.STOPPING
+            s is SessionState.Blocked && s.turningOnHotspot -> OwnerPhase.CONNECTING
+            else -> OwnerPhase.IDLE
+        }
+        val path = (s as? SessionState.Active)?.path?.name
+        if (lastPublished == phase to path) return
+        lastPublished = phase to path
+        val owned = runCatching { o.publish(t, phase, path) }.getOrDefault(true)
+        when {
+            !owned -> {
+                ownerToken = null
+                lastPublished = null
+                main.removeCallbacks(ownerBeat)
+                // Another process took the session (the driver asked there): let go of it here.
+                if (s.isActive) main.post { onOwnerRecordChanged() }
+            }
+            phase == OwnerPhase.IDLE -> {
+                ownerToken = null
+                lastPublished = null
+                main.removeCallbacks(ownerBeat)
+            }
+            else -> {
+                main.removeCallbacks(ownerBeat)
+                main.postDelayed(ownerBeat, SessionOwners.BEAT_MILLIS)
+            }
+        }
+    }
+
+    /** The owner's sign of life every minute while its session runs. */
+    private val ownerBeat: Runnable = Runnable {
+        val o = owners ?: return@Runnable
+        val t = ownerToken ?: return@Runnable
+        if (runCatching { o.beat(t) }.getOrDefault(true)) main.postDelayed(ownerBeat, SessionOwners.BEAT_MILLIS)
+        else onOwnerRecordChanged()
+    }
+
+    /** Set before [ownerToken] is known: a lost session must be let go once its owner is no longer this process. */
+    private var lettingGo = false
+
+    /**
+     * The shared record changed (another process announced it, or this one found it lost): run a
+     * start that waited for a stop, or let go of a session another process owns now.
+     */
+    fun onOwnerRecordChanged() {
+        val o = owners ?: return
+        val r = runCatching { o.read() }.getOrNull() ?: return
+        deferred?.let { (request, by) ->
+            if (!(r.phase == OwnerPhase.STOPPING && o.live(r))) {
+                deferred = null
+                main.removeCallbacks(deferredRetry)
+                start(request, by)
+                return
+            }
+        }
+        val current = _state.value
+        if (current.isActive && !lettingGo && ownedElsewhere(current)) return letGo(r)
+        // A followed session whose owner gave it up, or an adopted one whose link went: look again now.
+        if ((current as? SessionState.Active)?.request?.adopted == true) {
+            main.removeCallbacks(adoptedCheck)
+            if (ownerToken == null && (r.token.isEmpty() || !o.live(r))) {
+                note("the followed session ended in its owner process")
+                followerEnded()
+            } else {
+                main.postDelayed(adoptedCheck, if (ownerToken != null && !o.linkLive(r)) ADOPTED_LINK_GRACE_MILLIS else SessionOwners.BEAT_MILLIS)
+            }
+        }
+    }
+
+    /** This process ran the session (it is not a follower) and the record names another owner now. */
+    private fun ownedElsewhere(current: SessionState): Boolean {
+        val active = current as? SessionState.Active ?: return false
+        if (active.request.adopted && ownerToken == null) return false
+        val o = owners ?: return false
+        val r = o.read()
+        return r.token.isNotEmpty() && r.token != ownerToken && r.ownerPid != o.pid
+    }
+
+    /**
+     * Another process owns the session now (the driver started one there): this process stops its
+     * own watchers without giving the car's source back and goes idle. The Android Auto engine is
+     * left running for its new owner; CarPlay's engine lives in this process, so it stops.
+     */
+    private fun letGo(r: OwnerRecord) {
+        lettingGo = true
+        try {
+            note("session now belongs to pid=${r.ownerPid} #s${r.session}; this process lets go of it")
+            environment.onOwnershipLost()
+            ownerToken = null
+            lastPublished = null
+            main.removeCallbacks(ownerBeat)
+            offeredThisSession.clear()
+            token++
+            endAttempt(TryResult.STOPPED)
+            main.removeCallbacks(usbGoneCheck)
+            val engine = running
+            running = null
+            _state.value = SessionState.Idle
+            when (engine) {
+                null -> Unit
+                Engine.ANDROID_AUTO -> adapters.getValue(engine).forget()
+                else -> stopEngine(engine)
+            }
+        } finally {
+            lettingGo = false
+        }
+    }
+
+    private val deferredRetry = Runnable {
+        val (request, by) = deferred ?: return@Runnable
+        deferred = null
+        start(request, by)
+    }
 
     private val _pendingSwitch = MutableStateFlow<SessionRequest?>(null)
 
@@ -585,8 +745,14 @@ class SessionManager(
                 main.post {
                     if (projecting) {
                         note("kept a running ${adapter.engine} session after a restart of this process")
-                        keptOrphan = adapter.engine
-                        stopping--; drainAfterStop()
+                        if (owners != null) {
+                            stopping--
+                            adoptRunning(adapter.engine)
+                            drainAfterStop()
+                        } else {
+                            keptOrphan = adapter.engine
+                            stopping--; drainAfterStop()
+                        }
                     } else if (!adapter.hasSession()) {
                         // Only the engine's process was alive (e.g. prewarmed): nothing to stop.
                         stopping--; drainAfterStop()
@@ -598,6 +764,73 @@ class SessionManager(
                 }
             }
         }
+    }
+
+    /**
+     * The engine still projects a session this process did not start (the main process restarted,
+     * or a quick boot left two of them, CS75 2026-12-16): Home shows it as it is instead of idle, and
+     * a driver's stop or switch stops it properly. A live owner elsewhere keeps it and this process
+     * follows ([ownsSession] false: no wheel keys, source or watchers here); a dead or unknown owner's
+     * session is taken over with its #sN ([SessionOwners.adopt]).
+     */
+    private fun adoptRunning(engine: Engine) {
+        val o = owners ?: return
+        if (_state.value !is SessionState.Idle) return
+        val r = runCatching { o.read() }.getOrNull() ?: return
+        val follow = r.ownerPid > 0 && r.ownerPid != o.pid && o.ownerLive(r) && r.token.isNotEmpty()
+        val record = if (follow) r else runCatching { o.adopt(engine.name) }.getOrNull() ?: return
+        sessionId = record.session
+        val path = runCatching { WirelessPath.valueOf(record.path) }.getOrNull()
+        val transport = runCatching { Transport.valueOf(record.transport) }.getOrDefault(Transport.WIRELESS)
+        val request = SessionRequest(engine, transport, record.phone.ifEmpty { null }, null, adopted = true)
+        running = engine
+        if (follow) {
+            note("following the running $engine session on ${path ?: "an unknown path"}, owned by pid=${r.ownerPid}")
+            _state.value = SessionState.Active(request, path, 1, SessionState.Phase.Connected)
+            main.removeCallbacks(adoptedCheck)
+            main.postDelayed(adoptedCheck, SessionOwners.BEAT_MILLIS)
+            return
+        }
+        ownerToken = record.token
+        lastPublished = OwnerPhase.CONNECTED to record.path.ifEmpty { null }
+        note("adopted the running $engine session on ${path ?: "an unknown path"}${if (r.ownerPid > 0 && r.ownerPid != o.pid) " (its owner pid=${r.ownerPid} is gone)" else ""}")
+        _state.value = SessionState.Active(request, path, 1, SessionState.Phase.Connected)
+        main.removeCallbacks(ownerBeat)
+        main.postDelayed(ownerBeat, SessionOwners.BEAT_MILLIS)
+        main.removeCallbacks(adoptedCheck)
+        main.postDelayed(adoptedCheck, if (!o.linkLive(record)) ADOPTED_LINK_GRACE_MILLIS else SessionOwners.BEAT_MILLIS)
+        environment.onAdopted(engine)
+    }
+
+    private val adoptedCheck: Runnable = Runnable {
+        val o = owners ?: return@Runnable
+        val current = _state.value as? SessionState.Active ?: return@Runnable
+        if (!current.request.adopted) return@Runnable
+        val r = runCatching { o.read() }.getOrNull() ?: return@Runnable
+        when {
+            ownerToken == null && (r.token.isEmpty() || !o.live(r)) -> {
+                note("the followed session ended in its owner process")
+                followerEnded()
+            }
+            ownerToken == null && !o.ownerLive(r) -> {
+                running = null
+                _state.value = SessionState.Idle
+                adoptRunning(current.request.engine)
+            }
+            ownerToken != null && !o.linkLive(r) -> {
+                note("the adopted ${current.request.engine} session has no live link any more; stopping it")
+                stop()
+            }
+            else -> main.postDelayed(adoptedCheck, SessionOwners.BEAT_MILLIS)
+        }
+    }
+
+    /** A followed session ended in its owner process: idle here, without touching the engine. */
+    private fun followerEnded() {
+        val engine = running
+        running = null
+        _state.value = SessionState.Idle
+        engine?.let { adapters.getValue(it).forget() }
     }
 
     // --- Triggers ------------------------------------------------------------------------------
@@ -826,7 +1059,7 @@ class SessionManager(
                 if (decision is PhoneChoice.Decision.Ask) {
                     note("Bluetooth $engine phone while a phone of the other kind is connected too; asking the driver")
                     _pendingChoice.value = decision.phones
-                } else start(SessionRequest(engine, Transport.WIRELESS, address, labelled(address, phoneName)))
+                } else start(SessionRequest(engine, Transport.WIRELESS, address, labelled(address, phoneName), automatic = true), "bluetooth")
             }
         }
     }
@@ -875,7 +1108,7 @@ class SessionManager(
      * Bluetooth car kit, so the phone never connects to it by itself (DA§11.3). Same rules as a
      * Bluetooth wake, plus: only from idle, at most once per [HOME_AUTO_START_COOLDOWN_MILLIS].
      */
-    fun onHomeShown(address: String?, kind: PhoneKind?, phoneName: String?) {
+    fun onHomeShown(address: String?, kind: PhoneKind?, phoneName: String?, by: String = "home") {
         keptProjectionEnded()
         val engine = kind?.engine ?: return
         if (address == null) return
@@ -894,7 +1127,7 @@ class SessionManager(
             else -> {
                 lastHomeAutoStart = now
                 note("Home shown: connecting the last phone ($engine)")
-                start(SessionRequest(engine, Transport.WIRELESS, address, labelled(address, phoneName)))
+                start(SessionRequest(engine, Transport.WIRELESS, address, labelled(address, phoneName), automatic = true), by)
             }
         }
     }
@@ -1317,7 +1550,12 @@ class SessionManager(
         return true
     }
 
-    private fun start(asked: SessionRequest) {
+    private fun ignoredStart(request: SessionRequest, by: String, reason: String, ownerPid: Int?) {
+        val who = if (ownerPid != null && ownerPid > 0) " (requested by $by, owner pid=$ownerPid)" else " (requested by $by)"
+        note("start ${request.engine} ignored: $reason$who", session = 0)
+    }
+
+    private fun start(asked: SessionRequest, by: String = if (asked.automatic) "auto" else "driver") {
         // Keep the separate AutoKit screen isolated without changing the AI Box route.
         if (com.carlink.core.autokit.AutoKitRoute.holdsSession()) {
             note("AutoKit screen owns the projection; close it first")
@@ -1332,14 +1570,45 @@ class SessionManager(
             return
         }
         val request = ofThisDrive(asked)
+        // One session for every CarLink process: an automatic start reads, decides and writes "starting"
+        // in one locked step (three requests within a second after a quick boot, CS75 2026-12-16).
+        val claimed = owners?.let { o ->
+            val engine = request.engine.name
+            val transport = request.transport.name
+            if (!request.automatic) return@let o.claimUser(engine, transport, request.phoneAddress)
+            when (val c = runCatching { o.claimAutomatic(engine, transport, request.phoneAddress) }.getOrNull()) {
+                is SessionOwners.Claim.Started -> c
+                is SessionOwners.Claim.Ignored -> return ignoredStart(request, by,
+                    "session #s${c.record.session} already ${c.record.describe()}", c.record.ownerPid)
+                is SessionOwners.Claim.Deferred -> {
+                    note("start ${request.engine} deferred until session #s${c.record.session} has stopped (requested by $by, owner pid=${c.record.ownerPid})", session = 0)
+                    deferred = DeferredStart(request, by)
+                    main.removeCallbacks(deferredRetry)
+                    main.postDelayed(deferredRetry, DEFERRED_RETRY_MILLIS)
+                    return
+                }
+                SessionOwners.Claim.Paused -> return ignoredStart(request, by, "automatic starts are paused by the driver", null)
+                // The record could not be read: decide as before (this process's own state).
+                null -> null
+            }
+        }
         request.phoneAddress?.let(::forgetServiceRead)
         _pendingChoice.value = null // a phone is starting: an open "Which phone?" is answered
-        sessionId++
+        // Stop any previous local session before attaching the new owner token so its Idle transition
+        // does not clear the newly claimed record.
+        ownerToken = null
+        lastPublished = null
+        stop()
+        sessionId = claimed?.session ?: (sessionId + 1)
+        if (claimed != null) {
+            ownerToken = claimed.token
+            lastPublished = null
+        }
         WiredDrops.newSession()
-        note("start ${request.engine} ${request.transport} known=${request.phoneAddress != null}")
+        note("start ${request.engine} ${request.transport} known=${request.phoneAddress != null}" +
+            (if (owners != null && request.automatic) " (requested by $by)" else ""))
         usbLeftWhileProjecting = false
         returnedUsbAttach = null
-        stop()
         recoveries.clear()
         everConnected = false
         phoneAnswered = false
@@ -1466,7 +1735,7 @@ class SessionManager(
         // started the same blocked session again, several times a second (issue #20).
         if (warm) warmUp(request)
         val plan = SessionPlan(request.engine, request.transport, path, request.phoneAddress, request.phoneName,
-            request.usbAttach, attempt = index + 1, selfMode = request.selfMode, aiBox = request.aiBox)
+            request.usbAttach, attempt = index + 1, selfMode = request.selfMode, aiBox = request.aiBox, ownerToken = ownerToken)
         _state.value = SessionState.Active(shown(request), path, index + 1, phase, notice)
         running = request.engine
         environment.onEngaged(request.engine)
@@ -2237,6 +2506,7 @@ class SessionManager(
     }
 
     private fun drainAfterStop() {
+        if (stopping == 0) publishOwner()
         while (stopping == 0 && afterStop.isNotEmpty()) afterStop.removeFirst().invoke()
     }
 
@@ -2255,6 +2525,8 @@ class SessionManager(
         const val REJOIN_RECHECK_WINDOW_MILLIS = 4_000L
         const val REJOIN_RECHECK_MILLIS = 250L
         const val USB_GONE_GRACE_MILLIS = 3_500L
+        const val DEFERRED_RETRY_MILLIS = 20_000L
+        const val ADOPTED_LINK_GRACE_MILLIS = 20_000L
         /** CarLink, restored from 10216. */
         const val USB_GONE_AA_START_GRACE_MILLIS = UsbPriorityHold.ABSENT_GRACE_MS
 

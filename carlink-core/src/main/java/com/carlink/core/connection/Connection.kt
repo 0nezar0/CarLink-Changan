@@ -41,6 +41,8 @@ object Connection {
         instance ?: create(context.applicationContext).also {
             instance = it
             val app = context.applicationContext
+            // Another CarLink process changed the shared session (SharedOwner): look at it on the main thread.
+            SharedOwner.observe(app, Handler(Looper.getMainLooper())) { it.onOwnerRecordChanged() }
             watchRadios(app, it)
             watchFceWheelKeys(app, it)
             watchAudio(app, it) // CarLink, restored from 10216
@@ -77,7 +79,14 @@ object Connection {
             var wasConnected = false
             sessions.state.collect { current ->
                 val isConnected = current is SessionState.Active && current.phase == SessionState.Phase.Connected
-                if (isConnected && !wasConnected) FceWheelKeys.start(app, current.request.engine)
+                if (isConnected && !wasConnected && sessions.ownsSession()) {
+                    if (current.request.adopted) {
+                        val recorded = runCatching { SharedOwner.get(app).read().source }.getOrNull()
+                        FceWheelKeys.adopt(app, current.request.engine, sessions.ownerToken, recorded)
+                    } else {
+                        FceWheelKeys.start(app, current.request.engine, sessions.ownerToken)
+                    }
+                }
                 if (wasConnected && !isConnected) FceWheelKeys.stop()
                 wasConnected = isConnected
             }
@@ -297,6 +306,7 @@ object Connection {
             main = Handler(Looper.getMainLooper()),
             profiles = ConnectionProfiles.sharedPreferences(app),
             startPerfSession = { Perf.experiments?.startSession { Perf.facts(app) } },
+            owners = SharedOwner.get(app),
         )
     }
 
