@@ -32,7 +32,6 @@
     <string name="carlink_switcher_stereo_home_value">المشغّل</string>
     <string name="carlink_switcher_connected_for">متصل · %1$s</string>
     <string name="carlink_about_developer_label">المطور</string>
-    <string name="carlink_about_developer_name">نزار الحازمي</string>
     <string name="carlink_about_project_adapters">يعمل مباشرة على شاشة السيارة، ويدعم قطعة AutoKit وقطعة AI Box.</string>
     <string name="carlink_about_project_qr">امسح الرمز لصفحة التنزيل والتحديثات</string>
     <string name="carlink_about_updates">التحديثات</string>

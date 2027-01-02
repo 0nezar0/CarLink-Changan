@@ -33,7 +33,6 @@
     <string name="carlink_switcher_stereo_home_value">Écran d’accueil</string>
     <string name="carlink_switcher_connected_for">Connecté · %1$s</string>
     <string name="carlink_about_developer_label">Développeur</string>
-    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">Fonctionne directement sur l’écran de la voiture et prend en charge les adaptateurs AutoKit et AI Box.</string>
     <string name="carlink_about_project_qr">Scannez le code pour accéder à la page de téléchargement et de mises à jour</string>
     <string name="carlink_about_updates">Mises à jour</string>

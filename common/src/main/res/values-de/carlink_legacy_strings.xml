@@ -33,7 +33,6 @@
     <string name="carlink_switcher_stereo_home_value">Launcher</string>
     <string name="carlink_switcher_connected_for">Verbunden · %1$s</string>
     <string name="carlink_about_developer_label">Entwickler</string>
-    <string name="carlink_about_developer_name">Nezar Alhazmi</string>
     <string name="carlink_about_project_adapters">Läuft direkt auf dem Fahrzeugdisplay und unterstützt AutoKit- und AI-Box-Adapter.</string>
     <string name="carlink_about_project_qr">Code scannen, um die Download- und Update-Seite zu öffnen</string>
     <string name="carlink_about_updates">Updates</string>

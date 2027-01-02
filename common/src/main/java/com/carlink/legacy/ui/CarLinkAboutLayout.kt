@@ -143,7 +143,8 @@ class CarLinkAboutLayout(
         val developerText = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         developerText.addView(cardHeader(context.getString(R.string.carlink_about_developer_label)))
         developerText.addView(TextView(context).apply {
-            text = context.getString(R.string.carlink_about_developer_name)
+            val developerName = context.getString(R.string.carlink_about_developer_name)
+            text = if (isRtl) ltrValue(developerName) else developerName
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 18f else 20f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
