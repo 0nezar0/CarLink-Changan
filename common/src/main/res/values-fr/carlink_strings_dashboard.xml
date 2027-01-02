@@ -238,4 +238,6 @@ Le sans-fil exige que votre téléphone dialogue avec le Bluetooth de cet écran
     <string name="carlink_repair_confirm">Oublier et associer à nouveau</string>
     <string name="carlink_repair_settings_detail">Si le sans-fil reste bloqué : recommencez avec un téléphone</string>
     <string name="carlink_home_error_iphone_hotspot_body">Connectez l\'iPhone et la voiture à un autre réseau, comme un routeur ou un autre téléphone</string>
+    <string name="carlink_home_error_box_iphone_title">Le boîtier est en mode iPhone</string>
+    <string name="carlink_home_error_box_iphone_body">Cet écran n’accepte pas le mode iPhone du boîtier. Passez le boîtier en mode Android Auto, puis débranchez-le et rebranchez-le.</string>
 </resources>

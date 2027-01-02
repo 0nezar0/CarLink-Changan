@@ -238,4 +238,6 @@ Il wireless richiede che il telefono dialoghi con il Bluetooth di questo schermo
     <string name="carlink_repair_confirm">Dimentica e associa di nuovo</string>
     <string name="carlink_repair_settings_detail">Se il wireless continua a bloccarsi: ricomincia con un telefono</string>
     <string name="carlink_home_error_iphone_hotspot_body">Collega l\'iPhone e l\'auto a un\'altra rete, ad esempio un router o un altro telefono</string>
+    <string name="carlink_home_error_box_iphone_title">Il box è in modalità iPhone</string>
+    <string name="carlink_home_error_box_iphone_body">Questo schermo non accetta la modalità iPhone del box. Passa il box in modalità Android Auto, poi scollegalo e ricollegalo.</string>
 </resources>

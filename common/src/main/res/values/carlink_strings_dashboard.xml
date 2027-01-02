@@ -256,4 +256,6 @@
     <string name="carlink_home_open_settings">Open settings</string>
     <string name="carlink_home_phone_connected">Connected to the car</string>
     <string name="carlink_home_phone_not_nearby">Paired</string>
+    <string name="carlink_home_error_box_iphone_title">The box is in iPhone mode</string>
+    <string name="carlink_home_error_box_iphone_body">This screen does not accept the box\'s iPhone mode. Switch the box to Android Auto mode, then unplug it and plug it in again.</string>
 </resources>

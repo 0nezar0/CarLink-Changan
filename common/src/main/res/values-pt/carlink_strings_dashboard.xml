@@ -238,4 +238,6 @@ A ligação sem fios precisa que o telemóvel fale com o Bluetooth deste ecrã. 
     <string name="carlink_repair_confirm">Esquecer e voltar a emparelhar</string>
     <string name="carlink_repair_settings_detail">Quando a ligação sem fios fica presa: recomece com um telemóvel</string>
     <string name="carlink_home_error_iphone_hotspot_body">Ligue o iPhone e o carro a outra rede, como um router ou outro telemóvel</string>
+    <string name="carlink_home_error_box_iphone_title">A caixa está em modo iPhone</string>
+    <string name="carlink_home_error_box_iphone_body">Este ecrã não aceita o modo iPhone da caixa. Mude a caixa para o modo Android Auto, depois desligue-a e volte a ligá-la.</string>
 </resources>

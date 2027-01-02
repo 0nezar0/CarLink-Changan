@@ -238,4 +238,6 @@ A vezeték nélküli kapcsolathoz a telefonnak ennek a képernyőnek a Bluetooth
     <string name="carlink_repair_confirm">Elfelejtés és újrapárosítás</string>
     <string name="carlink_repair_settings_detail">Ha a vezeték nélküli kapcsolat elakad: kezdje újra egy telefonnal</string>
     <string name="carlink_home_error_iphone_hotspot_body">Csatlakoztasd az iPhone-t és az autót egy másik hálózathoz, például egy routerhez vagy egy másik telefonhoz</string>
+    <string name="carlink_home_error_box_iphone_title">A doboz iPhone módban van</string>
+    <string name="carlink_home_error_box_iphone_body">Ez a képernyő nem fogadja el a doboz iPhone módját. Váltsd a dobozt Android Auto módba, majd húzd ki és csatlakoztasd újra.</string>
 </resources>

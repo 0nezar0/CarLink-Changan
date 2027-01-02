@@ -238,4 +238,6 @@ La conexión inalámbrica necesita que el teléfono hable con el Bluetooth de es
     <string name="carlink_repair_confirm">Olvidar y volver a emparejar</string>
     <string name="carlink_repair_settings_detail">Si la conexión inalámbrica se queda atascada: empieza de nuevo con un teléfono</string>
     <string name="carlink_home_error_iphone_hotspot_body">Conecta el iPhone y el coche a otra red, como un router u otro teléfono</string>
+    <string name="carlink_home_error_box_iphone_title">La caja está en modo iPhone</string>
+    <string name="carlink_home_error_box_iphone_body">Esta pantalla no acepta el modo iPhone de la caja. Cambia la caja al modo Android Auto, desconéctala y vuelve a conectarla.</string>
 </resources>

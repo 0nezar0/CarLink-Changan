@@ -238,4 +238,6 @@ Kablosuz için telefonunuzun bu ekranın Bluetooth’uyla konuşması gerekir. B
     <string name="carlink_repair_confirm">Unut ve yeniden eşleştir</string>
     <string name="carlink_repair_settings_detail">Kablosuz takılıp kalırsa: bir telefonla baştan başlayın</string>
     <string name="carlink_home_error_iphone_hotspot_body">iPhone\'u ve arabayı yönlendirici ya da başka bir telefon gibi başka bir ağa bağlayın</string>
+    <string name="carlink_home_error_box_iphone_title">Kutu iPhone modunda</string>
+    <string name="carlink_home_error_box_iphone_body">Bu ekran kutunun iPhone modunu kabul etmiyor. Kutuyu Android Auto moduna geçirin, ardından çıkarıp yeniden takın.</string>
 </resources>

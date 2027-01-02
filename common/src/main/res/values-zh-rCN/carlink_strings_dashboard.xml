@@ -237,4 +237,6 @@
     <string name="carlink_repair_confirm">忘记并重新配对</string>
     <string name="carlink_repair_settings_detail">如果无线连接反复卡住：用一部手机重新开始</string>
     <string name="carlink_home_error_iphone_hotspot_body">请将 iPhone 和汽车连接到其他网络，例如路由器或另一部手机</string>
+    <string name="carlink_home_error_box_iphone_title">盒子处于 iPhone 模式</string>
+    <string name="carlink_home_error_box_iphone_body">此屏幕不支持盒子的 iPhone 模式。请将盒子切换到 Android Auto 模式，然后拔下并重新插入。</string>
 </resources>

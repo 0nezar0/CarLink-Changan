@@ -10,6 +10,8 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
 import android.widget.FrameLayout
+import com.carlink.legacy.aibox.LegacyAiBoxIphoneMode
+import com.carlink.legacy.autokit.LegacyBoxLog
 import com.carlink.legacy.connection.LegacySessionSettings
 import com.carlink.legacy.connection.LegacyWirelessPath
 import com.shilapi.xcertplay.AirPlayPersistence
@@ -55,6 +57,7 @@ internal class CarLinkWaitingScreen(private val activity: Activity, private val 
     private var shownNight: Boolean? = null
     private var step = 0
     private var failed = false
+    private var boxIphoneModeRefused = false
     /** The engine's sentence says something the driver must know or do, not just which step is running. */
     private var said = false
     private var reachingSince = SystemClock.elapsedRealtime()
@@ -67,8 +70,12 @@ internal class CarLinkWaitingScreen(private val activity: Activity, private val 
     }
 
     fun onStatus(status: CarPlayStatus) {
-        val next = stepOf(status, AirPlayPersistence.loadWirelessEnabled(activity))
+        val wireless = AirPlayPersistence.loadWirelessEnabled(activity)
+        val next = stepOf(status, wireless)
         failed = status is CarPlayStatus.Failed
+        boxIphoneModeRefused = status is CarPlayStatus.Failed &&
+            LegacyAiBoxIphoneMode.isLikelyBoxRefusal(activity, wireless, status.message)
+        if (boxIphoneModeRefused) LegacyBoxLog.add("AiBox", "wired CarPlay refused by likely iPhone-mode box")
         said = status == CarPlayStatus.WaitingForMfi || status == CarPlayStatus.RequestingMfiPermission ||
             status == CarPlayStatus.RequestingIphonePermission
         if (next != null) {
@@ -93,6 +100,7 @@ internal class CarLinkWaitingScreen(private val activity: Activity, private val 
     private fun restart() {
         step = 0
         failed = false
+        boxIphoneModeRefused = false
         said = false
         reachingSince = SystemClock.elapsedRealtime()
     }
@@ -120,9 +128,10 @@ internal class CarLinkWaitingScreen(private val activity: Activity, private val 
                 step = step,
                 notAnswering = silent,
                 wireless = wireless,
-                problem = if (failed || action != null) source.stage else null,
-                message = source.stage.takeIf { said },
-                hint = source.hint,
+                problem = if (boxIphoneModeRefused) activity.getString(R.string.carlink_home_error_box_iphone_title)
+                    else if (failed || action != null) source.stage else null,
+                message = source.stage.takeIf { said && !boxIphoneModeRefused },
+                hint = if (boxIphoneModeRefused) activity.getString(R.string.carlink_home_error_box_iphone_body) else source.hint,
                 technical = source.technical.takeIf { LegacySettingsPrefs.advancedDiagnostics(activity) },
                 action = action?.first,
             ),

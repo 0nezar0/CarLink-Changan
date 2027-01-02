@@ -237,4 +237,6 @@ Wayarles memerlukan telefon anda berkomunikasi dengan Bluetooth skrin ini. Pada 
     <string name="carlink_repair_confirm">Lupakan dan pasangkan semula</string>
     <string name="carlink_repair_settings_detail">Apabila wayarles terus tersekat: mula semula dengan satu telefon</string>
     <string name="carlink_home_error_iphone_hotspot_body">Sambungkan iPhone dan kereta ke rangkaian lain, seperti penghala atau telefon lain</string>
+    <string name="carlink_home_error_box_iphone_title">Kotak berada dalam mod iPhone</string>
+    <string name="carlink_home_error_box_iphone_body">Skrin ini tidak menerima mod iPhone kotak tersebut. Tukar kotak ke mod Android Auto, kemudian cabut dan sambung semula.</string>
 </resources>
