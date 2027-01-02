@@ -279,6 +279,9 @@ class VideoDecoder(
     // never sent; high means frames are arriving faster than the codec drains them, which on a
     // healthy link is the signature of a burst after the link went quiet.
     @Volatile private var inputWaitMs = 0L
+    // CarLink: input totals for the cross-process Connection status reading, retained across decoder restarts.
+    private val liveReceived = java.util.concurrent.atomic.AtomicLong()
+    private val liveBytes = java.util.concurrent.atomic.AtomicLong()
     private var lastThroughputLogMs = 0L
     private var lastLoggedFramesFed = 0L
     private var lastLoggedFramesDropped = 0L
@@ -665,6 +668,8 @@ class VideoDecoder(
             // all, which is what the "Fallback to negotiated dimensions" line reports - measured
             // once per relaunch, on every backend, in every capture of the video-black round 6.
             if (DecoderStopPolicy.endsSession(reason)) {
+                liveReceived.set(0) // CarLink: only a real session end resets these totals.
+                liveBytes.set(0) // CarLink
                 codecTypePinned = false
                 renderedThisSession = false
                 vps = null
@@ -730,6 +735,12 @@ class VideoDecoder(
         synchronized(this) {
             // Input-side liveness: bytes are arriving from the phone right now.
             lastInputBytesReceivedMs = SystemClock.elapsedRealtime()
+            // CarLink: publish the ordinary Connection status reading independently of advanced diagnostics.
+            if (size > 0) {
+                liveReceived.incrementAndGet()
+                liveBytes.addAndGet(size.toLong())
+                publishConnectionStatus()
+            }
 
             // Check if a restart was requested by output thread
             if (decoderNeedsRestart) {
@@ -954,12 +965,29 @@ class VideoDecoder(
      */
     private fun notifyFrameDropped() {
         framesDropped++
+        publishConnectionStatus() // CarLink
         val now = SystemClock.elapsedRealtime()
         if (VideoRecoveryPolicy.shouldRequestOnDroppedFrame(lastFrameRenderedMs != 0L, now, lastDropKeyframeRequestMs)) {
             lastDropKeyframeRequestMs = now
             AppLog.w("VideoDecoder: dropped a reference frame, requesting keyframe")
             onFrameDropped?.invoke()
         }
+    }
+
+    // CarLink: Settings › Diagnostics › Connection status reads these figures from :aa.
+    private fun publishConnectionStatus() {
+        com.andrerinas.openheadunit.HostMediaSnapshot.write(
+            width = mWidth,
+            height = mHeight,
+            configuredFps = settings.fpsLimit,
+            codec = currentCodecType.name,
+            decoderName = currentCodecName,
+            received = liveReceived.get(),
+            rendered = framesRendered,
+            dropped = framesDropped,
+            late = framesSkippedAtRender,
+            bytes = liveBytes.get(),
+        )
     }
 
     /**
@@ -1103,6 +1131,7 @@ class VideoDecoder(
         frameCount += renderedFrames
         // The bundled decoder has no output thread, so drive the throughput tick from here.
         framesRendered += renderedFrames
+        publishConnectionStatus() // CarLink: bundled HEVC has no output thread.
         logThroughput()
         val now = System.currentTimeMillis()
         val elapsed = now - lastFpsLogTime
@@ -1963,6 +1992,7 @@ class VideoDecoder(
                         frameCount = 0
                         lastFpsLogTime = now
                     }
+                    publishConnectionStatus() // CarLink
                 } else if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     handleOutputFormatChange(currentCodec.outputFormat)
                 }
