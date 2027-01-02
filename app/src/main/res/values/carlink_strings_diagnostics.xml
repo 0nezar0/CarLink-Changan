@@ -353,6 +353,7 @@
     <string name="carlink_about_developer_label">Developer</string>
     <string name="carlink_about_developer_name" translatable="false">nezar alhazmi</string>
     <string name="carlink_about_developer_nickname" translatable="false">0nezar0</string>
+    <string name="carlink_about_project_qr_caption" translatable="false">CarLinkBox · 0nezar0</string>
     <string name="carlink_about_project_adapters">Runs directly on the car screen and supports the AutoKit and AI Box adapters.</string>
     <string name="carlink_about_project_qr">Scan the code for the download and updates page</string>
     <string name="carlink_about_thanks_qr">CarLink · F-e-n-y-x</string>

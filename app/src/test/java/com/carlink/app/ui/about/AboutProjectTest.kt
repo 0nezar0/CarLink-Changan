@@ -47,10 +47,13 @@ class AboutProjectTest {
         val adapters = rule.onNodeWithText(context.getString(R.string.carlink_about_project_adapters)
             .replace("(AutoKit)", ltr("(AutoKit)")).replace("(AI Box)", ltr("(AI\u00A0Box)")))
         val caption = rule.onNodeWithText(context.getString(R.string.carlink_about_project_qr), useUnmergedTree = true)
+        assertEquals("CarLinkBox · 0nezar0", context.getString(R.string.carlink_about_project_qr_caption))
+        val nameCaption = rule.onNodeWithText(ltr("CarLinkBox · 0nezar0"), useUnmergedTree = true)
+        val pageLink = rule.onNodeWithText(ltr("0nezar0.github.io/carlink-releases/box/"), useUnmergedTree = true)
         val code = rule.onNodeWithContentDescription(
             context.getString(R.string.carlink_about_qr_a11y, "0nezar0.github.io/carlink-releases/box/"),
             useUnmergedTree = true)
-        for (node in listOf(label, title, nickname, adapters, code, caption)) {
+        for (node in listOf(label, title, nickname, adapters, code, nameCaption, pageLink, caption)) {
             if (scroll) node.performScrollTo()
             node.assertIsDisplayed()
         }
