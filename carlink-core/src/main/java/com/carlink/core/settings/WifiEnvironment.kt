@@ -105,7 +105,10 @@ object WifiEnvironmentReader {
                 else -> false
             }
         } else null
-        val hotspotOn = runCatching { CarHotspotStatus.isEnabled(context) }.getOrNull()
+        // A live Android Auto link on the car hotspot means it is on, whatever the reading says: on the CS75
+        // (Android 9) it read "off" under a connected session and CarLink switched tethering on again (2026-12-16).
+        val hotspotOn = CarHotspotTruth.decide(runCatching { CarHotspotStatus.isEnabled(context) }.getOrNull(),
+            runCatching { com.carlink.core.connection.SharedOwner.get(context).liveLinkOn(WirelessPath.CAR_HOTSPOT.name) }.getOrDefault(false))
         val joined = if (wifiNetworks == 1) ssid else null
         return WifiEnvironment(
             joinedNetworks = wifiNetworks,
