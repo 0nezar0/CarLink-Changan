@@ -186,6 +186,24 @@ class CarLinkAboutLayout(
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             contentDescription = caption
         }, LinearLayout.LayoutParams(qrSize, qrSize))
+        // The app name and the developer's nickname, then the page link, as under the F-e-n-y-x code in the main edition.
+        projectCode.addView(TextView(context).apply {
+            val name = context.getString(R.string.carlink_about_project_qr_caption)
+            text = if (isRtl) ltrValue(name) else name
+            setTextColor(palette.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, context.dpPx(8), 0, 0)
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        projectCode.addView(TextView(context).apply {
+            val link = PROJECT_URL.removePrefix("https://")
+            text = if (isRtl) ltrValue(link) else link
+            setTextColor(palette.textTertiary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            gravity = Gravity.CENTER
+            setPadding(0, context.dpPx(2), 0, 0)
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         projectCode.addView(TextView(context).apply {
             text = caption
             setTextColor(palette.textSecondary)
