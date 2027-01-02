@@ -351,4 +351,12 @@
     <string name="carlink_settings_car_hotspot_button">热点设置</string>
     <string name="carlink_settings_hotspot_notice">请在车机设置中打开热点，然后让手机连接该热点。如果打开的是通用设置页面，请在网络设置中查找热点。</string>
     <string name="carlink_settings_hotspot_unavailable">无法打开设置。请在车机屏幕上打开热点设置。</string>
+    <string name="carlink_carplay_logo">CarPlay 车辆标志</string>
+    <string name="carlink_carplay_logo_automatic">自动</string>
+    <string name="carlink_carplay_logo_custom">自定义图片</string>
+    <string name="carlink_carplay_logo_reset">恢复默认标志</string>
+    <string name="carlink_carplay_logo_detail">选择 CarPlay 车辆按钮的图片。自动模式在长安车辆中使用长安标志，其他车辆使用 CarLinkBox 标志。图片等比适配，不裁剪或拉伸；更改在下次连接 CarPlay 时生效。 自动选择适用于原生 CarPlay，包括兼容的 AI Box 设备。</string>
+    <string name="carlink_carplay_logo_autokit_upload">将自定义标志应用到 AutoKit</string>
+    <string name="carlink_carplay_logo_autokit_upload_detail">请先选择自定义图片，再启用此选项，以便在下次连接 AutoKit 时将标志写入盒子。标志可能永久保存在盒子中。关闭此选项或在此恢复默认设置可阻止后续写入，但不会恢复盒子原来的标志。</string>
+    <string name="carlink_carplay_logo_error">无法读取或保存图片，请选择有效图片。</string>
 </resources>

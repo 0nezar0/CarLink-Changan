@@ -394,4 +394,12 @@
     <string name="carlink_settings_car_hotspot_button">Hotspot settings</string>
     <string name="carlink_settings_hotspot_notice">Turn on the hotspot in the car settings, then connect your phone to it. If the main settings screen opens, look for the hotspot under network settings.</string>
     <string name="carlink_settings_hotspot_unavailable">Could not open settings. Open hotspot settings from the car screen.</string>
+    <string name="carlink_carplay_logo">CarPlay car logo</string>
+    <string name="carlink_carplay_logo_automatic">Automatic</string>
+    <string name="carlink_carplay_logo_custom">Custom image</string>
+    <string name="carlink_carplay_logo_reset">Restore default logo</string>
+    <string name="carlink_carplay_logo_detail">Choose an image for the car button in CarPlay. Automatic uses the Changan logo on Changan and CarLinkBox on other cars. The image fits without cropping or stretching; changes apply on the next CarPlay connection. Automatic logo selection applies to native CarPlay, including compatible AI Box devices.</string>
+    <string name="carlink_carplay_logo_autokit_upload">Apply custom logo to AutoKit</string>
+    <string name="carlink_carplay_logo_autokit_upload_detail">Choose a custom image first, then enable this option to write the logo into the adapter on the next AutoKit connection. The logo may persist in the adapter. Turning this off or restoring the default here stops future writes but does not restore the adapter’s original logo.</string>
+    <string name="carlink_carplay_logo_error">Could not read or save the image. Choose a valid image.</string>
 </resources>

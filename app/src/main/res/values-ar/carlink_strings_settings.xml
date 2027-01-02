@@ -383,4 +383,12 @@
     <string name="carlink_settings_same_wifi_wired_detail">خاص بـ CarPlay. تتصل الشاشة بالموجّه عبر محوّل USB إلى إيثرنت، ويتصل الآيفون بشبكة Wi-Fi المحددة أعلاه.</string>
     <string name="carlink_settings_aa_back">استخدام زر الرجوع للتنقل داخل Android Auto</string>
     <string name="carlink_settings_aa_back_detail">عند إيقاف الخيار، يفتح زر الرجوع قائمة الخروج من Android Auto. يمكنك دائمًا فتحها بالسحب بإصبعين من الحافة اليسرى إلى الداخل.</string>
+    <string name="carlink_carplay_logo">شعار السيارة في CarPlay</string>
+    <string name="carlink_carplay_logo_automatic">تلقائي</string>
+    <string name="carlink_carplay_logo_custom">صورة مخصصة</string>
+    <string name="carlink_carplay_logo_reset">استعادة الشعار الافتراضي</string>
+    <string name="carlink_carplay_logo_detail">اختر صورة لزر العودة إلى السيارة في CarPlay. تلقائي يستخدم شعار شانجان في سيارات شانجان وشعار CarLinkBox لباقي السيارات. تتكيف الصورة دون قص أو تمديد، ويُطبق التغيير عند اتصال CarPlay التالي. الاختيار التلقائي يخص CarPlay المباشر وقطع AI Box المتوافقة معه.</string>
+    <string name="carlink_carplay_logo_autokit_upload">تطبيق الشعار المخصص على AutoKit</string>
+    <string name="carlink_carplay_logo_autokit_upload_detail">اختر صورة مخصصة أولاً، ثم فعّل هذا الخيار لكتابة الشعار في القطعة عند اتصال AutoKit التالي. قد يبقى الشعار محفوظاً في القطعة. إيقاف الخيار أو استعادة الافتراضي هنا يمنع الكتابات اللاحقة لكنه لا يعيد شعار القطعة الأصلي.</string>
+    <string name="carlink_carplay_logo_error">تعذرت قراءة الصورة أو حفظها. اختر صورة صالحة.</string>
 </resources>

@@ -351,4 +351,12 @@
     <string name="carlink_settings_car_hotspot_button">Hotspot-beállítások</string>
     <string name="carlink_settings_hotspot_notice">Kapcsold be a hotspotot az autó beállításaiban, majd csatlakoztasd hozzá a telefonod. Ha az általános beállítások nyílnak meg, a hotspotot a hálózati beállítások között találod.</string>
     <string name="carlink_settings_hotspot_unavailable">A beállítások nem nyithatók meg. Nyisd meg a hotspot beállításait az autó képernyőjén.</string>
+    <string name="carlink_carplay_logo">Az autó logója a CarPlayben</string>
+    <string name="carlink_carplay_logo_automatic">Automatikus</string>
+    <string name="carlink_carplay_logo_custom">Egyéni kép</string>
+    <string name="carlink_carplay_logo_reset">Alapértelmezett logó visszaállítása</string>
+    <string name="carlink_carplay_logo_detail">Válasszon képet a CarPlay autógombjához. Automatikus módban a Changan autók a Changan logót, más autók a CarLinkBox logót kapják. A kép vágás és torzítás nélkül illeszkedik; a módosítás a következő CarPlay-kapcsolatkor lép életbe. Az automatikus kiválasztás a natív CarPlay-re és a kompatibilis AI Box eszközökre vonatkozik.</string>
+    <string name="carlink_carplay_logo_autokit_upload">Egyéni logó alkalmazása az AutoKit eszközön</string>
+    <string name="carlink_carplay_logo_autokit_upload_detail">Először válasszon egyéni képet, majd kapcsolja be ezt a lehetőséget, hogy a következő AutoKit-kapcsolatkor a logó az adapterbe íródjon. A logó az adapterben megmaradhat. A kikapcsolás vagy az alapértelmezés visszaállítása megakadályozza a további írásokat, de nem állítja vissza az adapter eredeti logóját.</string>
+    <string name="carlink_carplay_logo_error">A kép nem olvasható vagy nem menthető. Válasszon érvényes képet.</string>
 </resources>

@@ -11,7 +11,7 @@ class CarPlayCarButtonTest {
         assertEquals(logo, CarPlayCarButton.icon(CarBrand.CHANGAN))
         // No brand logo for any other car, BYD included: the default car icon.
         for (brand in CarBrand.entries.filter { it != CarBrand.CHANGAN && !it.isChanganCs75Plus } + listOf<CarBrand?>(null)) {
-            assertEquals("$brand", com.shilapi.xcertplay.host.R.raw.ic_carlink_home, CarPlayCarButton.icon(brand))
+            assertEquals("$brand", com.carlink.core.R.raw.carlink_box_home, CarPlayCarButton.icon(brand))
         }
     }
 }

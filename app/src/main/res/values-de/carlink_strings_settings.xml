@@ -351,4 +351,12 @@
     <string name="carlink_settings_car_hotspot_button">Hotspot-Einstellungen</string>
     <string name="carlink_settings_hotspot_notice">Schalte den Hotspot in den Fahrzeugeinstellungen ein und verbinde dann dein Telefon damit. Öffnen sich die allgemeinen Einstellungen, findest du den Hotspot unter den Netzwerkeinstellungen.</string>
     <string name="carlink_settings_hotspot_unavailable">Die Einstellungen konnten nicht geöffnet werden. Öffne die Hotspot-Einstellungen am Fahrzeugbildschirm.</string>
+    <string name="carlink_carplay_logo">Fahrzeuglogo in CarPlay</string>
+    <string name="carlink_carplay_logo_automatic">Automatisch</string>
+    <string name="carlink_carplay_logo_custom">Eigenes Bild</string>
+    <string name="carlink_carplay_logo_reset">Standardlogo wiederherstellen</string>
+    <string name="carlink_carplay_logo_detail">Wählen Sie ein Bild für die Fahrzeugtaste in CarPlay. Automatisch nutzt das Changan-Logo in Changan-Fahrzeugen und CarLinkBox in anderen Fahrzeugen. Das Bild wird ohne Beschnitt oder Verzerrung angepasst; Änderungen gelten ab der nächsten CarPlay-Verbindung. Die automatische Auswahl gilt für natives CarPlay einschließlich kompatibler AI-Box-Geräte.</string>
+    <string name="carlink_carplay_logo_autokit_upload">Eigenes Logo für AutoKit anwenden</string>
+    <string name="carlink_carplay_logo_autokit_upload_detail">Wählen Sie zuerst ein eigenes Bild und aktivieren Sie dann diese Option, um das Logo bei der nächsten AutoKit-Verbindung auf den Adapter zu schreiben. Das Logo kann dort gespeichert bleiben. Deaktivieren oder Zurücksetzen verhindert weitere Schreibvorgänge, stellt aber das ursprüngliche Adapterlogo nicht wieder her.</string>
+    <string name="carlink_carplay_logo_error">Das Bild konnte nicht gelesen oder gespeichert werden. Wählen Sie ein gültiges Bild.</string>
 </resources>

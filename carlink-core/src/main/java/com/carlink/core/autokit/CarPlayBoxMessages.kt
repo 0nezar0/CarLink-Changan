@@ -54,6 +54,7 @@ object CarPlayBoxMessages {
     /** The name the maker's app puts in the box's CarPlay setup before the box has told its own. */
     const val DEFAULT_BOX_NAME = "Auto Box"
     const val AIRPLAY_CONF = "/etc/airplay.conf"
+    private const val OEM_ICON_FILE = "/etc/oem_icon.png" // The existing CarPlay OEM icon, not an arbitrary path.
 
     private fun le(size: Int): ByteBuffer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
 
@@ -108,6 +109,9 @@ object CarPlayBoxMessages {
 
     fun carPlayLogo(type: Int): ByteArray = CarPlayBoxFrameCodec.encode(TYPE_CARPLAY_LOGO, le(4).putInt(type).array())
 
+    /** The maker's optional OEM PNG upload, after logo type 1 and before airplay.conf. */
+    internal fun carPlayLogoPng(png: ByteArray): ByteArray = sendFile(OEM_ICON_FILE, png)
+
     fun manufacturerInfo(maker: Int, model: Int): ByteArray =
         CarPlayBoxFrameCodec.encode(TYPE_MANUFACTURER_INFO, le(8).putInt(maker).putInt(model).array())
 
@@ -115,7 +119,7 @@ object CarPlayBoxMessages {
      * CarLink 10182: the box's CarPlay setup, as the maker's app writes it at every connection
      * (the iPhone drops while it identifies the box over Bluetooth, before Wi-Fi, with CarLink):
      * the box's own Bluetooth [boxName] (unchanged, so the phones' pairing stays) and the maker's
-     * model line. The icon path is the maker's app's; no icon is sent, as by default there.
+     * model line. With no selected picture the maker's default icon setup is unchanged.
      */
     fun airplayConf(boxName: String?): ByteArray {
         val name = boxName?.takeIf { it.isNotBlank() && '\n' !in it } ?: DEFAULT_BOX_NAME

@@ -351,4 +351,12 @@
     <string name="carlink_settings_car_hotspot_button">Ajustes de zona Wi-Fi</string>
     <string name="carlink_settings_hotspot_notice">Activa la zona Wi-Fi en los ajustes del coche y conecta el teléfono a ella. Si se abren los ajustes generales, busca la zona Wi-Fi en los ajustes de red.</string>
     <string name="carlink_settings_hotspot_unavailable">No se pudieron abrir los ajustes. Abre los ajustes de la zona Wi-Fi desde la pantalla del coche.</string>
+    <string name="carlink_carplay_logo">Logotipo del vehículo en CarPlay</string>
+    <string name="carlink_carplay_logo_automatic">Automático</string>
+    <string name="carlink_carplay_logo_custom">Imagen personalizada</string>
+    <string name="carlink_carplay_logo_reset">Restaurar logotipo predeterminado</string>
+    <string name="carlink_carplay_logo_detail">Elige una imagen para el botón del vehículo en CarPlay. Automático usa el logotipo de Changan en vehículos Changan y CarLinkBox en otros. La imagen se ajusta sin recortarse ni deformarse; el cambio se aplica en la próxima conexión de CarPlay. La elección automática se aplica a CarPlay nativo, incluidas las unidades AI Box compatibles.</string>
+    <string name="carlink_carplay_logo_autokit_upload">Aplicar logotipo personalizado a AutoKit</string>
+    <string name="carlink_carplay_logo_autokit_upload_detail">Elige primero una imagen personalizada y activa esta opción para escribir el logotipo en el adaptador en la próxima conexión de AutoKit. El logotipo puede quedar guardado en el adaptador. Desactivar o restaurar el valor predeterminado aquí evita futuras escrituras, pero no restaura el logotipo original del adaptador.</string>
+    <string name="carlink_carplay_logo_error">No se pudo leer o guardar la imagen. Elige una imagen válida.</string>
 </resources>

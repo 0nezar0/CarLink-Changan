@@ -5296,7 +5296,7 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     private fun loadAirPlayIcon(): AirPlayIcon {
         val customBytes = try {
-            AirPlayPersistence.loadCustomAirPlayIconFile(this)?.readBytes()
+            AirPlayPersistence.loadCustomAirPlayIconBytes(this) // CarLink
         } catch (_: Exception) {
             null
         }

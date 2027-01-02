@@ -39,6 +39,8 @@ class CarPlayBoxManager(
     /** CarLink 10186: the CarPlay size (screen width in mm) to send this session, null for none. */
     private val carPlayWidthMm: () -> Int? = { null },
     private val nightModeChosen: () -> Int? = { null }, // CarLink 10188: command 16/17, null for automatic
+    /** Optional explicit custom icon, already bounded/normalized and deduplicated by the Activity. */
+    private val carPlayLogoPng: () -> ByteArray? = { null },
 ) {
 
     private val lifecycleLock = Any()
@@ -453,6 +455,12 @@ class CarPlayBoxManager(
                 log("CarPlayBox: TX CarPlay setup (maker info, logo, airplay.conf)")
                 send(CarPlayBoxMessages.manufacturerInfo(0, 0))
                 send(CarPlayBoxMessages.carPlayLogo(CarPlayBoxMessages.CARPLAY_LOGO_BOX))
+                // The manufacturer sends the optional OEM PNG with type 0x99 at setup, not on
+                // every heartbeat or while projecting. No custom choice means no extra packet.
+                runCatching { carPlayLogoPng() }.getOrNull()?.let { png ->
+                    val sent = send(CarPlayBoxMessages.carPlayLogoPng(png))
+                    log("CarPlayBox: TX selected OEM logo bytes=${png.size} sent=$sent")
+                }
                 send(CarPlayBoxMessages.airplayConf(boxBtNameFlow.value))
                 log("CarPlayBox: TX night mode 2, charge mode 0, Wi-Fi 5 GHz (command 25)")
                 send(CarPlayBoxMessages.sendFileInt("/tmp/night_mode", CarPlayBoxMessages.NIGHT_MODE_AUTO))

@@ -455,6 +455,8 @@ private fun CarEssentials(ui: SettingsUi, actions: SettingsActions, openSheet: (
                 stringResource(R.string.carlink_settings_car_brand_changan_note) + "\n" + detectedCarLabel(ui.detectedBrand),
             icon = brandLogo(ui.carBrand ?: ui.detectedBrand) ?: R.drawable.carlink_ic_directions_car_filled, tags = { NextConnectionTag() })
         GroupDivider()
+        CarPlayLogoRows()
+        GroupDivider()
         val learned = ui.unified.wheelKeys.size
         ChoiceRow(stringResource(R.string.carlink_wheel_keys),
             if (learned == 0) stringResource(R.string.carlink_settings_not_set)

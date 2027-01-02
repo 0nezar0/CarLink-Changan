@@ -351,4 +351,12 @@
     <string name="carlink_settings_car_hotspot_button">Erişim noktası ayarları</string>
     <string name="carlink_settings_hotspot_notice">Aracın ayarlarından erişim noktasını açın, ardından telefonunuzu ona bağlayın. Genel ayarlar ekranı açılırsa erişim noktasını ağ ayarlarında arayın.</string>
     <string name="carlink_settings_hotspot_unavailable">Ayarlar açılamadı. Erişim noktası ayarlarını araç ekranından açın.</string>
+    <string name="carlink_carplay_logo">CarPlay araç logosu</string>
+    <string name="carlink_carplay_logo_automatic">Otomatik</string>
+    <string name="carlink_carplay_logo_custom">Özel görsel</string>
+    <string name="carlink_carplay_logo_reset">Varsayılan logoyu geri yükle</string>
+    <string name="carlink_carplay_logo_detail">CarPlay araç düğmesi için bir görsel seçin. Otomatik, Changan araçlarda Changan logosunu, diğerlerinde CarLinkBox logosunu kullanır. Görsel kırpılmadan veya esnetilmeden sığdırılır; değişiklik sonraki CarPlay bağlantısında uygulanır. Otomatik seçim, uyumlu AI Box cihazları dahil yerel CarPlay için geçerlidir.</string>
+    <string name="carlink_carplay_logo_autokit_upload">AutoKit için özel logoyu uygula</string>
+    <string name="carlink_carplay_logo_autokit_upload_detail">Önce özel bir görsel seçin, ardından bir sonraki AutoKit bağlantısında logoyu adaptöre yazmak için bu seçeneği etkinleştirin. Logo adaptörde kayıtlı kalabilir. Bu seçeneği kapatmak veya burada varsayılanı geri yüklemek sonraki yazmaları engeller ancak adaptörün orijinal logosunu geri yüklemez.</string>
+    <string name="carlink_carplay_logo_error">Görsel okunamadı veya kaydedilemedi. Geçerli bir görsel seçin.</string>
 </resources>

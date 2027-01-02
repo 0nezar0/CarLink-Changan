@@ -351,4 +351,12 @@
     <string name="carlink_settings_car_hotspot_button">Tetapan tempat liputan</string>
     <string name="carlink_settings_hotspot_notice">Hidupkan tempat liputan dalam tetapan kereta, kemudian sambungkan telefon anda kepadanya. Jika skrin tetapan utama dibuka, cari tempat liputan di bawah tetapan rangkaian.</string>
     <string name="carlink_settings_hotspot_unavailable">Tidak dapat membuka tetapan. Buka tetapan tempat liputan dari skrin kereta.</string>
+    <string name="carlink_carplay_logo">Logo kereta dalam CarPlay</string>
+    <string name="carlink_carplay_logo_automatic">Automatik</string>
+    <string name="carlink_carplay_logo_custom">Imej tersuai</string>
+    <string name="carlink_carplay_logo_reset">Pulihkan logo lalai</string>
+    <string name="carlink_carplay_logo_detail">Pilih imej untuk butang kereta dalam CarPlay. Automatik menggunakan logo Changan pada kereta Changan dan CarLinkBox pada kereta lain. Imej disesuaikan tanpa dipotong atau diregangkan; perubahan berkuat kuasa pada sambungan CarPlay seterusnya. Pilihan automatik terpakai pada CarPlay asli, termasuk peranti AI Box yang serasi.</string>
+    <string name="carlink_carplay_logo_autokit_upload">Gunakan logo tersuai pada AutoKit</string>
+    <string name="carlink_carplay_logo_autokit_upload_detail">Pilih imej tersuai dahulu, kemudian dayakan pilihan ini untuk menulis logo ke penyesuai pada sambungan AutoKit seterusnya. Logo mungkin kekal tersimpan pada penyesuai. Mematikan pilihan ini atau memulihkan lalai di sini menghalang penulisan selanjutnya tetapi tidak memulihkan logo asal penyesuai.</string>
+    <string name="carlink_carplay_logo_error">Imej tidak dapat dibaca atau disimpan. Pilih imej yang sah.</string>
 </resources>

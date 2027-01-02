@@ -130,6 +130,9 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
     private lateinit var status: TextView
     private var waiting: View? = null // CarLink 10168: Home's connecting screen over the box picture
     private var manager: CarPlayBoxManager? = null
+    // Survives a USB recovery/reopen within this Activity, so one selected PNG is not rewritten
+    // repeatedly when a box refuses the optional write.
+    private val autoKitCarPlayLogo = AutoKitCarPlayLogo()
     private var surface: Surface? = null
     private var w = 0
     private var h = 0
@@ -342,7 +345,14 @@ class AutoKitActivity : androidx.activity.ComponentActivity(), SurfaceHolder.Cal
             callLevelDb = { AutoKitBoxAudio.callLevelDb(this) },
             micGainDb = { AutoKitBoxAudio.micGainDb(this) }, // CarLink 10181: the box's own levels
             carPlayWidthMm = { AutoKitCarPlaySize.takeForSession(this) }, // CarLink 10186: CarPlay size
-            nightModeChosen = { AutoKitNightMode.command(AutoKitNightMode.mode(this)) }) // CarLink 10188
+            nightModeChosen = { AutoKitNightMode.command(AutoKitNightMode.mode(this)) }, // CarLink 10188
+            carPlayLogoPng = {
+                AutoKitCarPlayLogoPreference.ifEnabled(this) {
+                    val file = com.shilapi.xcertplay.AirPlayPersistence.loadCustomAirPlayIconFile(this)
+                    if (file == null || file.length() !in 1L..AutoKitCarPlayLogo.MAX_SOURCE_BYTES.toLong()) null
+                    else autoKitCarPlayLogo.take(com.shilapi.xcertplay.AirPlayPersistence.loadCustomAirPlayIconBytes(this))
+                }
+            })
         manager = box
         activePointer = -1
         inputQueue.clear()

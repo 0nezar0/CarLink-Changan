@@ -351,4 +351,12 @@
     <string name="carlink_settings_car_hotspot_button">Configurações do hotspot</string>
     <string name="carlink_settings_hotspot_notice">Ative o hotspot nas configurações do carro e conecte o telefone a ele. Se abrir a tela geral de configurações, procure o hotspot nas configurações de rede.</string>
     <string name="carlink_settings_hotspot_unavailable">Não foi possível abrir as configurações. Abra as configurações do hotspot na tela do carro.</string>
+    <string name="carlink_carplay_logo">Logótipo do automóvel no CarPlay</string>
+    <string name="carlink_carplay_logo_automatic">Automático</string>
+    <string name="carlink_carplay_logo_custom">Imagem personalizada</string>
+    <string name="carlink_carplay_logo_reset">Restaurar logótipo predefinido</string>
+    <string name="carlink_carplay_logo_detail">Escolha uma imagem para o botão do automóvel no CarPlay. Automático usa o logótipo Changan nos automóveis Changan e CarLinkBox nos restantes. A imagem ajusta-se sem cortes nem distorção; a alteração aplica-se na próxima ligação CarPlay. A seleção automática aplica-se ao CarPlay nativo, incluindo dispositivos AI Box compatíveis.</string>
+    <string name="carlink_carplay_logo_autokit_upload">Aplicar logótipo personalizado ao AutoKit</string>
+    <string name="carlink_carplay_logo_autokit_upload_detail">Escolha primeiro uma imagem personalizada e ative esta opção para gravar o logótipo no adaptador na próxima ligação AutoKit. O logótipo pode ficar guardado no adaptador. Desativar ou restaurar o valor predefinido aqui impede novas gravações, mas não repõe o logótipo original do adaptador.</string>
+    <string name="carlink_carplay_logo_error">Não foi possível ler ou guardar a imagem. Escolha uma imagem válida.</string>
 </resources>

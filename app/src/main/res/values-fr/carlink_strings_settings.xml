@@ -351,4 +351,12 @@
     <string name="carlink_settings_car_hotspot_button">Paramètres du point d\'accès</string>
     <string name="carlink_settings_hotspot_notice">Activez le point d\'accès dans les paramètres de la voiture, puis connectez-y votre téléphone. Si l\'écran principal des paramètres s\'ouvre, cherchez le point d\'accès dans les paramètres réseau.</string>
     <string name="carlink_settings_hotspot_unavailable">Impossible d\'ouvrir les paramètres. Ouvrez les paramètres du point d\'accès depuis l\'écran de la voiture.</string>
+    <string name="carlink_carplay_logo">Logo du véhicule dans CarPlay</string>
+    <string name="carlink_carplay_logo_automatic">Automatique</string>
+    <string name="carlink_carplay_logo_custom">Image personnalisée</string>
+    <string name="carlink_carplay_logo_reset">Restaurer le logo par défaut</string>
+    <string name="carlink_carplay_logo_detail">Choisissez une image pour le bouton du véhicule dans CarPlay. Automatique utilise le logo Changan dans les véhicules Changan et CarLinkBox dans les autres. L’image est ajustée sans recadrage ni déformation ; le changement s’applique à la prochaine connexion CarPlay. Le choix automatique concerne CarPlay natif, y compris les appareils AI Box compatibles.</string>
+    <string name="carlink_carplay_logo_autokit_upload">Appliquer le logo personnalisé à AutoKit</string>
+    <string name="carlink_carplay_logo_autokit_upload_detail">Choisissez d’abord une image personnalisée puis activez cette option pour écrire le logo dans le boîtier à la prochaine connexion AutoKit. Le logo peut y rester enregistré. Désactiver ou rétablir le choix par défaut ici empêche les prochaines écritures, sans restaurer le logo d’origine du boîtier.</string>
+    <string name="carlink_carplay_logo_error">Impossible de lire ou d’enregistrer l’image. Choisissez une image valide.</string>
 </resources>
