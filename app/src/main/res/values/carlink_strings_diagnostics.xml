@@ -225,7 +225,7 @@
 
     <!-- ===== About ===== -->
     <string name="carlink_about_title">About</string>
-    <string name="carlink_about_tagline">CarPlay and Android Auto in one app.</string>
+    <string name="carlink_about_tagline">CarPlay and Android Auto for Android car screens, wired and wireless.</string>
     <string name="carlink_about_contact">Contact</string>
     <!-- The version as a tag under the name, e.g. "Version 0.1.0 (1)". -->
     <string name="carlink_about_version_tag">Version %1$s</string>
@@ -243,17 +243,17 @@
     <!-- Android version and screen size in pixels, e.g. "Android 10 · 1920×1080 px". -->
     <string name="carlink_about_device_system">Android %1$s · %2$s px</string>
     <string name="carlink_about_licenses">Open-source licenses</string>
-    <string name="carlink_about_licenses_body">CarLinkBox is free software under the GNU AGPL v3.</string>
+    <string name="carlink_about_licenses_body">CarLinkBox is open-source software, licensed under the GNU AGPL v3.</string>
     <string name="carlink_about_credits">Credits</string>
     <string name="carlink_about_credits_body">F-e-n-y-x (CarLink), DiPlay, DiAuto, Open Headunit and others</string>
     <string name="carlink_about_source">Source code</string>
-    <string name="carlink_about_source_body">Scan with your phone to get the source of both engines.</string>
+    <string name="carlink_about_source_body">Scan the code to access the source code of both engines.</string>
     <string name="carlink_about_qr_carplay">CarPlay engine (DiPlay)</string>
     <string name="carlink_about_qr_aa">Android Auto engine (DiAuto)</string>
     <!-- Screen-reader description of a QR code; %1$s is the web address it opens. -->
     <string name="carlink_about_qr_a11y">QR code for %1$s</string>
     <string name="carlink_about_legal">Trademarks</string>
-    <string name="carlink_about_trademarks">CarPlay is a trademark of Apple Inc. Android Auto is a trademark of Google LLC. CarLinkBox is not affiliated with or endorsed by Apple or Google.</string>
+    <string name="carlink_about_trademarks">CarPlay is a trademark of Apple Inc., and Android Auto is a trademark of Google LLC. CarLinkBox is an independent project and is not affiliated with either.</string>
     <string name="carlink_about_not_certified">The CarPlay engine (DiPlay) is not an Apple-certified product.</string>
     <string name="carlink_about_byd">BYD and DiLink belong to their owner. CarLinkBox is not affiliated with or endorsed by BYD.</string>
     <string name="carlink_about_close">Close</string>
@@ -348,14 +348,14 @@
     <string name="carlink_diag_call_test_busy">Not during a session: the phone is using the microphone.</string>
     <!-- About › Thanks to the developer -->
     <string name="carlink_about_thanks">Special thanks</string>
-    <string name="carlink_about_thanks_body">Special thanks to %1$s, the developer of CarLink, for this wonderful work.</string>
-    <string name="carlink_about_thanks_builds_on">Thanks also to DiPlay and DiAuto / Open Headunit, the projects CarLinkBox builds on.</string>
+    <string name="carlink_about_thanks_body">The interface is built on the CarLink app by the developer %1$s.</string>
+    <string name="carlink_about_thanks_builds_on">CarPlay engine: DiPlay. Android Auto engine: DiAuto, which is built on Open Headunit.</string>
     <string name="carlink_about_developer_label">Developer</string>
     <string name="carlink_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_about_project_adapters">Supports AutoKit and AI Box adapters</string>
-    <string name="carlink_about_project_qr">Scan to visit this edition\'s page</string>
+    <string name="carlink_about_project_adapters">Runs directly on the car screen and supports the AutoKit and AI Box adapters.</string>
+    <string name="carlink_about_project_qr">Scan the code for the download and updates page</string>
     <string name="carlink_about_thanks_qr">CarLink · F-e-n-y-x</string>
-    <string name="carlink_about_changan_notice">Notice: the Changan name and logo are trademarks of Changan Automobile, used here only to identify the car. CarLinkBox has no official connection with the company.</string>
+    <string name="carlink_about_changan_notice">Changan and its logo are trademarks of Changan Automobile and are mentioned only to identify the car; CarLinkBox has no official relationship with the company.</string>
     <string name="carlink_about_credit_carlink_name" translatable="false">CarLink</string>
     <string name="carlink_about_credit_carlink">The CarLink app, by %1$s. %2$s</string>
     <string name="carlink_status_title">Connection status</string>

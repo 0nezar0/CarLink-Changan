@@ -42,7 +42,7 @@ class AboutUpstreamCreditTest {
             }
         }
         val arabic = strings("values-ar")
-        assertEquals("شكر خاص لمطوّر CarLink %1\$s على هذا العمل الرائع.", arabic["carlink_about_thanks_body"])
+        assertEquals("الواجهة مبنية على تطبيق CarLink للمطوّر %1\$s.", arabic["carlink_about_thanks_body"])
         assertEquals("CarLink · F-e-n-y-x", arabic["carlink_about_thanks_qr"])
     }
 }

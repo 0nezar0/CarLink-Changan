@@ -34,13 +34,13 @@ class AboutProjectTest {
             CarLinkTheme(profile = profile, themeMode = ThemeMode.DARK) { AboutContent(previewFacts, onBack = {}) }
         }
         assertEquals("CarLinkBox", context.getString(R.string.carlink_box_app_name))
-        assertEquals("امسح الرمز لزيارة صفحة النسخة", context.getString(R.string.carlink_about_project_qr))
+        assertEquals("امسح الرمز لصفحة التنزيل والتحديثات", context.getString(R.string.carlink_about_project_qr))
         // The product name belongs to the identity section only.
         val titles = rule.onAllNodesWithText("CarLinkBox")
         assertEquals(1, titles.fetchSemanticsNodes().size)
         val label = rule.onNodeWithText("المطور")
         val title = rule.onNodeWithText(context.getString(R.string.carlink_about_developer_name))
-        assertEquals("يدعم قطعة الأوتوكيت (AutoKit) وقطعة البوكس (AI Box)",
+        assertEquals("يعمل مباشرة على شاشة السيارة، ويدعم قطعة AutoKit وقطعة AI Box.",
             context.getString(R.string.carlink_about_project_adapters))
         val adapters = rule.onNodeWithText(context.getString(R.string.carlink_about_project_adapters)
             .replace("(AutoKit)", ltr("(AutoKit)")).replace("(AI Box)", ltr("(AI\u00A0Box)")))
