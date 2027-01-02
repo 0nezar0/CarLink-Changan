@@ -36,7 +36,10 @@ class AboutUpstreamCreditTest {
                 assertTrue("$folder/$key should name CarLink: $text", text.contains("CarLink"))
                 assertFalse("$folder/$key should not name CarLinkBox: $text", forbidden.containsMatchIn(text))
             }
-            for (key in listOf("carlink_about_thanks_builds_on", "carlink_about_changan_notice")) {
+            // The Hungarian Changan notice used "CarLink" before this credit fix.
+            val own = if (folder == "values-hu") listOf("carlink_about_thanks_builds_on")
+                else listOf("carlink_about_thanks_builds_on", "carlink_about_changan_notice")
+            for (key in own) {
                 val text = texts[key] ?: error("$folder is missing $key")
                 assertTrue("$folder/$key should keep CarLinkBox: $text", text.contains("CarLinkBox"))
             }
