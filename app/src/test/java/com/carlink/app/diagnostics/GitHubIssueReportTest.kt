@@ -248,6 +248,10 @@ class GitHubIssueReportTest {
         val inner = java.net.URLDecoder.decode(report.quickUrl.substringAfter("return_to="), "UTF-8")
         assertTrue(inner.startsWith("/0nezar0/carlink-releases/issues/new?title="))
         val quick = prefill(report.quickUrl)
+        assertEquals("1.2.0 (10200)", quick["version"])
+        assertNotNull(quick["screen"])
+        assertEquals("Android Auto", quick["projection"])
+        assertEquals("Wireless, Wi-Fi Direct (Automatic)", quick["connection"])
         assertFalse("the quick code has no log lines", quick["log"].orEmpty().contains("```"))
         quick["log"]?.let { assertTrue("it asks for the log file", it.contains("Share log")) }
         assertTrue("the digest survives trimming", quick.getValue("what_happened").startsWith(GitHubIssueReport.digest(facts(log = busyLog(),
@@ -447,7 +451,7 @@ class GitHubIssueReportTest {
         val sessions = IssueReporter.sessions(mapOf(Engine.CARPLAY to active, Engine.ANDROID_AUTO to failed), emptyList())
         assertEquals(listOf(Engine.ANDROID_AUTO, Engine.CARPLAY), sessions.map { it.engine })
         val f = facts(session = null, others = sessions)
-        val p = params(GitHubIssueReport.build(f).url)
+        val p = prefill(GitHubIssueReport.build(f).url)
         assertEquals("Android Auto", p["projection"])
         assertEquals("Wireless, Wi-Fi Direct (Automatic)", p["connection"])
         assertTrue(p.getValue("what_happened"), p.getValue("what_happened").contains("Android Auto · WIRELESS WIFI_DIRECT · failed"))

@@ -237,6 +237,23 @@ object GitHubIssueReport {
             quickFields.remove("log")
             quickUrl = trimWhat(quickFields, QUICK_URL_BUDGET)
         }
+        // Markdown body labels and the return_to wrapper cost more than the old separate form
+        // fields. Keep the digest intact; omit duplicated metadata only if the quick code cannot fit.
+        if (quickUrl.length > QUICK_URL_BUDGET) {
+            quickFields["what_happened"] = digest
+            quickUrl = qrUrl(quickFields)
+        }
+        for (key in listOf("car_brand", "phone")) {
+            if (quickUrl.length <= QUICK_URL_BUDGET) break
+            quickFields.remove(key)
+            quickUrl = qrUrl(quickFields)
+        }
+        if (quickUrl.length > QUICK_URL_BUDGET) {
+            // Keep the screen, version, projection and connection fields even on the quick QR.
+            val d = facts.device
+            quickFields["screen"] = clean("${d.manufacturer} ${d.model}, Android ${d.androidRelease} (SDK ${d.sdk}), ${d.widthPx}x${d.heightPx}", facts.secrets)
+            quickUrl = qrUrl(quickFields)
+        }
         fun shortLink(budget: Int): String {
             val fields = LinkedHashMap(head)
             fields["what_happened"] = qrWhat
@@ -261,7 +278,9 @@ object GitHubIssueReport {
         var what = clean(whatHappened(facts, short = false, budget = URL_BUDGET / 2), facts.secrets)
         while (encode(what).length > URL_BUDGET / 2) what = what.take(what.length * 3 / 4) + "…"
         fields["what_happened"] = what
-        val room = URL_BUDGET - url(fields).length - "&log=".length
+        // The final link encodes one Markdown body. Reserve the actual empty log section,
+        // including its label and separators, instead of costing the old separate log query.
+        val room = URL_BUDGET - url(LinkedHashMap(fields).apply { put("log", "") }).length
         val excerpt = logExcerpt(facts, room)
         fields["log"] = excerpt.text
         val textHead = buildString {
