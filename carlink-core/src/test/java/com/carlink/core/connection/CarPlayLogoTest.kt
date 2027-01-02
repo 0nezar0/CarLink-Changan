@@ -151,6 +151,10 @@ class CarPlayLogoTest {
         val bitmap = decodeOpaque(context.resources.openRawResource(defaultId).use { it.readBytes() })
         assertEquals(CarPlayLogo.BACKGROUND, bitmap.getPixel(0, 0))
         assertEquals(CarPlayLogo.BACKGROUND, bitmap.getPixel(191, 191))
+        // The Box launcher includes a USB box inside the white frame and a phone island.
+        assertEquals(Color.rgb(47, 156, 184), bitmap.getPixel(68, 96))
+        assertEquals(CarPlayLogo.BACKGROUND, bitmap.getPixel(127, 93))
+        assertEquals(Color.rgb(91, 214, 240), bitmap.getPixel(121, 105))
         assertTrue((0 until 192).all { y -> (0 until 192).all { x -> Color.alpha(bitmap.getPixel(x, y)) == 255 } })
         assertEquals(com.carlink.core.R.raw.carlink_changan_home,
             CarPlayCarButton.icon(com.carlink.core.settings.CarBrand.CHANGAN_CS75_PLUS))
