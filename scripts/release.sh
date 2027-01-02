@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Builds, checks and (optionally) publishes a CarLink release from THIS computer.
-# Release APKs are never built by GitHub Actions: the signing key and the CarPlay accessory
-# identity live only in ~/.carlink-private. See docs/RELEASING.md.
+# Builds, checks and (optionally) publishes a CarLinkBox release from THIS computer.
+# Public releases are published to 0nezar0/carlink-releases. The "Build CarLink" workflow can also
+# produce a signed test APK as an artifact; this script is the computer-side path. See docs/RELEASING.md.
 #
-#   scripts/release.sh 1.0.0                         build and check; stops at dist/
-#   scripts/release.sh 1.0.0 --publish               ... then tag v1.0.0, push the tag and create the
+#   scripts/release.sh 2.0.4                         build and check; stops at dist/
+#   scripts/release.sh 2.0.4 --publish               ... then tag v2.0.4, push the tag and create the
 #                                                    GitHub release (notes from CHANGELOG.md)
-#   scripts/release.sh 1.0.0 --notes-file F --publish   ... with the release notes in F
-#   scripts/release.sh 1.0.0 --prerelease --publish  ... as a GitHub pre-release (a beta: only copies set to Beta in Settings > About)
+#   scripts/release.sh 2.0.4 --notes-file F --publish   ... with the release notes in F
+#   scripts/release.sh 2.0.4 --prerelease --publish  ... as a GitHub pre-release ("Get test versions" only)
 #
 # Every check stops the script with "release: ERROR: ...". Never run it in CI.
-# Rehearsal on another branch (never publishes): CARLINK_RELEASE_ALLOW_BRANCH=1 scripts/release.sh 1.0.0
+# Rehearsal on another branch (never publishes): CARLINK_RELEASE_ALLOW_BRANCH=1 scripts/release.sh 2.0.4
 set -euo pipefail
 
 die() { echo "release: ERROR: $*" >&2; exit 1; }
@@ -34,10 +34,12 @@ done
 [ -n "${CI:-}" ] && die "this script is for a release computer, not CI"
 [[ "$VERSION" =~ ^[0-9]{1,4}\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || die "version must be X.Y.Z (minor and patch below 100), got '$VERSION'"
 TAG="v$VERSION"
-APK_NAME="CarLink-$VERSION.apk"
-# Per-ABI APKs next to the universal one (same versionCode); the updater picks the one matching
-# Build.SUPPORTED_ABIS and falls back to $APK_NAME, the only asset 1.0.x copies know.
-ABIS=(arm64-v8a armeabi-v7a x86)
+APK_NAME="CarLinkBox-CS75Plus2023-v$VERSION.apk"
+# Builds up to 2.5.3 look only for the old name: every release carries the same APK under both.
+OLD_APK_NAME="CarLink-CS75Plus2023-v$VERSION.apk"
+RELEASES_REPO="${CARLINK_RELEASES_REPO:-0nezar0/carlink-releases}"
+RELEASE_PACKAGE="com.carlink.app.hudtest"
+VERSION_NAME="v$VERSION"
 
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || die "not inside the CarLink repository"
 cd "$ROOT"
@@ -58,10 +60,22 @@ if [ "$BRANCH" != main ]; then
 fi
 [ -z "$(git status --porcelain --untracked-files=normal)" ] || die "the working tree is not clean (commit or stash first):
 $(git status --short)"
-GRADLE_VERSION="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)"
-[ "$GRADLE_VERSION" = "$VERSION" ] || die "app/build.gradle.kts has versionName \"$GRADLE_VERSION\", not \"$VERSION\""
-IFS=. read -r MAJOR MINOR PATCH <<<"$VERSION"
-VERSION_CODE=$((10#$MAJOR * 10000 + 10#$MINOR * 100 + 10#$PATCH))
+gradle_prop() {
+  local key="$1"
+  awk -F= -v key="$key" '
+    $0 !~ /^[[:space:]]*#/ && $1 == key { val = substr($0, index($0, "=")+1) }
+    END { print val }
+  ' gradle.properties
+}
+GRADLE_NAME="$(gradle_prop carlink.versionName)"
+GRADLE_CODE="$(gradle_prop carlink.versionCode)"
+[ "$GRADLE_NAME" = "$VERSION_NAME" ] || die "gradle.properties has carlink.versionName \"$GRADLE_NAME\", not \"$VERSION_NAME\""
+[[ "$GRADLE_CODE" =~ ^[0-9]+$ ]] || die "gradle.properties has no integer carlink.versionCode (got \"$GRADLE_CODE\")"
+VERSION_CODE="$GRADLE_CODE"
+# versionCode is set by hand; never compute major*10000+minor*100+patch (2.0.3 would become
+# 20003, but the published APK is 10096). Confirm it is newer than every published release.
+scripts/check-version-code.sh --strict --version-code "$VERSION_CODE" \
+  --releases-repo "$RELEASES_REPO" || die "versionCode $VERSION_CODE is not newer than the published releases"
 PIN="$(sed -n 's/.*const val CERT_SHA256 = "\([0-9A-Fa-f:]*\)".*/\1/p' app/src/main/java/com/carlink/app/update/UpdateVerifier.kt)"
 [ ${#PIN} -eq 95 ] || die "cannot read the pinned release certificate from update/UpdateVerifier.kt"
 PIN_NORM="$(echo "$PIN" | tr -d ':' | tr 'A-F' 'a-f')"
@@ -73,6 +87,7 @@ if [ "$PUBLISH" = 1 ]; then
   git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1 && die "tag $TAG already exists on GitHub"
   command -v gh >/dev/null || die "the GitHub CLI (gh) is not installed"
   gh auth status >/dev/null 2>&1 || die "gh is not logged in (gh auth login)"
+  gh release view "$TAG" -R "$RELEASES_REPO" >/dev/null 2>&1 && die "release $TAG already exists in $RELEASES_REPO"
   if [ -z "$NOTES_FILE" ]; then
     NOTES_FILE="$(mktemp)"
     trap 'rm -f "$NOTES_FILE"' EXIT
@@ -97,11 +112,6 @@ for var in ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS AND
   [ -n "${!var:-}" ] || die "$var is not set by $SIGNING_ENV"
   export "${var?}"
 done
-# The path is absolute and goes stale when the folder moves (a new computer): the keystore lies next to signing.env.
-# A wrong key cannot slip through; every APK's signer is compared with the pinned certificate below.
-if [ ! -f "$ANDROID_KEYSTORE_PATH" ]; then
-  export ANDROID_KEYSTORE_PATH="$(dirname "$SIGNING_ENV")/$(basename "$ANDROID_KEYSTORE_PATH")"
-fi
 [ -f "$ANDROID_KEYSTORE_PATH" ] || die "the keystore named by ANDROID_KEYSTORE_PATH does not exist"
 echo "signing key loaded"
 
@@ -120,13 +130,12 @@ step "4/8 Unit tests"
 
 # ---- 5. Release build ------------------------------------------------------------------------
 step "5/8 Release build (R8, lint vital)"
-OUT="app/build/outputs/apk/release"
-rm -f "$OUT"/*.apk
-./gradlew --no-daemon -q :app:assembleRelease -Pcarlink.abiSplits=true || die "assembleRelease failed"
-# Built file -> release asset name. The universal APK keeps the name old copies look for.
-declare -A ASSET=(["$OUT/app-universal-release.apk"]="$APK_NAME")
-for abi in "${ABIS[@]}"; do ASSET["$OUT/app-$abi-release.apk"]="CarLink-$VERSION-$abi.apk"; done
-for f in "${!ASSET[@]}"; do [ -f "$f" ] || die "no APK at $f"; done
+APK="app/build/outputs/apk/release/app-release.apk"
+rm -f "$APK"
+./gradlew --no-daemon -q :app:assembleRelease \
+  -Pcarlink.applicationId="$RELEASE_PACKAGE" \
+  -Pcarlink.abis=arm64-v8a,armeabi-v7a || die "assembleRelease failed"
+[ -f "$APK" ] || die "no APK at $APK"
 
 # ---- 6. Checks on the APK --------------------------------------------------------------------
 step "6/8 Checking the APK"
@@ -134,8 +143,6 @@ BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n1)"
 APKSIGNER="${BUILD_TOOLS}apksigner"
 AAPT2="${BUILD_TOOLS}aapt2"
 [ -x "$APKSIGNER" ] && [ -x "$AAPT2" ] || die "apksigner/aapt2 not found in $BUILD_TOOLS"
-for APK in "${!ASSET[@]}"; do
-echo "-- ${ASSET[$APK]}"
 CERTS="$("$APKSIGNER" verify --print-certs "$APK")" || die "apksigner verify failed"
 # "Signer #1 certificate …" (older build-tools) or "V2 Signer: certificate …" (37+, one line per
 # scheme): count distinct certificates.
@@ -155,50 +162,23 @@ echo "contains assets/offline-mfi/"
 BADGING="$("$AAPT2" dump badging "$APK")" || die "aapt2 cannot read the APK"
 grep -q '^application-debuggable' <<<"$BADGING" && die "the APK is debuggable"
 PACKAGE_LINE="$(grep '^package:' <<<"$BADGING")"
-grep -q "name='com.carlink.app' " <<<"$PACKAGE_LINE" || die "unexpected package: $PACKAGE_LINE"
+grep -q "name='$RELEASE_PACKAGE' " <<<"$PACKAGE_LINE" || die "unexpected package: $PACKAGE_LINE"
 grep -q "versionCode='$VERSION_CODE' " <<<"$PACKAGE_LINE" || die "expected versionCode $VERSION_CODE: $PACKAGE_LINE"
-grep -q "versionName='$VERSION'" <<<"$PACKAGE_LINE" || die "expected versionName $VERSION: $PACKAGE_LINE"
+grep -q "versionName='$VERSION_NAME'" <<<"$PACKAGE_LINE" || die "expected versionName $VERSION_NAME: $PACKAGE_LINE"
 echo "not debuggable; $PACKAGE_LINE"
-# Each per-ABI APK carries only its own ABI's libraries; the universal one all of them.
-LIB_ABIS="$(sed -nE 's#.* lib/([^/]+)/.*#\1#p' <<<"$LISTING" | sort -u | tr '\n' ' ')"
-case "${ASSET[$APK]}" in
-  "$APK_NAME") WANT="$(printf '%s\n' "${ABIS[@]}" | sort | tr '\n' ' ')" ;;
-  *) WANT="$(sed -E "s/^CarLink-$VERSION-(.*)\.apk$/\1/" <<<"${ASSET[$APK]}") " ;;
-esac
-[ "$LIB_ABIS" = "$WANT" ] || die "${ASSET[$APK]} has native libraries for '$LIB_ABIS', expected '$WANT'"
-echo "native libraries: $LIB_ABIS"
-done
 
 # ---- 7. dist/ --------------------------------------------------------------------------------
 step "7/8 dist/"
 mkdir -p dist
-size() { du -h "dist/$1" | cut -f1 | sed 's/\([KMG]\)$/ \1B/'; }
-for f in "${!ASSET[@]}"; do
-  name="${ASSET[$f]}"
-  cp "$f" "dist/$name"
-  (cd dist && sha256sum "$name" > "$name.sha256")
-  echo "dist/$name ($(size "$name")), sha256 $(cut -d' ' -f1 "dist/$name.sha256")"
-done
-# The download table on the release page ({{DOWNLOADS}} in the footer), universal last.
-DOWNLOADS="$(mktemp)"
-{
-  echo "| File | For | Size |"
-  echo "|---|---|---|"
-  for abi in "${ABIS[@]}"; do
-    name="CarLink-$VERSION-$abi.apk"
-    case "$abi" in
-      arm64-v8a) target="most car stereos, tablets and phones (64-bit ARM)" ;;
-      armeabi-v7a) target="older 32-bit ARM car stereos" ;;
-      x86) target="Intel car stereos (x86)" ;;
-    esac
-    echo "| **$name** | $target | $(size "$name") |"
-  done
-  echo "| **$APK_NAME** | every device (all of the above in one, larger) | $(size "$APK_NAME") |"
-} > "$DOWNLOADS"
+cp "$APK" "dist/$APK_NAME"
+cp "$APK" "dist/$OLD_APK_NAME"
+(cd dist && sha256sum "$APK_NAME" > "$APK_NAME.sha256" && sha256sum "$OLD_APK_NAME" > "$OLD_APK_NAME.sha256")
+echo "dist/$APK_NAME ($(du -h "dist/$APK_NAME" | cut -f1))"
+echo "dist/$APK_NAME.sha256: $(cut -d' ' -f1 "dist/$APK_NAME.sha256")"
 
 if [ "$PUBLISH" = 0 ]; then
   echo
-  echo "Done; not published. Test dist/$APK_NAME and a per-ABI APK on a device, then run: scripts/release.sh $VERSION --publish"
+  echo "Done; not published. Test dist/$APK_NAME on a device, then run: scripts/release.sh $VERSION --publish"
   exit 0
 fi
 
@@ -213,32 +193,21 @@ PAGE_FILE="$(mktemp)"
   cat "$NOTES_FILE"
   if ! grep -qx '[[:space:]]*<!-- more -->[[:space:]]*' "$NOTES_FILE"; then
     printf '\n<!-- more -->\n\n'
-    sed -e "s|{{TAG}}|$TAG|g" -e "s|{{APK}}|$APK_NAME|g" -e "s|{{CERT}}|$PIN|g" \
-        -e "/{{DOWNLOADS}}/{r $DOWNLOADS" -e "d}" scripts/release-notes-footer.md
+    sed -e "s|{{TAG}}|$TAG|g" -e "s|{{APK}}|$APK_NAME|g" \
+        -e "s|{{SIZE}}|$(du -h "dist/$APK_NAME" | cut -f1 | sed 's/\([KMG]\)$/ \1B/')|g" \
+        -e "s|{{SHA256}}|$(cut -d' ' -f1 "dist/$APK_NAME.sha256")|g" \
+        -e "s|{{CERT}}|$PIN|g" scripts/release-notes-footer.md
   fi
 } > "$PAGE_FILE"
 grep -q '{{' "$PAGE_FILE" && die "release page still has an unfilled {{placeholder}}"
-# A pre-release reaches only copies set to Beta in Settings > About (releases/latest skips it);
-# promote it later with: gh release edit "$TAG" --prerelease=false --latest
+# A pre-release reaches only copies with "Get test versions" on (releases/latest skips it);
+# promote it later with: gh release edit "$TAG" -R "$RELEASES_REPO" --prerelease=false --latest
 if [ "$PRERELEASE" = 1 ]; then
-  KIND=(--prerelease --latest=false); TITLE="CarLink $VERSION (beta)"
+  KIND=(--prerelease --latest=false); TITLE="CarLink Box CS75 Plus 2023 v$VERSION (تجريبي)"
 else
-  KIND=(--latest); TITLE="CarLink $VERSION"
+  KIND=(--latest); TITLE="CarLink Box CS75 Plus 2023 v$VERSION"
 fi
-FILES=()
-for name in "${ASSET[@]}"; do FILES+=("dist/$name"); done
-# The one checksum file: copies up to 1.1.0 update only with it (to the universal APK). Newer ones
-# use the SHA-256 GitHub gives for every asset; more files only confuse people choosing a download.
-FILES+=("dist/$APK_NAME.sha256")
-gh release create "$TAG" "${FILES[@]}" \
-  --verify-tag --title "$TITLE" --notes-file "$PAGE_FILE" "${KIND[@]}" \
+gh release create "$TAG" "dist/$APK_NAME" "dist/$APK_NAME.sha256" "dist/$OLD_APK_NAME" "dist/$OLD_APK_NAME.sha256" \
+  -R "$RELEASES_REPO" --title "$TITLE" --notes-file "$PAGE_FILE" "${KIND[@]}" \
   || die "gh release create failed; the tag $TAG is pushed, finish the release on GitHub or delete the tag"
-echo "published: $(gh release view "$TAG" --json url --jq .url)"
-# The updater trusts GitHub's digest, computed from what arrived: make sure that is what was built.
-UPLOADED="$(gh api "repos/{owner}/{repo}/releases/tags/$TAG" --jq '.assets[] | "\(.digest)  \(.name)"')" \
-  || die "published, but the uploaded files could not be checked; compare their SHA-256 with dist/ by hand"
-for f in "${FILES[@]}"; do
-  grep -qxF "sha256:$(sha256sum "$f" | cut -d' ' -f1)  $(basename "$f")" <<<"$UPLOADED" \
-    || die "published, but GitHub's copy of $(basename "$f") is not the file in dist/ (upload damaged?): take the release back"
-done
-echo "GitHub's copies match dist/"
+echo "published: $(gh release view "$TAG" -R "$RELEASES_REPO" --json url --jq .url)"
