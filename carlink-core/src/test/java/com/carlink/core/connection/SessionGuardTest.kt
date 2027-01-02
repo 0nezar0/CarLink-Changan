@@ -73,7 +73,7 @@ class SessionGuardTest {
             override var autoConnectPaused = false
             override fun preflight(request: SessionRequest, path: WirelessPath?) = emptyList<Problem>()
             override fun wirelessPaths(request: SessionRequest) = paths
-            override fun rememberWorkingPath(engine: Engine, phoneAddress: String, path: WirelessPath) {}
+            override fun rememberWorkingPath(engine: Engine, phoneAddress: String, path: WirelessPath, once: Boolean) {}
             override fun rememberPhone(phoneAddress: String, kind: PhoneKind?, name: String?) {}
             override fun usbPhonePresent(engine: Engine) = false
             override fun returnHome() { homes++ }
