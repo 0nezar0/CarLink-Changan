@@ -147,6 +147,14 @@ class CarLinkAboutLayout(
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 18f else 20f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            setPadding(0, 0, 0, context.dpPx(2))
+        })
+        // The developer's nickname, smaller and muted. Android 4.4 needs an embedding to keep it left-to-right.
+        developerText.addView(TextView(context).apply {
+            val nickname = context.getString(R.string.carlink_about_developer_nickname)
+            text = if (isRtl) ltrValue(nickname) else nickname
+            setTextColor(palette.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setPadding(0, 0, 0, context.dpPx(8))
         })
         developerText.addView(TextView(context).apply {

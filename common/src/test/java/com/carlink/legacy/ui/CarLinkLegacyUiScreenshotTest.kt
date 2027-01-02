@@ -310,9 +310,10 @@ class CarLinkLegacyUiScreenshotTest {
             val creditAt = shown.indexOf("نزار الحازمي")
             assertTrue("credit at $tag", creditAt > 0 && creditAt + 1 < shown.size)
             assertEquals("label at $tag", "المطور", shown[creditAt - 1])
+            assertEquals("nickname at $tag", ltrValue("0nezar0"), shown[creditAt + 1])
             assertEquals("adapters at $tag", "يعمل مباشرة على شاشة السيارة، ويدعم قطعة AutoKit وقطعة AI Box.",
                 ctx.getString(R.string.carlink_about_project_adapters))
-            assertEquals("adapters at $tag", ctx.getString(R.string.carlink_about_project_adapters), shown[creditAt + 1])
+            assertEquals("adapters at $tag", ctx.getString(R.string.carlink_about_project_adapters), shown[creditAt + 2])
             assertEquals("title once at $tag", 1, shown.count { it == "CarLinkBox Lite" })
             assertEquals("developer once at $tag", 1, shown.count { it.contains("نزار الحازمي") })
             assertTrue("no repeated adapter support at $tag",
