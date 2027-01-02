@@ -22,7 +22,7 @@
     <string name="carlink_legacy_about_version">Sürüm %1$s (%2$d)</string>
     <string name="carlink_legacy_carplay_size_detail">CarPlay’deki simge ve yazı boyutu.</string>
     <string name="carlink_aibox_no_box">USB’de AI Box veya Android telefon bulunamadı. Kabloyu ve bağlantı noktasını kontrol edin.</string>
-    <string name="carlink_legacy_base_note">DiPlay-Legacy-Android 0.4.25 tabanlıdır; arayüz F-e-n-y-x’in CarLink uygulamasındandır.</string>
+    <string name="carlink_legacy_base_note">CarPlay motoru: chery-coder tarafından geliştirilen DiPlay-Legacy-Android 0.4.25. Arayüz, geliştirici F-e-n-y-x’in CarLink uygulamasından alınmıştır.</string>
     <string name="carlink_legacy_brand_other">Diğer / genel araç</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
     <string name="carlink_transport_wireless">Kablosuz</string>
@@ -34,7 +34,7 @@
     <string name="carlink_switcher_connected_for">Bağlı · %1$s</string>
     <string name="carlink_about_developer_label">Geliştirici</string>
     <string name="carlink_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_about_project_adapters">AutoKit ve AI Box adaptörlerini destekler</string>
-    <string name="carlink_about_project_qr">Bu sürümün sayfasını ziyaret etmek için tarayın</string>
+    <string name="carlink_about_project_adapters">Doğrudan araç ekranında çalışır ve AutoKit ile AI Box adaptörlerini destekler.</string>
+    <string name="carlink_about_project_qr">İndirme ve güncelleme sayfası için kodu tarayın</string>
     <string name="carlink_about_updates">Güncellemeler</string>
 </resources>

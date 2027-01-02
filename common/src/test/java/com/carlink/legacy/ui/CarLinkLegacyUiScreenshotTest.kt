@@ -310,15 +310,14 @@ class CarLinkLegacyUiScreenshotTest {
             val creditAt = shown.indexOf("نزار الحازمي")
             assertTrue("credit at $tag", creditAt > 0 && creditAt + 1 < shown.size)
             assertEquals("label at $tag", "المطور", shown[creditAt - 1])
-            assertEquals("adapters at $tag", "يدعم قطعة الأوتوكيت (AutoKit) وقطعة البوكس (AI Box)",
+            assertEquals("adapters at $tag", "يعمل مباشرة على شاشة السيارة، ويدعم قطعة AutoKit وقطعة AI Box.",
                 ctx.getString(R.string.carlink_about_project_adapters))
-            assertEquals("adapters at $tag", "يدعم قطعة الأوتوكيت " + ltrValue("(AutoKit)") + " وقطعة البوكس " +
-                ltrValue("(AI\u00A0Box)"), shown[creditAt + 1])
+            assertEquals("adapters at $tag", ctx.getString(R.string.carlink_about_project_adapters), shown[creditAt + 1])
             assertEquals("title once at $tag", 1, shown.count { it == "CarLinkBox Lite" })
             assertEquals("developer once at $tag", 1, shown.count { it.contains("نزار الحازمي") })
             assertTrue("no repeated adapter support at $tag",
                 shown.drop(creditAt - 1).take(3).count { it.contains("AutoKit") } == 1)
-            assertEquals("امسح الرمز لزيارة صفحة النسخة", ctx.getString(R.string.carlink_about_project_qr))
+            assertEquals("امسح الرمز لصفحة التنزيل والتحديثات", ctx.getString(R.string.carlink_about_project_qr))
             assertTrue("caption at $tag", shown.contains(ctx.getString(R.string.carlink_about_project_qr)))
             assertTrue("existing credit at $tag", shown.contains(ctx.getString(R.string.carlink_legacy_base_note)))
 

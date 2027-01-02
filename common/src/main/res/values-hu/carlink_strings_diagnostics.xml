@@ -187,13 +187,13 @@
     <string name="carlink_report_qr_log">Kérjük, adja hozzá a naplót: a legtöbb problémát enélkül nem lehet javítani. Az ügy elküldése után koppintson a Napló megosztása gombra, küldje a fájlt a telefonjára, és csatolja az ügyhöz.</string>
     <string name="carlink_report_qr_a11y">QR-kód, amely megnyitja a problémajelentést a GitHubon</string>
     <string name="carlink_report_done">Kész</string>
-    <string name="carlink_about_tagline">CarPlay és Android Auto egyetlen alkalmazásban.</string>
+    <string name="carlink_about_tagline">CarPlay és Android Auto Android rendszerű autós kijelzőkhöz, vezetékes és vezeték nélküli kapcsolattal.</string>
     <string name="carlink_about_contact">Kapcsolat</string>
     <string name="carlink_about_licenses">Nyílt forráskódú licencek</string>
-    <string name="carlink_about_licenses_body">A CarLinkBox Lite szabad szoftver a GNU AGPL v3 alatt.</string>
+    <string name="carlink_about_licenses_body">A CarLinkBox Lite nyílt forráskódú szoftver, GNU AGPL v3 licenc alatt.</string>
     <string name="carlink_about_source">Forráskód</string>
     <string name="carlink_about_legal">Védjegyek</string>
-    <string name="carlink_about_trademarks">A CarPlay az Apple Inc. védjegye. Az Android Auto a Google LLC védjegye. A CarLinkBox Lite nem áll kapcsolatban az Apple-lel vagy a Google-lal, és azok nem támogatják.</string>
+    <string name="carlink_about_trademarks">A CarPlay az Apple Inc. védjegye, az Android Auto pedig a Google LLC védjegye. A CarLinkBox Lite független projekt, és egyikhez sem kapcsolódik.</string>
     <string name="carlink_about_not_certified">A CarPlay-motor (DiPlay) nem Apple-tanúsítvánnyal rendelkező termék.</string>
     <string name="carlink_about_licenses_intro">A CarLinkBox Lite a DiPlay CarPlay-motort (GNU GPL v3) és a DiAuto Android Auto-motort (GNU AGPL v3) egyesíti. A kombinált mű a GNU Affero General Public License 3. verziója alatt kerül terjesztésre. Ezen feltételek mellett másolhatja, módosíthatja és megoszthatja. Jótállás nélkül kerül rendelkezésre bocsátásra.</string>
     <string name="carlink_about_licenses_source">A licenc a teljes forráskódra jogosítja.</string>
@@ -258,7 +258,7 @@
     <string name="carlink_diag_call_test_failed">A mikrofont nem sikerült megnyitni.</string>
     <string name="carlink_diag_call_test_permission">A CarLinknek mikrofonengedélyre van szüksége (a fenti készenléti ellenőrzések).</string>
     <string name="carlink_diag_call_test_busy">Munkamenet közben nem: a telefon használja a mikrofont.</string>
-    <string name="carlink_about_changan_notice">Megjegyzés: a Changan név és logó a Changan Automobile védjegyei, itt csak az autó azonosítására szolgálnak. A CarLinknek nincs hivatalos kapcsolata a vállalattal.</string>
+    <string name="carlink_about_changan_notice">A Changan és logója a Changan Automobile védjegye, és csak az autó azonosítására szolgál; a CarLinkBox Lite nem áll hivatalos kapcsolatban a vállalattal.</string>
     <string name="carlink_status_title">Kapcsolat állapota</string>
     <string name="carlink_status_unavailable">Nem elérhető</string>
     <string name="carlink_status_resolution">Felbontás</string>

@@ -187,13 +187,13 @@
     <string name="carlink_report_qr_log">Aggiungi il registro: la maggior parte dei problemi non si può correggere senza. Dopo aver inviato la segnalazione, tocca Condividi registro, invia il file al telefono e allegalo alla segnalazione.</string>
     <string name="carlink_report_qr_a11y">Codice QR che apre la segnalazione del problema su GitHub</string>
     <string name="carlink_report_done">Fine</string>
-    <string name="carlink_about_tagline">CarPlay e Android Auto in un’unica app.</string>
+    <string name="carlink_about_tagline">CarPlay e Android Auto per schermi auto con Android, via cavo e wireless.</string>
     <string name="carlink_about_contact">Contatto</string>
     <string name="carlink_about_licenses">Licenze open source</string>
-    <string name="carlink_about_licenses_body">CarLinkBox Lite è software libero sotto la GNU AGPL v3.</string>
+    <string name="carlink_about_licenses_body">CarLinkBox Lite è un software open source con licenza GNU AGPL v3.</string>
     <string name="carlink_about_source">Codice sorgente</string>
     <string name="carlink_about_legal">Marchi</string>
-    <string name="carlink_about_trademarks">CarPlay è un marchio di Apple Inc. Android Auto è un marchio di Google LLC. CarLinkBox Lite non è affiliato né approvato da Apple o Google.</string>
+    <string name="carlink_about_trademarks">CarPlay è un marchio di Apple Inc. e Android Auto è un marchio di Google LLC. CarLinkBox Lite è un progetto indipendente e non è affiliato a nessuno dei due.</string>
     <string name="carlink_about_not_certified">Il motore CarPlay (DiPlay) non è un prodotto certificato da Apple.</string>
     <string name="carlink_about_licenses_intro">CarLinkBox Lite combina il motore CarPlay DiPlay (GNU GPL v3) e il motore Android Auto DiAuto (GNU AGPL v3). L’opera combinata è distribuita sotto la GNU Affero General Public License, versione 3. Puoi copiarla, modificarla e condividerla a tali condizioni. È fornita senza garanzia.</string>
     <string name="carlink_about_licenses_source">La licenza ti dà diritto al codice sorgente completo.</string>
@@ -258,7 +258,7 @@
     <string name="carlink_diag_call_test_failed">Impossibile aprire il microfono.</string>
     <string name="carlink_diag_call_test_permission">CarLinkBox Lite necessita dell’autorizzazione del microfono (controlli di prontezza sopra).</string>
     <string name="carlink_diag_call_test_busy">Non durante una sessione: il telefono sta usando il microfono.</string>
-    <string name="carlink_about_changan_notice">Avviso: il nome e il logo Changan sono marchi di Changan Automobile, usati qui solo per identificare l’auto. CarLinkBox Lite non ha alcun collegamento ufficiale con l’azienda.</string>
+    <string name="carlink_about_changan_notice">Changan e il suo logo sono marchi di Changan Automobile e sono citati solo per identificare l’auto; CarLinkBox Lite non ha alcun rapporto ufficiale con l’azienda.</string>
     <string name="carlink_status_title">Stato della connessione</string>
     <string name="carlink_status_unavailable">Non disponibile</string>
     <string name="carlink_status_resolution">Risoluzione</string>

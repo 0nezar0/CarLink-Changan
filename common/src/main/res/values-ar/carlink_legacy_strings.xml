@@ -21,7 +21,7 @@
     <string name="carlink_legacy_about_version">الإصدار %1$s (%2$d)</string>
     <string name="carlink_legacy_carplay_size_detail">حجم الأيقونات والنصوص في CarPlay.</string>
     <string name="carlink_aibox_no_box">لم يُعثر على قطعة AI Box أو جوال أندرويد على USB. تأكد من الكيبل والمنفذ.</string>
-    <string name="carlink_legacy_base_note">مبني على DiPlay-Legacy-Android 0.4.25، والواجهة من تطبيق CarLink للمطوّر F-e-n-y-x.</string>
+    <string name="carlink_legacy_base_note">محرك CarPlay: ‏DiPlay-Legacy-Android 0.4.25 من chery-coder. الواجهة من تطبيق CarLink للمطوّر F-e-n-y-x.</string>
     <string name="carlink_legacy_brand_other">سيارة أخرى / عامة</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
     <string name="carlink_transport_wireless">لاسلكي</string>
@@ -33,7 +33,7 @@
     <string name="carlink_switcher_connected_for">متصل · %1$s</string>
     <string name="carlink_about_developer_label">المطور</string>
     <string name="carlink_about_developer_name">نزار الحازمي</string>
-    <string name="carlink_about_project_adapters">يدعم قطعة الأوتوكيت (AutoKit) وقطعة البوكس (AI Box)</string>
-    <string name="carlink_about_project_qr">امسح الرمز لزيارة صفحة النسخة</string>
+    <string name="carlink_about_project_adapters">يعمل مباشرة على شاشة السيارة، ويدعم قطعة AutoKit وقطعة AI Box.</string>
+    <string name="carlink_about_project_qr">امسح الرمز لصفحة التنزيل والتحديثات</string>
     <string name="carlink_about_updates">التحديثات</string>
 </resources>

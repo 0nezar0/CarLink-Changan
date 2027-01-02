@@ -22,7 +22,7 @@
     <string name="carlink_legacy_about_version">Verzió %1$s (%2$d)</string>
     <string name="carlink_legacy_carplay_size_detail">Az ikonok és a szöveg mérete a CarPlayben.</string>
     <string name="carlink_aibox_no_box">Nem található AI Box vagy Android-telefon USB-n. Ellenőrizd a kábelt és a portot.</string>
-    <string name="carlink_legacy_base_note">Alapja a DiPlay-Legacy-Android 0.4.25, a felület a CarLinkből származik (F-e-n-y-x).</string>
+    <string name="carlink_legacy_base_note">CarPlay-motor: DiPlay-Legacy-Android 0.4.25 (chery-coder). A felület F-e-n-y-x fejlesztő CarLink alkalmazásából származik.</string>
     <string name="carlink_legacy_brand_other">Más / általános autó</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
     <string name="carlink_transport_wireless">Vezeték nélküli</string>
@@ -34,7 +34,7 @@
     <string name="carlink_switcher_connected_for">Csatlakozva · %1$s</string>
     <string name="carlink_about_developer_label">Fejlesztő</string>
     <string name="carlink_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_about_project_adapters">AutoKit és AI Box adapterek támogatása</string>
-    <string name="carlink_about_project_qr">Olvassa be a kódot a kiadás oldalának megnyitásához</string>
+    <string name="carlink_about_project_adapters">Közvetlenül az autó kijelzőjén fut, és támogatja az AutoKit és az AI Box adaptereket.</string>
+    <string name="carlink_about_project_qr">Olvassa be a kódot a letöltési és frissítési oldal megnyitásához</string>
     <string name="carlink_about_updates">Frissítések</string>
 </resources>

@@ -224,18 +224,18 @@
     <string name="carlink_report_done">Done</string>
 
     <!-- ===== About ===== -->
-    <string name="carlink_about_tagline">CarPlay and Android Auto in one app.</string>
+    <string name="carlink_about_tagline">CarPlay and Android Auto for Android car screens, wired and wireless.</string>
     <string name="carlink_about_contact">Contact</string>
     <!-- The version as a tag under the name, e.g. "Version 0.1.0 (1)". -->
     <!-- Version name and build number, e.g. "0.1.0 (1)". -->
     <!-- Manufacturer and model, e.g. "BYD DiLink5". -->
     <!-- Android version and screen size in pixels, e.g. "Android 10 · 1920×1080 px". -->
     <string name="carlink_about_licenses">Open-source licenses</string>
-    <string name="carlink_about_licenses_body">CarLinkBox Lite is free software under the GNU AGPL v3.</string>
+    <string name="carlink_about_licenses_body">CarLinkBox Lite is open-source software, licensed under the GNU AGPL v3.</string>
     <string name="carlink_about_source">Source code</string>
     <!-- Screen-reader description of a QR code; %1$s is the web address it opens. -->
     <string name="carlink_about_legal">Trademarks</string>
-    <string name="carlink_about_trademarks">CarPlay is a trademark of Apple Inc. Android Auto is a trademark of Google LLC. CarLinkBox Lite is not affiliated with or endorsed by Apple or Google.</string>
+    <string name="carlink_about_trademarks">CarPlay is a trademark of Apple Inc., and Android Auto is a trademark of Google LLC. CarLinkBox Lite is an independent project and is not affiliated with either.</string>
     <string name="carlink_about_not_certified">The CarPlay engine (DiPlay) is not an Apple-certified product.</string>
 
     <!-- Licenses sheet -->
@@ -307,7 +307,7 @@
     <string name="carlink_diag_call_test_permission">CarLinkBox Lite needs the microphone permission (Readiness checks above).</string>
     <string name="carlink_diag_call_test_busy">Not during a session: the phone is using the microphone.</string>
     <!-- About › Thanks to the developer -->
-    <string name="carlink_about_changan_notice">Notice: the Changan name and logo are trademarks of Changan Automobile, used here only to identify the car. CarLinkBox Lite has no official connection with the company.</string>
+    <string name="carlink_about_changan_notice">Changan and its logo are trademarks of Changan Automobile and are mentioned only to identify the car; CarLinkBox Lite has no official relationship with the company.</string>
     <string name="carlink_status_title">Connection status</string>
     <string name="carlink_status_unavailable">—</string>
     <string name="carlink_status_resolution">Resolution</string>

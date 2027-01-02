@@ -22,7 +22,7 @@
     <string name="carlink_legacy_about_version">Versi %1$s (%2$d)</string>
     <string name="carlink_legacy_carplay_size_detail">Saiz ikon dan teks dalam CarPlay.</string>
     <string name="carlink_aibox_no_box">Tiada AI Box atau telefon Android ditemui pada USB. Periksa kabel dan port.</string>
-    <string name="carlink_legacy_base_note">Dibina atas DiPlay-Legacy-Android 0.4.25, dengan antara muka CarLink oleh F-e-n-y-x.</string>
+    <string name="carlink_legacy_base_note">Enjin CarPlay: DiPlay-Legacy-Android 0.4.25 oleh chery-coder. Antara muka daripada aplikasi CarLink oleh pembangun F-e-n-y-x.</string>
     <string name="carlink_legacy_brand_other">Kereta lain / umum</string>
     <!-- How a phone in Home's phone sheet can connect, as modern CarLink says it. -->
     <string name="carlink_transport_wireless">Wayarles</string>
@@ -34,7 +34,7 @@
     <string name="carlink_switcher_connected_for">Disambungkan · %1$s</string>
     <string name="carlink_about_developer_label">Pembangun</string>
     <string name="carlink_about_developer_name">Nezar Alhazmi</string>
-    <string name="carlink_about_project_adapters">Menyokong penyesuai AutoKit dan AI Box</string>
-    <string name="carlink_about_project_qr">Imbas untuk melawat halaman edisi ini</string>
+    <string name="carlink_about_project_adapters">Berjalan terus pada skrin kereta dan menyokong penyesuai AutoKit dan AI Box.</string>
+    <string name="carlink_about_project_qr">Imbas kod untuk halaman muat turun dan kemas kini</string>
     <string name="carlink_about_updates">Kemas kini</string>
 </resources>
