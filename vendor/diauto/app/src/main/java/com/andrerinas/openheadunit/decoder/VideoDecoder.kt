@@ -35,6 +35,7 @@ class VideoDecoder(
     private val memoryReading: DeviceMemoryReading = DeviceMemoryReading(
         DeviceMemoryProfile.NORMAL, totalRamMb = 0, heapLimitMb = 0, memoryClassMb = 0, systemLowRamFlag = false
     ),
+    private val snapshotClockNanos: () -> Long = System::nanoTime, // CarLink: test the timed Connection status hook.
 ) {
     companion object {
         private const val TIMEOUT_US = 10000L
@@ -987,6 +988,7 @@ class VideoDecoder(
             dropped = framesDropped,
             late = framesSkippedAtRender,
             bytes = liveBytes.get(),
+            nowNanos = snapshotClockNanos(), // CarLink
         )
     }
 
