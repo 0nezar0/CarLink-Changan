@@ -71,6 +71,7 @@ class UpdateControllerTest {
         scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
         log: (String) -> Unit = {},
         awaitSessionQuiet: suspend () -> Unit = { quiet?.await() },
+        legacyApks: (AppVersion) -> List<File> = { emptyList() },
     ): UpdateController {
         downloadDir = File(temp.root, "updates")
         return UpdateController(
@@ -78,7 +79,7 @@ class UpdateControllerTest {
             source = { checks++; outcome }, http = http,
             verifier = UpdateVerifier(JavaSha256, { facts }, Updates.RELEASE_PACKAGE, 10000L),
             installer = installer, prefs = prefs, current = AppVersion(1, 0, 0), supported = supported,
-            downloadDir = { downloadDir }, clock = { now }, log = log, awaitSessionQuiet = awaitSessionQuiet,
+            downloadDir = { downloadDir }, clock = { now }, log = log, awaitSessionQuiet = awaitSessionQuiet, legacyApks = legacyApks,
         )
     }
 
@@ -694,6 +695,65 @@ class UpdateControllerTest {
         controller()
         assertTrue(report.exists())
         assertTrue(current.exists())
+    }
+
+    @Test fun validLegacyApkIsCopiedAndInstalledWithoutDownloadingOrDeletingTheOriginal() {
+        val old = File(temp.root, "CarLink Box/${ReleaseRepo.apkName(release.version)}").apply {
+            parentFile!!.mkdirs()
+            writeText(apkBytes)
+        }
+        downloadFails = true
+        val c = controller(legacyApks = { version -> assertEquals(release.version, version); listOf(old) })
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateState.Installing(release), c.state.value)
+        assertEquals(listOf(apkBytes), installer.installed)
+        assertEquals(apkBytes, old.readText())
+        assertEquals(downloadDir, c.manualApk.value!!.parentFile)
+    }
+
+    @Test fun invalidLegacyApkFallsBackToDownloadAndLeavesOriginalUntouched() {
+        val old = File(temp.root, "CarLink Box/${ReleaseRepo.apkName(release.version)}").apply {
+            parentFile!!.mkdirs()
+            writeText("bad old bytes")
+        }
+        val c = controller(legacyApks = { listOf(old) })
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateState.Installing(release), c.state.value)
+        assertEquals(listOf(apkBytes), installer.installed)
+        assertEquals("bad old bytes", old.readText())
+    }
+
+    @Test fun legacyApkNeverBypassesMissingTrustedChecksum() {
+        val old = File(temp.root, "CarLink Box/${ReleaseRepo.apkName(release.version)}").apply {
+            parentFile!!.mkdirs()
+            writeText(apkBytes)
+        }
+        checksum = "Not Found"
+        val c = controller(legacyApks = { listOf(old) })
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateError.CHECKSUM_MISSING, (c.state.value as UpdateState.Failed).error)
+        assertTrue(installer.installed.isEmpty())
+        assertEquals(apkBytes, old.readText())
+    }
+
+    @Test fun cancellingAReusedApkNeverDeletesLegacySource() {
+        val old = File(temp.root, "CarLink Box/${ReleaseRepo.apkName(release.version)}").apply {
+            parentFile!!.mkdirs()
+            writeText(apkBytes)
+        }
+        installer.allowed = false
+        downloadFails = true
+        val c = controller(legacyApks = { listOf(old) })
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateState.NeedsPermission(release), c.state.value)
+        c.cancel()
+        assertEquals(UpdateState.Available(release), c.state.value)
+        assertEquals(apkBytes, old.readText())
+        assertTrue(downloadDir.listFiles().isNullOrEmpty())
     }
 
     @Test fun staleDownloadsAreRemovedAtStart() {

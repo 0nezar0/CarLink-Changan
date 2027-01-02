@@ -18,7 +18,8 @@ import java.io.File
  */
 object UpdateFiles {
     /** The folder's name inside Downloads: the same Downloads/CarLink as the full reports. */
-    const val FOLDER_NAME = "CarLink Box" // CarLink Box trial: its own folder name (owner, 2026-12-23)
+    const val FOLDER_NAME = "CarLinkBox" // CarLink: new writes use the unified product name.
+    private const val LEGACY_FOLDER_NAME = "CarLink Box" // CarLink: read only, never migrate/delete in place.
 
     /** The one place the update folder is chosen: Downloads/CarLink. */
     fun folder(context: Context): File {
@@ -29,6 +30,25 @@ object UpdateFiles {
         else File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: File(context.cacheDir, "updates"), FOLDER_NAME)
         if (!dir.isDirectory) dir.mkdirs()
         return dir
+    }
+
+    /** CarLink: old locations are read-only candidates; no permissions are requested to read them. */
+    fun legacyApks(context: Context, version: AppVersion): List<File> {
+        val public = Build.VERSION.SDK_INT < 29 &&
+            context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED &&
+            Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
+        val roots = listOfNotNull(
+            if (public) Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) else null,
+            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
+            File(context.cacheDir, "updates"),
+        )
+        return roots.flatMap { root ->
+            runCatching {
+                File(root, LEGACY_FOLDER_NAME).listFiles().orEmpty().filter { file ->
+                    file.isFile && ReleaseRepo.apkVersion(file.name) == version
+                }
+            }.getOrDefault(emptyList())
+        }
     }
 
     /** The public folder needs asking on Android 9 and older. */

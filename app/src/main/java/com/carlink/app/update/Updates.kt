@@ -52,6 +52,7 @@ object Updates {
             current = current,
             supported = supported,
             downloadDir = { UpdateFiles.folder(app) },
+            legacyApks = { version -> UpdateFiles.legacyApks(app, version) }, // CarLink
             log = { Log.i(TAG, it) },
             awaitSessionQuiet = {
                 val connection = com.carlink.core.connection.Connection.get(app)

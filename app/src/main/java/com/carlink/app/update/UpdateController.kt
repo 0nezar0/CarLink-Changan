@@ -107,6 +107,8 @@ class UpdateController(
      * cover a projection while driving, and installing ends both engines (lifecycle audit #7).
      */
     private val awaitSessionQuiet: suspend () -> Unit = {},
+    // CarLink: legacy files are sources only; a private attempt copy goes through the same checks.
+    private val legacyApks: (AppVersion) -> List<File> = { emptyList() },
 ) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -305,14 +307,33 @@ class UpdateController(
                 val context = coroutineContext
                 var lastPercent = -1L
                 withContext(io) {
-                    http.download(release.apkUrl, file, isCancelled = { !context.isActive }) { bytes, total ->
-                        // A cancelled attempt still reading must not move the next attempt's bar.
-                        if (!context.isActive) return@download
-                        val percent = if (total != null && total > 0) bytes * 100 / total else bytes / (512 * 1024)
-                        if (percent != lastPercent) {
-                            lastPercent = percent
-                            _state.update { s ->
-                                if (s is UpdateState.Downloading && s.release == release) s.copy(bytes = bytes, total = total ?: s.total) else s
+                    // CarLink: never trust a local checksum or hand an old-folder file to cleanup.
+                    // Copy it into this attempt, verify against the selected release's trusted digest,
+                    // and download normally if an old copy is unreadable, stale or unverifiable.
+                    val reused = legacyApks(release.version).any { old ->
+                        if (!context.isActive) throw CancellationException()
+                        try {
+                            old.copyTo(file, overwrite = true)
+                            verifier.verify(file, expected) == null
+                        } catch (_: IOException) {
+                            false
+                        } catch (_: SecurityException) {
+                            false
+                        }
+                    }
+                    if (!context.isActive) throw CancellationException()
+                    if (!reused) {
+                        // A failed copy must not leave partial bytes for the network downloader.
+                        file.outputStream().use { }
+                        http.download(release.apkUrl, file, isCancelled = { !context.isActive }) { bytes, total ->
+                            // A cancelled attempt still reading must not move the next attempt's bar.
+                            if (!context.isActive) return@download
+                            val percent = if (total != null && total > 0) bytes * 100 / total else bytes / (512 * 1024)
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                _state.update { s ->
+                                    if (s is UpdateState.Downloading && s.release == release) s.copy(bytes = bytes, total = total ?: s.total) else s
+                                }
                             }
                         }
                     }
@@ -325,7 +346,7 @@ class UpdateController(
                     return@launch
                 }
                 // CarLink: keep the checked APK under its release name, so the path the manual-install
-                // dialog shows is the one the driver finds in Downloads/CarLink Box. The unique temp
+                // dialog shows is the one the driver finds in Downloads/CarLinkBox. The unique temp
                 // name is only used while downloading.
                 val kept = File(file.parentFile, ReleaseRepo.apkName(release.version))
                 if (kept != file) {
