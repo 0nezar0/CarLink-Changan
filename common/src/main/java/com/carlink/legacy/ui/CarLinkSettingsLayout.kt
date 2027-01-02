@@ -837,6 +837,18 @@ class CarLinkSettingsLayout(
         addCard(card)
     }
 
+    private fun audioDelayRow(): View = choiceRow(
+        title = context.getString(R.string.carlink_settings_audio_delay),
+        subtitle = context.getString(R.string.carlink_settings_audio_delay_detail),
+        choices = listOf(
+            choice(LegacySettingsPrefs.DELAY_LOW, R.string.carlink_settings_audio_delay_low, R.string.carlink_settings_audio_delay_low_detail),
+            choice(LegacySettingsPrefs.DELAY_NORMAL, R.string.carlink_settings_audio_delay_normal, R.string.carlink_settings_audio_delay_normal_detail),
+            choice(LegacySettingsPrefs.DELAY_HIGH, R.string.carlink_settings_audio_delay_high, R.string.carlink_settings_audio_delay_high_detail),
+        ),
+        current = LegacySettingsPrefs.audioDelay(context),
+        onPick = { LegacySettingsPrefs.setAudioDelay(context, it) },
+    )
+
     private fun buildSoundCards() {
         val soundCard = glassCard()
         soundCard.addView(sectionHeader(context.getString(R.string.carlink_settings_group_sound)))
@@ -851,17 +863,7 @@ class CarLinkSettingsLayout(
             onPick = { LegacySettingsPrefs.setSoundThroughCarBluetooth(context, it) },
         ))
         soundCard.addView(hairline())
-        soundCard.addView(choiceRow(
-            title = context.getString(R.string.carlink_settings_audio_delay),
-            subtitle = context.getString(R.string.carlink_settings_audio_delay_detail),
-            choices = listOf(
-                choice(LegacySettingsPrefs.DELAY_LOW, R.string.carlink_settings_audio_delay_low, R.string.carlink_settings_audio_delay_low_detail),
-                choice(LegacySettingsPrefs.DELAY_NORMAL, R.string.carlink_settings_audio_delay_normal, R.string.carlink_settings_audio_delay_normal_detail),
-                choice(LegacySettingsPrefs.DELAY_HIGH, R.string.carlink_settings_audio_delay_high, R.string.carlink_settings_audio_delay_high_detail),
-            ),
-            current = LegacySettingsPrefs.audioDelay(context),
-            onPick = { LegacySettingsPrefs.setAudioDelay(context, it) },
-        ))
+        soundCard.addView(audioDelayRow())
         soundCard.addView(hairline())
         soundCard.addView(toggleRow(
             title = context.getString(R.string.carlink_settings_resume_music),
@@ -1409,6 +1411,8 @@ class CarLinkSettingsLayout(
             current = LegacySettingsPrefs.aiBoxAaNavDb(context),
             onPick = { LegacySettingsPrefs.setAiBoxAaNavDb(context, it) },
         ))
+        aiCard.addView(hairline())
+        aiCard.addView(audioDelayRow())
         aiCard.addView(hairline())
         aiCard.addView(choiceRow(
             title = context.getString(R.string.carlink_box_aibox_mic_gain),
