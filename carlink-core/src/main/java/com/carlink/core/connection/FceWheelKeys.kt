@@ -489,7 +489,8 @@ internal object FceWheelKeys {
                 s.app.sendBroadcast(Intent(AaProtocol.ACTION_COMMAND).setClass(s.app, AaCommandReceiver::class.java)
                     .putExtra(AaProtocol.EXTRA_COMMAND, AaProtocol.COMMAND_KEY)
                     .putExtra(AaProtocol.EXTRA_OWNER_TOKEN, s.ownerToken)
-                    .putExtra(AaProtocol.EXTRA_KEY_CODE, key))
+                    .putExtra(AaProtocol.EXTRA_KEY_CODE, key)
+                    .putExtra(AaProtocol.EXTRA_KEY_DOWN_TIME, event.downTime))
                 true
             }
         }

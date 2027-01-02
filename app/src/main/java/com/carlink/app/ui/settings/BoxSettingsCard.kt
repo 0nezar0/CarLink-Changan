@@ -22,6 +22,7 @@ import com.shilapi.xcertplay.airplay.AiBoxVideoProfile
 @Composable
 internal fun BoxSettingsCard(showAiBox: Boolean = true, showAutoKit: Boolean = true) {
     val context = LocalContext.current
+    var aiCarPlayBuffer by remember { mutableStateOf(com.shilapi.xcertplay.airplay.AiBoxCarPlayMediaDelay.read(context)) }
     var aiFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context)) }
     var autoKitFps by remember { mutableStateOf(AiBoxVideoProfile.fps(context, autoKit = true)) }
     var codec by remember { mutableStateOf(AiBoxVideoProfile.codec(context)) }
@@ -64,6 +65,7 @@ internal fun BoxSettingsCard(showAiBox: Boolean = true, showAutoKit: Boolean = t
         com.carlink.core.autokit.AutoKitAndroidAutoDpi.WIDE -> wide
         else -> "$dpi DPI"
     }
+    fun aiCarPlayDelayLabel(millis: Int) = if (millis == com.shilapi.xcertplay.airplay.AiBoxCarPlayMediaDelay.INHERIT) asDirect else "$millis ms"
     fun codecLabel(key: String) = when (key) {
         AiBoxVideoProfile.AVC -> "H.264 / AVC"
         else -> "H.265 / HEVC"
@@ -82,6 +84,9 @@ internal fun BoxSettingsCard(showAiBox: Boolean = true, showAutoKit: Boolean = t
             GroupDivider()
             ChoiceRow(stringResource(R.string.carlink_box_codec), codecLabel(codec),
                 { sheet = "codec" }, description = next)
+            GroupDivider()
+            ChoiceRow(stringResource(R.string.carlink_settings_audio_delay), aiCarPlayDelayLabel(aiCarPlayBuffer),
+                { sheet = "aibox-carplay-delay" }, description = stringResource(R.string.carlink_box_aibox_carplay_delay_detail))
             GroupDivider()
             LinkRow(stringResource(R.string.carlink_box_adb), { if (adb != "CHECKING") checkAdb(ask = true) },
                 stringResource(R.string.carlink_box_adb_detail), value = when (adb) {
@@ -184,6 +189,20 @@ internal fun BoxSettingsCard(showAiBox: Boolean = true, showAutoKit: Boolean = t
             options = com.carlink.core.autokit.AutoKitAndroidAutoDpi.CHOICES.map { Preset(it, dpiLabel(it)) },
             selected = kitDpi,
             onSelect = { d -> com.carlink.core.autokit.AutoKitAndroidAutoDpi.setDpi(context, d); kitDpi = d },
+            onDismiss = { sheet = "" },
+        )
+    }
+    if (sheet == "aibox-carplay-delay") {
+        ChoiceSheet(
+            title = stringResource(R.string.carlink_settings_audio_delay),
+            body = stringResource(R.string.carlink_box_aibox_carplay_delay_detail), nextConnection = true,
+            options = com.shilapi.xcertplay.airplay.AiBoxCarPlayMediaDelay.CHOICES.map { Preset(it, aiCarPlayDelayLabel(it)) },
+            selected = aiCarPlayBuffer,
+            onSelect = { millis ->
+                com.shilapi.xcertplay.airplay.AiBoxCarPlayMediaDelay.write(context, millis)
+                aiCarPlayBuffer = millis
+                sheet = ""
+            },
             onDismiss = { sheet = "" },
         )
     }

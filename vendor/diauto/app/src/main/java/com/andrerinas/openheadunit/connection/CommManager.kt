@@ -166,6 +166,12 @@ class CommManager(
     var onUpdateUiConfigReplyReceived: (() -> Unit)? = null
     @Volatile private var _connection: AccessoryConnection? = null
 
+    // CarLink: bind proof to this exact USB connection, never to a future phone or socket.
+    @Volatile private var boxTrackSkipConnection: AccessoryConnection? = null
+    val boxTrackSkipClicks: Boolean
+        get() = boxTrackSkipConnection?.let { it === _connection &&
+            _connectionState.value is ConnectionState.TransportStarted } == true
+
     // CarLink: keep metadata tied to the exact AccessoryConnection, never a later command.
     @Volatile private var diagnosticAttempt: Pair<AccessoryConnection, AaLinkAttempt>? = null
 
@@ -291,14 +297,22 @@ class CommManager(
             _connectionState.emit(ConnectionState.Connecting)
             val linkAttempt = captureDiagnosticAttempt(origin, "usb") // CarLink
             _connection?.disconnect()
+            boxTrackSkipConnection = null // CarLink
             _connection = if (settings.useLibusb) {
                 LibusbAccessoryConnection(usbManager, device)
             } else {
                 UsbAccessoryConnection(usbManager, device)
             }
             diagnosticAttempt = _connection?.let { it to linkAttempt } // CarLink
+            val usbLink = _connection // CarLink: identity belongs only to this accessory connection.
 
             if (_connection?.connect() ?: false) {
+                // CarLink: the accessory is now accessible; a failed or unavailable identity check
+                // cannot change whether this USB link opens.
+                if (runCatching { com.andrerinas.openheadunit.HostIntegration.confirmedAiBoxTrackSkip?.invoke(device) == true }.getOrDefault(false)) {
+                    boxTrackSkipConnection = usbLink
+                    AppLog.i("CarLink: confirmed AI Box track-skip clicks enabled")
+                }
                 settings.saveLastConnection(type = Settings.CONNECTION_TYPE_USB, usbDevice = UsbDeviceCompat.getUniqueName(device))
                 _connectionState.emit(ConnectionState.Connected)
             } else {
@@ -636,6 +650,12 @@ class CommManager(
      *                 a user's log readable.
      */
     fun sendKey(keyCode: Int, isPress: Boolean, downTime: Long? = null, source: String = "unknown") {
+        // CarLink: serialize only confirmed box deliveries, including both accepted skip edges.
+        if (boxTrackSkipClicks) synchronized(keyStates) { sendKeyInternal(keyCode, isPress, downTime, source, boxTrackSkipClicks) }
+        else sendKeyInternal(keyCode, isPress, downTime, source, false)
+    }
+
+    private fun sendKeyInternal(keyCode: Int, isPress: Boolean, downTime: Long?, source: String, boxClicks: Boolean) {
         if (_connectionState.value !is ConnectionState.TransportStarted) {
             return
         }
@@ -676,7 +696,12 @@ class CommManager(
 
         // 4. De-duplication: one press reaches us from several delivery paths at once.
         val state = keyStates[logicalCode] ?: KeyDebouncePolicy.KeyState()
-        val decision = KeyDebouncePolicy.decide(
+        // CarLink: do not mix DOWN/UP from FCE and projection on box Next/Previous.
+        val completeClick = boxClicks &&
+            (logicalCode == KeyEvent.KEYCODE_MEDIA_NEXT || logicalCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        val decision = if (completeClick)
+            KeyDebouncePolicy.decideBoxTrackSkip(state, isPress, downTime, source, SystemClock.elapsedRealtime())
+        else KeyDebouncePolicy.decide(
             state = state,
             isPress = isPress,
             downTime = downTime,
@@ -696,7 +721,13 @@ class CommManager(
         }
 
         AppLog.i("CommManager: TX Key -> AA=$logicalCode (isPress=$isPress) src=$source")
-        _transport?.send(logicalCode, isPress)
+        if (completeClick) {
+            // CarLink: enqueue a complete click on the same transport; physical UP is ignored.
+            val transport = _transport
+            transport?.send(logicalCode, true)
+            AppLog.i("CommManager: TX Key -> AA=$logicalCode (isPress=false) src=$source (box complete click)")
+            transport?.send(logicalCode, false)
+        } else _transport?.send(logicalCode, isPress)
     }
 
     /** CarLink: sends the same Back pair through the shared, remappable key path. */
@@ -948,7 +979,8 @@ class CommManager(
         _transport = null
         _connection = null
         diagnosticAttempt = null // CarLink
-        keyStates.clear()
+        boxTrackSkipConnection = null // CarLink
+        synchronized(keyStates) { keyStates.clear() } // CarLink: confirmed box deliveries share this lock
         btMediaLinkCached = null
         btMediaLinkCheckedAt = null
         // Counts frames over the whole session rather than reading lastFrameRenderedMs, which the

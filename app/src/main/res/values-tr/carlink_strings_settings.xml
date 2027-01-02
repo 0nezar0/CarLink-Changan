@@ -363,4 +363,5 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">AutoKit kutusu ayarları</string>
     <string name="carlink_settings_cat_ai_box_summary">AI Box ayarları</string>
+    <string name="carlink_box_aibox_carplay_delay_detail">Medya sesi arabelleğini yalnızca CarPlay’de uyumlu ve kesin olarak tanımlanmış USB AI Box için ayarlar. Apple kimlikli cihazlar ve doğrudan CarPlay değişmez. Ses ve görüntü eşzamanlaması garanti edilmez.</string>
 </resources>

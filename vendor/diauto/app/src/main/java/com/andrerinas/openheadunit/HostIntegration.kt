@@ -47,6 +47,9 @@ object HostIntegration {
     /** CarLink: translates an [extraKeyActions] broadcast into a key code and press (true) or release; null when it carries none. */
     @Volatile var extraKey: ((android.content.Intent) -> Pair<Int, Boolean>?)? = null // CarLink
 
+    /** CarLink: true only for a confirmed AI Box on the actual USB link, on an affected stereo. */
+    @Volatile var confirmedAiBoxTrackSkip: ((android.hardware.usb.UsbDevice) -> Boolean)? = null // CarLink
+
     /** CarLink: the Settings.System key of the car's headlight signal and the value that means day (default `car_mode`, 0). */
     @Volatile var carSignalKey: String = "car_mode" // CarLink
     /** CarLink: why this engine must not re-initialise its Wi-Fi mode now (another live link), or null. */

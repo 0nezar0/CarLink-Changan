@@ -363,4 +363,5 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">Definições da caixa AutoKit</string>
     <string name="carlink_settings_cat_ai_box_summary">Definições da AI Box</string>
+    <string name="carlink_box_aibox_carplay_delay_detail">Ajusta o buffer de som multimédia apenas para AI Box USB compatíveis e identificados no CarPlay. Dispositivos com identidade Apple e CarPlay direto não mudam. A sincronização de som e imagem não é garantida.</string>
 </resources>

@@ -65,7 +65,11 @@ class AaCommandReceiver : BroadcastReceiver() {
             AaProtocol.COMMAND_KEY -> intent.getIntExtra(AaProtocol.EXTRA_KEY_CODE, -1).takeIf { it > 0 }?.let { code ->
                 val comm = com.andrerinas.openheadunit.App.provide(app).commManager
                 val gate = AaKeyGate.shared ?: AaEngineHooks.keyGate(app)
-                gate.press(intent.getStringExtra(AaProtocol.EXTRA_OWNER_TOKEN)) { down -> comm.sendKey(code, down, null, "carlink-car-keys") }
+                val boxTrackSkip = (code == android.view.KeyEvent.KEYCODE_MEDIA_NEXT ||
+                    code == android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS) && comm.boxTrackSkipClicks
+                val downTime = if (boxTrackSkip)
+                    intent.getLongExtra(AaProtocol.EXTRA_KEY_DOWN_TIME, 0L).takeIf { it > 0L } else null
+                gate.press(intent.getStringExtra(AaProtocol.EXTRA_OWNER_TOKEN)) { down -> comm.sendKey(code, down, downTime, "carlink-car-keys") }
                     ?.let { why -> com.andrerinas.openheadunit.utils.AppLog.w("CarLink: key $code refused: $why ${com.carlink.core.diagnostics.ProcessTag.current}") }
             }
             AaProtocol.COMMAND_SET_SIZE -> AaEngineHooks.setSize(app, intent.getIntExtra(AaProtocol.EXTRA_SIZE_PERCENT, 100))

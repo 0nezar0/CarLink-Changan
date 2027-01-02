@@ -202,6 +202,8 @@ class CarPlayController(
     private val clearPairRecord: (devicePublicKeyPem: ByteArray) -> Unit = {},
     private val locationProvider: Iap2LocationProvider? = null,
     private val vehicleStatusProvider: com.shilapi.xcertplay.transport.VehicleStatusProvider? = null,
+    // CarLink: session-local media buffer for a positively identified USB AI Box only.
+    private val configureAiBoxMediaBufferBeforeStreams: (Int?) -> Unit = {},
 ) : Closeable {
     // CarLink: upstream PR #1212
     /** Wired restarts must not claim the iPhone while this controller still owns USB work. */
@@ -2734,6 +2736,10 @@ class CarPlayController(
                     com.shilapi.xcertplay.airplay.AiBoxVideoProfile.hevcCapability(it.main.widthPixels, it.main.heightPixels, it.main.fps)) // CarLink
             }
         } else null
+        // The selected USB device is known, but no iAP2/NCM data path or AirPlay audio
+        // session has opened yet. Null restores the direct baseline; no shared preference writes.
+        val aiBoxBuffer = com.shilapi.xcertplay.airplay.AiBoxCarPlayMediaDelay.forSelectedDevice(appContext, device, isWiredTransport)
+        configureAiBoxMediaBufferBeforeStreams(aiBoxBuffer)
         phase = Phase.DATAPATHS
         wiredTimeline.mark(WiredStartupTimeline.Milestone.DATA_PATHS) // CarLink
         armWiredStuckReset(device) // CarLink

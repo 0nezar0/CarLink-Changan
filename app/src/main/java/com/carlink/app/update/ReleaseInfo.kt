@@ -23,16 +23,26 @@ object ReleaseRepo {
 
     // CarLink Box (owner, 2026-12-24): new files are named CarLinkBox-…; the old CarLink-… name is
     // still read, because builds up to 2.5.3 find only that one and releases carry both meanwhile.
-    private const val APK_PREFIX = "CarLinkBox-CS75Plus2023-"
+    private const val APK_PREFIX = "CarLinkBox-"
+    private const val BOX_COMPAT_PREFIX = "CarLinkBox-CS75Plus2023-"
     private const val OLD_APK_PREFIX = "CarLink-CS75Plus2023-"
 
     fun apkName(version: AppVersion) = "$APK_PREFIX${version.tag}.apk"
     fun checksumName(version: AppVersion) = "${apkName(version)}.sha256"
 
+    /** CarLink: prefer the brand-only filename while accepting both published legacy aliases. */
+    fun apkPreference(assetName: String): Int = when {
+        apkVersion(assetName) == null -> -1
+        assetName.startsWith(BOX_COMPAT_PREFIX) -> 1
+        assetName.startsWith(OLD_APK_PREFIX) -> 0
+        assetName.startsWith(APK_PREFIX) -> 2
+        else -> -1
+    }
+
     /** The version in an APK asset's name (`CarLinkBox-CS75Plus2023-v1.1.apk`, the old `CarLink-…`, `-v1.1.0.apk`), or null for any other file. */
     fun apkVersion(assetName: String): AppVersion? {
         if (!assetName.endsWith(".apk")) return null
-        val prefix = listOf(APK_PREFIX, OLD_APK_PREFIX).firstOrNull { assetName.startsWith(it) } ?: return null
+        val prefix = listOf(BOX_COMPAT_PREFIX, OLD_APK_PREFIX, APK_PREFIX).firstOrNull { assetName.startsWith(it) } ?: return null
         return AppVersion.parseTag(assetName.removePrefix(prefix).removeSuffix(".apk"))
     }
 }
@@ -98,7 +108,7 @@ object ReleaseParser {
             .filter { it.optString("browser_download_url").startsWith(ReleaseRepo.DOWNLOAD_PREFIX) }
         // The APK named for the tag's version (v1.1 and v1.1.0 are the same), then its checksum.
         val apkAsset = usable.filter { ReleaseRepo.apkVersion(it.optString("name")) == version }
-            .maxByOrNull { if (it.optString("name") == ReleaseRepo.apkName(version)) 1 else 0 }
+            .maxByOrNull { ReleaseRepo.apkPreference(it.optString("name")) }
         if (apkAsset != null) {
             apk = apkAsset.optString("browser_download_url") to apkAsset.optLong("size", 0L)
             checksum = usable.firstOrNull { it.optString("name") == apkAsset.optString("name") + ".sha256" }
@@ -109,7 +119,7 @@ object ReleaseParser {
         return ParsedRelease.Usable(ReleaseInfo(
             tag = tag.trim(),
             version = version,
-            title = release.optString("name").takeIf { it.isNotBlank() && it != "null" } ?: "CarLinkBox $version",
+            title = release.optString("name").takeIf { it.isNotBlank() && it != "null" } ?: version.toString(),
             notes = release.optString("body").takeIf { it != "null" }.orEmpty(),
             apkUrl = apk.first,
             apkSize = apk.second.coerceAtLeast(0L),

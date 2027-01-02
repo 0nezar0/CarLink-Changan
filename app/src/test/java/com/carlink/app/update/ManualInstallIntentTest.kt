@@ -32,10 +32,10 @@ class ManualInstallIntentTest {
         (cache.get(null) as MutableMap<*, *>).clear()
     }
 
-    private fun apkInOwnDownloads(): File {
+    private fun apkInOwnDownloads(folder: String = UpdateFiles.FOLDER_NAME): File {
         // On a device getExternalFilesDir(DIRECTORY_DOWNLOADS) is <files dir>/Download; Robolectric lays
         // type directories out differently, so the real layout is spelled out here.
-        val dir = File(File(androidx.core.content.ContextCompat.getExternalFilesDirs(app, null)[0], Environment.DIRECTORY_DOWNLOADS), UpdateFiles.FOLDER_NAME).apply { mkdirs() }
+        val dir = File(File(androidx.core.content.ContextCompat.getExternalFilesDirs(app, null)[0], Environment.DIRECTORY_DOWNLOADS), folder).apply { mkdirs() }
         return File(dir, "CarLink-CS75Plus2023-v1.1.apk").apply { writeText("apk") }
     }
 
@@ -51,6 +51,30 @@ class ManualInstallIntentTest {
         assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         assertTrue("the file stays", file.exists())
+    }
+
+    @Test fun legacyOwnDownloadsRemainAccessibleToTheManualInstaller() {
+        val file = apkInOwnDownloads("CarLink Box")
+        assertTrue(PackageInstallerUpdater(app).openForManualInstall(file))
+        assertTrue(file.exists())
+    }
+
+    @Test fun legacyLookupFindsOnlyTheRequestedReleaseInAccessibleCache() {
+        val legacy = File(File(app.cacheDir, "updates"), "CarLink Box").apply { mkdirs() }
+        val wanted = File(legacy, "CarLink-CS75Plus2023-v1.1.apk").apply { writeText("apk") }
+        File(legacy, "CarLinkBox-CS75Plus2023-v1.0.apk").writeText("old")
+        File(legacy, "CarLinkBox-CS75Plus2023-v1.1.apk.sha256").writeText("untrusted local checksum")
+        assertEquals(listOf(wanted), UpdateFiles.legacyApks(app, AppVersion(1, 1, 0)))
+        assertTrue(wanted.exists())
+    }
+
+    @Test fun legacyCacheFolderStillServedAndNewFolderNameUsed() {
+        assertEquals("CarLinkBox", UpdateFiles.FOLDER_NAME)
+        assertEquals("CarLinkBox", UpdateFiles.folder(app).name)
+        val dir = File(File(app.cacheDir, "updates"), "CarLink Box").apply { mkdirs() }
+        val file = File(dir, "CarLinkBox-CS75Plus2023-v1.1.apk").apply { writeText("apk") }
+        assertTrue(PackageInstallerUpdater(app).openForManualInstall(file))
+        assertTrue(file.exists())
     }
 
     @Test fun aFileOutsideTheUpdateFolderIsNotHandedOut() {

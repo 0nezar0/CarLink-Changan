@@ -120,6 +120,38 @@ class AiBoxUsbDecisionRegressionTest {
         assertFalse(IphoneUsbMatcher.isExperimentalAiBox(afterSwitchAsApple))
     }
 
+    @Test fun carPlayBufferAppliesOnlyToSelectedPositivelyIdentifiedWiredBox() {
+        val app = object : android.content.ContextWrapper(context) { override fun getPackageName() = "com.carlink.app.hudtest" }
+        val delay = com.shilapi.xcertplay.airplay.AiBoxCarPlayMediaDelay
+        val video = com.shilapi.xcertplay.airplay.AiBoxVideoProfile
+        val box = device("/dev/bus/usb/001/030", 0x18d1, 0x4ee1, carPlayConfiguration())
+        val apple = device("/dev/bus/usb/001/031", 0x05ac, 0x12a8, carPlayConfiguration())
+        val kit = device("/dev/bus/usb/001/032", 0x1314, 0x1521, bulkOnlyConfiguration())
+        val phone = device("/dev/bus/usb/001/033", 0x18d1, 0x4ee1, mtpConfiguration())
+        video.setEnabled(app, autoKit = false, enabled = true)
+        try {
+            assertEquals(delay.INHERIT, delay.read(app))
+            assertNull(delay.forSelectedDevice(app, box, wired = true))
+            delay.write(app, 500)
+            assertEquals(500, delay.read(app))
+            assertEquals(500, delay.forSelectedDevice(app, box, wired = true))
+            assertNull(delay.forSelectedDevice(app, box, wired = false))
+            assertNull(delay.forSelectedDevice(app, apple, wired = true))
+            assertNull(delay.forSelectedDevice(app, kit, wired = true))
+            assertNull(delay.forSelectedDevice(app, phone, wired = true))
+            delay.write(app, 999)
+            assertEquals(500, delay.read(app))
+            video.setEnabled(app, autoKit = false, enabled = false)
+            assertNull(delay.forSelectedDevice(app, box, wired = true))
+            video.setEnabled(app, autoKit = false, enabled = true)
+            delay.write(app, delay.INHERIT)
+            assertNull(delay.forSelectedDevice(app, box, wired = true))
+        } finally {
+            delay.write(app, delay.INHERIT)
+            video.setEnabled(app, autoKit = false, enabled = true)
+        }
+    }
+
     // --- Host behaviour with several devices, detach and denied permission -----------------------
 
     @Test fun discoveryWithSeveralDevicesFindsOnlyTheIphoneAndTheBox() {

@@ -1,5 +1,7 @@
 package com.carlink.app.diagnostics
 
+import com.carlink.core.diagnostics.LogMasking
+
 internal const val FULL_LOG_MASK = "****"
 
 /** Translate placeholders in log lines that were already cleaned by the engines or report exporter. */
@@ -8,6 +10,7 @@ internal fun fullLogStars(text: String): String = text
     .replace("[removed]", FULL_LOG_MASK)
     .replace("[uuid]", FULL_LOG_MASK)
     .replace("[address]", FULL_LOG_MASK)
+    .replace("[position]", FULL_LOG_MASK)
 
 /**
  * The same export filter is used for Copy, Share and the local QR page. Use fixed masks so
@@ -39,7 +42,7 @@ internal class ExportLogPrivacy(
                 return redact(withoutPayload.substring(0, marker.range.first)) +
                     "Last known location: " + FULL_LOG_MASK
             }
-            val withoutNmea = nmea.replace(withoutPayload, FULL_LOG_MASK)
+            val withoutNmea = nmea.replace(LogMasking.maskPrivatePositionAndPhone(withoutPayload), FULL_LOG_MASK)
             val withoutUrls = url.replace(withoutNmea) { it.groupValues[1] + FULL_LOG_MASK }
             val withoutContacts = email.replace(internationalPhone.replace(withoutUrls, FULL_LOG_MASK), FULL_LOG_MASK)
             val withoutNumbers = phoneNumber.replace(withoutContacts) { it.groupValues[1] + FULL_LOG_MASK }

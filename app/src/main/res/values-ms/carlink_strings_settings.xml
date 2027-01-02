@@ -363,4 +363,5 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">Tetapan kotak AutoKit</string>
     <string name="carlink_settings_cat_ai_box_summary">Tetapan AI Box</string>
+    <string name="carlink_box_aibox_carplay_delay_detail">Melaras penimbal audio media hanya untuk AI Box USB serasi yang dikenal pasti dalam CarPlay. Peranti beridentiti Apple dan CarPlay terus tidak berubah. Penyegerakan bunyi dan gambar tidak dijamin.</string>
 </resources>

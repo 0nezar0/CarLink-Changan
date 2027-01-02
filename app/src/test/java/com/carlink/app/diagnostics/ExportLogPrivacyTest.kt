@@ -8,6 +8,16 @@ import org.junit.Test
 class ExportLogPrivacyTest {
     private val filter = ExportLogPrivacy(listOf("Offline Wi-Fi Key"))
 
+    @Test fun legacyLocationPhoneAndRoadValuesAreMaskedInSharedSystemLog() {
+        assertEquals("Gps Location[****]", filter.redact("Gps Location[gps 24.123,46.456 hAcc=5 elapsed=123]"))
+        assertEquals("latitudeDegrees=**** mLongitude=**** latitudeE7=****", filter.redact("latitudeDegrees=24.123 mLongitude=46.456 latitudeE7=241230000"))
+        assertEquals("callerNumber=**** state=connected", filter.redact("callerNumber=0551234567 state=connected"))
+        assertEquals("mobileNumber=**** state=connected", filter.redact("mobileNumber=٠٥٥١٢٣٤٥٦٧ state=connected"))
+        assertEquals("Nav: NextTurnDetail road=**** hasNextTurn=true", filter.redact("Nav: NextTurnDetail road=Example Street hasNextTurn=true"))
+        assertEquals("last fix ****", filter.redact("last fix [position]"))
+        assertEquals("latency=24.1ms video=1920x720 destination=5277", filter.redact("latency=24.1ms video=1920x720 destination=5277"))
+    }
+
     @Test fun masksBothGpsRepresentationsInSystemTraceWithoutDroppingFrameMetadata() {
         val prefix = "12-09 00:30:12.317  4284 12121 I xcertplay-usb: "
         val sentence = "\$GPGGA,123456.00,2440.0000,N,04642.0000,E,1,08,0.5,10.0,M"

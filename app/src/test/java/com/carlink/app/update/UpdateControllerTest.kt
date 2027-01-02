@@ -36,6 +36,7 @@ class UpdateControllerTest {
     private var facts: ApkFacts? = ApkFacts(Updates.RELEASE_PACKAGE, 10100L, setOf(ReleaseKey.normalized))
     private var checksum: String? = null
     private var downloadFails = false
+    private var downloadCalls = 0
     private val installer = FakeInstaller()
     private val prefs = MemoryPrefs()
     private lateinit var downloadDir: File
@@ -45,6 +46,7 @@ class UpdateControllerTest {
             HttpText(200, checksum ?: JavaSha256.sha256Hex(apkBytes.toByteArray()) + "  CarLink-1.1.0.apk")
 
         override fun download(url: String, destination: File, isCancelled: () -> Boolean, onProgress: (Long, Long?) -> Unit) {
+            downloadCalls++
             if (downloadFails) throw IOException("connection reset")
             destination.parentFile!!.mkdirs()
             destination.writeText(apkBytes)
@@ -54,14 +56,18 @@ class UpdateControllerTest {
 
     private var quiet: kotlinx.coroutines.CompletableDeferred<Unit>? = null
 
-    private fun controller(supported: Boolean = true, prefs: UpdatePrefs = this.prefs): UpdateController {
+    private fun controller(
+        supported: Boolean = true,
+        prefs: UpdatePrefs = this.prefs,
+        legacyApks: (AppVersion) -> List<File> = { emptyList() },
+    ): UpdateController {
         downloadDir = File(temp.root, "updates")
         return UpdateController(
             scope = CoroutineScope(Dispatchers.Unconfined), io = Dispatchers.Unconfined,
             source = { checks++; outcome }, http = http,
             verifier = UpdateVerifier(JavaSha256, { facts }, Updates.RELEASE_PACKAGE, 10000L),
             installer = installer, prefs = prefs, current = AppVersion(1, 0, 0), supported = supported,
-            downloadDir = { downloadDir }, clock = { now }, awaitSessionQuiet = { quiet?.await() },
+            downloadDir = { downloadDir }, clock = { now }, awaitSessionQuiet = { quiet?.await() }, legacyApks = legacyApks,
         )
     }
 
@@ -252,7 +258,7 @@ class UpdateControllerTest {
         assertEquals(UpdateState.Installing(release), c.state.value)
         assertEquals(apkBytes, installer.installed.single())
         // The verified APK stays in Downloads/CarLink under its release name.
-        val kept = File(downloadDir, "CarLinkBox-CS75Plus2023-v1.1.apk")
+        val kept = File(downloadDir, ReleaseRepo.apkName(AppVersion(1, 1)))
         assertEquals(listOf(kept), downloadDir.listFiles()!!.toList())
         assertEquals(apkBytes, kept.readText())
         c.onInstallStatus(InstallStatus.WaitingForUser)
@@ -262,7 +268,7 @@ class UpdateControllerTest {
         assertTrue("a cancelled install keeps the checked file", kept.exists())
     }
 
-    private val keptApk get() = File(downloadDir, "CarLinkBox-CS75Plus2023-v1.1.apk")
+    private val keptApk get() = File(downloadDir, ReleaseRepo.apkName(AppVersion(1, 1)))
 
     @Test fun manualInstallOpensTheVerifiedApkWhileInstalling() {
         val c = controller()
@@ -407,6 +413,103 @@ class UpdateControllerTest {
         downloadFails = false
         c.download()
         assertEquals(UpdateState.Installing(release), c.state.value)
+    }
+
+    @Test fun validLegacyApkIsCopiedAndInstalledWithoutDownloadingOrDeletingTheOriginal() {
+        val old = File(temp.root, "CarLink Box/${ReleaseRepo.apkName(release.version)}").apply {
+            parentFile!!.mkdirs()
+            writeText(apkBytes)
+        }
+        downloadFails = true
+        val c = controller(legacyApks = { version -> assertEquals(release.version, version); listOf(old) })
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateState.Installing(release), c.state.value)
+        assertEquals(listOf(apkBytes), installer.installed)
+        assertEquals(apkBytes, old.readText())
+        assertEquals(downloadDir, c.manualApk.value!!.parentFile)
+        assertEquals(0, downloadCalls)
+    }
+
+    @Test fun invalidLegacyApkFallsBackToDownloadAndLeavesOriginalUntouched() {
+        val old = File(temp.root, "CarLink Box/${ReleaseRepo.apkName(release.version)}").apply {
+            parentFile!!.mkdirs()
+            writeText("bad old bytes")
+        }
+        val c = controller(legacyApks = { listOf(old) })
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateState.Installing(release), c.state.value)
+        assertEquals(listOf(apkBytes), installer.installed)
+        assertEquals("bad old bytes", old.readText())
+        assertEquals(1, downloadCalls)
+    }
+
+    @Test fun legacyApkNeverBypassesMissingTrustedChecksum() {
+        val old = File(temp.root, "CarLink Box/${ReleaseRepo.apkName(release.version)}").apply {
+            parentFile!!.mkdirs()
+            writeText(apkBytes)
+        }
+        checksum = "Not Found"
+        val c = controller(legacyApks = { listOf(old) })
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateError.CHECKSUM_MISSING, (c.state.value as UpdateState.Failed).error)
+        assertEquals(0, downloadCalls)
+        assertTrue(installer.installed.isEmpty())
+        assertEquals(apkBytes, old.readText())
+    }
+
+    @Test fun cancellingAReusedApkNeverDeletesLegacySource() {
+        val old = File(temp.root, "CarLink Box/${ReleaseRepo.apkName(release.version)}").apply {
+            parentFile!!.mkdirs()
+            writeText(apkBytes)
+        }
+        installer.allowed = false
+        downloadFails = true
+        val c = controller(legacyApks = { listOf(old) })
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateState.NeedsPermission(release), c.state.value)
+        c.cancel()
+        assertEquals(UpdateState.Available(release), c.state.value)
+        assertEquals(apkBytes, old.readText())
+        assertTrue(downloadDir.listFiles().isNullOrEmpty())
+    }
+
+    @Test fun wrongSignerInLegacyApkCannotBeInstalledEvenWithMatchingRemoteHash() {
+        val old = File(temp.root, "CarLink Box/${ReleaseRepo.apkName(release.version)}").apply {
+            parentFile!!.mkdirs()
+            writeText(apkBytes)
+        }
+        facts = facts!!.copy(signerSha256 = setOf("f".repeat(64)))
+        val c = controller(legacyApks = { listOf(old) })
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateError.WRONG_SIGNER, (c.state.value as UpdateState.Failed).error)
+        assertEquals(1, downloadCalls)
+        assertTrue(installer.installed.isEmpty())
+        assertFalse(keptApk.exists())
+        assertEquals(apkBytes, old.readText())
+    }
+
+    @Test fun unreadableLegacyCandidateFallsBackToDownload() {
+        val old = File(temp.root, "CarLink Box/${ReleaseRepo.apkName(release.version)}")
+        val c = controller(legacyApks = { listOf(old) })
+        c.checkNow()
+        c.download()
+        assertEquals(UpdateState.Installing(release), c.state.value)
+        assertEquals(1, downloadCalls)
+        assertFalse(old.exists())
+    }
+
+    @Test fun startupCleanupDoesNotTouchOldFolder() {
+        val oldDir = File(temp.root, "CarLink Box").apply { mkdirs() }
+        val oldApk = File(oldDir, "CarLink-CS75Plus2023-v0.9.apk").apply { writeText("old APK") }
+        val oldReport = File(oldDir, "report.txt").apply { writeText("old report") }
+        controller(legacyApks = { listOf(oldApk) })
+        assertEquals("old APK", oldApk.readText())
+        assertEquals("old report", oldReport.readText())
     }
 
     @Test fun olderUpdateApksAreRemovedAtStartButNothingElse() {

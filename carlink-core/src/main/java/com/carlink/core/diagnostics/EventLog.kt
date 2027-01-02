@@ -82,6 +82,27 @@ object LogMasking {
     private val mac = Regex("(?i)(?<![0-9a-f:])(?:[0-9a-f]{2}[-:]){5}[0-9a-f]{2}(?![0-9a-f:])")
     private val secret = Regex("(?i)\\b(password|passphrase|passwd|psk|pre.?shared.?key|wpa.?key)(\\s*(?:=|:)\\s*)(\"[^\"]*\"|'[^']*'|[^\\s,;)]+)")
 
-    fun mask(text: String): String = text.replace(mac, "[address]")
+    // Older builds logged Android Location.toString(), scaled coordinates and local phone
+    // numbers. Keep tags and labelled state/counters, never the numeric private values.
+    private val androidLocation = Regex("""(?i)\bLocation\[[^\r\n]*""")
+    private val legacyLastKnown = Regex("""(?i)(\bLast known location:\s*)(?=[-+]?\p{Nd}|Location\[)[^\r\n]*""")
+    private val positionPair = Regex("""(?i)(\b(?:location|coordinates|gps)["']?\s*[=:]\s*)[\[(]?\s*[-+]?\p{Nd}{1,3}(?:[.]\p{Nd}+)?\s*[,/]\s*[-+]?\p{Nd}{1,3}(?:[.]\p{Nd}+)?\s*[\])]?(?=\s|[,;}\]]|$)""")
+    private val coordinate = Regex("""(?i)(\b(?:m?(?:latitude|longitude)(?:degrees|e[67])?|(?:lat|lon|lng)(?:e[67])?)["']?\s*[=:]\s*)["']?[-+]?\p{Nd}+(?:[.,]\p{Nd}+)?["']?(?![\p{L}\p{N}])""")
+    private val phone = Regex("""(?i)(\b(?:phone[\s_-]*number|mobile[\s_-]*number|caller[\s_-]*(?:number|id)|dial(?:ed|led)[\s_-]*number|msisdn|telephone)["']?\s*[=:]\s*)["']?\+?[\p{Nd}(][\p{Nd}(). \t-]{3,26}[\p{Nd})]["']?(?=\s|[,;}\]]|$)""")
+    private val internationalPhone = Regex("""(?<![\w+])\+[1-9\u0661-\u0669\u06f1-\u06f9]\p{Nd}{0,2}(?:[ .()-]?\p{Nd}){7,14}(?!\p{Nd})""")
+    // Actual legacy DiAuto NextTurnDetail line, not arbitrary "destination=" (which may be a port).
+    private val legacyRoad = Regex("""(?i)(\bNav: NextTurnDetail road=).*?(?=\s+hasNextTurn=|$)""")
+
+    fun maskPrivatePositionAndPhone(text: String): String {
+        val lastKnown = legacyLastKnown.replace(text) { it.groupValues[1] + "****" }
+        val locations = androidLocation.replace(lastKnown, "Location[****]")
+        val roads = legacyRoad.replace(locations) { it.groupValues[1] + "****" }
+        val pairs = positionPair.replace(roads) { it.groupValues[1] + "****" }
+        val coordinates = coordinate.replace(pairs) { it.groupValues[1] + "****" }
+        val localNumbers = phone.replace(coordinates) { it.groupValues[1] + "****" }
+        return internationalPhone.replace(localNumbers, "****")
+    }
+
+    fun mask(text: String): String = maskPrivatePositionAndPhone(text).replace(mac, "[address]")
         .replace(secret) { "${it.groupValues[1]}${it.groupValues[2]}[hidden]" }
 }

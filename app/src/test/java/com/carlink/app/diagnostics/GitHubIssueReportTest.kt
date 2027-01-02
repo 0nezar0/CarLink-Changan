@@ -72,6 +72,17 @@ class GitHubIssueReportTest {
     private fun line(ageMillis: Long, source: LogSource, text: String, level: Char? = null) =
         LogLine(now - ageMillis, source, level, text)
 
+    @Test fun reportTitleAndAllIssuePrefillOrTextOutputsHidePrivateValues() {
+        val report = GitHubIssueReport.build(facts(title = "callerNumber=0551234567 latitudeDegrees=24.123"))
+        assertTrue(report.title.contains("****"))
+        for (text in listOf(report.title, report.qrText, report.fields.getValue("title"),
+                prefill(report.url).getValue("title"), prefill(report.quickUrl).getValue("title"),
+                prefill(report.shortUrl).getValue("title"), prefill(report.mediumUrl).getValue("title"))) {
+            assertFalse(text, text.contains("0551234567"))
+            assertFalse(text, text.contains("24.123"))
+        }
+    }
+
     @Test fun buildsTheNewIssueLinkWithTheFormsFieldIds() {
         val report = GitHubIssueReport.build(facts(log = listOf(line(1_000, LogSource.CARLINK, "SessionManager: ANDROID_AUTO failed #s7"))))
         assertTrue(report.url.startsWith("https://github.com/0nezar0/carlink-releases/issues/new?title="))

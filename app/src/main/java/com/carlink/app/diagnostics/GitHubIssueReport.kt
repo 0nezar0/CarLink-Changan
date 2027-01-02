@@ -198,7 +198,7 @@ object GitHubIssueReport {
         key == sentKey && nowMillis - sentAtMillis in 0 until RESEND_WINDOW_MILLIS
 
     fun build(facts: Facts): Report {
-        val title = title(facts)
+        val title = clean(title(facts), facts.secrets)
         val head = linkedMapOf("title" to title, "version" to version(facts), "screen" to screen(facts.device))
         phone(facts.session)?.let { head["phone"] = it }
         projection(facts.session)?.let { head["projection"] = it }

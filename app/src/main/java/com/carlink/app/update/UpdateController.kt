@@ -105,6 +105,8 @@ class UpdateController(
      * cover a projection while driving, and installing ends both engines (lifecycle audit #7).
      */
     private val awaitSessionQuiet: suspend () -> Unit = {},
+    // CarLink: legacy files are read-only sources; verification and cleanup use the new location.
+    private val legacyApks: (AppVersion) -> List<File> = { emptyList() },
 ) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -263,12 +265,40 @@ class UpdateController(
                 val context = coroutineContext
                 var lastPercent = -1L
                 withContext(io) {
-                    http.download(release.apkUrl, file, isCancelled = { !context.isActive }) { bytes, total ->
-                        val percent = if (total != null && total > 0) bytes * 100 / total else bytes / (512 * 1024)
-                        if (percent != lastPercent) {
-                            lastPercent = percent
-                            _state.update { s ->
-                                if (s is UpdateState.Downloading && s.release == release) s.copy(bytes = bytes, total = total ?: s.total) else s
+                    // CarLink: only the selected release's remote checksum is trusted. Never
+                    // install, overwrite or delete an old-folder file. A copied candidate
+                    // goes through the same package/version/signature checks as the download.
+                    val candidates = try {
+                        legacyApks(release.version)
+                    } catch (_: IOException) {
+                        emptyList()
+                    } catch (_: SecurityException) {
+                        emptyList()
+                    }
+                    val reused = candidates.any { old ->
+                        if (!context.isActive) throw CancellationException()
+                        try {
+                            old.copyTo(file, overwrite = true)
+                            if (!context.isActive) throw CancellationException()
+                            verifier.verify(file, expected) == null
+                        } catch (_: IOException) {
+                            false
+                        } catch (_: SecurityException) {
+                            false
+                        }
+                    }
+                    if (!context.isActive) throw CancellationException()
+                    if (!reused) {
+                        // A failed legacy copy must not leave partial content for the downloader.
+                        if (candidates.isNotEmpty() && file.exists()) file.outputStream().use { }
+                        http.download(release.apkUrl, file, isCancelled = { !context.isActive }) { bytes, total ->
+                            if (!context.isActive) return@download
+                            val percent = if (total != null && total > 0) bytes * 100 / total else bytes / (512 * 1024)
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                _state.update { s ->
+                                    if (s is UpdateState.Downloading && s.release == release) s.copy(bytes = bytes, total = total ?: s.total) else s
+                                }
                             }
                         }
                     }

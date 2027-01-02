@@ -58,6 +58,23 @@ class ReleaseParserTest {
         assertTrue(both.checksumUrl.endsWith("/CarLinkBox-CS75Plus2023-v1.2.apk.sha256"))
     }
 
+    @Test fun brandOnlyNamePreferredWithMatchingChecksumAndLegacyNamesStillAccepted() {
+        val old = fixture("release_ok.json")
+        val legacyBox = old.replace("CarLink-CS75Plus2023-", "CarLinkBox-CS75Plus2023-")
+        val clean = old.replace("CarLink-CS75Plus2023-", "CarLinkBox-")
+        val all = org.json.JSONObject(old)
+        for (json in listOf(legacyBox, clean)) {
+            val assets = org.json.JSONObject(json).getJSONArray("assets")
+            for (i in 0 until assets.length()) all.getJSONArray("assets").put(assets.getJSONObject(i))
+        }
+        val result = (ReleaseParser.parse(all.toString()) as ParsedRelease.Usable).release
+        assertTrue(result.apkUrl.endsWith("/CarLinkBox-v1.2.apk"))
+        assertTrue(result.checksumUrl.endsWith("/CarLinkBox-v1.2.apk.sha256"))
+        for (json in listOf(old, legacyBox, clean)) assertTrue(ReleaseParser.parse(json) is ParsedRelease.Usable)
+        assertNull(ReleaseRepo.apkVersion("withdrawn-CarLinkBox-v1.2.apk"))
+        assertNull(ReleaseRepo.apkVersion("CarLinkBox-Lite-v1.2.apk"))
+    }
+
     @Test fun releaseWithoutApkIsUnusable() = assertEquals(ParsedRelease.Reason.NO_APK, unusable("release_no_apk.json"))
 
     @Test fun releaseWithoutChecksumIsUnusable() = assertEquals(ParsedRelease.Reason.NO_CHECKSUM, unusable("release_no_sha.json"))

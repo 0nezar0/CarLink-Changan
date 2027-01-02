@@ -8,7 +8,9 @@ import java.io.File
  * The file format matches com.carlink.core.diagnostics.AaMediaSnapshotStore.
  */
 object HostMediaSnapshot {
-    @Volatile private var lastWriteNs = 0L
+    @Volatile private var lastWriteNs = Long.MIN_VALUE
+    // CarLink: the input and output paths may publish together. Neither waits on the other's file write.
+    private val writing = java.util.concurrent.atomic.AtomicBoolean(false)
 
     fun write(
         width: Int,
@@ -24,8 +26,25 @@ object HostMediaSnapshot {
         nowNanos: Long = System.nanoTime(),
     ) {
         val file = HostIntegration.mediaSnapshotFile ?: return
-        if (nowNanos - lastWriteNs < 200_000_000L) return
-        lastWriteNs = nowNanos
+        if (tooSoon(nowNanos) || !writing.compareAndSet(false, true)) return
+        try {
+            if (tooSoon(nowNanos)) return
+            lastWriteNs = nowNanos
+            publish(file, width, height, configuredFps, codec, decoderName, received, rendered, dropped, late, bytes, nowNanos)
+        } finally {
+            writing.set(false)
+        }
+    }
+
+    private fun tooSoon(nowNanos: Long): Boolean {
+        val previous = lastWriteNs
+        return previous != Long.MIN_VALUE && nowNanos >= previous && nowNanos - previous < 200_000_000L
+    }
+
+    private fun publish(
+        file: File, width: Int, height: Int, configuredFps: Int, codec: String?, decoderName: String?,
+        received: Long, rendered: Long, dropped: Long, late: Long, bytes: Long, nowNanos: Long,
+    ) {
         val hardware = decoderName?.let { name ->
             val n = name.lowercase()
             !(n.startsWith("omx.google.") || n.startsWith("c2.android.") || n.startsWith("omx.ffmpeg.") ||

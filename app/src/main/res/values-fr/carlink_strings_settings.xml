@@ -363,4 +363,5 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">Réglages du boîtier AutoKit</string>
     <string name="carlink_settings_cat_ai_box_summary">Réglages de l\'AI Box</string>
+    <string name="carlink_box_aibox_carplay_delay_detail">Règle le tampon audio multimédia uniquement pour les AI Box USB compatibles et identifiées dans CarPlay. Les appareils avec identité Apple et CarPlay direct restent inchangés. La synchronisation image-son n’est pas garantie.</string>
 </resources>

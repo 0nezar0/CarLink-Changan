@@ -363,4 +363,5 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">Az AutoKit doboz beállításai</string>
     <string name="carlink_settings_cat_ai_box_summary">Az AI Box beállításai</string>
+    <string name="carlink_box_aibox_carplay_delay_detail">A médiahang pufferét csak a CarPlay módban egyértelműen azonosított kompatibilis USB AI Box esetén állítja be. Az Apple-azonosítójú eszközök és a közvetlen CarPlay változatlanok. A kép és hang szinkronja nem garantált.</string>
 </resources>

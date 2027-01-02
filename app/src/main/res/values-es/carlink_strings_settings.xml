@@ -363,4 +363,5 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">Ajustes del adaptador AutoKit</string>
     <string name="carlink_settings_cat_ai_box_summary">Ajustes del AI Box</string>
+    <string name="carlink_box_aibox_carplay_delay_detail">Ajusta el búfer de sonido multimedia solo en AI Box USB compatibles e identificados en CarPlay. No cambia dispositivos con identidad Apple ni CarPlay directo. No garantiza la sincronización.</string>
 </resources>

@@ -5,8 +5,11 @@
     <cache-path name="shared" path="shared/" />
     <!-- UpdateFiles.folder: public Download/CarLink (Android 9 and older with storage access). -->
     <external-path name="update_public" path="Download/CarLink Box/" />
+    <external-path name="update_public_box" path="Download/CarLinkBox/" />
     <!-- UpdateFiles.folder: CarLink's own Android/data/<package>/files/Download/CarLink. -->
     <external-files-path name="update_own" path="Download/CarLink Box/" />
+    <external-files-path name="update_own_box" path="Download/CarLinkBox/" />
     <!-- UpdateFiles.folder: last resort when no external storage exists. -->
     <cache-path name="update_cache" path="updates/CarLink Box/" />
+    <cache-path name="update_cache_box" path="updates/CarLinkBox/" />
 </paths>

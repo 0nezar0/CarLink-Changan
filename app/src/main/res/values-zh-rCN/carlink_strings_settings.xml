@@ -363,4 +363,5 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">AutoKit 盒子设置</string>
     <string name="carlink_settings_cat_ai_box_summary">AI Box 设置</string>
+    <string name="carlink_box_aibox_carplay_delay_detail">仅为 CarPlay 中已明确识别的兼容 USB AI Box 调整媒体音频缓冲。Apple 标识设备和直连 CarPlay 不受影响。不保证音画同步。</string>
 </resources>

@@ -53,6 +53,11 @@ class Cs75SettingsCategoryTest {
         }
         assertFalse("carlink_box_autokit_enable" in ai)
         assertFalse("carlink_box_aibox_enable" in kit)
+        assertTrue("aibox-carplay-delay" in ai)
+        assertFalse("aibox-carplay-delay" in kit)
+        assertTrue("carlink_box_aibox_carplay_delay_detail" in ai)
+        assertTrue("AiBoxCarPlayMediaDelay.write" in box)
+        assertFalse("EssentialSheet.AUDIO_DELAY" in ai)
         assertTrue("if (showAiBox) LaunchedEffect(aiBoxOn)" in box)
         val pages = source("SettingsPages")
         assertTrue("SettingsCategory.AUTOKIT -> BoxSettingsCard(showAiBox = false)" in pages)
@@ -64,6 +69,7 @@ class Cs75SettingsCategoryTest {
         val root = File("src/main/res").takeIf { it.isDirectory } ?: File("app/src/main/res")
         for (locale in listOf("values", "values-ar", "values-de", "values-es", "values-fr", "values-hu", "values-it", "values-ms", "values-pt", "values-tr", "values-zh-rCN")) {
             val text = File(root, "$locale/carlink_strings_settings.xml").readText()
+            assertTrue("$locale missing AI Box delay explanation", Regex("""<string name="carlink_box_aibox_carplay_delay_detail">[^<]+</string>""").containsMatchIn(text))
             for (key in listOf("autokit", "ai_box", "autokit_summary", "ai_box_summary")) {
                 assertTrue("$locale missing $key", Regex("""<string name="carlink_settings_cat_$key">[^<]+</string>""").containsMatchIn(text))
             }

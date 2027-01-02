@@ -36,6 +36,7 @@ class VideoDecoder(
     private val memoryReading: DeviceMemoryReading = DeviceMemoryReading(
         DeviceMemoryProfile.NORMAL, totalRamMb = 0, heapLimitMb = 0, memoryClassMb = 0, systemLowRamFlag = false
     ),
+    private val snapshotClockNanos: () -> Long = System::nanoTime, // CarLink: test the timed Connection status hook.
 ) {
     companion object {
         private const val TIMEOUT_US = 10000L
@@ -669,6 +670,8 @@ class VideoDecoder(
             // all, which is what the "Fallback to negotiated dimensions" line reports - measured
             // once per relaunch, on every backend, in every capture of the video-black round 6.
             if (DecoderStopPolicy.endsSession(reason)) {
+                liveReceived.set(0) // CarLink: only a real session end resets these totals.
+                liveBytes.set(0) // CarLink
                 codecTypePinned = false
                 renderedThisSession = false
                 vps = null
@@ -734,9 +737,12 @@ class VideoDecoder(
         synchronized(this) {
             // Input-side liveness: bytes are arriving from the phone right now.
             lastInputBytesReceivedMs = SystemClock.elapsedRealtime()
-            liveBytes.addAndGet(size.toLong()) // CarLink
-            liveReceived.incrementAndGet() // CarLink
-            publishConnectionStatus() // CarLink
+            // CarLink: publish incoming video figures independently of advanced diagnostics.
+            if (size > 0) {
+                liveBytes.addAndGet(size.toLong())
+                liveReceived.incrementAndGet()
+                publishConnectionStatus()
+            }
 
             // Check if a restart was requested by output thread
             if (decoderNeedsRestart) {
@@ -982,6 +988,7 @@ class VideoDecoder(
             dropped = framesDropped,
             late = framesSkippedAtRender,
             bytes = liveBytes.get(),
+            nowNanos = snapshotClockNanos(), // CarLink
         )
     }
 
@@ -1126,6 +1133,7 @@ class VideoDecoder(
         frameCount += renderedFrames
         // The bundled decoder has no output thread, so drive the throughput tick from here.
         framesRendered += renderedFrames
+        publishConnectionStatus() // CarLink: bundled HEVC has no output thread.
         logThroughput()
         val now = System.currentTimeMillis()
         val elapsed = now - lastFpsLogTime

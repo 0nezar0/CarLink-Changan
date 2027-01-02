@@ -34,6 +34,31 @@ class ConnectionLogTest {
             .status.contains("readable=no lines=0"))
     }
 
+    @Test fun oldSavedEventsRedactPrivateLocationAndTelephoneOnRead() {
+        val line = "1793734323164 [CarLink] fix latitudeDegrees=12.345 callerNumber=0551234567 state=up"
+        assertEquals("fix latitudeDegrees=**** callerNumber=**** state=up", ConnectionLog.parseSaved(line)?.message)
+        assertEquals("Last known location: ****", ConnectionLog.parseSaved("1793734323164 [GPS] Last known location: 12.345, 54.321")?.message)
+        assertEquals("gps=**** active=true", ConnectionLog.parseSaved("1793734323164 [GPS] gps=12.345, 54.321 active=true")?.message)
+        assertEquals("Last known location: available", LogMasking.mask("Last known location: available"))
+    }
+
+    @Test fun completeSharedLogMasksPrivateHeaderAndPersistedEvents() {
+        val log = File(context.filesDir, "logs/carlink.log")
+        log.parentFile!!.mkdirs()
+        val existed = log.exists()
+        val previous = if (existed) log.readBytes() else null
+        try {
+            log.writeText("1793734323164 [CarLink] Caller callerNumber=0551234567 latitudeE7=241230000\n")
+            val result = ConnectionLog.export(context, "Gps Location[gps 24.123,46.456]").readText()
+            assertTrue(result, "Gps Location[****]" in result)
+            assertTrue(result, "callerNumber=**** latitudeE7=****" in result)
+            assertTrue(result, "==== System log (CarLink processes) ====" in result)
+            for (raw in listOf("0551234567", "241230000", "24.123,46.456")) assertTrue(raw !in result)
+        } finally {
+            if (previous != null) log.writeBytes(previous) else log.delete()
+        }
+    }
+
     @Test fun masksBluetoothAddressesLikeDiAuto() {
         assertEquals("Phone [address] connected", LogMasking.mask("Phone AA:bb:01:23:45:67 connected"))
         assertEquals("id [address]", LogMasking.mask("id aa-bb-cc-dd-ee-ff"))

@@ -171,7 +171,7 @@ internal suspend fun saveConnectionLog(context: Context, inputs: IssueReporter.I
                 val granted = androidx.core.content.ContextCompat.checkSelfPermission(context,
                     android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED
                 val target = (if (granted) publicDir?.takeIf { it.mkdirs() || it.isDirectory } else null)
-                    ?: java.io.File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir, "")
+                    ?: java.io.File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir, com.carlink.app.update.UpdateFiles.FOLDER_NAME) // CarLink
                 target.mkdirs()
                 val dest = java.io.File(target, file.name)
                 file.copyTo(dest, overwrite = true)

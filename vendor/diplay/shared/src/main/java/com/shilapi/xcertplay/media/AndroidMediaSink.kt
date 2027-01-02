@@ -297,6 +297,25 @@ class AndroidMediaSink(
     internal var detachGraceNanos = 500_000_000L
     private val mediaAudioTypes = mutableSetOf<AudioStreamId>()
     private val audioRenderers = ConcurrentHashMap<AudioStreamId, AudioRenderer>()
+    // CarLink: override belongs to this sink only. A new sink starts with the direct baseline.
+    private var aiBoxMediaBufferMillis: Int? = null
+
+    /** Called for the selected wired device before AirPlay opens streams, under the renderer lock. */
+    @Synchronized
+    fun configureAiBoxMediaBufferBeforeStreams(millis: Int?) {
+        // Never reconfigure a live renderer. If called late, clear the override for future
+        // renderers rather than leaking it to a new device.
+        if (audioRenderers.isNotEmpty()) {
+            aiBoxMediaBufferMillis = null
+            if (millis != null) runCatching { onAudioDiagnostic("AIBox media buffer ignored: stream already open") }
+            return
+        }
+        aiBoxMediaBufferMillis = millis?.takeIf {
+            it != com.shilapi.xcertplay.airplay.AiBoxCarPlayMediaDelay.INHERIT &&
+                it in com.shilapi.xcertplay.airplay.AiBoxCarPlayMediaDelay.CHOICES
+        }
+        aiBoxMediaBufferMillis?.let { runCatching { onAudioDiagnostic("AIBox media buffer selected: ${it}ms") } }
+    }
     @Volatile private var navigationAttenuationDb = NavigationAudioGain.clamp(navigationAttenuationDb)
 
     /** Apply a saved Audio setting to existing navigation tracks without reconnecting CarPlay. */
@@ -792,7 +811,7 @@ class AndroidMediaSink(
             navigationChannel,
             audioFocusCoordinator,
             navigationStreamType,
-            mediaBufferMillis,
+            if (format.audioType == "media") aiBoxMediaBufferMillis ?: mediaBufferMillis else mediaBufferMillis,
             onAudioDiagnostic,
             ambientSinkToken,
             speakerphoneCall = format.audioType == "telephony" &&

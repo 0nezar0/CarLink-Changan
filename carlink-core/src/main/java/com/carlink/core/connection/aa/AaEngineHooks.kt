@@ -55,6 +55,9 @@ object AaEngineHooks {
         refreshScreen(app)
         if (HostIntegration.turningScreen) Thread({ highResDecoder(app) }, "carlink-aa-decoder-probe").start()
         val prefs = app.getSharedPreferences(com.andrerinas.openheadunit.utils.Settings.PREFS_NAME, Context.MODE_PRIVATE)
+        // A box is not identified by Google's shared USB IDs. Check the actual connected accessory
+        // against the user's confirmed descriptor hashes retained from the 10222 identification flow.
+        HostIntegration.confirmedAiBoxTrackSkip = { device -> AiBoxTrackSkipIdentity.confirmed(app, device) }
         HostIntegration.claimAdvancedRfcommProbe = {
             val activation = prefs.getString(AaSessionSettings.ADVANCED_DIAGNOSTICS_ACTIVATION_KEY, "").orEmpty()
             com.carlink.core.settings.AdvancedDiagnosticsStore(app.filesDir).claim(
