@@ -21,8 +21,15 @@ object AutomaticDensity {
     /** The driver's interface size, 1 being Medium. The minimum above still caps it, so no size loses the split layout. */
     @Volatile var sizeFactor = 1f
 
+    /** CarLink: optional session percent override (e.g. AI Box custom size) so reconnects keep it. */
+    @Volatile var overridePercent = 0
+
     /** CarLink: the saved size, for every connection, including a cable or a phone that reconnects by itself. */
     fun loadSavedSize(context: android.content.Context) {
+        if (overridePercent in 50..300) {
+            sizeFactor = overridePercent / 135f
+            return
+        }
         try {
             val prefs = context.applicationContext.getSharedPreferences("carlink_legacy_settings", android.content.Context.MODE_PRIVATE)
             val size = prefs.getString("aa_size", null) ?: return

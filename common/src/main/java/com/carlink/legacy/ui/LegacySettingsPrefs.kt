@@ -521,6 +521,49 @@ object LegacySettingsPrefs {
     fun aiBoxAaMicDb(c: Context): Int = p(c).getInt("aibox_aa_mic_db", AI_BOX_AS_DIRECT)
     fun setAiBoxAaMicDb(c: Context, v: Int) { p(c).edit().putInt("aibox_aa_mic_db", v).apply() }
 
+    /** Custom Android Auto size percent mode for AI Box sessions. */
+    const val AI_BOX_SIZE_CUSTOM = -1
+
+    fun aiBoxAaCustomPercent(c: Context): Int =
+        p(c).getInt("aibox_aa_custom_percent", 100).coerceIn(ANDROID_AUTO_PERCENT)
+    fun setAiBoxAaCustomPercent(c: Context, v: Int) {
+        p(c).edit().putInt("aibox_aa_custom_percent", v.coerceIn(ANDROID_AUTO_PERCENT)).apply()
+    }
+
+    fun aiBoxAaMicSource(c: Context): Int = p(c).getInt("aibox_aa_mic_source", AI_BOX_AS_DIRECT)
+    fun setAiBoxAaMicSource(c: Context, v: Int) { p(c).edit().putInt("aibox_aa_mic_source", v).apply() }
+
+    fun aiBoxAaMicAec(c: Context): Boolean = p(c).getBoolean("aibox_aa_mic_aec", false)
+    fun setAiBoxAaMicAec(c: Context, v: Boolean) { p(c).edit().putBoolean("aibox_aa_mic_aec", v).apply() }
+
+    fun aiBoxAaMicNs(c: Context): Boolean = p(c).getBoolean("aibox_aa_mic_ns", false)
+    fun setAiBoxAaMicNs(c: Context, v: Boolean) { p(c).edit().putBoolean("aibox_aa_mic_ns", v).apply() }
+
+    fun aiBoxAaMicAgc(c: Context): Boolean = p(c).getBoolean("aibox_aa_mic_agc", false)
+    fun setAiBoxAaMicAgc(c: Context, v: Boolean) { p(c).edit().putBoolean("aibox_aa_mic_agc", v).apply() }
+
+    fun saveDirectAaMicBackupIfNeeded(c: Context, s: com.andrerinas.openheadunit.utils.Settings) {
+        val prefs = p(c)
+        if (prefs.getBoolean("aibox_mic_applied", false)) return
+        prefs.edit()
+            .putInt("direct_aa_mic_source", s.micInputSource)
+            .putBoolean("direct_aa_mic_aec", s.micEchoCanceler)
+            .putBoolean("direct_aa_mic_ns", s.micNoiseSuppressor)
+            .putBoolean("direct_aa_mic_agc", s.micAutoGainControl)
+            .putBoolean("aibox_mic_applied", true)
+            .apply()
+    }
+
+    fun restoreDirectAaMicIfNeeded(c: Context, s: com.andrerinas.openheadunit.utils.Settings) {
+        val prefs = p(c)
+        if (!prefs.getBoolean("aibox_mic_applied", false)) return
+        s.micInputSource = prefs.getInt("direct_aa_mic_source", 0)
+        s.micEchoCanceler = prefs.getBoolean("direct_aa_mic_aec", false)
+        s.micNoiseSuppressor = prefs.getBoolean("direct_aa_mic_ns", false)
+        s.micAutoGainControl = prefs.getBoolean("direct_aa_mic_agc", false)
+        prefs.edit().putBoolean("aibox_mic_applied", false).apply()
+    }
+
     /** Exports CarLink legacy settings as JSON without Wi-Fi passwords or device identifiers. */
     fun exportBackupJson(c: Context): String {
         val obj = org.json.JSONObject()

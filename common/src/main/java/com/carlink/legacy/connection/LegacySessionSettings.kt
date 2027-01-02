@@ -147,7 +147,9 @@ object LegacySessionSettings {
         s.autoConnectLastSession = false
         s.killOnDisconnect = false
         s.vehicleDisplayName = "CarLinkBox Lite"
-        AutomaticDensity.sizeFactor = LegacySettingsPrefs.androidAutoPercent(c) / 135f
+        val aiBoxCustomSize = aiBox && LegacySettingsPrefs.aiBoxAaSize(c) == LegacySettingsPrefs.AI_BOX_SIZE_CUSTOM
+        AutomaticDensity.overridePercent = if (aiBoxCustomSize) LegacySettingsPrefs.aiBoxAaCustomPercent(c) else 0
+        AutomaticDensity.sizeFactor = (if (aiBoxCustomSize) AutomaticDensity.overridePercent else LegacySettingsPrefs.androidAutoPercent(c)) / 135f
 
         val picture = LegacySettingsPrefs.picture(c)
         s.resolutionId = when (picture) {
@@ -157,7 +159,7 @@ object LegacySessionSettings {
             else -> 0
         }
         if (aiBox && LegacySettingsPrefs.aiBoxAaResolution(c) in 1..3) s.resolutionId = LegacySettingsPrefs.aiBoxAaResolution(c)
-        s.dpiPixelDensity = if (aiBox) LegacySettingsPrefs.aiBoxAaSize(c) else 0
+        s.dpiPixelDensity = if (aiBox && !aiBoxCustomSize) LegacySettingsPrefs.aiBoxAaSize(c).coerceAtLeast(0) else 0
         s.viewMode = if (LiteMode.inEffect(c)) Settings.ViewMode.SURFACE
             else Settings.ViewMode.fromInt(ProjectionRendererPolicy.resolve(null, Build.MODEL)) ?: Settings.ViewMode.TEXTURE
         s.fpsLimit = when {
@@ -216,6 +218,16 @@ object LegacySessionSettings {
             LegacyWirelessPath.SAME_WIFI -> AirPlayPersistence.loadExistingWifiPassphrase(c)
         }
         s.autoEnableHotspot = false
+        if (aiBox) {
+            LegacySettingsPrefs.saveDirectAaMicBackupIfNeeded(c, s)
+            val ownSource = LegacySettingsPrefs.aiBoxAaMicSource(c)
+            if (ownSource != LegacySettingsPrefs.AI_BOX_AS_DIRECT) s.micInputSource = ownSource
+            s.micEchoCanceler = LegacySettingsPrefs.aiBoxAaMicAec(c)
+            s.micNoiseSuppressor = LegacySettingsPrefs.aiBoxAaMicNs(c)
+            s.micAutoGainControl = LegacySettingsPrefs.aiBoxAaMicAgc(c)
+        } else {
+            LegacySettingsPrefs.restoreDirectAaMicIfNeeded(c, s)
+        }
         AdvancedDiagnostics.applyAndroidAuto(c, s)
         applyMicrophone(c)
     }

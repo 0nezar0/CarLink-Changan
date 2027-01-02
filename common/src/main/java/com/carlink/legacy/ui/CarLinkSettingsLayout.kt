@@ -1378,10 +1378,37 @@ class CarLinkSettingsLayout(
             subtitle = ownDetail,
             choices = AutoKitAndroidAutoDpi.CHOICES.map {
                 Choice(it, if (it == 0) sameAsDirect else "$it dpi")
-            },
+            } + Choice(LegacySettingsPrefs.AI_BOX_SIZE_CUSTOM, context.getString(R.string.carlink_box_aibox_aa_custom)),
             current = LegacySettingsPrefs.aiBoxAaSize(context),
-            onPick = { LegacySettingsPrefs.setAiBoxAaSize(context, it) },
+            onPick = { LegacySettingsPrefs.setAiBoxAaSize(context, it); renderContent() },
         ))
+        if (LegacySettingsPrefs.aiBoxAaSize(context) == LegacySettingsPrefs.AI_BOX_SIZE_CUSTOM) {
+            aiCard.addView(hairline())
+            val pct = LegacySettingsPrefs.aiBoxAaCustomPercent(context)
+            aiCard.addView(actionRow(
+                title = context.getString(R.string.carlink_box_aibox_aa_custom_percent),
+                subtitle = ownDetail,
+                value = "$pct%",
+                onClick = {
+                    val input = android.widget.EditText(context).apply {
+                        inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                        setText(pct.toString())
+                        setSelection(text.length)
+                    }
+                    android.app.AlertDialog.Builder(context)
+                        .setTitle(R.string.carlink_box_aibox_aa_custom_percent)
+                        .setView(input)
+                        .setPositiveButton(android.R.string.ok) { _, _ ->
+                            input.text.toString().trim().toIntOrNull()?.let {
+                                LegacySettingsPrefs.setAiBoxAaCustomPercent(context, it)
+                                renderContent()
+                            }
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                },
+            ))
+        }
         aiCard.addView(hairline())
         aiCard.addView(choiceRow(
             title = context.getString(R.string.carlink_box_aibox_aa_resolution),
@@ -1420,6 +1447,41 @@ class CarLinkSettingsLayout(
             choices = listOf(Choice(LegacySettingsPrefs.AI_BOX_AS_DIRECT, sameAsDirect)) + AudioLevels.MIC_DB.map { Choice(it, dbLabel(it)) },
             current = LegacySettingsPrefs.aiBoxAaMicDb(context),
             onPick = { LegacySettingsPrefs.setAiBoxAaMicDb(context, it); LegacySessionSettings.applyMicrophone(context) },
+        ))
+        aiCard.addView(hairline())
+        aiCard.addView(choiceRow(
+            title = context.getString(R.string.carlink_box_aibox_mic_source),
+            subtitle = ownDetail,
+            choices = listOf(
+                Choice(LegacySettingsPrefs.AI_BOX_AS_DIRECT, sameAsDirect),
+                choice(1, R.string.carlink_box_aibox_mic_raw),
+                choice(2, R.string.carlink_box_aibox_mic_recognition),
+                choice(3, R.string.carlink_box_aibox_mic_communication),
+                choice(4, R.string.carlink_box_aibox_mic_bluetooth),
+            ),
+            current = LegacySettingsPrefs.aiBoxAaMicSource(context),
+            onPick = { LegacySettingsPrefs.setAiBoxAaMicSource(context, it) },
+        ))
+        aiCard.addView(hairline())
+        aiCard.addView(toggleRow(
+            title = context.getString(R.string.carlink_box_aibox_mic_aec),
+            subtitle = ownDetail,
+            checked = LegacySettingsPrefs.aiBoxAaMicAec(context),
+            onToggle = { LegacySettingsPrefs.setAiBoxAaMicAec(context, it) },
+        ))
+        aiCard.addView(hairline())
+        aiCard.addView(toggleRow(
+            title = context.getString(R.string.carlink_box_aibox_mic_ns),
+            subtitle = ownDetail,
+            checked = LegacySettingsPrefs.aiBoxAaMicNs(context),
+            onToggle = { LegacySettingsPrefs.setAiBoxAaMicNs(context, it) },
+        ))
+        aiCard.addView(hairline())
+        aiCard.addView(toggleRow(
+            title = context.getString(R.string.carlink_box_aibox_mic_agc),
+            subtitle = ownDetail,
+            checked = LegacySettingsPrefs.aiBoxAaMicAgc(context),
+            onToggle = { LegacySettingsPrefs.setAiBoxAaMicAgc(context, it) },
         ))
         aiCard.addView(hairline())
         val remembered = LegacyAiBoxMode.rememberedCount(context)
