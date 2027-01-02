@@ -205,6 +205,8 @@ After a pull, run `python3 scripts/resource_collisions.py` and the build and tes
 
 | `shared/.../network/WifiP2pGroupManager.kt` (`P2pExistingGroupWait`, `// CarLink`), `P2pExistingGroupWait.kt`, `P2pExistingGroupWaitTest.kt` | On Android 9 and older, waits 3 s for `requestGroupInfo` and continues to create a group if it times out instead of aborting. | On CS75 Android 9, `requestGroupInfo` timed out at 500 ms and failed every CarPlay Wi-Fi Direct attempt before `createGroup`. |
 
+| `shared/.../orchestration/CarPlayController.kt` (`CarHotspotIdentity`, `// CarLink`), `CarHotspotIdentity.kt`, `CarHotspotIdentityTest.kt` | Advertises the saved AirPlay identity on `MANUAL_HOTSPOT` instead of the AP interface MAC. | Keeps the iPhone recognizing the same car on the car hotspot instead of treating a changing AP MAC as a new car. |
+
 Not built: `:mobile` (replaced by CarLink's `:app`), `:automotive`, `samples/*`.
 
 ## DiAuto (`vendor/diauto`)
