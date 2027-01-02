@@ -349,6 +349,7 @@ internal fun CarPlayHostActivity.loadAirPlayIcon(): AirPlayIcon {
         decodeAirPlayIcon(normalizeAirPlayIconBytes(customBytes))?.let { return it }
         Log.w(CarPlayHostActivity.TAG, "Custom AirPlay icon could not be decoded, falling back to default")
     }
+    com.carlink.legacy.car.CarLinkCarPlayIcon.automatic(this)?.let { return it } // CarLink: default Changan car button
     return decodeAirPlayIcon(defaultAirPlayIconBytes())
         ?: throw IllegalStateException("Packaged AirPlay icon is invalid")
 }
