@@ -170,6 +170,8 @@ class SessionManagerTest {
         var hotspotTries = 0
         var hotspotDone: ((Boolean) -> Unit)? = null
         var hotspotAvailable = false
+        var hotspotHeldByLiveSession = false
+        override fun liveLinkOnCarHotspot() = hotspotHeldByLiveSession
         override fun turnOnCarHotspot(done: (Boolean) -> Unit): Boolean {
             if (!hotspotAvailable) return false
             hotspotTries++
@@ -807,6 +809,25 @@ class SessionManagerTest {
         problems = { _, _ -> emptyList() }
         env.hotspotDone!!(true); idle()
         assertEquals(1, starts.size)
+    }
+
+    @Test fun aReportedOffHotspotIsNotRestartedUnderAnotherLiveAndroidAutoLink() {
+        paths = listOf(WirelessPath.CAR_HOTSPOT)
+        problems = { _, _ -> listOf(Problem.CAR_HOTSPOT_OFF) }
+        env.hotspotAvailable = true
+        env.hotspotHeldByLiveSession = true
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        assertEquals(0, env.hotspotTries)
+        assertFalse((m.state.value as SessionState.Blocked).turningOnHotspot)
+        assertTrue(starts.isEmpty())
+        assertTrue(notes.any { it.contains("a live link runs on it; not switching it on") })
+
+        // When there is no longer a live link, the usual hotspot bring-up works.
+        env.hotspotHeldByLiveSession = false
+        m.retry(); idle()
+        assertEquals(1, env.hotspotTries)
+        assertTrue((m.state.value as SessionState.Blocked).turningOnHotspot)
     }
 
     @Test fun anOffCarHotspotShowsTurningOnWhileTheSwitchRuns() {
