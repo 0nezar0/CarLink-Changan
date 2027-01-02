@@ -365,4 +365,10 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit 与 AI Box：开关、画面、通话音频及盒子软件信息</string>
     <string name="carlink_settings_same_wifi_wired">通过有线网络（以太网）</string>
     <string name="carlink_settings_same_wifi_wired_detail">仅限 CarPlay。此屏幕通过网线（USB 网卡）连接路由器；iPhone 仍连接上方 Wi-Fi。</string>
+    <string name="carlink_carplay_logo">CarPlay 车辆标志</string>
+    <string name="carlink_carplay_logo_automatic">自动</string>
+    <string name="carlink_carplay_logo_custom">自定义图片</string>
+    <string name="carlink_carplay_logo_reset">恢复默认标志</string>
+    <string name="carlink_carplay_logo_detail">选择 CarPlay 车辆按钮的图片。自动模式在长安车辆中使用长安标志，其他车辆使用 CarLinkBox 标志。图片等比适配，不裁剪或拉伸；更改在下次连接 CarPlay 时生效。</string>
+    <string name="carlink_carplay_logo_error">无法读取或保存图片，请选择有效图片。</string>
 </resources>

@@ -401,4 +401,10 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">AutoKit box settings</string>
     <string name="carlink_settings_cat_ai_box_summary">AI Box settings</string>
+    <string name="carlink_carplay_logo">CarPlay car logo</string>
+    <string name="carlink_carplay_logo_automatic">Automatic</string>
+    <string name="carlink_carplay_logo_custom">Custom image</string>
+    <string name="carlink_carplay_logo_reset">Restore default logo</string>
+    <string name="carlink_carplay_logo_detail">Choose an image for the car button in CarPlay. Automatic uses the Changan logo on Changan and CarLinkBox on other cars. The image fits without cropping or stretching; changes apply on the next CarPlay connection.</string>
+    <string name="carlink_carplay_logo_error">Could not read or save the image. Choose a valid image.</string>
 </resources>

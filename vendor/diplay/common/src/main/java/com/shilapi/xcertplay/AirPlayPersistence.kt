@@ -1672,13 +1672,20 @@ object AirPlayPersistence {
 
     fun saveCustomAirPlayIcon(context: Context, encodedImage: ByteArray) {
         require(encodedImage.isNotEmpty()) { "AirPlay icon data must not be empty" }
-        File(context.filesDir, CUSTOM_ICON_FILE).outputStream().use { output ->
+        // CarLink: keep the current icon intact if a replacement cannot be fully written.
+        val file = android.util.AtomicFile(File(context.filesDir, CUSTOM_ICON_FILE))
+        val output = file.startWrite()
+        try {
             output.write(encodedImage)
+            file.finishWrite(output)
+        } catch (failure: Exception) {
+            file.failWrite(output)
+            throw failure
         }
     }
 
     fun clearCustomAirPlayIcon(context: Context) {
-        File(context.filesDir, CUSTOM_ICON_FILE).delete()
+        android.util.AtomicFile(File(context.filesDir, CUSTOM_ICON_FILE)).delete() // CarLink
     }
 
     fun loadIdentity(context: Context): AirPlayIdentity {

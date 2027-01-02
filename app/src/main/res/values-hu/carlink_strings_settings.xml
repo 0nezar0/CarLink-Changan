@@ -369,4 +369,10 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit és AI Box: kapcsolók, kép, híváshang és a box szoftvere</string>
     <string name="carlink_settings_same_wifi_wired">Vezetékes hálózaton (Ethernet)</string>
     <string name="carlink_settings_same_wifi_wired_detail">Csak CarPlay. Ez a képernyő kábellel (USB-Ethernet adapterrel) csatlakozik a routerhez; az iPhone továbbra is a fenti Wi-Fi-hez csatlakozik.</string>
+    <string name="carlink_carplay_logo">Az autó logója a CarPlayben</string>
+    <string name="carlink_carplay_logo_automatic">Automatikus</string>
+    <string name="carlink_carplay_logo_custom">Egyéni kép</string>
+    <string name="carlink_carplay_logo_reset">Alapértelmezett logó visszaállítása</string>
+    <string name="carlink_carplay_logo_detail">Válasszon képet a CarPlay autógombjához. Automatikus módban a Changan autók a Changan logót, más autók a CarLinkBox logót kapják. A kép vágás és torzítás nélkül illeszkedik; a módosítás a következő CarPlay-kapcsolatkor lép életbe.</string>
+    <string name="carlink_carplay_logo_error">A kép nem olvasható vagy nem menthető. Válasszon érvényes képet.</string>
 </resources>

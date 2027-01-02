@@ -369,4 +369,10 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit y AI Box: interruptores, imagen, sonido de llamadas y software de la caja</string>
     <string name="carlink_settings_same_wifi_wired">Por red cableada (Ethernet)</string>
     <string name="carlink_settings_same_wifi_wired_detail">Solo CarPlay. Esta pantalla está conectada al router por cable (adaptador USB Ethernet); el iPhone sigue conectándose al Wi-Fi anterior.</string>
+    <string name="carlink_carplay_logo">Logotipo del vehículo en CarPlay</string>
+    <string name="carlink_carplay_logo_automatic">Automático</string>
+    <string name="carlink_carplay_logo_custom">Imagen personalizada</string>
+    <string name="carlink_carplay_logo_reset">Restaurar logotipo predeterminado</string>
+    <string name="carlink_carplay_logo_detail">Elige una imagen para el botón del vehículo en CarPlay. Automático usa el logotipo de Changan en vehículos Changan y CarLinkBox en otros. La imagen se ajusta sin recortarse ni deformarse; el cambio se aplica en la próxima conexión de CarPlay.</string>
+    <string name="carlink_carplay_logo_error">No se pudo leer o guardar la imagen. Elige una imagen válida.</string>
 </resources>

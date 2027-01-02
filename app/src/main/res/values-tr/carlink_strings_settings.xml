@@ -369,4 +369,10 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit ve AI Box: anahtarlar, görüntü, arama sesi ve kutu yazılımı</string>
     <string name="carlink_settings_same_wifi_wired">Kablolu ağ üzerinden (Ethernet)</string>
     <string name="carlink_settings_same_wifi_wired_detail">Yalnızca CarPlay. Bu ekran yönlendiriciye kabloyla (USB Ethernet adaptörü) bağlıdır; iPhone yine yukarıdaki Wi-Fi ağına katılır.</string>
+    <string name="carlink_carplay_logo">CarPlay araç logosu</string>
+    <string name="carlink_carplay_logo_automatic">Otomatik</string>
+    <string name="carlink_carplay_logo_custom">Özel görsel</string>
+    <string name="carlink_carplay_logo_reset">Varsayılan logoyu geri yükle</string>
+    <string name="carlink_carplay_logo_detail">CarPlay araç düğmesi için bir görsel seçin. Otomatik, Changan araçlarda Changan logosunu, diğerlerinde CarLinkBox logosunu kullanır. Görsel kırpılmadan veya esnetilmeden sığdırılır; değişiklik sonraki CarPlay bağlantısında uygulanır.</string>
+    <string name="carlink_carplay_logo_error">Görsel okunamadı veya kaydedilemedi. Geçerli bir görsel seçin.</string>
 </resources>

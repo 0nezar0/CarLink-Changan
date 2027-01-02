@@ -365,4 +365,10 @@
     <string name="carlink_settings_cat_boxes_summary">AutoKit dan AI Box: suis, gambar, bunyi panggilan dan perisian kotak</string>
     <string name="carlink_settings_same_wifi_wired">Melalui rangkaian berwayar (Ethernet)</string>
     <string name="carlink_settings_same_wifi_wired_detail">CarPlay sahaja. Skrin ini disambungkan ke penghala melalui kabel (penyesuai USB Ethernet); iPhone masih menyertai Wi-Fi di atas.</string>
+    <string name="carlink_carplay_logo">Logo kereta dalam CarPlay</string>
+    <string name="carlink_carplay_logo_automatic">Automatik</string>
+    <string name="carlink_carplay_logo_custom">Imej tersuai</string>
+    <string name="carlink_carplay_logo_reset">Pulihkan logo lalai</string>
+    <string name="carlink_carplay_logo_detail">Pilih imej untuk butang kereta dalam CarPlay. Automatik menggunakan logo Changan pada kereta Changan dan CarLinkBox pada kereta lain. Imej disesuaikan tanpa dipotong atau diregangkan; perubahan berkuat kuasa pada sambungan CarPlay seterusnya.</string>
+    <string name="carlink_carplay_logo_error">Imej tidak dapat dibaca atau disimpan. Pilih imej yang sah.</string>
 </resources>

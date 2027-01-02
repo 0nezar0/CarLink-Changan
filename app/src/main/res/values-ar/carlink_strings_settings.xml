@@ -389,4 +389,10 @@
     <string name="carlink_settings_cat_ai_box">AI Box</string>
     <string name="carlink_settings_cat_autokit_summary">إعدادات قطعة AutoKit</string>
     <string name="carlink_settings_cat_ai_box_summary">إعدادات AI Box</string>
+    <string name="carlink_carplay_logo">شعار السيارة في CarPlay</string>
+    <string name="carlink_carplay_logo_automatic">تلقائي</string>
+    <string name="carlink_carplay_logo_custom">صورة مخصصة</string>
+    <string name="carlink_carplay_logo_reset">استعادة الشعار الافتراضي</string>
+    <string name="carlink_carplay_logo_detail">اختر صورة لزر العودة إلى السيارة في CarPlay. تلقائي يستخدم شعار شانجان في سيارات شانجان وشعار CarLinkBox لباقي السيارات. تتكيف الصورة دون قص أو تمديد، ويُطبق التغيير عند اتصال CarPlay التالي.</string>
+    <string name="carlink_carplay_logo_error">تعذرت قراءة الصورة أو حفظها. اختر صورة صالحة.</string>
 </resources>
